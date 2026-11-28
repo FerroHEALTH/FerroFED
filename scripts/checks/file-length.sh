@@ -244,11 +244,11 @@ trap "rm -rf '$work'" EXIT
 : > "$work/counts"
 : > "$work/checked"
 if [[ ${#checked[@]} -gt 0 ]]; then
-  printf '%s\n' "${checked[@]}" > "$work/checked"
+  printf '%s\n' ${checked[@]+"${checked[@]}"} > "$work/checked"
   # shellcheck disable=SC2016 # the awk program is single-quoted so the shell expands none of it.
-  printf '%s\0' "${checked[@]}" |
+  printf '%s\0' ${checked[@]+"${checked[@]}"} |
     xargs -0 awk 'FNR == 1 { if (index($0, "@generated")) print FILENAME; nextfile }' > "$work/generated"
-  printf '%s\0' "${checked[@]}" | xargs -0 wc -l > "$work/counts"
+  printf '%s\0' ${checked[@]+"${checked[@]}"} | xargs -0 wc -l > "$work/counts"
 fi
 allow_list=/dev/null
 [[ -f "$ALLOW" ]] && allow_list="$ALLOW"
