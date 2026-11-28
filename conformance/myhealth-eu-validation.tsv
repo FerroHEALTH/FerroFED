@@ -16,8 +16,8 @@
 # a run's verdicts differ from the first three columns, so a change is
 # recorded on purpose, and scripts/conformance/myhealth-eu.sh counts them on
 # the README badges. The cause of an invalid verdict is the issue that holds
-# it: the upstream report on #212 for the imaging guide, whose closure
-# names hl7.fhir.eu.base 2.0.0-gamma, which no registry publishes.
+# it: upstream report #2163 for the imaging guide, whose closure names
+# hl7.fhir.eu.base 2.0.0-gamma, which no registry publishes.
 # FerroFED's own test run, no MyHealth@EU result.
 guide	document	verdict	cause
 core	ferrofed-eehrxf-discharge-report.json	valid	-
@@ -39,6 +39,6 @@ discharge	ferrofed-eehrxf-discharge-report.json	valid	-
 epd	ferrofed-eehrxf-mapped-prescription.json	valid	-
 eps	ferrofed-eehrxf-summary-myhealth-eu.json	valid	-
 eps	ferrofed-server-summary-myhealth-eu.json	valid	-
-imaging	ferrofed-eehrxf-imaging-report.json	invalid	#212
+imaging	ferrofed-eehrxf-imaging-report.json	invalid	#2163
 laboratory	ferrofed-eehrxf-laboratory-report.json	valid	-
 vaccination	ferrofed-eehrxf-vaccination-history.json	valid	-
