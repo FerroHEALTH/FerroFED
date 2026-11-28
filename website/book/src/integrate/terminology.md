@@ -141,7 +141,7 @@ discharge report writes an element these two bindings name (the diagnosis
 written as recorded. A received dispensation is translated the other way,
 into the code systems its owner records, when its `[[fhir.serve]]` entry
 names them
-([Translating a dispensation](prescriptions.md#translating-a-dispensation-into-the-members-code-systems)).
+([Translating a dispensation](prescription-members.md#translating-a-dispensation-into-the-members-code-systems)).
 
 Set `designations` to a BCP 47 language tag, such as `nl`, and each coding a
 summary gains this way also carries the server's designation in that

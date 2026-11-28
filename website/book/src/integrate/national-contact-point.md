@@ -579,7 +579,7 @@ stay with the contact point:
   ([Transcoding for MyHealth@EU](terminology.md#transcoding-for-myhealtheu)),
   and a received dispensation is translated back into its owner's code
   systems
-  ([Translating a dispensation](prescriptions.md#translating-a-dispensation-into-the-members-code-systems)).
+  ([Translating a dispensation](prescription-members.md#translating-a-dispensation-into-the-members-code-systems)).
   Without that option, transcoding stays with the contact point.
 - **HCP and treatment-relationship assertions, SMP and cross-border
   transport.** They belong to the exchange between contact points, which
