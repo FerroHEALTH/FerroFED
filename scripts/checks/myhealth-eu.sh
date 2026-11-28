@@ -141,7 +141,7 @@ rows() {
       FNR == 1 { fence = 0 }
       /^```/ { fence = !fence; next }
       !fence && /^#+ / { h = $0; sub(/^#+ /, "", h); print FILENAME "\t" h }
-    ' "${markdown[@]}" > "$work/headings"
+    ' ${markdown[@]+"${markdown[@]}"} > "$work/headings"
   fi
   if ((${#rust[@]} > 0)); then
     awk '
@@ -158,7 +158,7 @@ rows() {
           rest = substr(rest, RSTART + RLENGTH)
         }
       }
-    ' "${rust[@]}" > "$work/tests"
+    ' ${rust[@]+"${rust[@]}"} > "$work/tests"
   fi
   for pair in $IDS; do
     printf '%s\n' "$pair"
