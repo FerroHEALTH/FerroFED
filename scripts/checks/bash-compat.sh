@@ -59,72 +59,114 @@ readonly RULES='4.0	an associative array	(^|[;&|({[:space:]])(declare|local|type
 4.3	wait -n	(^|[;&|({[:space:]])wait[[:space:]]+-[a-zA-Z]*n
 4.4	a ${v@...} transformation	\$\{[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?@[QEPAaKkUuL]\}'
 
-# blank FILE: FILE with every full-line comment emptied, so line numbers hold.
-blank() {
-  local file="$1"
-  sed -E 's/^[[:space:]]*#.*$//' "$file"
-}
-
-# declares_version FILE: whether FILE checks BASH_VERSINFO on a code line.
-# The text is read whole first: under pipefail, grep -q ending a pipe early
-# fails the writer with SIGPIPE on a long file, and a declared script would
-# then be checked (#1861).
-declares_version() {
-  local file="$1" text
-  text="$(blank "$file")"
-  grep -q -E 'BASH_VERSINFO' <<< "$text"
-}
-
-# maybe_empty FILE: the arrays FILE assigns empty or fills with read -a.
-maybe_empty() {
-  local text
-  text="$(blank "$1")"
+# check_pairs LIST: reports each bash-3.2 hazard of every file LIST names,
+# one "<path><TAB><file>" a line, and returns 1 when any has one. Every
+# file is read in one pass: its full-line comments are blanked into a copy,
+# so line numbers hold, and each rule and each array search runs once over
+# every copy, a script that checks BASH_VERSINFO on a code line left out.
+check_pairs() {
+  local list="$1" work since what regex rule=0 copies=() reals=() n
+  work="$(mktemp -d)"
+  awk -F'\t' '{ print NR "\t" $1 }' "$list" > "$work/paths"
+  n=0
+  while IFS=$'\t' read -r _ file; do
+    n=$((n + 1))
+    : > "$work/$n"
+    copies+=("$work/$n")
+    reals+=("$file")
+  done < "$list"
+  if [[ "$n" -eq 0 ]]; then
+    rm -rf "$work"
+    return 0
+  fi
+  awk -F'\t' -v dir="$work" '
+    NR == FNR { copy[$2] = dir "/" FNR; next }
+    FNR == 1 { if (out != "") close(out); out = copy[FILENAME] }
+    { if ($0 ~ /^[[:space:]]*#/) print "" > out; else print > out }
+  ' "$list" ${reals[@]+"${reals[@]}"}
+  # The files that declare the bash they need.
+  grep -l -E 'BASH_VERSINFO' ${copies[@]+"${copies[@]}"} /dev/null > "$work/declared" || true
+  : > "$work/hits"
+  while IFS=$'\t' read -r since what regex; do
+    rule=$((rule + 1))
+    grep -n -E -- "$regex" ${copies[@]+"${copies[@]}"} /dev/null \
+      | awk -v dir="$work/" -v rule="$rule" -v since="$since" -v what="$what" '
+          {
+            rest = substr($0, length(dir) + 1)
+            n = rest; sub(/:.*/, "", n)
+            rest = substr(rest, length(n) + 2)
+            line = rest; sub(/:.*/, "", line)
+            print n "\t0\t" rule "\t" line "\t" since "\t" what
+          }' >> "$work/hits" || true
+  done <<< "$RULES"
+  # The arrays each file assigns empty or fills with read -a, by name.
   {
-    grep -o -E '(^|[^A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*=\(\)' <<< "$text" \
-      | sed -E 's/^[^A-Za-z_]//; s/=\(\)$//' || true
-    grep -o -E '(^|[;&|({[:space:]])read([[:space:]]+-[A-Za-z]+)*[[:space:]]+-[A-Za-z]*a[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' <<< "$text" \
-      | sed -E 's/.*[[:space:]]//' || true
-  } | LC_ALL=C sort -u
+    grep -o -H -E '(^|[^A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*=\(\)' ${copies[@]+"${copies[@]}"} /dev/null \
+      | sed -E 's/^([^:]*):[^A-Za-z_]?/\1	/; s/=\(\)$//' || true
+    grep -o -H -E '(^|[;&|({[:space:]])read([[:space:]]+-[A-Za-z]+)*[[:space:]]+-[A-Za-z]*a[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' ${copies[@]+"${copies[@]}"} /dev/null \
+      | sed -E 's/^([^:]*):.*[[:space:]]/\1	/' || true
+  } | LC_ALL=C sort -u > "$work/names"
+  # Each unguarded expansion of such an array, the guarded form
+  # ${name[@]+"${name[@]}"} masked first, as the one sanctioned spelling.
+  LC_ALL=C awk -F'\t' -v dir="$work/" '
+    FILENAME == ARGV[1] {
+      n = substr($1, length(dir) + 1)
+      count[n]++
+      name[n, count[n]] = $2
+      next
+    }
+    FNR == 1 { n = substr(FILENAME, length(dir) + 1) }
+    {
+      for (i = 1; i <= count[n]; i++) {
+        a = name[n, i]
+        text = $0
+        gsub("\\$\\{" a "\\[[@*]\\]\\+\"\\$\\{" a "\\[[@*]\\]\\}\"\\}", "GUARDED", text)
+        if (text ~ ("\\$\\{!?" a "\\[[@*]\\]\\}") && text !~ ("\\$\\{!" a "\\[@\\]\\}"))
+          print n "\t1\t" i "\t" FNR "\t" a
+      }
+    }
+  ' "$work/names" ${copies[@]+"${copies[@]}"} >> "$work/hits"
+  local found
+  found="$(LC_ALL=C awk -F'\t' -v dir="$work/" '
+    FILENAME == ARGV[1] { path[$1] = $2; next }
+    FILENAME == ARGV[2] { declared[substr($0, length(dir) + 1)] = 1; next }
+    !($1 in declared) {
+      if ($2 == 0)
+        printf "%s\t%s\t%s\t%s\t::error file=%s,line=%s::%s:%s uses %s, which needs bash %s; macOS ships bash 3.2. Rewrite it, or declare the bash it needs with a BASH_VERSINFO check that exits with a message.\n", $1, $2, $3, $4, path[$1], $4, path[$1], $4, $6, $5
+      else
+        printf "%s\t%s\t%s\t%s\t::error file=%s,line=%s::%s:%s expands the array %s, which can be empty, unguarded; under set -u, bash 3.2 calls the empty expansion unbound. Write ${%s[@]+\"${%s[@]}\"}.\n", $1, $2, $3, $4, path[$1], $4, path[$1], $4, $5, $5, $5
+    }
+  ' "$work/paths" "$work/declared" "$work/hits" | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2n -k3,3n -k4,4n | cut -f5-)"
+  rm -rf "$work"
+  if [[ -n "$found" ]]; then
+    printf '%s\n' "$found" >&2
+    return 1
+  fi
+  return 0
 }
 
 # check_file PATH FILE: reports each bash-3.2 hazard of FILE under PATH.
 check_file() {
-  local path="$1" file="$2" fail=0 since what regex hit name all
-  if declares_version "$file"; then
-    return 0
-  fi
-  while IFS=$'\t' read -r since what regex; do
-    while IFS= read -r hit; do
-      echo "::error file=$path,line=${hit%%:*}::$path:${hit%%:*} uses $what, which needs bash $since; macOS ships bash 3.2. Rewrite it, or declare the bash it needs with a BASH_VERSINFO check that exits with a message." >&2
-      fail=1
-    done < <(blank "$file" | grep -n -E -- "$regex" || true)
-  done <<< "$RULES"
-  while IFS= read -r name; do
-    [[ -n "$name" ]] || continue
-    # The guarded form ${name[@]+"${name[@]}"} is the one sanctioned spelling,
-    # so its inner expansion is masked before the search.
-    all="\${${name}[@]+\"\${${name}[@]}\"}"
-    while IFS= read -r hit; do
-      echo "::error file=$path,line=${hit%%:*}::$path:${hit%%:*} expands the array $name, which can be empty, unguarded; under set -u, bash 3.2 calls the empty expansion unbound. Write ${all}." >&2
-      fail=1
-    done < <(blank "$file" \
-      | sed -E "s/\\$\\{$name\\[[@*]\\]\\+\"\\$\\{$name\\[[@*]\\]\\}\"\\}/GUARDED/g" \
-      | grep -n -E "\\$\\{!?$name\\[[@*]\\]\\}" \
-      | grep -v -E "\\$\\{!$name\\[@\\]\\}" || true)
-  done < <(maybe_empty "$file")
-  return "$fail"
+  local path="$1" file="$2" list status=0
+  list="$(mktemp)"
+  printf '%s\t%s\n' "$path" "$file" > "$list"
+  check_pairs "$list" || status=$?
+  rm -f "$list"
+  return "$status"
 }
 
 check_tree() {
-  local fail=0 count=0 path
-  while IFS= read -r path; do
-    count=$((count + 1))
-    check_file "$path" "$path" || fail=1
-  done < <(git ls-files -- 'scripts/*.sh' 'scripts/**/*.sh' '.claude/hooks/*.sh' | LC_ALL=C sort -u)
-  if [[ "$fail" -eq 0 ]]; then
+  local list count status=0
+  list="$(mktemp)"
+  git ls-files -- 'scripts/*.sh' 'scripts/**/*.sh' '.claude/hooks/*.sh' | LC_ALL=C sort -u \
+    | awk '{ print $0 "\t" $0 }' > "$list"
+  count=$(wc -l < "$list" | tr -d ' ')
+  check_pairs "$list" || status=$?
+  rm -f "$list"
+  if [[ "$status" -eq 0 ]]; then
     echo "bash-compat: $count shell programs, every one runs under bash 3.2."
   fi
-  return "$fail"
+  return "$status"
 }
 
 # The self-test drives check_file over fixtures in a temporary directory:
