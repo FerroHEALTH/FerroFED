@@ -276,10 +276,16 @@ one header away.
   legal authenticator, and names by its openEHR path every element of the
   immunisation list the `euvac` mapping declares it does not carry
   ([#1980](https://github.com/FerroHEALTH/FerroFED/issues/1980),
-  [#2023](https://github.com/FerroHEALTH/FerroFED/issues/2023)). Every
-  hazard of the component is closed or accepted; it is offered for its
-  Annex II purpose only once the overall residual risk is evaluated again
-  and Annex II is re-scored
+  [#2023](https://github.com/FerroHEALTH/FerroFED/issues/2023)).
+  The overall residual risk of the component is acceptable (clause 8):
+  every hazard is controlled at P1 but I-09, which the benefit-risk
+  judgement below accepts at S3, P2. Two residual risks do not combine
+  into a harm neither reaches alone, because each receive and serve path
+  names what it does not carry in content its reader sees. A received
+  report names its losses in the composition's Comment (I-16, I-21, I-22).
+  A served document names them in its narrative (I-03, I-19, I-20, I-23).
+  So the component is offered for its Annex II purpose, receiving and
+  serving the categories its tests cover
   ([#2044](https://github.com/FerroHEALTH/FerroFED/issues/2044)). The
   gateway serves it on the FHIR face, which a deployment turns on with
   `[fhir]`.
@@ -401,3 +407,4 @@ name each open hazard a professional user needs to know (Art 28(b)).
 | 2026-11-28 | before 0.0.23 | I-23 re-read against `eehrxf` 0.49.0, whose `euvac` mapping declares each element of the medication action it does not carry ([#2023](https://github.com/FerroHEALTH/FerroFED/issues/2023)): a dose that records a reason is written with the reason named in the immunisations section's narrative by its openEHR path and its text nowhere in the history (`app/ferrofed-eehrxf/tests/it/vaccination.rs`, `an_element_the_mapping_leaves_out_is_named_in_the_history_by_path`); I-23 closes at S4, P1 |
 | 2026-11-28 | before 0.0.23 | I-16, I-21 and I-22 re-read against `eehrxf` 0.51.0 over FerroBRIDGE's discharge report template v1.1.0 ([#2065](https://github.com/FerroHEALTH/FerroFED/issues/2065)): a received discharge or imaging report's composition names each element it does not carry by its FHIRPath in its Comment, the same paths the feeder audit declares beside the original, so I-21 and I-22 close at S4, P1; a received laboratory report's range text is declared in the feeder audit alone, so I-16 stays open at S4, P3 |
 | 2026-11-28 | before 0.0.23 | I-16 re-read against `eehrxf` 0.52.0, whose laboratory project maps over FerroBRIDGE's `ferrobridge_laborbericht.v1.0.0`, the published `KDS_Laborbericht` template with the report composition's Comment added ([FerroHEALTH/FerroBRIDGE#2438](https://github.com/FerroHEALTH/FerroBRIDGE/issues/2438), [#2124](https://github.com/FerroHEALTH/FerroFED/issues/2124)): a received laboratory report's composition names each element it does not carry by its FHIRPath in its Comment, the same paths the feeder audit declares beside the original, so I-16 closes at S4, P1; the same move takes `ferrohealth-server` 0.14, under which every outbound chain to a root of `trust_roots_file` is cleared for revocation before a connection opens | I-16 closes at S4, P1 (`app/ferrofed-server/tests/it/fhir/receive/laboratory.rs`, `a_range_text_the_composition_lacks_is_declared_beside_the_original`); I-03, I-04 and I-08 read against transcoding's membership check, which asks `ValueSet/$validate-code` for a concept coded in a system a binding's value set draws on that is no translation target: a translation still carries only an accepted equivalence; no other rating changes |
+| 2026-11-28 | before 0.0.23 | the overall residual risk of the interoperability component evaluated again after I-16 closed ([#2044](https://github.com/FerroHEALTH/FerroFED/issues/2044)): every hazard of the component is at P1 but I-09, accepted at S3, P2 by its benefit-risk judgement, and no two residual risks combine, since every path that leaves an element out names it to the reader | the component's overall residual risk is acceptable, and it is offered for its Annex II purpose; L-07 of the logging component stays at S3, P2 with the deployment, its acceptance the owner's judgement, so the logging component's overall residual risk is not yet evaluated; no rating changes |
