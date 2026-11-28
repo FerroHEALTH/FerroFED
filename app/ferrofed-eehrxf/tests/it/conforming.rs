@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use eehrxf::terminology::Terminology;
 use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE};
-use ferrofed_eehrxf::report::{Delivered, Report, ServedError, Writes};
+use ferrofed_eehrxf::report::{Delivered, Report, ServedError, Transcoding, Writes};
 use ferrofed_eehrxf::summary::Organisation;
 use ferrofed_eehrxf::terminology::BridgeTerminology;
 use ferrofed_eehrxf::vaccination::Attester;
@@ -83,6 +83,27 @@ pub(crate) async fn delivered(
     (header, attesters): (&PatientHeader, &[Attester]),
     (terminology, bindings): (&Terminology, &[Binding]),
 ) -> Result<Delivered, ServedError> {
+    transcoded(
+        served,
+        (composition, identifier),
+        (header, attesters),
+        Transcoding {
+            terminology,
+            bindings,
+            designations: None,
+        },
+    )
+    .await
+}
+
+/// What [`attested`] answers with the mapped resources translated as
+/// `transcoding` says.
+pub(crate) async fn transcoded(
+    served: &dyn Writes,
+    (composition, identifier): (&str, &str),
+    (header, attesters): (&PatientHeader, &[Attester]),
+    transcoding: Transcoding<'_>,
+) -> Result<Delivered, ServedError> {
     let organisation = |name: &str| Organisation {
         id: name.to_lowercase().replace(' ', "-"),
         name: Some(name.to_owned()),
@@ -102,7 +123,7 @@ pub(crate) async fn delivered(
                 member: &member,
                 attesters,
             },
-            (terminology, bindings),
+            transcoding,
         )
         .await
 }

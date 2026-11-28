@@ -37,12 +37,10 @@ use openehr_query::ast::SelectQuery;
 use openehr_query::printer;
 
 use crate::prescriptions::mapped::Template;
-use crate::report::{self, Author, Delivered, Report, ServedError, Writes};
+use crate::report::{self, Author, Delivered, Report, ServedError, Transcoding, Writes};
 use crate::reserved::{NAMESPACE, SAVED, VERSION};
 use crate::section_query::{self, Archetype};
 use async_trait::async_trait;
-use eehrxf::terminology::Terminology;
-use eehrxf::terminology::translation::Binding;
 
 /// The query's name in the reserved namespace.
 pub const SLUG: &str = "laboratory-report";
@@ -159,7 +157,7 @@ impl Writes for Served {
         &self,
         composition: &str,
         report: Report<'_>,
-        (terminology, bindings): (&Terminology, &[Binding]),
+        transcoding: Transcoding<'_>,
     ) -> Result<Delivered, ServedError> {
         let mut document = Document::of(
             &LABORATORY_REPORT_FORM,
@@ -176,7 +174,7 @@ impl Writes for Served {
             ),
             (&self.mapping, composition),
         )?;
-        let (run, unbound) = report::transcoded(mapped.bundle(), (terminology, bindings)).await?;
+        let (run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
         let withheld = report::withheld(&run);
         let results = document
             .with_mapped_report(&run)

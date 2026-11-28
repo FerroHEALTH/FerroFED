@@ -22,7 +22,7 @@ use eehrxf::terminology::Terminology;
 use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
 use ferrofed_eehrxf::discharge::{self, COMPOSITION, ELEMENT, SLUG, Served};
 use ferrofed_eehrxf::prescriptions::mapped::Template;
-use ferrofed_eehrxf::report::{Delivered, ServedError};
+use ferrofed_eehrxf::report::{Delivered, ServedError, Transcoding};
 use ferrofed_eehrxf::reserved::{self, NAMESPACE, SAVED, VERSION};
 use ferrofed_eehrxf::section_query::{self, ISSUER, PATIENT};
 use ferrofed_identity::role::header::{PatientHeader, PersonName};
@@ -33,7 +33,7 @@ use openehr_query::parser;
 
 use crate::conforming;
 use serde_json::Value;
-use wiremock::matchers::{method, path};
+use wiremock::matchers::{body_string_contains, method, path};
 use wiremock::{Mock, ResponseTemplate};
 
 type TestResult = Result<(), Box<dyn Error>>;
@@ -347,6 +347,48 @@ async fn transcoded(
         (terminology, &MYHEALTH_EU_CORE),
     )
     .await)
+}
+
+/// The Dutch designation the stub holds for [`CATEGORY`].
+const DUTCH: &str = "Astma, niet gespecificeerd";
+
+// NOTE: Implementing Regulation (EU) 2026/2083 Art 3(5) gives the translation of codes to the Member
+// State; FHIR R4 CodeSystem $lookup answers a designation in the displayLanguage asked for.
+#[tokio::test]
+async fn a_coding_a_translation_adds_carries_the_designation_in_the_requested_language()
+-> TestResult {
+    let (server, terminology) = conforming::transcoding_terminology().await?;
+    Mock::given(path("/fhir/CodeSystem/$lookup"))
+        .and(body_string_contains(CATEGORY))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(
+            format!(
+                r#"{{"resourceType":"Parameters","parameter":[{{"name":"name","valueString":"ICD-10"}},{{"name":"display","valueString":"Asthma, unspecified"}},{{"name":"designation","part":[{{"name":"language","valueCode":"nl"}},{{"name":"value","valueString":"{DUTCH}"}}]}}]}}"#
+            ),
+            "application/fhir+json",
+        ))
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    let delivered = conforming::transcoded(
+        &served()?,
+        (
+            &fixture::snomed_composition(UID),
+            "urn:uuid:5b0c3f7e-0000-4000-8000-00000000d101",
+        ),
+        (&header(), &[]),
+        Transcoding {
+            terminology: &terminology,
+            bindings: &MYHEALTH_EU_CORE,
+            designations: Some("nl"),
+        },
+    )
+    .await?;
+    let bundle = serde_json::to_string(&delivered.bundle)?;
+    assert!(
+        bundle.contains(DUTCH),
+        "the ICD-10 coding the translation adds carries its Dutch designation: {bundle}"
+    );
+    Ok(())
 }
 
 // NOTE: MyHealth@EU HDR 9.2.0 condition-hdr-myhealtheu binds Condition.code required to

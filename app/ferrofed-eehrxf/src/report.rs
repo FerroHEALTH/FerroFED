@@ -219,10 +219,26 @@ pub(crate) async fn languaged(
     .map_err(ServedError::Document)
 }
 
+/// How a report's codes are transcoded.
+///
+/// They are translated through `terminology` to meet `bindings`, each
+/// coding a translation adds carrying the server's designation in the
+/// language `designations` names, a BCP 47 tag, where the server holds one
+/// ([`Translator::with_designations`]).
+#[derive(Debug, Clone, Copy)]
+pub struct Transcoding<'a> {
+    /// The terminology server, or none.
+    pub terminology: &'a Terminology,
+    /// The required bindings the codes are translated to meet.
+    pub bindings: &'a [Binding],
+    /// The language of the designations, or none.
+    pub designations: Option<&'a str>,
+}
+
 /// The mapping run `run` with each of its resources, but its
-/// `Composition`, `Provenance` and `OperationOutcome`, translated through
-/// `terminology` to meet `bindings`, and each concept no translation
-/// brought into its binding's systems.
+/// `Composition`, `Provenance` and `OperationOutcome`, translated as
+/// `transcoding` says, and each concept no translation brought into its
+/// binding's systems.
 ///
 /// With no bindings, or no server, the run is answered as it is.
 ///
@@ -232,13 +248,17 @@ pub(crate) async fn languaged(
 /// not answer.
 pub(crate) async fn transcoded(
     run: &Bundle,
-    (terminology, bindings): (&Terminology, &[Binding]),
+    transcoding: Transcoding<'_>,
 ) -> Result<(Bundle, Vec<Unbound>), ServedError> {
     let mut run = run.clone();
-    if bindings.is_empty() {
+    if transcoding.bindings.is_empty() {
         return Ok((run, Vec::new()));
     }
-    let mut translator = Translator::new(terminology, &[]).with_bindings(bindings);
+    let mut translator =
+        Translator::new(transcoding.terminology, &[]).with_bindings(transcoding.bindings);
+    if let Some(language) = transcoding.designations {
+        translator = translator.with_designations(language);
+    }
     for entry in &mut run.entry {
         let Some(resource) = entry.resource.take() else {
             continue;
@@ -435,9 +455,10 @@ pub struct Delivered {
 #[async_trait]
 pub trait Writes: std::fmt::Debug + Send + Sync {
     /// Writes `composition`, a composition in canonical JSON, as the
-    /// document `report` names, asking `terminology` whether a value set
-    /// the form binds holds what the document writes, and translating the
-    /// mapped resources through it to meet `bindings` (`report::transcoded`).
+    /// document `report` names, asking the terminology server of
+    /// `transcoding` whether a value set the form binds holds what the
+    /// document writes, and translating the mapped resources as
+    /// `transcoding` says (`report::transcoded`).
     ///
     /// # Errors
     ///
@@ -446,7 +467,7 @@ pub trait Writes: std::fmt::Debug + Send + Sync {
         &self,
         composition: &str,
         report: Report<'_>,
-        terminology: (&Terminology, &[Binding]),
+        transcoding: Transcoding<'_>,
     ) -> Result<Delivered, ServedError>;
 }
 

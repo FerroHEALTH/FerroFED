@@ -42,7 +42,7 @@ use axum::response::Response;
 use eehrxf::terminology::translation::Unbound;
 use ferrofed_eehrxf::list::written::Writing;
 use ferrofed_eehrxf::list::{self, Listing, Match};
-use ferrofed_eehrxf::report::{Report, ServedError, Writes, Written};
+use ferrofed_eehrxf::report::{Report, ServedError, Transcoding, Writes, Written};
 use ferrofed_eehrxf::summary::Held;
 use ferrofed_eehrxf::vaccination;
 use ferrofed_identity::role::header::PatientHeader;
@@ -405,9 +405,7 @@ async fn document(
         attesters: &attesters,
         ..report
     };
-    let delivered = served
-        .document(&body, report, (&fhir.terminology, fhir.bindings))
-        .await;
+    let delivered = served.document(&body, report, transcoding(fhir)).await;
     match delivered {
         Ok(delivered) => {
             unbound(admitted, written, &delivered.unbound);
@@ -516,5 +514,16 @@ async fn header(
         Err(Unheaded::Unnamed(unnamed)) => Ok(*unnamed),
         Err(Unheaded::NoBinding | Unheaded::NoMatch) => Ok(PatientHeader::default()),
         Err(refused @ (Unheaded::Ambiguous(_) | Unheaded::Unavailable { .. })) => Err(refused),
+    }
+}
+
+/// How the face transcodes a written report: through its terminology
+/// server, to the bindings `[eehrxf.terminology] transcode` names, with the
+/// designations in the language `designations` names.
+fn transcoding(fhir: &FhirSettings) -> Transcoding<'_> {
+    Transcoding {
+        terminology: &fhir.terminology,
+        bindings: fhir.bindings,
+        designations: fhir.designations.as_deref(),
     }
 }
