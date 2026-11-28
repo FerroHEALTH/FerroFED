@@ -18,6 +18,7 @@ use std::path::PathBuf;
 use eehrxf::dataset::ResourceProfile;
 use eehrxf::document::vaccination::{EUVAC_BUNDLE, EUVAC_COMPOSITION, IMMUNIZATION_HISTORY};
 use eehrxf::receive::ReceivedDocument;
+use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
 use ferrofed_eehrxf::prescriptions::mapped::Template;
 use ferrofed_eehrxf::report::ServedError;
 use ferrofed_eehrxf::reserved::{self, NAMESPACE, SAVED, VERSION};
@@ -110,6 +111,7 @@ async fn transcoding_for_myhealth_eu_leaves_a_vaccination_history_as_recorded() 
             "urn:uuid:4f5c1d1e-0000-4000-8000-000000001980",
         ),
         (&header(), &attesters),
+        &MYHEALTH_EU_CORE,
     )
     .await
 }

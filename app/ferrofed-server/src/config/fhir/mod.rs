@@ -232,9 +232,9 @@ pub struct FhirSettings {
     /// The same terminology server, as the client FerroBRIDGE's validator
     /// asks the bindings of a received document it cannot decide, or none.
     pub validating: Option<BridgeTerminology>,
-    /// The required bindings the codes of each summary and report are
-    /// translated to meet, as `[eehrxf.terminology] transcode` names them.
-    pub bindings: &'static [eehrxf::terminology::translation::Binding],
+    /// The codings each summary and report gains through the terminology
+    /// server, as `[eehrxf.terminology] transcode` names them.
+    pub transcode: crate::config::eehrxf::Transcode,
     /// The language of the designations each MyHealth@EU coding a summary
     /// or a report gains, as `[eehrxf.terminology] designations` names it.
     pub designations: Option<String>,
@@ -673,7 +673,7 @@ impl Fhir {
             id_lifetime: std::time::Duration::from_secs(self.id_lifetime.as_secs()),
             terminology: Terminology::none(),
             validating: None,
-            bindings: &[],
+            transcode: crate::config::eehrxf::Transcode::None,
             designations: None,
             terminology_written: None,
             written: self.clone(),

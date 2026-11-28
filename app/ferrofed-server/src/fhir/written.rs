@@ -405,7 +405,9 @@ async fn document(
         attesters: &attesters,
         ..report
     };
-    let delivered = served.document(&body, report, transcoding(fhir)).await;
+    let delivered = served
+        .document(&body, report, transcoding(fhir, written))
+        .await;
     match delivered {
         Ok(delivered) => {
             unbound(admitted, written, &delivered.unbound);
@@ -517,13 +519,14 @@ async fn header(
     }
 }
 
-/// How the face transcodes a written report: through its terminology
-/// server, to the bindings `[eehrxf.terminology] transcode` names, with the
-/// designations in the language `designations` names.
-fn transcoding(fhir: &FhirSettings) -> Transcoding<'_> {
+/// How the face transcodes a `written` report: through its terminology
+/// server, to the bindings of its own MyHealth@EU guide under
+/// `[eehrxf.terminology] transcode`, with the designations in the language
+/// `designations` names.
+fn transcoding(fhir: &FhirSettings, written: Written) -> Transcoding<'_> {
     Transcoding {
         terminology: &fhir.terminology,
-        bindings: fhir.bindings,
+        bindings: fhir.transcode.report(written),
         designations: fhir.designations.as_deref(),
     }
 }

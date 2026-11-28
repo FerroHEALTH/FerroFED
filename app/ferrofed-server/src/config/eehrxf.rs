@@ -43,8 +43,9 @@ use ferrohealth_smart::config::endpoint::{EndpointSection, RetrySection};
 use std::sync::Arc;
 
 use eehrxf::terminology::Terminology;
-use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE};
+use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE, MYHEALTH_EU_LABORATORY};
 use ferrobridge_term::error::Error as TermError;
+use ferrofed_eehrxf::report::Written;
 use ferrofed_eehrxf::terminology::BridgeTerminology;
 use serde::Deserialize;
 
@@ -87,8 +88,8 @@ pub enum Transcode {
     /// none of them (eHN PS Art 10).
     #[default]
     None,
-    /// Also the code systems of the MyHealth@EU Core required bindings that
-    /// take no SNOMED CT code, the ICD-10 problem and the ATC allergen, as
+    /// Also the code systems the required bindings of each document's own
+    /// MyHealth@EU guide take where a source's codes may not meet them, as
     /// the Master Value Sets Catalogue draws them, for a deployment that is
     /// a national contact point's infrastructure (Implementing Regulation
     /// (EU) 2026/2083 Art 3(4)).
@@ -96,13 +97,32 @@ pub enum Transcode {
 }
 
 impl Transcode {
-    /// The required bindings the codes of each summary and report are
-    /// translated to meet.
+    /// The required bindings the codes of the patient summary are
+    /// translated to meet: MyHealth@EU Core's.
     #[must_use]
-    pub const fn bindings(self) -> &'static [Binding] {
+    pub const fn summary(self) -> &'static [Binding] {
         match self {
             Self::None => &[],
             Self::MyhealthEu => &MYHEALTH_EU_CORE,
+        }
+    }
+
+    /// The required bindings the codes of a `written` report are translated
+    /// to meet: those of its own MyHealth@EU guide.
+    ///
+    /// The Laboratory 9.2.0 guide binds `Observation.code` and
+    /// `ServiceRequest.code` to `eHDSILabCodeWithExceptions`. The Hospital
+    /// Discharge Report 9.2.0, Imaging 9.1.1 and Vaccination 10.0.0-preview
+    /// guides add no binding beyond MyHealth@EU Core's on an element the
+    /// shipped mappings write, as the bindings of `eehrxf` record.
+    #[must_use]
+    pub const fn report(self, written: Written) -> &'static [Binding] {
+        match (self, written) {
+            (Self::None, _) => &[],
+            (Self::MyhealthEu, Written::Laboratory) => &MYHEALTH_EU_LABORATORY,
+            (Self::MyhealthEu, Written::Discharge | Written::Imaging | Written::Vaccination) => {
+                &MYHEALTH_EU_CORE
+            }
         }
     }
 }
@@ -248,7 +268,7 @@ fn language_tag(tag: &str) -> bool {
 pub type Built = (
     Terminology,
     Option<BridgeTerminology>,
-    &'static [Binding],
+    Transcode,
     Option<String>,
 );
 
@@ -262,14 +282,14 @@ pub type Built = (
 /// The [`TerminologyFault`] that keeps the client from being built.
 pub fn terminology(settings: Option<&TerminologySettings>) -> Result<Built, TerminologyFault> {
     let Some(settings) = settings else {
-        return Ok((Terminology::none(), None, &[], None));
+        return Ok((Terminology::none(), None, Transcode::None, None));
     };
     let client = BridgeTerminology::from_endpoint(&settings.endpoint, ENDPOINT)
         .map_err(|error| TerminologyFault::Client(Box::new(error)))?;
     Ok((
         Terminology::server(Arc::new(client.clone())),
         Some(client),
-        settings.transcode.bindings(),
+        settings.transcode,
         settings.designations.clone(),
     ))
 }
@@ -278,7 +298,10 @@ pub fn terminology(settings: Option<&TerminologySettings>) -> Result<Built, Term
 mod tests {
     use std::collections::BTreeMap;
 
-    use super::{TerminologyFault, language_tag};
+    use eehrxf::terminology::translation::{MYHEALTH_EU_CORE, MYHEALTH_EU_LABORATORY};
+    use ferrofed_eehrxf::report::Written;
+
+    use super::{TerminologyFault, Transcode, language_tag};
     use crate::config::Config;
     use crate::config::error::Error;
 
@@ -294,6 +317,22 @@ mod tests {
 
     /// RFC 5646 §2.1: a primary language subtag of two or three letters,
     /// then subtags of one to eight letters or digits.
+    /// Each report is translated to meet the bindings of its own MyHealth@EU
+    /// guide, and nothing is translated without `transcode = "myhealth-eu"`.
+    #[test]
+    fn each_report_is_transcoded_to_its_own_guides_bindings() {
+        assert_eq!(
+            Transcode::MyhealthEu.report(Written::Laboratory),
+            &MYHEALTH_EU_LABORATORY
+        );
+        for written in [Written::Discharge, Written::Imaging, Written::Vaccination] {
+            assert_eq!(Transcode::MyhealthEu.report(written), &MYHEALTH_EU_CORE);
+            assert_eq!(Transcode::None.report(written), &[]);
+        }
+        assert_eq!(Transcode::MyhealthEu.summary(), &MYHEALTH_EU_CORE);
+        assert_eq!(Transcode::None.summary(), &[]);
+    }
+
     #[test]
     fn a_language_tag_is_read_by_its_subtags() {
         for tag in ["nl", "pt-BR", "zh-Hant-TW", "gsw"] {
