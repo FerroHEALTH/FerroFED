@@ -364,7 +364,7 @@ impl Config {
             (
                 fhir.terminology,
                 fhir.validating,
-                fhir.bindings,
+                fhir.transcode,
                 fhir.designations,
             ) = crate::config::eehrxf::terminology(terminology.as_ref())?;
             fhir.terminology_written

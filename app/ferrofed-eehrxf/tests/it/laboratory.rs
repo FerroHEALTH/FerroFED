@@ -14,6 +14,7 @@ use std::error::Error;
 use eehrxf::crosswalk::laboratory::LABORATORY;
 use eehrxf::document::laboratory::LAB_BUNDLE;
 use eehrxf::terminology::Terminology;
+use eehrxf::terminology::translation::MYHEALTH_EU_LABORATORY;
 use ferrofed_eehrxf::laboratory::{self, ARCHETYPES, ELEMENT, SLUG, Served};
 use ferrofed_eehrxf::prescriptions::mapped::Template;
 use ferrofed_eehrxf::reserved::{self, NAMESPACE, SAVED, VERSION};
@@ -174,7 +175,8 @@ async fn written(header: &PatientHeader) -> Result<String, Box<dyn Error>> {
 }
 
 #[tokio::test]
-async fn transcoding_for_myhealth_eu_leaves_a_laboratory_report_as_recorded() -> TestResult {
+async fn transcoding_to_its_own_guide_leaves_a_loinc_coded_laboratory_report_as_recorded()
+-> TestResult {
     let dir = tempfile::tempdir()?;
     let composition = fixture::composition(
         dir.path(),
@@ -192,8 +194,125 @@ async fn transcoding_for_myhealth_eu_leaves_a_laboratory_report_as_recorded() ->
             "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b1",
         ),
         (&PatientHeader::default(), &[]),
+        &MYHEALTH_EU_LABORATORY,
     )
     .await
+}
+
+/// A synthetic NPU code of the cholesterol result, which MyHealth@EU
+/// Laboratory 9.2.0 `eHDSILabCodeWithExceptions` takes no system of.
+const NPU: (&str, &str) = ("urn:oid:1.2.208.176.2.1", "NPU01566");
+
+/// The testkit's composition with its analyte coded `NPU` in place of LOINC.
+fn npu_composition(directory: &std::path::Path) -> Result<String, Box<dyn Error>> {
+    let composition = fixture::composition(
+        directory,
+        &[("urn:oid:2.999.1", "synthetic-patient-0001")],
+        (
+            "7c4e1d20-0000-4000-8000-0000000008b1::cdr-a.example.org::1",
+            &[],
+        ),
+    )?;
+    let mut tree: serde_json::Value = serde_json::from_str(&composition)?;
+    let mut recoded = 0;
+    recode(&mut tree, &mut recoded);
+    assert_eq!(1, recoded, "the analyte's one coding: {composition}");
+    Ok(tree.to_string())
+}
+
+/// Recodes each `CODE_PHRASE` of `node` holding the LOINC analyte to `NPU`,
+/// counting them in `recoded`.
+fn recode(node: &mut serde_json::Value, recoded: &mut usize) {
+    match node {
+        serde_json::Value::Object(map) => {
+            if map.get("code_string").and_then(serde_json::Value::as_str) == Some(fixture::ANALYTE)
+            {
+                map.insert(String::from("code_string"), serde_json::Value::from(NPU.1));
+                if let Some(terminology) = map
+                    .get_mut("terminology_id")
+                    .and_then(serde_json::Value::as_object_mut)
+                {
+                    terminology.insert(String::from("value"), serde_json::Value::from(NPU.0));
+                }
+                *recoded += 1;
+                return;
+            }
+            for value in map.values_mut() {
+                recode(value, recoded);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for value in items.iter_mut() {
+                recode(value, recoded);
+            }
+        }
+        _ => {}
+    }
+}
+
+// NOTE: MyHealth@EU Laboratory 9.2.0 Observation-resultslab-lab-myhealtheu binds Observation.code
+// required to eHDSILabCodeWithExceptions; Implementing Regulation (EU) 2026/2083 Art 3(4).
+#[tokio::test]
+async fn under_its_own_guide_an_npu_coded_result_gains_its_loinc_code() -> TestResult {
+    let (server, terminology) = conforming::transcoding_terminology().await?;
+    wiremock::Mock::given(wiremock::matchers::method("POST"))
+        .and(wiremock::matchers::path("/fhir/ConceptMap/$translate"))
+        .and(wiremock::matchers::body_string_contains(NPU.1))
+        .respond_with(wiremock::ResponseTemplate::new(200).set_body_raw(
+            format!(
+                r#"{{"resourceType":"Parameters","parameter":[{{"name":"result","valueBoolean":true}},{{"name":"match","part":[{{"name":"equivalence","valueCode":"equivalent"}},{{"name":"concept","valueCoding":{{"system":"http://loinc.org","code":"{}"}}}}]}}]}}"#,
+                fixture::ANALYTE
+            ),
+            "application/fhir+json",
+        ))
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    let dir = tempfile::tempdir()?;
+    let opt = std::fs::read_to_string(fixture::opt())?;
+    let delivered = conforming::delivered(
+        &Served::compile(Template::of(&opt, &[]))?,
+        (
+            &npu_composition(dir.path())?,
+            "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b1",
+        ),
+        (&PatientHeader::default(), &[]),
+        (&terminology, &MYHEALTH_EU_LABORATORY),
+    )
+    .await?;
+    assert!(delivered.unbound.is_empty(), "{:?}", delivered.unbound);
+    let bundle = serde_json::to_value(&delivered.bundle)?;
+    let codings: Vec<(String, String)> = bundle["entry"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|entry| &entry["resource"])
+        .filter(|resource| resource["resourceType"] == "Observation")
+        .flat_map(|observation| {
+            observation["code"]["coding"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .filter_map(|coding| {
+            Some((
+                coding["system"].as_str()?.to_owned(),
+                coding["code"].as_str()?.to_owned(),
+            ))
+        })
+        .collect();
+    assert!(
+        codings.contains(&(NPU.0.to_owned(), NPU.1.to_owned())),
+        "the recorded NPU coding stays: {codings:?}"
+    );
+    assert!(
+        codings.contains(&(
+            String::from("http://loinc.org"),
+            fixture::ANALYTE.to_owned()
+        )),
+        "the LOINC code the binding takes is added: {codings:?}"
+    );
+    Ok(())
 }
 
 /// Every error FerroBRIDGE's validator finds in `document` against

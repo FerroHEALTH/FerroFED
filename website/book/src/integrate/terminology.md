@@ -120,25 +120,34 @@ url = "https://terminology.example.org/fhir/"
 ```
 
 With `myhealth-eu`, each concept of a summary or report entry at an element a
-MyHealth@EU Core required binding names is asked of
+required binding of the document's own MyHealth@EU guide names is asked of
 `ValueSet/$validate-code` against the binding's value set, since a code's
 system does not decide membership (the allergen value set takes SNOMED CT
 only through its enumerated non-drug allergens). A concept that is no
 member is also asked of `ConceptMap/$translate` for the systems the value
-set draws from: `Condition.code` for ICD-10
-(`eHDSIProblemWithExceptions`) and `AllergyIntolerance.code` for ATC
-(`eHDSIAllergenWithExceptions`), whatever system the concept was recorded
-in. The same rule applies as above: only an `equivalent` or `equal` match
+set draws from, whatever system the concept was recorded in:
+
+| Document | Guide | Bindings translated |
+|---|---|---|
+| Patient summary | MyHealth@EU Core 1.0.1 | `Condition.code` to ICD-10 (`eHDSIProblemWithExceptions`), `AllergyIntolerance.code` to ATC (`eHDSIAllergenWithExceptions`) |
+| Laboratory report | MyHealth@EU Laboratory 9.2.0 | `Observation.code` and `ServiceRequest.code` to LOINC (`eHDSILabCodeWithExceptions`) |
+| Discharge report | MyHealth@EU HDR 9.2.0 | Core's, of which the report writes the diagnosis `Condition.code` |
+| Imaging report | MyHealth@EU Imaging 9.1.1 | Core's |
+| Vaccination history | MyHealth@EU Vaccination 10.0.0-preview | Core's; `Immunization.vaccineCode` takes the SNOMED CT and ATC codes it is written in (`eHDSIVaccine`) |
+
+Each guide's other required bindings on the elements the shipped mappings
+write take the system the source records, as the bindings of `eehrxf`
+record, so they need no translation. The same rule applies as above: only an `equivalent` or `equal` match
 becomes a coding, after the recorded ones. The terminology server holds the
 value maps; FerroFED embeds none. A concept no translation reaches is kept
 as recorded, and the gateway logs how many there were and where, by element
 path alone. The document then does not meet that MyHealth@EU binding, which
 the contact point sees. The default, `none`, asks only for the eHealth
 Network's preferred systems for a summary and nothing for a report.
-Transcoding does not apply to a received document. Of the reports, only the
-discharge report writes an element these two bindings name (the diagnosis
-`Condition.code`); the laboratory, imaging and vaccination reports are
-written as recorded. A received dispensation is translated the other way,
+Transcoding does not apply to a received document. A laboratory result
+recorded in NPU gains its LOINC code; an imaging report and a vaccination
+history whose codes already meet their bindings are written as recorded. A
+received dispensation is translated the other way,
 into the code systems its owner records, when its `[[fhir.serve]]` entry
 names them
 ([Translating a dispensation](prescription-members.md#translating-a-dispensation-into-the-members-code-systems)).

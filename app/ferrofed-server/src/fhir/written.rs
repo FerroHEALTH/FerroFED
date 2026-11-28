@@ -406,7 +406,11 @@ async fn document(
         ..report
     };
     let delivered = served
-        .document(&body, report, (&fhir.terminology, fhir.bindings))
+        .document(
+            &body,
+            report,
+            (&fhir.terminology, fhir.transcode.report(written)),
+        )
         .await;
     match delivered {
         Ok(delivered) => {

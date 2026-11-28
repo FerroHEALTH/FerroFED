@@ -20,6 +20,7 @@ use eehrxf::document::imaging::{IMAGING_BUNDLE, MYHEALTHEU_IMAGING_TYPE};
 use eehrxf::receive::ReceivedDocument;
 use eehrxf::receive::conform::CheckError;
 use eehrxf::terminology::Terminology;
+use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
 use ferrofed_eehrxf::imaging::{self, ARCHETYPE, ELEMENT, SLUG, Served};
 use ferrofed_eehrxf::prescriptions::mapped::Template;
 use ferrofed_eehrxf::reserved::{self, NAMESPACE, VERSION};
@@ -116,6 +117,7 @@ async fn transcoding_for_myhealth_eu_leaves_an_imaging_report_as_recorded() -> T
             "urn:uuid:5b0c3f7e-0000-4000-8000-00000000e101",
         ),
         (&PatientHeader::default(), &[]),
+        &MYHEALTH_EU_CORE,
     )
     .await
 }
