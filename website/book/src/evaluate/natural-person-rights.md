@@ -39,7 +39,7 @@ This page is not legal advice.
 | Art 7(1), transmission to another provider | the healthcare provider | adds no fee, limit or format | met |
 | Art 7(2), cross-border transmission | the national contact point | serves the requests a national connector relays: patient summaries, laboratory, discharge and imaging reports, and prescriptions and dispensations where members serve them | met |
 | Art 7(3), transmission to social security | the healthcare provider | outside the intended purpose | not the gateway's |
-| Art 7(4), sending a downloaded copy | the receiving provider | receives patient summaries and laboratory, discharge and imaging reports, and dispensations where members serve them; the reports wait on their hazards (#2044) | partial |
+| Art 7(4), sending a downloaded copy | the receiving provider | receives patient summaries and laboratory, discharge and imaging reports, and dispensations where members serve them, through the interoperability component offered for its Annex II purpose | met |
 | Art 8, restricting access | the person, the consent service and the member | carries the restriction out and hides its fact | met |
 | Art 9, information on access | the access service | records every access for at least three years and serves the search | met |
 | Art 10, opting out | the Member State | an opt-out is carried out as a restriction is | not the gateway's |
@@ -320,6 +320,14 @@ at the member a `[[fhir.receive]]` declares for it
 ([Discharge reports the gateway receives](../integrate/discharge-reports.md#discharge-reports-the-gateway-receives)).
 An imaging report is received the same way
 ([Imaging reports the gateway receives](../integrate/imaging-reports.md#imaging-reports-the-gateway-receives)).
+A received report names in its composition's Comment each element the
+member's record does not carry, so the member's reader can read what the
+person sent, with the original kept beside it (hazards I-16, I-21 and I-22,
+closed at S4, P1; `fhir/receive/laboratory.rs`:
+`a_range_text_the_composition_lacks_is_declared_beside_the_original`). The
+interoperability component is offered for its Annex II purpose
+([Overall residual risk](clinical-safety.md#overall-residual-risk),
+[#2044](https://github.com/FerroHEALTH/FerroFED/issues/2044)).
 
 ## Art 8: restricting access
 
