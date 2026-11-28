@@ -3321,9 +3321,9 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "openehr-adl"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "809018872956d0c99d69cd4960703abecfd76b15fcce1d289667f328d504a28a"
+checksum = "1989bb0218d1385327557f740ec265a868cdcf7d036d988865e5a3be2031f8ed"
 dependencies = [
  "indexmap 2.14.2",
  "jiff 0.2.46",
@@ -3447,9 +3447,9 @@ dependencies = [
 
 [[package]]
 name = "openehr-query"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5fd9d76db5f4338bdc121ad4aacb62bc9231c161d9d0e3c712e1477b1c4091f"
+checksum = "b023209d0d649e38c0671a685260972dff4c6cfbd57a46a090f333215666ae5d"
 dependencies = [
  "chumsky",
  "logos",
