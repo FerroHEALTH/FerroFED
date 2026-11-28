@@ -14,7 +14,7 @@ use std::time::Duration;
 use ferrohealth_secret::secret_url::SecretUrl;
 use ferrohealth_session::config::OidcSection;
 use ferrohealth_session::record::SignedIn;
-use ferrohealth_smart::oidc::{Callback, PendingSignIn};
+use ferrohealth_smart::oidc::{Callback, PendingSignIn, RelyingParty};
 use jsonwebtoken::{Algorithm, Header};
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, ResponseTemplate};
@@ -38,67 +38,115 @@ pub struct Answer<'a> {
     pub refresh_token: Option<&'a str>,
 }
 
+/// A test OpenID Provider: its server, publishing its metadata and key set,
+/// and the issuer that signs its ID Tokens.
+#[derive(Debug)]
+pub struct Provider {
+    server: Server,
+    issuer: Issuer,
+}
+
+impl Provider {
+    /// Starts a provider on a free loopback port.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of an issuer that cannot be made or published.
+    pub async fn start() -> Result<Self, Box<dyn Error>> {
+        let server = Server::start().await;
+        let issuer = Issuer::new(server.uri())?;
+        issuer.publish(&server).await?;
+        Ok(Self { server, issuer })
+    }
+
+    /// The provider's issuer identifier, its base URL.
+    #[must_use]
+    pub fn uri(&self) -> String {
+        self.server.uri()
+    }
+
+    /// The console's `[oidc]` section at this provider, with every
+    /// endpoint named.
+    #[must_use]
+    pub fn section(&self) -> OidcSection {
+        let uri = self.uri();
+        OidcSection {
+            issuer: SecretUrl::new(uri.clone()),
+            authorization_endpoint: Some(SecretUrl::new(format!("{uri}/auth"))),
+            token_endpoint: Some(SecretUrl::new(format!("{uri}/token"))),
+            jwks_uri: Some(SecretUrl::new(format!("{uri}{JWKS_PATH}"))),
+            client_id: String::from(CLIENT_ID),
+            redirect_uri: SecretUrl::new("http://127.0.0.1:3000/auth/callback"),
+            ..OidcSection::default()
+        }
+    }
+
+    /// Completes a sign-in at `party`, the provider answering with `answer`
+    /// and an ID Token signed with ES256, and returns what it leaves a
+    /// session, with that ID Token.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of a sign-in the relying party refuses.
+    pub async fn sign_in(
+        &self,
+        party: &RelyingParty,
+        answer: Answer<'_>,
+    ) -> Result<(SignedIn, String), Box<dyn Error>> {
+        let pending = PendingSignIn::mint()?;
+        let now = jiff::Timestamp::now().as_second();
+        let claims = serde_json::json!({
+            "iss": self.issuer.name(),
+            "aud": CLIENT_ID,
+            "sub": "synthetic-operator",
+            "iat": now,
+            "exp": now + 300,
+            "nonce": pending.nonce(),
+            "name": answer.name,
+        });
+        let mut header = Header::new(Algorithm::ES256);
+        header.kid = Some(String::from("k1"));
+        let id_token = self.issuer.sign(&header, &claims.to_string())?;
+        let mut body = serde_json::Map::new();
+        body.insert(String::from("access_token"), answer.access_token.into());
+        body.insert(String::from("token_type"), "Bearer".into());
+        body.insert(String::from("id_token"), id_token.clone().into());
+        if let Some(lifetime) = answer.expires_in {
+            body.insert(String::from("expires_in"), lifetime.as_secs().into());
+        }
+        if let Some(refresh) = answer.refresh_token {
+            body.insert(String::from("refresh_token"), refresh.into());
+        }
+        let body = serde_json::Value::Object(body);
+        Mock::given(method("POST"))
+            .and(path("/token"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .insert_header("content-type", "application/json")
+                    .set_body_string(body.to_string()),
+            )
+            .mount(&self.server)
+            .await;
+        let signed = party
+            .exchange(
+                &pending,
+                &Callback::granted("synthetic-code", pending.state()),
+            )
+            .await?;
+        Ok((SignedIn::from_oidc(signed), id_token))
+    }
+}
+
 /// What a sign-in answered with `answer` leaves a session, with the ID Token
-/// it was completed with.
+/// it was completed with, at a provider of its own and the relying party of
+/// its `[oidc]` section.
 ///
 /// # Errors
 ///
 /// Returns the error of a test provider that cannot start, or of a sign-in
 /// the relying party refuses.
 pub async fn signed_in(answer: Answer<'_>) -> Result<(SignedIn, String), Box<dyn Error>> {
-    let server = Server::start().await;
-    let uri = server.uri();
-    let issuer = Issuer::new(uri.clone())?;
-    issuer.publish(&server).await?;
-    let section = OidcSection {
-        issuer: SecretUrl::new(uri.clone()),
-        authorization_endpoint: Some(SecretUrl::new(format!("{uri}/auth"))),
-        token_endpoint: Some(SecretUrl::new(format!("{uri}/token"))),
-        jwks_uri: Some(SecretUrl::new(format!("{uri}{JWKS_PATH}"))),
-        client_id: String::from(CLIENT_ID),
-        redirect_uri: SecretUrl::new("http://127.0.0.1:3000/auth/callback"),
-        ..OidcSection::default()
-    };
-    let party = section.check()?.relying_party().await?;
-    let pending = PendingSignIn::mint()?;
-    let now = jiff::Timestamp::now().as_second();
-    let claims = serde_json::json!({
-        "iss": issuer.name(),
-        "aud": CLIENT_ID,
-        "sub": "synthetic-operator",
-        "iat": now,
-        "exp": now + 300,
-        "nonce": pending.nonce(),
-        "name": answer.name,
-    });
-    let mut header = Header::new(Algorithm::ES256);
-    header.kid = Some(String::from("k1"));
-    let id_token = issuer.sign(&header, &claims.to_string())?;
-    let mut body = serde_json::Map::new();
-    body.insert(String::from("access_token"), answer.access_token.into());
-    body.insert(String::from("token_type"), "Bearer".into());
-    body.insert(String::from("id_token"), id_token.clone().into());
-    if let Some(lifetime) = answer.expires_in {
-        body.insert(String::from("expires_in"), lifetime.as_secs().into());
-    }
-    if let Some(refresh) = answer.refresh_token {
-        body.insert(String::from("refresh_token"), refresh.into());
-    }
-    let body = serde_json::Value::Object(body);
-    Mock::given(method("POST"))
-        .and(path("/token"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .insert_header("content-type", "application/json")
-                .set_body_string(body.to_string()),
-        )
-        .mount(&server)
-        .await;
-    let signed = party
-        .exchange(
-            &pending,
-            &Callback::granted("synthetic-code", pending.state()),
-        )
-        .await?;
-    Ok((SignedIn::from_oidc(signed), id_token))
+    let provider = Provider::start().await?;
+    let party = provider.section().check()?.relying_party().await?;
+    provider.sign_in(&party, answer).await
 }
