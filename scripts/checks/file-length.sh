@@ -176,34 +176,6 @@ if [[ "$mode" != "files" ]]; then
   while IFS= read -r f; do files+=("$f"); done < <(git ls-files -- '*.rs' 'website/book/src/*.md' ':(glob,exclude)**/vendor/**')
 fi
 
-# A template under a generator's src/templates/ is the text of one generated
-# file, embedded verbatim, so it is generated output in source form.
-hand_written() {
-  local file="$1"
-  case "$file" in
-  */vendor/* | */src/templates/*) return 1 ;;
-  *) ;;
-  esac
-  ! head -n1 "$file" | grep -q '@generated'
-}
-
-# How a file over the limit splits: a Rust file into a module folder, a book
-# page into pages of its chapter.
-split_hint() {
-  case "$1" in
-  *.md) printf 'pages of its chapter in SUMMARY.md' ;;
-  *) printf 'a module folder' ;;
-  esac
-}
-
-# The allow-list entry of a path, as "<lines> <tag>", or nothing (bash 3.2 has
-# no associative arrays, so the list is read per lookup).
-listed() {
-  local path="$1"
-  [[ -f "$ALLOW" ]] || return 0
-  awk -v p="$path" '$1 !~ /^#/ && $2 == p { print $1, $3 }' "$ALLOW"
-}
-
 fail=0
 warn=0
 # --update lowers the list to what the tree holds and never raises it.
@@ -251,38 +223,86 @@ if [[ "$mode" = "check" ]] && [[ -f "$ALLOW" ]]; then
     fail=1
   done < "$ALLOW"
 fi
+# A file under vendor/ is vendored, and a template under a generator's
+# src/templates/ is the text of one generated file, embedded verbatim, so
+# both are generated output in source form.
+checked=()
 for f in ${files[@]+"${files[@]}"}; do
   [[ -f "$f" ]] || continue
-  hand_written "$f" || continue
-  n=$(wc -l < "$f" | tr -d " ")
-  entry=$(listed "$f")
-  if [[ -n "$entry" ]]; then
-    recorded=${entry%% *}
-    tag=${entry#* }
-    # [[ -gt ]] evaluates its operands as arithmetic, so the count read from
-    # the allow-list is held to digits before it is compared.
-    if [[ ! "$recorded" =~ ^[0-9]+$ ]]; then
-      note "FAIL $f: its allow-list entry records '$recorded', not a line count"
-      fail=1
-    elif [[ "$n" -gt "$recorded" ]]; then
-      note "FAIL $f: $n lines, listed at $recorded ($tag); a listed file may not grow, split it"
-      fail=1
-    elif [[ "$n" -le "$SOFT" ]]; then
-      note "FAIL $f: $n lines, under the limit; remove its allow-list entry"
-      fail=1
-    elif [[ "$n" -lt "$recorded" ]]; then
-      note "note: $f shrank to $n lines from $recorded; --update lowers its entry"
-    fi
-    continue
-  fi
-  if [[ "$n" -gt "$HARD" ]]; then
-    note "FAIL $f: $n lines, over the hard limit of $HARD; split it into $(split_hint "$f")"
-    fail=1
-  elif [[ "$n" -gt "$SOFT" ]]; then
-    note "warn $f: $n lines, over $SOFT; split it before it grows"
-    warn=$((warn + 1))
-  fi
+  case "$f" in
+  */vendor/* | */src/templates/*) continue ;;
+  *) ;;
+  esac
+  checked+=("$f")
 done
+# One pass over every file: the files whose first line carries a `@generated`
+# banner, then the line count of each, as `wc -l` counts them.
+work="$(mktemp -d)"
+# shellcheck disable=SC2064 # expand $work now: the local is gone at EXIT.
+trap "rm -rf '$work'" EXIT
+: > "$work/generated"
+: > "$work/counts"
+: > "$work/checked"
+if [[ ${#checked[@]} -gt 0 ]]; then
+  printf '%s\n' "${checked[@]}" > "$work/checked"
+  # shellcheck disable=SC2016 # the awk program is single-quoted so the shell expands none of it.
+  printf '%s\0' "${checked[@]}" |
+    xargs -0 awk 'FNR == 1 { if (index($0, "@generated")) print FILENAME; nextfile }' > "$work/generated"
+  printf '%s\0' "${checked[@]}" | xargs -0 wc -l > "$work/counts"
+fi
+allow_list=/dev/null
+[[ -f "$ALLOW" ]] && allow_list="$ALLOW"
+# Every verdict in the order the files are listed: a listed file against its
+# recorded count, any other against $SOFT and $HARD. The last line is
+# "<fail> <warn>".
+verdicts="$(awk -v soft="$SOFT" -v hard="$HARD" -v allow="$allow_list" -v gen="$work/generated" -v counts="$work/counts" '
+  BEGIN {
+    while ((getline line < allow) > 0) {
+      split(line, part, " ")
+      if (part[1] ~ /^#/ || part[2] == "") continue
+      if (!(part[2] in recorded)) { recorded[part[2]] = part[1]; tag[part[2]] = part[3] }
+    }
+    while ((getline line < gen) > 0) generated[line] = 1
+    while ((getline line < counts) > 0) {
+      sub(/^[ \t]+/, "", line)
+      n = line; sub(/[ \t].*$/, "", n)
+      name = line; sub(/^[0-9]+[ \t]+/, "", name)
+      count[name] = n
+    }
+    fail = 0; warn = 0
+  }
+  {
+    f = $0
+    if (f in generated) next
+    n = count[f] + 0
+    if (f in recorded) {
+      r = recorded[f]
+      if (r !~ /^[0-9]+$/) {
+        printf "  FAIL %s: its allow-list entry records \x27%s\x27, not a line count\n", f, r; fail = 1
+      } else if (n > r + 0) {
+        printf "  FAIL %s: %d lines, listed at %s (%s); a listed file may not grow, split it\n", f, n, r, tag[f]; fail = 1
+      } else if (n <= soft) {
+        printf "  FAIL %s: %d lines, under the limit; remove its allow-list entry\n", f, n; fail = 1
+      } else if (n < r + 0) {
+        printf "  note: %s shrank to %d lines from %s; --update lowers its entry\n", f, n, r
+      }
+      next
+    }
+    if (n > hard) {
+      hint = (f ~ /\.md$/) ? "pages of its chapter in SUMMARY.md" : "a module folder"
+      printf "  FAIL %s: %d lines, over the hard limit of %d; split it into %s\n", f, n, hard, hint; fail = 1
+    } else if (n > soft) {
+      printf "  warn %s: %d lines, over %d; split it before it grows\n", f, n, soft; warn++
+    }
+  }
+  END { print fail, warn }
+' "$work/checked")"
+summary="${verdicts##*$'\n'}"
+if [[ "$verdicts" == *$'\n'* ]]; then
+  printf '%s\n' "${verdicts%$'\n'*}"
+fi
+read -r found_fail warn <<< "$summary"
+[[ "$found_fail" -eq 1 ]] && fail=1
 
 if [[ "$fail" -eq 0 ]]; then
   note "OK: no hand-written .rs file or book page over $HARD lines outside the allow-list ($warn over $SOFT unlisted)"
