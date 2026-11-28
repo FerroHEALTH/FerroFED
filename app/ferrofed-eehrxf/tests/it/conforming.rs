@@ -15,7 +15,7 @@ use ferrobridge_validator::set::PackageSet;
 use std::sync::Arc;
 
 use eehrxf::terminology::Terminology;
-use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE};
+use eehrxf::terminology::translation::Binding;
 use ferrofed_eehrxf::report::{Delivered, Report, ServedError, Writes};
 use ferrofed_eehrxf::summary::Organisation;
 use ferrofed_eehrxf::terminology::BridgeTerminology;
@@ -115,13 +115,15 @@ pub(crate) async fn transcoding_terminology() -> Result<(Server, Terminology), B
     Ok((server, terminology))
 }
 
-/// Holds that transcoding for MyHealth@EU leaves the report `served` writes
-/// from `composition` as it is and asks the server for no translation: no
-/// MyHealth@EU Core binding is on an element the report writes.
+/// Holds that transcoding for MyHealth@EU to `bindings`, those of the
+/// report's own guide, leaves the report `served` writes from `composition`
+/// as it is and asks the server for no translation: every code the report
+/// writes at a bound element is in a system its binding takes.
 pub(crate) async fn untouched(
     served: &dyn Writes,
     (composition, identifier): (&str, &str),
     (header, attesters): (&PatientHeader, &[Attester]),
+    bindings: &[Binding],
 ) -> Result<(), Box<dyn Error>> {
     let (stub, terminology) = transcoding_terminology().await?;
     let write = |bindings| {
@@ -133,7 +135,7 @@ pub(crate) async fn untouched(
         )
     };
     let recorded = write(&[]).await?;
-    let transcoded = write(&MYHEALTH_EU_CORE).await?;
+    let transcoded = write(bindings).await?;
     assert!(transcoded.unbound.is_empty(), "{:?}", transcoded.unbound);
     assert_eq!(
         serde_json::to_value(&recorded.bundle)?,

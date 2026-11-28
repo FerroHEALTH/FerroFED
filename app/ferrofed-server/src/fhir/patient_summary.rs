@@ -233,7 +233,7 @@ pub(super) async fn document(
         (
             &fhir.mappings,
             &fhir.terminology,
-            fhir.bindings,
+            fhir.transcode.summary(),
             fhir.designations.as_deref(),
         ),
     )
