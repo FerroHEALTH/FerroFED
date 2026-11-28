@@ -78,7 +78,7 @@ readonly REFUSED_TERMS='NCPeH|NCP-A|NCP-B|Country of affiliation|Country of trea
 # A not-applicable conclusion names its provision: an act by its number
 # (2026/2083, Regulation (EU) 2025/327), an eHDSI specification or an
 # Xt-EHR deliverable, or the plain statement that no read text assigns it.
-readonly PROVISION='[0-9]{4}/[0-9]+|eHDSI|Xt-EHR|no read text assigns it; our own reading'
+readonly PROVISION='[0-9][0-9][0-9][0-9]/[0-9]+|eHDSI|Xt-EHR|no read text assigns it; our own reading'
 readonly QUOTES=$'"|\xe2\x80\x9c|\xe2\x80\x9d|\xe2\x80\x9e|\xc2\xab|\xc2\xbb|\xe2\x80\x98'
 
 failures=0
@@ -93,78 +93,159 @@ usage() {
   exit 2
 }
 
-has_heading() {
-  local file="$1" text="$2"
-  awk -v want="$text" '
-    /^```/ { fence = !fence; next }
-    !fence && /^#+ / { h = $0; sub(/^#+ /, "", h); if (h == want) found = 1 }
-    END { exit !found }
-  ' "$file"
-}
-
-has_test() {
-  local file="$1" name="$2"
-  awk -v want="$name" '
-    { line[NR] = $0 }
-    $0 ~ ("fn " want "\\(") {
-      # Walk back over the attributes and comments above the fn, a
-      # multi-line attribute included, to the end of the item before it.
-      for (k = NR - 1; k > 0 && line[k] !~ /^[[:space:]]*$/ && line[k] !~ /[;{}][[:space:]]*$/; k--)
-        if (line[k] ~ /^[[:space:]]*#\[.*test(\]|\()/) found = 1
+# rows OUT: writes to OUT every refusal of the mapping's rows, one a line, in
+# row order and, within a row, in check order. The mapping is read in one pass,
+# then each evidence path is looked up once: whether it exists, the headings
+# of each Markdown file, and the functions of each Rust file a test
+# attribute marks, walking back over the attributes and comments above the
+# fn, a multi-line attribute included, to the end of the item before it.
+rows() {
+  local work path markdown rust pair status=0
+  work="$(mktemp -d)"
+  # Each evidence path, once.
+  awk -F'\t' '
+    /^#/ || $0 == "" { next }
+    {
+      for (n = 1; n <= NF; n++) {
+        rest = $n
+        while (rest != "") {
+          cut = index(rest, "; ")
+          if (cut) { item = substr(rest, 1, cut - 1); rest = substr(rest, cut + 2) } else { item = rest; rest = "" }
+          anchor = index(item, "::")
+          print (anchor ? substr(item, 1, anchor - 1) : item)
+        }
+      }
     }
-    END { exit !found }
-  ' "$file"
-}
-
-check_evidence() {
-  local line="$1" rest="$2" item path anchor
-  [[ "$rest" != - && -n "$rest" ]] || {
-    fail "$MAPPING line $line names no evidence."
-    return
-  }
-  while [[ -n "$rest" ]]; do
-    item="${rest%%; *}"
-    if [[ "$item" == "$rest" ]]; then rest=""; else rest="${rest#*; }"; fi
-    path="${item%%::*}"
-    anchor=""
-    [[ "$path" == "$item" ]] || anchor="${item#*::}"
+  ' "$MAPPING" | sort -u > "$work/paths"
+  : > "$work/present"
+  while IFS= read -r path; do
     case "$path" in
-    /* | *..* | '')
-      fail "$MAPPING line $line: \"$path\" is not a path inside the tree."
-      continue
-      ;;
+    /* | *..* | '' | - ) continue ;;
     *) ;;
     esac
-    if [[ ! -f "$path" ]]; then
-      fail "$MAPPING line $line: $path does not exist."
-      continue
-    fi
-    [[ -n "$anchor" ]] || continue
+    [[ -f "$path" ]] && printf '%s\n' "$path" >> "$work/present"
+  done < "$work/paths"
+  markdown=()
+  rust=()
+  while IFS= read -r path; do
     case "$path" in
-    *.md) has_heading "$path" "$anchor" ||
-      fail "$MAPPING line $line: $path has no heading \"$anchor\"." ;;
-    *.rs) has_test "$path" "$anchor" ||
-      fail "$MAPPING line $line: $path has no test \"$anchor\"." ;;
-    *) fail "$MAPPING line $line: $path takes no anchor; only a Markdown heading or a Rust test does." ;;
+    *.md) markdown+=("$path") ;;
+    *.rs) rust+=("$path") ;;
+    *) ;;
     esac
-  done
-}
-
-# check_note LINE NOTE: FerroFED's conclusion, in its own words.
-check_note() {
-  local line="$1" note="$2"
-  [[ -n "$note" && "$note" != - ]] || {
-    fail "$MAPPING line $line states no conclusion in its note."
-    return
-  }
-  [[ "${#note}" -le "$NOTE_MAX" ]] ||
-    fail "$MAPPING line $line: the note is longer than $NOTE_MAX characters; state the conclusion, never the requirement."
-  if printf '%s' "$note" | grep -Eq "$QUOTES"; then
-    fail "$MAPPING line $line: the note carries a quotation mark; the catalogue is never quoted."
+  done < "$work/present"
+  : > "$work/headings"
+  : > "$work/tests"
+  if ((${#markdown[@]} > 0)); then
+    awk '
+      FNR == 1 { fence = 0 }
+      /^```/ { fence = !fence; next }
+      !fence && /^#+ / { h = $0; sub(/^#+ /, "", h); print FILENAME "\t" h }
+    ' ${markdown[@]+"${markdown[@]}"} > "$work/headings"
   fi
-  if printf '%s' "$note" | grep -Eiwq "$REFUSED_VERBS" || printf '%s' "$note" | grep -Ewq "$REFUSED_TERMS"; then
-    fail "$MAPPING line $line: the note uses a requirement verb or a catalogue term; write FerroFED's conclusion in its own words."
+  if ((${#rust[@]} > 0)); then
+    awk '
+      FNR == 1 { delete line }
+      { line[FNR] = $0 }
+      /fn [A-Za-z0-9_]+\(/ {
+        found = 0
+        for (k = FNR - 1; k > 0 && line[k] !~ /^[[:space:]]*$/ && line[k] !~ /[;{}][[:space:]]*$/; k--)
+          if (line[k] ~ /^[[:space:]]*#\[.*test(\]|\()/) found = 1
+        if (!found) next
+        rest = $0
+        while (match(rest, /fn [A-Za-z0-9_]+\(/)) {
+          print FILENAME "\t" substr(rest, RSTART + 3, RLENGTH - 4)
+          rest = substr(rest, RSTART + RLENGTH)
+        }
+      }
+    ' ${rust[@]+"${rust[@]}"} > "$work/tests"
   fi
+  for pair in $IDS; do
+    printf '%s\n' "$pair"
+  done > "$work/ids"
+  awk -F'\t' -v ids="$work/ids" -v header="$HEADER" -v note_max="$NOTE_MAX" -v quotes="$QUOTES" \
+    -v verbs="$REFUSED_VERBS" -v terms="$REFUSED_TERMS" -v provision="$PROVISION" -v apos="'" \
+    -v mapping="$MAPPING" -v present="$work/present" -v headings="$work/headings" -v tests="$work/tests" '
+    BEGIN {
+      while ((getline l < present) > 0) exists[l] = 1
+      while ((getline l < headings) > 0) heading[l] = 1
+      while ((getline l < tests) > 0) tested[l] = 1
+      while ((getline pair < ids) > 0) {
+        eq = index(pair, "=")
+        id = substr(pair, 1, eq - 1)
+        section[id] = substr(pair, eq + 1)
+        order[++known] = id
+      }
+      nquotes = split(quotes, quote, "|")
+      word = "[^A-Za-z0-9_]"
+    }
+    function refuse(text) { print text }
+    function words(text, re) { return text ~ ("(^|" word ")(" re ")(" word "|$)") }
+    # The fields bash read assigns from the row with a tab as IFS: runs of
+    # tabs split, leading ones dropped, the last field the rest.
+    function fields(row, out,    k, cut) {
+      sub(/^\t+/, "", row)
+      for (k = 1; k < 6; k++) {
+        cut = match(row, /\t+/)
+        if (cut) { out[k] = substr(row, 1, RSTART - 1); row = substr(row, RSTART + RLENGTH) } else { out[k] = row; row = "" }
+      }
+      sub(/\t+$/, "", row)
+      out[6] = row
+    }
+    function evidence(line, rest,    item, cut, path, anchor, at) {
+      if (rest == "-" || rest == "") { refuse(mapping " line " line " names no evidence."); return }
+      while (rest != "") {
+        cut = index(rest, "; ")
+        if (cut) { item = substr(rest, 1, cut - 1); rest = substr(rest, cut + 2) } else { item = rest; rest = "" }
+        at = index(item, "::")
+        path = at ? substr(item, 1, at - 1) : item
+        anchor = at ? substr(item, at + 2) : ""
+        if (path ~ /^\// || index(path, "..") || path == "") { refuse(mapping " line " line ": \"" path "\" is not a path inside the tree."); continue }
+        if (!(path in exists)) { refuse(mapping " line " line ": " path " does not exist."); continue }
+        if (anchor == "") continue
+        if (path ~ /\.md$/) {
+          if (!((path "\t" anchor) in heading)) refuse(mapping " line " line ": " path " has no heading \"" anchor "\".")
+        } else if (path ~ /\.rs$/) {
+          if (!((path "\t" anchor) in tested)) refuse(mapping " line " line ": " path " has no test \"" anchor "\".")
+        } else refuse(mapping " line " line ": " path " takes no anchor; only a Markdown heading or a Rust test does.")
+      }
+    }
+    function note_check(line, note,    q) {
+      if (note == "" || note == "-") { refuse(mapping " line " line " states no conclusion in its note."); return }
+      if (length(note) > note_max) refuse(mapping " line " line ": the note is longer than " note_max " characters; state the conclusion, never the requirement.")
+      for (q = 1; q <= nquotes; q++) if (index(note, quote[q])) { refuse(mapping " line " line ": the note carries a quotation mark; the catalogue is never quoted."); break }
+      if (words(tolower(note), verbs) || words(note, terms))
+        refuse(mapping " line " line ": the note uses a requirement verb or a catalogue term; write FerroFED" apos "s conclusion in its own words.")
+    }
+    {
+      row = $0
+      if (row ~ /^#/ || row == "") next
+      if (NF != 6) { refuse(mapping " line " NR " has not six tab-separated columns."); next }
+      fields(row, f)
+      id = f[1]; sec = f[2]; status = f[3]; ev = f[4]; issue = f[5]; note = f[6]
+      if (id == "id") {
+        if (row != header) refuse(mapping " header is not id, section, status, evidence, issue, note.")
+        next
+      }
+      if (!(id in section)) { refuse(mapping " line " NR ": " id " is not a requirement id of the catalogue."); next }
+      if (sec != section[id]) refuse(mapping " line " NR ": " id " is section " section[id] " of the catalogue, not " sec ".")
+      if (id in seen) refuse(mapping " line " NR ": " id " has a second row."); else seen[id] = 1
+      evidence(NR, ev)
+      note_check(NR, note)
+      if (issue != "-" && issue !~ /^#[0-9]+( #[0-9]+)*$/) refuse(mapping " line " NR ": the issue is - or #N, several separated by one space.")
+      if (status == "met" || status == "not-applicable") {
+        if (issue != "-") refuse(mapping " line " NR ": a " status " row names no issue.")
+        if (status == "not-applicable" && note !~ provision)
+          refuse(mapping " line " NR ": a not-applicable row names the provision that assigns it elsewhere, or says no read text assigns it; our own reading.")
+      } else if (status == "waits-art-15-1") {
+        if (index(" " issue " ", " #1425 ") == 0) refuse(mapping " line " NR ": a waits-art-15-1 row names #1425.")
+      } else if (status != "partly-met" && status != "not-met" && status != "not-assessed")
+        refuse(mapping " line " NR ": status \"" status "\" is not met, partly-met, waits-art-15-1, not-met, not-assessed or not-applicable.")
+    }
+    END { for (i = 1; i <= known; i++) if (!(order[i] in seen)) refuse(mapping " has no row for " order[i] ".") }
+  ' "$MAPPING" > "$1" || status=1
+  rm -rf -- "$work"
+  return "$status"
 }
 
 # sha256 FILE: the hex digest of FILE.
@@ -218,7 +299,7 @@ check_renders() {
 }
 
 run() {
-  local row line=0 seen=" " id section status evidence issue note pair want
+  local refusal refusals
   for f in "$MAPPING" "$BADGE" "$README" "$PAGE" "$SUMMARY" "$RENDER"; do
     [[ -f "$f" ]] || {
       fail "$f is missing."
@@ -226,56 +307,15 @@ run() {
       return
     }
   done
-  while IFS= read -r row; do
-    line=$((line + 1))
-    case "$row" in '#'* | '') continue ;; *) ;; esac
-    if [[ "$(printf '%s\n' "$row" | awk -F'\t' '{ print NF }')" != 6 ]]; then
-      fail "$MAPPING line $line has not six tab-separated columns."
-      continue
-    fi
-    IFS=$'\t' read -r id section status evidence issue note <<< "$row"
-    if [[ "$id" == id ]]; then
-      [[ "$row" == "$HEADER" ]] ||
-        fail "$MAPPING header is not id, section, status, evidence, issue, note."
-      continue
-    fi
-    want=""
-    for pair in $IDS; do
-      [[ "${pair%%=*}" == "$id" ]] && want="${pair#*=}"
-    done
-    if [[ -z "$want" ]]; then
-      fail "$MAPPING line $line: $id is not a requirement id of the catalogue."
-      continue
-    fi
-    [[ "$section" == "$want" ]] || fail "$MAPPING line $line: $id is section $want of the catalogue, not $section."
-    case "$seen" in
-    *" $id "*) fail "$MAPPING line $line: $id has a second row." ;;
-    *) seen="$seen$id " ;;
-    esac
-    check_evidence "$line" "$evidence"
-    check_note "$line" "$note"
-    [[ "$issue" == - || "$issue" =~ ^#[0-9]+( #[0-9]+)*$ ]] ||
-      fail "$MAPPING line $line: the issue is - or #N, several separated by one space."
-    case "$status" in
-    met | not-applicable)
-      [[ "$issue" == - ]] || fail "$MAPPING line $line: a $status row names no issue."
-      if [[ "$status" == not-applicable ]] && ! printf '%s' "$note" | grep -Eq "$PROVISION"; then
-        fail "$MAPPING line $line: a not-applicable row names the provision that assigns it elsewhere, or says no read text assigns it; our own reading."
-      fi
-      ;;
-    waits-art-15-1)
-      [[ " $issue " == *" #1425 "* ]] || fail "$MAPPING line $line: a waits-art-15-1 row names #1425."
-      ;;
-    partly-met | not-met | not-assessed) ;;
-    *) fail "$MAPPING line $line: status \"$status\" is not met, partly-met, waits-art-15-1, not-met, not-assessed or not-applicable." ;;
-    esac
-  done < "$MAPPING"
-  for pair in $IDS; do
-    case "$seen" in
-    *" ${pair%%=*} "*) ;;
-    *) fail "$MAPPING has no row for ${pair%%=*}." ;;
-    esac
-  done
+  refusals="$(mktemp)"
+  if rows "$refusals"; then
+    while IFS= read -r refusal; do
+      fail "$refusal"
+    done < "$refusals"
+  else
+    fail "could not read $MAPPING."
+  fi
+  rm -f -- "$refusals"
   check_renders
   check_copies
   finish
