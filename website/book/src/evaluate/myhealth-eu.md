@@ -51,8 +51,8 @@ Europe profiles and MyHealth@EU Core alone. The imaging
 report cannot be validated against the imaging guide at all: the guide's
 dependency closure names `hl7.fhir.eu.base` `2.0.0-gamma`, which no package
 registry publishes, so the validator loads nothing and the report counts as
-invalid, recorded as an upstream report on
-[#212](https://github.com/FerroHEALTH/FerroFED/issues/212).
+invalid, recorded as upstream report
+[#2163](https://github.com/FerroHEALTH/FerroFED/issues/2163).
 
 ## What the catalogue binds
 
