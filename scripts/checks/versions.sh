@@ -86,7 +86,9 @@
 #                          (EU) 2024/2847 Art 13(8)).
 #  16. component crates    the rows of the interoperability component, its
 #                          engine and the audit crates match the root
-#                          Cargo.toml [workspace.dependencies] requirement.
+#                          Cargo.toml [workspace.dependencies] requirement,
+#                          and the clinical safety risk file reviews the
+#                          pinned `eehrxf`.
 #
 # The container images check (9) holds docker/console/Dockerfile to the same
 # base-image row as docker/Dockerfile.
@@ -100,8 +102,8 @@
 #       Checks the checkout at <dir>, such as a git worktree, with this script.
 #   scripts/checks/versions.sh --self-test
 #       Drives the specification-constant, landing-release, README-status,
-#       book-pin, release-date, support-period and Kubernetes manifest
-#       checks against fixtures: an agreeing input passes and each drift,
+#       book-pin, release-date, support-period, Kubernetes manifest,
+#       component-crate and risk-file review checks against fixtures: an agreeing input passes and each drift,
 #       a missing manifest among them, fails.
 #   Any other argument prints this usage and exits 2.
 #
@@ -603,7 +605,24 @@ crate_rows() {
   return 0
 }
 
-# The self-test drives the two checks above against fixtures in a temporary
+# reviewed MATRIX RISK_FILE CRATE: RISK_FILE names CRATE at the version its
+# MATRIX row pins, as the review row of that move does.
+reviewed() {
+  local matrix_file="$1" risk="$2" crate="$3" want
+  want="$(pin_of "$crate" "$matrix_file")"
+  if [[ -z "$want" ]]; then
+    bad "$matrix_file has no $crate row"
+  elif [[ ! -f "$risk" ]]; then
+    bad "$risk is missing, and the $crate row names it"
+  elif ! grep -qF "\`$crate\` $want" "$risk"; then
+    bad "$crate: $matrix_file pins $want, and $risk reviews no move to it"
+  else
+    note "OK: $crate $want (reviewed in $risk)"
+  fi
+  return 0
+}
+
+# The self-test drives the checks above against fixtures in a temporary
 # directory: an agreeing input passes, and each kind of drift fails with its
 # reason.
 self_test() {
@@ -809,6 +828,12 @@ TABLES
   expect "a component the manifest moved" 1 crate_rows "$work/crates.md" "$work/moved.toml" eehrxf ihe-atna
   expect "an exact row over a caret requirement" 1 crate_rows "$work/crates.md" "$work/unpinned.toml" ihe-atna
   expect "a component with no row" 1 crate_rows "$work/crates.md" "$work/Cargo.toml" ehds-logging
+  local tick='`'
+  printf '| 2026-01-01 | before 0.0.1 | the component moves to %seehrxf%s 0.7.0 | no rating changes |\n' "$tick" "$tick" > "$work/risk.md"
+  printf '| 2026-01-01 | before 0.0.1 | the component moves to %seehrxf%s 0.6.0 | no rating changes |\n' "$tick" "$tick" > "$work/stale-risk.md"
+  expect "a component move the risk file reviews" 0 reviewed "$work/crates.md" "$work/risk.md" eehrxf
+  expect "a component move the risk file does not review" 1 reviewed "$work/crates.md" "$work/stale-risk.md" eehrxf
+  expect "a risk file that is missing" 1 reviewed "$work/crates.md" "$work/no-such-risk.md" eehrxf
 
   rm -r "$work"
   echo "versions: self-test OK."
@@ -1353,6 +1378,8 @@ echo "== component crates ($matrix <-> Cargo.toml)"
 # required by one root Cargo.toml line their rows restate (#1874).
 crate_rows "$matrix" Cargo.toml eehrxf fhirconnect openehr-mapping-core \
   ferrobridge-term ferrobridge-validator ihe-atna ehds-logging
+# Each move of the interoperability component is reviewed in the risk file.
+reviewed "$matrix" website/book/src/evaluate/clinical-safety.md eehrxf
 
 echo "== console toolchain ($matrix <-> Cargo.toml, ci.yml)"
 # FerroUI is pinned exactly, so the root Cargo.toml is held to its row; About
