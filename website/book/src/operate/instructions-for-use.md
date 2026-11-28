@@ -184,7 +184,7 @@ years = 3                      # Art 9(2): at least three years from each access
   `[[fhir.serve]]` only members that meet the contract FerroFED relies on,
   because the gateway computes no dispensability, counts no remaining
   dispensations and holds no lock
-  ([The member contract](../integrate/prescriptions.md#the-member-contract)).
+  ([The member contract](../integrate/prescription-members.md#the-member-contract)).
   Each such member states each prescription's dispensing status and the
   dispensations it has left, holds the prescriber's signature, and is the
   member that created the prescription, never one holding a copy. It
@@ -293,7 +293,7 @@ event, and its frequency is the event's:
 | Confirm an applied change to an onward credential or a binding section | under `config.ui = "managed"`, within `config.confirm` (two minutes by default) of the apply, once the gateway works with it; unconfirmed, it is rolled back | [Commit-confirm](configuration-revisions.md#commit-confirm) |
 | Bring a replica back in step | when `FerroFEDConfigurationDrift` fires: fix what the replica refused, then send it `SIGHUP` or apply a newer revision | [Several replicas](configuration-revisions.md#several-replicas) |
 | Back up the configuration revisions | under `config.ui = "managed"`, with the stored-query store and before every upgrade: the `redb` file or the PostgreSQL database, and the files of `config.secrets_dir` | [Turning it on](configuration-revisions.md#turning-it-on) |
-| Confirm a prescription member's contract | at admission, and when a member declared in `[[fhir.serve]]` changes its CDR product or version | [The member contract](../integrate/prescriptions.md#the-member-contract) |
+| Confirm a prescription member's contract | at admission, and when a member declared in `[[fhir.serve]]` changes its CDR product or version | [The member contract](../integrate/prescription-members.md#the-member-contract) |
 | Settle a prescription identifier collision | when the `PrescriptionIdentifierCollision` integrity incident is raised: two members hold one prescription identifier, and every dispensation for it is refused `409`, so agree with both members' operators which one owns it | [Every answer](../integrate/prescriptions.md#every-answer), [Integrity incidents](registry.md#integrity-incidents) |
 | Export the identity state | before a system that replaces FerroFED takes over, on each replica | [Exporting the identity state](identity-state-export.md), [Decommissioning](decommissioning.md) |
 | Keep each receiving category's packages complete | when you move a `[[fhir.receive]]` `package` or one of its dependencies to a new version: name every package of its dependency closure in `dependencies`, which `config check` holds to the manifests | [Receiving a document](../evaluate/receiving-documents.md) |
