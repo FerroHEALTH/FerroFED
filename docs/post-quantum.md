@@ -81,8 +81,8 @@ ML-DSA key signs its client assertions or its `DPoP` proofs with it, and the
 JWK Set publishes the assertion key; and `[signing] ml_dsa_key_file`
 publishes an ML-DSA key that signs the caller token of each node whose
 `[credentials."<endpoint id>"]` sets `conveyance_ml_dsa`. The Nuts grants
-stay classical, since no Nuts RFC defines ML-DSA, and so does the console
-sign-in, whose `[oidc]` section takes no `algorithms` list. The document
+stay classical, since no Nuts RFC defines ML-DSA. The console sign-in
+verifies ML-DSA ID Tokens when its `[oidc] algorithms` list them. The document
 tokens FerroFED signs and verifies itself are ML-DSA-65, under a key every
 replica derives from `fhir.id_key`. The document list's attachment hash is
 SHA-1 because FHIR R4 `Attachment.hash` defines it so, as a hash "not
@@ -118,7 +118,8 @@ until those services move.
 | DPoP proofs FerroFED signs with an EC dpop_key_file | ES256 or ES384 | no | RFC 9964 | `ferrohealth-smart client dpop, app/ferrofed-engine/src/dispatch/dpop.rs` |
 | Nuts grants FerroFED signs | ES256 or ES384 | no | the Nuts network's: the RFC021 grant is signed with the holder's DID key, RFC003 §4.2.1 lists PS256 to ES512, and no Nuts RFC defines ML-DSA | `app/ferrofed-engine/src/onward/grant/nl/nuts.rs, app/ferrofed-server/src/config/nl/nuts.rs` |
 | Signed Binary tokens of the document list | ML-DSA-65, under a key derived from fhir.id_key | yes | RFC 9964 | `app/ferrofed-server/src/fhir/binary.rs, app/ferrofed-server/src/ids.rs` |
-| Console sign-in ID token verification | RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, EdDSA | no | ferrohealth-session's: its [oidc] section takes no algorithms list, so the console accepts the relying party's classical defaults | `ferrohealth-smart oidc, app/ferrofed-console/src/config/settings.rs` |
+| Console sign-in ID token verification, [oidc] algorithms listing ML-DSA alone | ML-DSA-44, ML-DSA-65, ML-DSA-87 | yes | RFC 9964 | `ferrohealth-session config, ferrohealth-smart oidc, app/ferrofed-console/src/config/settings.rs` |
+| Console sign-in ID token verification, [oidc] at its default algorithms or listing a classical one | RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, EdDSA | no | RFC 9964 | `ferrohealth-session config, ferrohealth-smart oidc, app/ferrofed-console/src/config/settings.rs` |
 | Patient and document ids of the FHIR face, and identifier sealing | HMAC-SHA-256, AES-256-GCM, HKDF-SHA-256 | yes | NIST IR 8547 4.1.3 | `app/ferrofed-server/src/ids.rs` |
 | Caller references in the security log | HMAC-SHA-256 | yes | NIST IR 8547 4.1.3 | `app/ferrofed-server/src/auth/reference.rs` |
 | TRC patient pseudonyms | HMAC-SHA-256 | yes | NIST IR 8547 4.1.3 | `app/ferrofed-server/src/facade/trc.rs` |

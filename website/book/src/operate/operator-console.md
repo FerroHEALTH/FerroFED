@@ -528,6 +528,10 @@ scopes = ["openid"]
 offline_access = false
 end_session_endpoint = "https://idp.example.org/realms/ferrofed/protocol/openid-connect/logout"
 post_logout_redirect_uri = "https://console.example.org/"
+# The ID Token signature algorithms accepted; unset, RS256 to PS512, ES256,
+# ES384 and EdDSA. List an ML-DSA parameter set (RFC 9964) for a provider
+# that signs with one.
+# algorithms = ["ML-DSA-65"]
 
 [[admin.replicas]]
 name = "gateway-0"
