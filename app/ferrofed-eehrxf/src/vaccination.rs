@@ -31,8 +31,6 @@ use eehrxf::document::metadata::{Attestation as Authentication, DocumentMetadata
 use eehrxf::document::vaccination::{IMMUNIZATION_HISTORY, VACCINATION_HISTORY_FORM};
 use eehrxf::mapping::Mapping;
 use eehrxf::mappings::EUVAC;
-use eehrxf::terminology::Terminology;
-use eehrxf::terminology::translation::Binding;
 use ferrofed_identity::role::header::PatientHeader;
 use ferrofed_registry::definition::{StoredDefinition, query_name};
 use fhir_types::r4::codeable_concept::CodeableConcept;
@@ -53,7 +51,7 @@ use openehr_rm::v1_2::composition::composition::Composition;
 
 use crate::list::LOINC;
 use crate::prescriptions::mapped::Template;
-use crate::report::{self, Author, Delivered, Report, ServedError, Writes};
+use crate::report::{self, Author, Delivered, Report, ServedError, Transcoding, Writes};
 use crate::reserved::{NAMESPACE, SAVED, VERSION};
 use crate::section_query;
 
@@ -313,7 +311,7 @@ impl Writes for Served {
         &self,
         composition: &str,
         report: Report<'_>,
-        (terminology, bindings): (&Terminology, &[Binding]),
+        transcoding: Transcoding<'_>,
     ) -> Result<Delivered, ServedError> {
         let record = serde_json::from_str(composition).map_err(ServedError::Composition)?;
         if report.attesters.is_empty() {
@@ -327,7 +325,7 @@ impl Writes for Served {
             report.timestamp.to_owned(),
             String::from("Vaccination history"),
         );
-        report::languaged(&mut document, composition, terminology).await?;
+        report::languaged(&mut document, composition, transcoding.terminology).await?;
         let mapped = report::authored(
             &mut document,
             report,
@@ -336,7 +334,7 @@ impl Writes for Served {
             ),
             (&self.mapping, composition),
         )?;
-        let (run, unbound) = report::transcoded(mapped.bundle(), (terminology, bindings)).await?;
+        let (run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
         let withheld = report::withheld(&run);
         let sections = report::mapped_sections(&mut document, report, &run)?;
         for section in sections {

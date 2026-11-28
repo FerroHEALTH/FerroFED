@@ -153,7 +153,8 @@ names them
 ([Translating a dispensation](prescription-members.md#translating-a-dispensation-into-the-members-code-systems)).
 
 Set `designations` to a BCP 47 language tag, such as `nl`, and each coding a
-summary gains this way also carries the server's designation in that
+summary or a laboratory, discharge, imaging or vaccination report gains
+this way also carries the server's designation in that
 language, asked of `CodeSystem/$lookup` with `displayLanguage`, where the
 server holds one:
 
@@ -163,8 +164,8 @@ transcode = "myhealth-eu"
 designations = "nl"
 ```
 
-A server that refuses or does not answer the `$lookup` fails the summary as
-a failed translation does; a designation is never left out silently. The
+A server that refuses or does not answer the `$lookup` fails the summary or
+the report as a failed translation does; a designation is never left out silently. The
 configuration refuses `designations` without `transcode = "myhealth-eu"`
 and a value that is no language tag.
 

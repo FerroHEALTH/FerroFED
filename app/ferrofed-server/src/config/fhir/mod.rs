@@ -236,7 +236,7 @@ pub struct FhirSettings {
     /// server, as `[eehrxf.terminology] transcode` names them.
     pub transcode: crate::config::eehrxf::Transcode,
     /// The language of the designations each MyHealth@EU coding a summary
-    /// gains, as `[eehrxf.terminology] designations` names it.
+    /// or a report gains, as `[eehrxf.terminology] designations` names it.
     pub designations: Option<String>,
     /// The `[eehrxf.terminology]` table as written, which a reload
     /// compares.

@@ -28,7 +28,7 @@
 //! required bindings take ([`Transcode`]); the default, `none`, translates
 //! only a summary's codes, into the eHealth Network's preferred systems.
 //! With `transcode = "myhealth-eu"`, `designations`, a BCP 47 language tag
-//! such as `nl`, also gives each MyHealth@EU coding a summary gains the
+//! such as `nl`, also gives each MyHealth@EU coding a summary or a report gains the
 //! server's designation in that language where the server holds one
 //! (`CodeSystem/$lookup`).
 //! The table is optional: with none,
@@ -75,7 +75,7 @@ pub struct TerminologyServer {
     /// the server beside the recorded ones.
     pub transcode: Transcode,
     /// The language, a BCP 47 tag, of the designations each MyHealth@EU
-    /// coding a summary gains is given, when one is set.
+    /// coding a summary or a report gains is given, when one is set.
     pub designations: Option<String>,
 }
 
@@ -155,7 +155,7 @@ pub struct TerminologySettings {
     /// The codings each summary and report gains through the server.
     pub transcode: Transcode,
     /// The language of the designations each MyHealth@EU coding a summary
-    /// gains, a BCP 47 tag, when one is set.
+    /// or a report gains, a BCP 47 tag, when one is set.
     pub designations: Option<String>,
 }
 

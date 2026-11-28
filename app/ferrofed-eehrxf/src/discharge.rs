@@ -34,12 +34,10 @@ use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError};
 use openehr_query::printer;
 
 use crate::prescriptions::mapped::Template;
-use crate::report::{self, Author, Delivered, Report, ServedError, Writes};
+use crate::report::{self, Author, Delivered, Report, ServedError, Transcoding, Writes};
 use crate::reserved::{NAMESPACE, SAVED, VERSION};
 use crate::section_query;
 use async_trait::async_trait;
-use eehrxf::terminology::Terminology;
-use eehrxf::terminology::translation::Binding;
 
 /// The query's name in the reserved namespace.
 pub const SLUG: &str = "discharge-report";
@@ -141,7 +139,7 @@ impl Writes for Served {
         &self,
         composition: &str,
         report: Report<'_>,
-        (terminology, bindings): (&Terminology, &[Binding]),
+        transcoding: Transcoding<'_>,
     ) -> Result<Delivered, ServedError> {
         let mut document = Document::of(
             &MYHEALTHEU_DISCHARGE_REPORT_FORM,
@@ -150,14 +148,14 @@ impl Writes for Served {
             report.timestamp.to_owned(),
             String::from("Discharge report"),
         );
-        report::languaged(&mut document, composition, terminology).await?;
+        report::languaged(&mut document, composition, transcoding.terminology).await?;
         let mapped = report::authored(
             &mut document,
             report,
             Author::Record,
             (&self.mapping, composition),
         )?;
-        let (run, unbound) = report::transcoded(mapped.bundle(), (terminology, bindings)).await?;
+        let (run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
         let withheld = report::withheld(&run);
         let sections = report::mapped_sections(&mut document, report, &run)?;
         // NOTE: HL7 Europe HDR 1.0.0 composition-eu-hdr cmp-hdr-2: a discharge summary or a
