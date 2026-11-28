@@ -281,7 +281,8 @@ proptest! {
             Ok(Analysis::Patient(query)) => {
                 prop_assert!(!same, "a query seating the identifier again was dispatched: {aql}");
                 let node = query.for_node(&HierObjectId::new(EHR_ID).unwrap());
-                prop_assert!(!node.aql().contains(&id), "node query {} carries {}", node.aql(), id);
+                let without_scope = node.aql().replace(&format!("'{EHR_ID}'"), "");
+                prop_assert!(!without_scope.contains(&id), "node query {} carries {}", node.aql(), id);
             }
             Ok(other) => prop_assert!(false, "a patient query analysed as {other:?}"),
         }
