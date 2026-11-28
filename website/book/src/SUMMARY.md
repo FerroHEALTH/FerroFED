@@ -24,6 +24,7 @@
   - [The vaccination history over FHIR](integrate/vaccination-history.md)
   - [Terminology on the FHIR face](integrate/terminology.md)
 - [Prescriptions and dispensations over FHIR](integrate/prescriptions.md)
+- [Prescription members and the map mode](integrate/prescription-members.md)
 - [A national contact point](integrate/national-contact-point.md)
 
 # How-to guides: deploy and operate
