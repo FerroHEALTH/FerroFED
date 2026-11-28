@@ -192,11 +192,11 @@ impl Federation {
         let seams = (resolver.is_some(), consent.is_some());
         let dependencies = dependencies(settings, &snapshot, seams, &localization)?
             .with_demographics(demographics.is_some());
-        let requests = NodeRequests::new(snapshot.endpoints().map(Endpoint::id))
-            .with_latencies(Arc::clone(&observed.latencies));
         let federation = Self {
             id,
             access: access_log(settings, &snapshot)?.map(Arc::new),
+            requests: NodeRequests::new(snapshot.endpoints().map(Endpoint::id))
+                .with_latencies(Arc::clone(&observed.latencies)),
             snapshot: Arc::new(snapshot),
             clients,
             resolver,
@@ -212,7 +212,6 @@ impl Federation {
             best_effort: settings.federation.best_effort,
             demographic: settings.federation.demographic_endpoint.clone(),
             dependencies,
-            requests,
             template_fan_out: settings.federation.fan_out_template_upload,
             stored_query_fan_out: settings.federation.fan_out_stored_queries,
             signing: settings.signing.clone(),
@@ -222,6 +221,7 @@ impl Federation {
             emergency: settings.access_log.emergency.clone(),
             emergency_limit: settings.emergency,
             anomaly: settings.anomaly,
+            identifier_systems: binding::identifier_systems(settings),
             _clearings: onward.clearings,
         };
         describe::describe(&federation, false).map_err(FederationError::Describe)?;
@@ -290,6 +290,7 @@ impl Federation {
             emergency: EmergencyPurposes::default(),
             emergency_limit: EmergencyLimit::default(),
             anomaly: AnomalyRules::default(),
+            identifier_systems: Vec::new(),
             _clearings: Vec::new(),
         }
     }

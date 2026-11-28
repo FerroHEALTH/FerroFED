@@ -35,6 +35,10 @@ pub const DOCUMENT: &str = "/DocumentReference/{id}";
 /// search-type interaction.
 pub const PATIENTS: &str = "/Patient";
 
+/// The path of the demographic identification under `{fhir-base}`, the
+/// IHE PDQm `$match` operation on `Patient` (ITI-119, §2:3.119.4.1.2).
+pub const MATCH: &str = "/Patient/$match";
+
 /// The path of the prescription search under `{fhir-base}`.
 pub const PRESCRIPTIONS: &str = "/MedicationRequest";
 
@@ -71,6 +75,8 @@ pub enum FacePath {
     Patients,
     /// `{fhir-base}/Patient/$summary`, exactly.
     Summary,
+    /// `{fhir-base}/Patient/$match`, exactly.
+    Match,
     /// `{fhir-base}/Bundle`, exactly.
     Bundle,
     /// `{fhir-base}/DocumentReference`, exactly.
@@ -112,6 +118,8 @@ pub fn classify(fhir: &FhirSettings, path: &str) -> Option<FacePath> {
         FacePath::Patients
     } else if path == fhir.base.join(SUMMARY) {
         FacePath::Summary
+    } else if path == fhir.base.join(MATCH) {
+        FacePath::Match
     } else if path == fhir.base.join(BUNDLE) {
         FacePath::Bundle
     } else if path == fhir.base.join(DOCUMENTS) {

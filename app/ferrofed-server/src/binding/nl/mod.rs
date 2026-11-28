@@ -47,6 +47,15 @@ const SECTIONS: &[Section] = &[Section {
 }];
 
 impl Binding for Nl {
+    fn identifier_systems(&self, settings: &Settings) -> Vec<String> {
+        settings
+            .nl_gf
+            .iter()
+            .filter_map(|nl_gf| nl_gf.nvi.as_ref())
+            .flat_map(|nvi| nvi.namespaces.iter().cloned())
+            .collect()
+    }
+
     fn name(&self) -> &'static str {
         "nl"
     }

@@ -20,9 +20,10 @@
 use std::time::Instant;
 
 use ferrofed_identity::role::behalf::OnBehalfOf;
-use ferrofed_identity::role::demographics::{DemographicsError, Identification};
+use ferrofed_identity::role::demographics::{DemographicsError, Finding, Identification};
 use ferrofed_identity::role::header::{HeaderAnswer, PatientHeader};
 use ferrofed_identity::role::patient::PatientRef;
+use ferrofed_identity::role::person::Person;
 use tracing::Instrument as _;
 
 use crate::facade::localize::inside;
@@ -200,6 +201,86 @@ pub(crate) async fn identify(
                     "the demographics service answered in a form the gateway does not read",
                 ),
                 audit_failed: false,
+            }
+        }
+    }
+}
+
+/// What the demographics step made of a person named by demographics.
+#[derive(Debug)]
+pub(crate) enum Found {
+    /// The service is certain of one person: its master identity and the
+    /// service's score of the match.
+    Person(PatientRef, Option<f64>),
+    /// The service names no one person: none, several, or one it is not
+    /// certain of, which answer alike.
+    NoOne,
+    /// The demographics cannot be asked, with the reason, which names no
+    /// value.
+    Refused(String),
+    /// No demographics service can find a person by demographics.
+    NoBinding,
+    /// The service could not answer: the failure, which names no value, and
+    /// whether the deadline passed.
+    Unavailable {
+        /// The failure.
+        failure: String,
+        /// Whether the deadline passed.
+        timed_out: bool,
+    },
+}
+
+/// Asks the federation's demographics service for the one person `person`
+/// names, on behalf of `on_behalf` before `deadline`, within the step's own
+/// budget, and records what the service showed of itself.
+pub(crate) async fn find(
+    federation: &Federation,
+    (person, on_behalf): (&Person, &OnBehalfOf),
+    deadline: Instant,
+) -> Found {
+    let Some(step) = federation.demographics().filter(|step| step.step().finds()) else {
+        return Found::NoBinding;
+    };
+    let until = Instant::now()
+        .checked_add(step.timeout())
+        .map_or(deadline, |at| at.min(deadline));
+    let started = Instant::now();
+    let finding = tokio::time::timeout_at(
+        tokio::time::Instant::from_std(until),
+        step.step().find(person, on_behalf, inside(until)),
+    )
+    .instrument(tracing::info_span!("find"))
+    .await
+    .unwrap_or(Finding::Unavailable(DemographicsError::DeadlineExceeded));
+    federation
+        .dependencies()
+        .demographics(dependencies::of_finding(&finding));
+    federation.requests().found(&finding, started.elapsed());
+    match finding {
+        Finding::Found { master, score } => Found::Person(master, score),
+        Finding::NoMatch => Found::NoOne,
+        Finding::Ambiguous(ambiguity) => {
+            tracing::warn!(reason = %ambiguity, "the demographics service named no one person for the demographics");
+            Found::NoOne
+        }
+        Finding::Refused(reason) => Found::Refused(crate::chain(reason.as_ref())),
+        Finding::Unavailable(error) => {
+            tracing::warn!(error = %crate::chain(&error), "the demographics service did not answer the demographic identification");
+            Found::Unavailable {
+                timed_out: matches!(error, DemographicsError::DeadlineExceeded),
+                failure: format!(
+                    "the demographics service could not answer: {}",
+                    crate::chain(&error)
+                ),
+            }
+        }
+        other => {
+            tracing::error!(answer = ?other, "the demographics service answered in an unknown form");
+            Found::Unavailable {
+                failure: String::from(
+                    "the demographics service answered in a form the gateway does not read",
+                ),
+                timed_out: false,
             }
         }
     }

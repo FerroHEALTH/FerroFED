@@ -89,7 +89,11 @@ fn service(face: FacePath, query: Option<&str>) -> Option<Service> {
             },
         ),
         FacePath::Medication(_) => Some(Service::Prescription),
-        FacePath::Metadata | FacePath::Patients | FacePath::Bundle | FacePath::Other => None,
+        FacePath::Metadata
+        | FacePath::Patients
+        | FacePath::Match
+        | FacePath::Bundle
+        | FacePath::Other => None,
     }
 }
 

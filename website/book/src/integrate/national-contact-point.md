@@ -538,12 +538,17 @@ face, and does nothing on the contact point's side of the connector. These
 stay with the contact point:
 
 - **Patient identification.** The contact point identifies the patient
-  against its Member State's identity services and asks FerroFED by the
-  confirmed identifier. FerroFED searches no demographics. The connector
-  may look the confirmed identifier up first with
+  against its Member State's identity services. FerroFED relays a
+  demographic identification, or one by the attributes of an EU digital
+  identity wallet, to those services with `POST {fhir-base}/Patient/$match`
+  and answers one person or none, never a choice among several
+  ([Identifying a patient by demographics](patient-summary.md#identifying-a-patient-by-demographics)).
+  The connector may look a confirmed identifier up with
   `GET {fhir-base}/Patient?identifier=`, the patient lookup Xt-EHR D5.1
   §3.4.6 asks of every producer EHR system and has a consumer use
-  ([Looking a patient up](patient-summary.md#looking-a-patient-up)).
+  ([Looking a patient up](patient-summary.md#looking-a-patient-up)), and
+  `metadata` names the identifier systems and attributes the gateway
+  identifies a patient by, for the contact point's national configuration.
 - **The eHDSI CDA and the PDF of the original.** FerroFED emits no eHDSI
   CDA pivot document, no national CDA and no PDF. The contact point of the
   country of affiliation passes on a PDF of the original summary in its

@@ -80,13 +80,73 @@ entry beside the `Patient`.
 A search by demographics, by `_id`, with a modifier, with a second
 parameter beside `identifier`, or with no `identifier` is refused with `400`
 and an `OperationOutcome` that names `identifier=system|value` as the
-parameter the face takes. FerroFED's input is an identifier, never
-demographics (§5.4.3, N32); D5.1 admits "other forms of patient identity".
+parameter the face takes. A person named by demographics is identified with
+`Patient/$match` instead ([Identifying a patient by demographics](#identifying-a-patient-by-demographics)).
 
 `metadata` declares the lookup: the `Patient` resource with the
 `search-type` interaction and the one search parameter `identifier`,
 defined by `http://hl7.org/fhir/SearchParameter/Patient-identifier`, beside
 the `$summary` operation.
+
+## Identifying a patient by demographics
+
+A professional or a provider identifies a person by demographics, or by the
+person identification data an EU digital identity wallet presents
+(Implementing Regulation (EU) 2026/2099 Art 4(1) and (2)). The face takes
+both with the IHE PDQm Patient Demographics Match, ITI-119, posted to
+`Patient/$match` with the PDQm Match Input Parameters:
+
+```http
+POST {fhir-base}/Patient/$match
+Content-Type: application/fhir+json
+
+{"resourceType":"Parameters","parameter":[
+  {"name":"resource","resource":{"resourceType":"Patient",
+    "name":[{"family":"Synthetic","given":["Bea"]}],"birthDate":"1970-01-01",
+    "extension":[
+      {"url":"http://hl7.org/fhir/StructureDefinition/patient-birthPlace",
+       "valueAddress":{"city":"Synthetic-town","country":"NL"}},
+      {"url":"http://hl7.org/fhir/StructureDefinition/patient-nationality",
+       "extension":[{"url":"code","valueCodeableConcept":{"coding":[
+         {"system":"urn:iso:std:iso:3166","code":"NL"}]}}]}]}},
+  {"name":"onlyCertainMatches","valueBoolean":true}]}
+```
+
+The input Patient takes `identifier`, one `name` with its `family` and
+`given` names, `birthDate`, `gender`, and the core extensions
+`patient-birthPlace` and `patient-nationality`: the demographics of the
+PDQm Patient Profile for `$match` Input, and the attributes of the EUDI PID
+Rulebook §2.2 that identify a person. Any other element is refused with
+`400`, naming the elements the face reads, so nothing sent is dropped
+unasked. `onlyCertainMatches` must be `true`: the face answers one person
+it is certain of or none, and never a choice among several, so a request
+that would ask for graded candidates (ITI-119 Cases 1 and 2) is refused
+before anyone is asked. `count`, when sent, is a positive integer.
+
+The gateway asks the PDQm Supplier of `[pdqm]` with ITI-119 and
+`onlyCertainMatches` (§2:3.119.4.1.2), which takes `transaction =
+"iti-119"`; with `iti-78` the operation answers `501`, since ITI-78 grades
+no match. The one person the Supplier is certain of is then looked up by
+its master identifier exactly as [Looking a patient up](#looking-a-patient-up)
+describes, and the entry carries the `match-grade` extension `certain` and
+the Supplier's score (§2:3.119.4.1.3 Case 3). No person, several, one the
+Supplier is not certain of, one no member holds and one every member
+restricts answer alike, with the empty `searchset` (§2:3.119.4.1.3 Cases 4,
+5 and 7; Regulation (EU) 2025/327 Art 8). A grant confined to one patient
+names that patient by its identifier, so `Patient/$match` is refused to it
+with `403` before the Supplier is asked. The demographics reach the
+Supplier alone, never a member, a log line or an error.
+
+`metadata` declares the operation, `match`, defined by
+`https://profiles.ihe.net/ITI/PDQm/OperationDefinition/PDQmMatch`, when the
+deployment serves it. On the same `Patient` resource the extension
+`https://ferrofed.eu/fhir/StructureDefinition/patient-identification`
+declares how the face identifies a patient: a `system` part for each
+identifier system the deployment's identity bindings name in their
+configuration, and, when `$match` is served, an `attribute` part for each
+element of the input Patient it reads. A contact point builds its national
+configuration from it. FHIR R4 has no element that names the identifier
+systems a server resolves, so the extension is FerroFED's own design.
 
 ## Asking for a summary
 

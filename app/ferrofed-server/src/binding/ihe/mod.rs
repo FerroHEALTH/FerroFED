@@ -137,6 +137,16 @@ impl Binding for Ihe {
         }))
     }
 
+    fn identifier_systems(&self, settings: &Settings) -> Vec<String> {
+        let pixm = settings.pixm.iter().flat_map(|pixm| pixm.namespaces.keys());
+        let pdqm = settings
+            .pdqm
+            .iter()
+            .flat_map(|pdqm| pdqm.namespaces.keys().chain(std::iter::once(&pdqm.master)));
+        let xcpd = settings.xcpd.iter().flat_map(|xcpd| xcpd.namespaces.keys());
+        pixm.chain(pdqm).chain(xcpd).cloned().collect()
+    }
+
     fn demographics(
         &self,
         settings: &Settings,

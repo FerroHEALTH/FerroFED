@@ -12,7 +12,9 @@
 //! documents §3.3.4 names (Annex II 2.2 and 2.3), and
 //! `GET {fhir-base}/DocumentReference` lists the summaries that exist for a
 //! patient ([`ferrofed_eehrxf::list`]), and `GET {fhir-base}/Patient` looks a
-//! patient up by identifier ([`ferrofed_eehrxf::lookup`]). `MedicationRequest` and
+//! patient up by identifier ([`ferrofed_eehrxf::lookup`]), and
+//! `POST {fhir-base}/Patient/$match` identifies one by demographics
+//! ([`ferrofed_eehrxf::matching`]). `MedicationRequest` and
 //! `MedicationDispense` answer a category no member is declared for as not
 //! served ([`medication`]). Every other path under the base is a
 //! `404`. A summary runs the gateway's own section queries over
@@ -42,6 +44,7 @@ use axum::extract::State;
 use axum::response::Response;
 use axum::routing::{MethodRouter, get, post};
 use ferrofed_eehrxf::face::{self, FHIR_JSON, SummaryRequest};
+use ferrofed_eehrxf::matching::Identification;
 use ferrofed_eehrxf::receive::Receivers;
 use ferrofed_eehrxf::serving::Serving;
 use http::{StatusCode, Uri, header};
@@ -80,10 +83,11 @@ static UNSERVED: LazyLock<String> = LazyLock::new(|| {
 
 /// Every path of the face with its handlers, the one list the router is
 /// built from and the `404` of any other path names.
-fn table() -> [(&'static str, MethodRouter<Arc<AppState>>); 13] {
+fn table() -> [(&'static str, MethodRouter<Arc<AppState>>); 14] {
     [
         (METADATA, get(metadata)),
         (PATIENTS, get(lookup::patients)),
+        (crate::face_path::MATCH, post(lookup::matched)),
         (SUMMARY, get(summary_get).post(summary_post)),
         (BUNDLE, post(bundle_post)),
         (DOCUMENTS, get(list::documents)),
@@ -143,9 +147,24 @@ async fn metadata(State(state): State<Arc<AppState>>) -> Response {
             env!("CARGO_PKG_VERSION"),
             &date,
             (receivers, serving),
-            state.store().is_some(),
+            (state.store().is_some(), &identification(&state)),
         ),
     )
+}
+
+/// How the deployment identifies a patient: the identifier systems its
+/// identity bindings name, and whether its demographics service finds a
+/// person by demographics.
+fn identification(state: &AppState) -> Identification {
+    state
+        .federation()
+        .map(|federation| Identification {
+            systems: federation.identifier_systems().to_vec(),
+            matches: federation
+                .demographics()
+                .is_some_and(|step| step.step().finds()),
+        })
+        .unwrap_or_default()
 }
 
 /// `GET {fhir-base}/Patient/$summary`.
@@ -293,7 +312,7 @@ mod tests {
     fn the_404_names_every_path_the_router_serves() {
         assert_eq!(
             UNSERVED.as_str(),
-            "the FHIR face serves metadata, Patient, Patient/$summary, Bundle, DocumentReference, \
+            "the FHIR face serves metadata, Patient, Patient/$match, Patient/$summary, Bundle, DocumentReference, \
              DocumentReference/{id}, Binary/{token}, MedicationRequest, MedicationRequest/{id}, \
              MedicationRequest/{id}/_history/{vid}, MedicationDispense, MedicationDispense/{id}, \
              MedicationDispense/{id}/_history/{vid} alone"

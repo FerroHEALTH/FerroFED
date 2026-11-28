@@ -162,13 +162,15 @@ pub(super) async fn held(
     }
 }
 
-/// Whether `path` is the FHIR face's patient lookup, the identification
-/// step.
+/// Whether `path` is the FHIR face's patient lookup or its demographic
+/// identification, the identification step.
 fn patient_lookup(state: &AppState, path: &str) -> bool {
-    state
-        .fhir()
-        .and_then(|fhir| crate::face_path::classify(fhir, path))
-        == Some(FacePath::Patients)
+    matches!(
+        state
+            .fhir()
+            .and_then(|fhir| crate::face_path::classify(fhir, path)),
+        Some(FacePath::Patients | FacePath::Match)
+    )
 }
 
 /// The refusal `code` of `attempt` by `caller`, carrying the access the

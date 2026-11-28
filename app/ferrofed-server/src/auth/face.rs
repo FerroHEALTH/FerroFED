@@ -14,7 +14,8 @@ use crate::face_path::{Addressed, FacePath};
 /// Returns what a request of `method` to `face` requires at the gate.
 ///
 /// The capability statement takes a verified caller, a `GET` of the patient
-/// lookup the `composition-` read of every template, a `GET` or `POST` of a
+/// lookup and a `POST` of the demographic identification the `composition-`
+/// read of every template, a `GET` or `POST` of a
 /// summary, a `GET` of the document list or of a listed document the `aql-` search of every
 /// section query, a `POST` of a document
 /// the `composition-` create of every template, a prescription or
@@ -49,6 +50,13 @@ pub fn requirement(face: FacePath, method: &Method) -> Requirement {
             permission: Permission::Read,
             resource: Resource::Unnamed,
         },
+        // NOTE: SMART on openEHR master08 §Resource Scopes; the demographic identification ends
+        // in the lookup of the one person it finds, so it takes what the lookup takes.
+        FacePath::Match if *method == Method::POST => Requirement::Scope {
+            family: ResourceFamily::Composition,
+            permission: Permission::Read,
+            resource: Resource::Unnamed,
+        },
         // NOTE: SMART on openEHR master08 §Resource Scopes; a received document is written as
         // a composition whose template the body decides, so only a create of every one covers it.
         FacePath::Bundle if *method == Method::POST => Requirement::Scope {
@@ -58,6 +66,7 @@ pub fn requirement(face: FacePath, method: &Method) -> Requirement {
         },
         FacePath::Metadata
         | FacePath::Patients
+        | FacePath::Match
         | FacePath::Summary
         | FacePath::Bundle
         | FacePath::Documents

@@ -31,6 +31,7 @@ use fhir_types::r4::operation_outcome::{OperationOutcome, OperationOutcomeIssue}
 use fhir_types::r4::parameters::{Parameters, ParametersParameterValue};
 use fhir_types::r4::resource::Resource;
 
+use crate::matching::Identification;
 use crate::receive::Receivers;
 use crate::serving::Serving;
 
@@ -196,9 +197,9 @@ pub fn capability(
     version: &str,
     date: &str,
     (receivers, serving): (&Receivers, &Serving),
-    recorded: bool,
+    (recorded, identification): (bool, &Identification),
 ) -> CapabilityStatement {
-    let mut resource = vec![patient(), documents(recorded), binary()];
+    let mut resource = vec![patient(identification), documents(recorded), binary()];
     // NOTE: FHIR R4 `capabilitystatement.html`: the statement describes what the server
     // supports, so `Bundle` create is declared only when a member receives a category.
     if !receivers.is_empty() {
@@ -226,10 +227,28 @@ pub fn capability(
 }
 
 /// The `Patient` resource of the capability statement: the `$summary`
-/// operation, and the search-type interaction of the lookup by identifier
-/// ([`crate::lookup`]), its one search parameter `identifier`.
-fn patient() -> CapabilityStatementRestResource {
+/// operation, the search-type interaction of the lookup by identifier
+/// ([`crate::lookup`]), its one search parameter `identifier`, the `$match`
+/// operation when `identification` serves it ([`crate::matching`]), and the
+/// extension that declares `identification`.
+fn patient(identification: &Identification) -> CapabilityStatementRestResource {
+    let mut operation = vec![CapabilityStatementRestResourceOperation {
+        name: "summary".into(),
+        definition: SUMMARY_OPERATION.into(),
+        ..CapabilityStatementRestResourceOperation::default()
+    }];
+    if identification.matches {
+        operation.push(CapabilityStatementRestResourceOperation {
+            name: "match".into(),
+            definition: crate::matching::MATCH_OPERATION.into(),
+            documentation: Some(
+                "The demographic identification: the PDQm Match Input Parameters with onlyCertainMatches set to true, answered with the one Patient the identity binding's demographics service is certain of when a member holds the patient, and an empty searchset otherwise.".into(),
+            ),
+            ..CapabilityStatementRestResourceOperation::default()
+        });
+    }
     CapabilityStatementRestResource {
+        extension: identification.extension().into_iter().collect(),
         r#type: "Patient".into(),
         interaction: vec![CapabilityStatementRestResourceInteraction {
             code: "search-type".into(),
@@ -247,11 +266,7 @@ fn patient() -> CapabilityStatementRestResource {
             ),
             ..CapabilityStatementRestResourceSearchParam::default()
         }],
-        operation: vec![CapabilityStatementRestResourceOperation {
-            name: "summary".into(),
-            definition: SUMMARY_OPERATION.into(),
-            ..CapabilityStatementRestResourceOperation::default()
-        }],
+        operation,
         ..CapabilityStatementRestResource::default()
     }
 }

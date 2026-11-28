@@ -81,6 +81,8 @@ serde.workspace = true
 # A FHIR Parameters body, and a member's resource kept as raw JSON.
 serde_json.workspace = true
 thiserror.workspace = true
+# The demographics of a person named on the face, which no log or error shows.
+secrecy.workspace = true
 # The query string of a summary request.
 url.workspace = true
 

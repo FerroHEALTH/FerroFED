@@ -36,6 +36,8 @@
 //!   bytes;
 //! - [`lookup`]: the patient lookup of that face, a `Patient` search by
 //!   identifier answering the `Patient` the identity binding holds;
+//! - [`matching`]: the demographic identification of that face, the input
+//!   of `Patient/$match` read into the person a demographics service finds;
 //! - [`receive`]: a document received in the exchange format, checked and
 //!   mapped for the one member the deployment declares for its category
 //!   (Annex II 2.2 and 2.3), its required bindings held to the expansions of
@@ -79,6 +81,7 @@ pub mod imaging;
 pub mod laboratory;
 pub mod list;
 pub mod lookup;
+pub mod matching;
 pub mod medication;
 pub mod original;
 pub mod patient_summary;
