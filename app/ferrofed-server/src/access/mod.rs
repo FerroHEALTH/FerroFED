@@ -526,6 +526,7 @@ impl Gate {
                     "DocumentReference"
                 }
                 crate::face_path::FacePath::Patients => "Patient",
+                crate::face_path::FacePath::Match => "Patient/$match",
                 crate::face_path::FacePath::Binary => "Binary",
                 crate::face_path::FacePath::Bundle => "Bundle",
                 crate::face_path::FacePath::Medication(

@@ -89,6 +89,9 @@ pub struct Federation {
     emergency: EmergencyPurposes,
     emergency_limit: EmergencyLimit,
     anomaly: AnomalyRules,
+    /// The identifier systems the identity bindings name a patient
+    /// identifier in, as the capability statement declares them.
+    identifier_systems: Vec<String>,
     /// Kept for its node transports: what keeps their `trust_roots_file`
     /// nodes cleared for revocation, stopped when a reload replaces them.
     _clearings: Vec<Clearing>,
@@ -496,6 +499,13 @@ impl Federation {
     #[must_use]
     pub fn consent_prefilter(&self) -> Option<&dyn ConsentPrefilter> {
         self.consent.as_deref()
+    }
+
+    /// The identifier systems the identity bindings name a patient
+    /// identifier in, each once, in order.
+    #[must_use]
+    pub fn identifier_systems(&self) -> &[String] {
+        &self.identifier_systems
     }
 
     /// The demographics step ahead of localization and resolution, when one

@@ -85,6 +85,16 @@ fn gateway(
     (a, b, pdq): (&Server, &Server, &Server),
     tables: &str,
 ) -> Result<Router, Box<dyn Error>> {
+    gateway_asking(dir, (a, b, pdq), tables, "iti-78")
+}
+
+/// The gateway of [`gateway`], its PDQm Supplier asked with `transaction`.
+fn gateway_asking(
+    dir: &Path,
+    (a, b, pdq): (&Server, &Server, &Server),
+    tables: &str,
+    transaction: &str,
+) -> Result<Router, Box<dyn Error>> {
     let crossref = rows(&[
         (EHR_SYSTEM, EHR_A, "node-a", EHR_A),
         (EHR_SYSTEM, EHR_A, "node-b", EHR_B),
@@ -98,7 +108,11 @@ fn gateway(
         &members,
         "",
         ("", &format!("{crossref}{tables}")),
-    )?;
+    )?
+    .replace(
+        "transaction = \"iti-78\"",
+        &format!("transaction = \"{transaction}\""),
+    );
     let settings =
         Config::from_sources(Some(&crate::support::signed(&text)), &BTreeMap::new())?.resolve()?;
     let state = Arc::new(AppState::build(&settings)?);
@@ -358,5 +372,43 @@ async fn a_persons_own_grant_looks_up_their_own_patient_and_is_refused_another()
         received(&a).await?.is_empty() && received(&b).await?.is_empty(),
         "no member is asked"
     );
+    Ok(())
+}
+
+/// A person's own grant names its patient by the identifier it is confined
+/// to, so the demographic identification is refused to it before the PDQm
+/// Supplier is asked: its demographics would only probe other persons'.
+#[tokio::test]
+async fn a_persons_own_grant_is_refused_the_demographic_identification_unasked() -> TestResult {
+    let (a, b) = (node_holding(UID_A).await, node_holding(UID_B).await);
+    let dir = tempfile::tempdir()?;
+    let pdq = suppliers().await;
+    let app = gateway_asking(dir.path(), (&a, &b, &pdq), "", "iti-119")?;
+    let mut granted = own_grant();
+    granted.scope = Some(String::from("patient/composition-*.r"));
+    let token = minted(&granted)?;
+    let body = serde_json::json!({
+        "resourceType": "Parameters",
+        "parameter": [
+            {"name": "resource", "resource": {"resourceType": "Patient", "name": [{"family": FAMILY}]}},
+            {"name": "onlyCertainMatches", "valueBoolean": true}
+        ]
+    });
+    let request = http::Request::post(format!("{}/Patient/$match", super::FHIR))
+        .header(http::header::CONTENT_TYPE, "application/fhir+json")
+        .body(axum::body::Body::from(serde_json::to_vec(&body)?))?;
+    let (status, text) = call(app, bearing(request, &token)?).await?;
+    assert_eq!(StatusCode::FORBIDDEN, status, "{text}");
+    assert!(
+        text.contains("confined to one patient"),
+        "the gate admits the grant, and the identification refuses it: {text}"
+    );
+    assert!(!text.contains(FAMILY), "{text}");
+    assert_eq!(
+        0,
+        pdqm_stub::matches(&pdq).await,
+        "the Supplier is not asked"
+    );
+    assert!(received(&a).await?.is_empty() && received(&b).await?.is_empty());
     Ok(())
 }

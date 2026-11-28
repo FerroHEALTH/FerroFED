@@ -29,7 +29,7 @@ use ferrofed_engine::dispatch::Contact;
 use ferrofed_engine::single_node::forward::{ForwardError, Forwarded};
 use ferrofed_engine::single_node::probe::{Answer, Probed};
 use ferrofed_identity::role::consent::ConsentDecision;
-use ferrofed_identity::role::demographics::{DemographicsError, Identification};
+use ferrofed_identity::role::demographics::{DemographicsError, Finding, Identification};
 use ferrofed_identity::role::header::HeaderAnswer;
 use ferrofed_identity::role::localizer::{Localization, LocalizerError};
 use ferrofed_registry::id::EndpointId;
@@ -367,6 +367,20 @@ impl NodeRequests {
             Identification::NoMatch => "no-match",
             Identification::Ambiguous(_) => "ambiguous",
             Identification::Unavailable(DemographicsError::AuditFailed(_)) => "audit-failed",
+            _ => "unavailable",
+        };
+        self.demographics_call(outcome, elapsed);
+    }
+
+    /// Counts one call to the demographics service to find a person named
+    /// by demographics that ended in `finding`, in the series of
+    /// [`Self::identified`], timed over `elapsed`.
+    pub fn found(&self, finding: &Finding, elapsed: Duration) {
+        let outcome = match finding {
+            Finding::Found { .. } => "identified",
+            Finding::NoMatch => "no-match",
+            Finding::Ambiguous(_) => "ambiguous",
+            Finding::Unavailable(DemographicsError::AuditFailed(_)) => "audit-failed",
             _ => "unavailable",
         };
         self.demographics_call(outcome, elapsed);

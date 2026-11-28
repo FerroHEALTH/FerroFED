@@ -216,6 +216,13 @@ pub trait Binding: fmt::Debug + Sync {
         Ok(None)
     }
 
+    /// Returns the identifier systems the binding's configured sections name
+    /// a patient identifier in, read from `settings` without building
+    /// anything.
+    fn identifier_systems(&self, _settings: &Settings) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Builds the binding's demographics step, `resolving` saying whether a
     /// resolver takes the master identity it finds.
     ///
@@ -444,6 +451,18 @@ pub fn resolver(
     snapshot: &RegistrySnapshot,
 ) -> Result<Option<ResolverSeam>, BindingError> {
     first(|binding| binding.resolver(settings, snapshot))
+}
+
+/// The identifier systems every compiled binding's configured sections name
+/// a patient identifier in, each once, in order.
+#[must_use]
+pub fn identifier_systems(settings: &Settings) -> Vec<String> {
+    compiled()
+        .iter()
+        .flat_map(|binding| binding.identifier_systems(settings))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect()
 }
 
 /// Builds the demographics step of the one binding that offers one,

@@ -21,6 +21,7 @@ use thiserror::Error;
 use crate::role::behalf::OnBehalfOf;
 use crate::role::header::HeaderAnswer;
 use crate::role::patient::{IdentifierNamespace, PatientRef};
+use crate::role::person::Person;
 
 /// Why a demographics service could not answer.
 ///
@@ -105,6 +106,31 @@ pub enum Identification {
     Unavailable(DemographicsError),
 }
 
+/// The answer of a demographics service about one person named by
+/// demographics ([`Person`]).
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum Finding {
+    /// The service is certain of one person, known under exactly one master
+    /// identifier.
+    Found {
+        /// The master identity, localized and resolved as any patient.
+        master: PatientRef,
+        /// The service's score of the match, between 0 and 1, when it gave
+        /// one.
+        score: Option<f64>,
+    },
+    /// The service knows no person for the demographics, or none that
+    /// carries a master identifier.
+    NoMatch,
+    /// The service's answer names no one master identity.
+    Ambiguous(Ambiguity),
+    /// The demographics cannot be asked: the reason, which names no value.
+    Refused(Box<dyn std::error::Error + Send + Sync>),
+    /// The service could not answer.
+    Unavailable(DemographicsError),
+}
+
 /// Finds the master identity of a patient identifier the cross-reference
 /// does not map (Annex A §A.2).
 ///
@@ -139,4 +165,21 @@ pub trait Demographics: Send + Sync {
         on_behalf: &OnBehalfOf,
         deadline: Instant,
     ) -> HeaderAnswer;
+
+    /// Whether the service can be asked to find a person by demographics,
+    /// certain of the one it answers.
+    fn finds(&self) -> bool;
+
+    /// Asks the service which one person `person` names, on behalf of
+    /// `on_behalf`, before `deadline`, answering only a person it is certain
+    /// of.
+    ///
+    /// It never returns an error to the core: a failure is
+    /// [`Finding::Unavailable`], and a service that cannot find by
+    /// demographics answers [`Finding::Refused`].
+    async fn find(&self, person: &Person, on_behalf: &OnBehalfOf, deadline: Instant) -> Finding;
+
+    /// The identifier systems the service takes a patient identifier in,
+    /// the master domain among them.
+    fn systems(&self) -> Vec<String>;
 }

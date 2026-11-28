@@ -51,9 +51,14 @@ use url::Url;
 use crate::ihe::audit::balp::audited_as;
 use crate::outbound::Shown;
 use crate::role::behalf::OnBehalfOf;
-use crate::role::demographics::{Ambiguity, Demographics, DemographicsError, Identification};
+use crate::role::demographics::{
+    Ambiguity, Demographics, DemographicsError, Finding, Identification,
+};
 use crate::role::header::{HeaderAnswer, PatientHeader, PersonName, PostalAddress, Telecom};
 use crate::role::patient::{IdentifierNamespace, PatientRef, PatientRefError};
+use crate::role::person::Person;
+
+mod person;
 
 /// The PDQm transaction the gateway asks the Supplier with.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -445,7 +450,63 @@ impl Demographics for PdqmDemographics {
             }
         }
     }
+
+    fn finds(&self) -> bool {
+        self.transaction == Transaction::Match
+    }
+
+    async fn find(&self, person: &Person, on_behalf: &OnBehalfOf, deadline: Instant) -> Finding {
+        // NOTE: §2:3.78.4.1.3 grades no match, and §2:3.119.4.1.2 `onlyCertainMatches` is the
+        // one way a Supplier is asked for a certain person, so only ITI-119 finds by demographics.
+        if self.transaction != Transaction::Match {
+            return Finding::Refused(Box::new(Ungraded));
+        }
+        let input = match person::input(person) {
+            Ok(input) => input,
+            Err(refused) => return Finding::Refused(Box::new(refused)),
+        };
+        let timeout = deadline.saturating_duration_since(Instant::now());
+        if timeout.is_zero() {
+            return Finding::Unavailable(DemographicsError::DeadlineExceeded);
+        }
+        let found = match self
+            .client
+            .match_patient(&input, &audited_as(on_behalf), timeout)
+            .await
+        {
+            Ok(found) => found,
+            Err(error) => return Finding::Unavailable(failure(error)),
+        };
+        let score = match Self::one(found.patients(), true) {
+            Ok(Some(matched)) => matched.score(),
+            Ok(None) => return Finding::NoMatch,
+            Err(ambiguity) => return Finding::Ambiguous(ambiguity),
+        };
+        match self.identified(self.read(found.patients(), true)) {
+            Identification::Identified(master) => Finding::Found { master, score },
+            Identification::Ambiguous(ambiguity) => Finding::Ambiguous(ambiguity),
+            _ => Finding::NoMatch,
+        }
+    }
+
+    fn systems(&self) -> Vec<String> {
+        let mut systems: BTreeSet<String> = self
+            .namespaces
+            .keys()
+            .map(|namespace| namespace.as_str().to_owned())
+            .collect();
+        systems.insert(self.master.clone());
+        systems.into_iter().collect()
+    }
 }
+
+/// A demographics step asked with ITI-78, which grades no match, so it is
+/// never asked to find a person by demographics.
+#[derive(Debug, Error)]
+#[error(
+    "the PDQm step is asked with iti-78, which grades no match, so it finds no person by demographics"
+)]
+struct Ungraded;
 
 /// Why an ITI-78 first page names no set of Patients to choose from.
 enum Uncounted {

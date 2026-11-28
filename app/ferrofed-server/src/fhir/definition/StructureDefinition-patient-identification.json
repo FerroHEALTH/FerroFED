@@ -1,0 +1,119 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "patient-identification",
+  "url": "https://ferrofed.eu/fhir/StructureDefinition/patient-identification",
+  "name": "PatientIdentification",
+  "title": "Patient identification",
+  "status": "active",
+  "experimental": false,
+  "date": "2026-11-28",
+  "publisher": "FerroFED",
+  "description": "How the FHIR face identifies a patient, on the `Patient` resource of its capability statement: each identifier system the deployment's identity bindings take a patient identifier in, and, when `Patient/$match` is served, each element of the input Patient it reads. A national contact point builds its national configuration from it. No specification defines an element for it.",
+  "copyright": "Cadasto B.V., under the Business Source License 1.1.",
+  "fhirVersion": "4.0.1",
+  "kind": "complex-type",
+  "abstract": false,
+  "context": [
+    {
+      "type": "element",
+      "expression": "CapabilityStatement.rest.resource"
+    }
+  ],
+  "type": "Extension",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Extension",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Extension",
+        "path": "Extension",
+        "short": "How the face identifies a patient",
+        "definition": "The identifier systems the face takes a patient identifier in, and the attributes `Patient/$match` reads.",
+        "min": 0,
+        "max": "1"
+      },
+      {
+        "id": "Extension.extension",
+        "path": "Extension.extension",
+        "slicing": {
+          "discriminator": [
+            {
+              "type": "value",
+              "path": "url"
+            }
+          ],
+          "rules": "closed"
+        },
+        "min": 1
+      },
+      {
+        "id": "Extension.extension:system",
+        "path": "Extension.extension",
+        "sliceName": "system",
+        "short": "An identifier system",
+        "definition": "An identifier system the deployment's identity bindings take a patient identifier in, the master domain of its demographics service among them.",
+        "min": 0,
+        "max": "*"
+      },
+      {
+        "id": "Extension.extension:system.extension",
+        "path": "Extension.extension.extension",
+        "max": "0"
+      },
+      {
+        "id": "Extension.extension:system.url",
+        "path": "Extension.extension.url",
+        "fixedUri": "system"
+      },
+      {
+        "id": "Extension.extension:system.value[x]",
+        "path": "Extension.extension.value[x]",
+        "min": 1,
+        "type": [
+          {
+            "code": "uri"
+          }
+        ]
+      },
+      {
+        "id": "Extension.extension:attribute",
+        "path": "Extension.extension",
+        "sliceName": "attribute",
+        "short": "An attribute Patient/$match reads",
+        "definition": "An element of the input Patient `Patient/$match` reads: identifier, family, given, birthDate, gender, birthPlace or nationality.",
+        "min": 0,
+        "max": "*"
+      },
+      {
+        "id": "Extension.extension:attribute.extension",
+        "path": "Extension.extension.extension",
+        "max": "0"
+      },
+      {
+        "id": "Extension.extension:attribute.url",
+        "path": "Extension.extension.url",
+        "fixedUri": "attribute"
+      },
+      {
+        "id": "Extension.extension:attribute.value[x]",
+        "path": "Extension.extension.value[x]",
+        "min": 1,
+        "type": [
+          {
+            "code": "code"
+          }
+        ]
+      },
+      {
+        "id": "Extension.url",
+        "path": "Extension.url",
+        "fixedUri": "https://ferrofed.eu/fhir/StructureDefinition/patient-identification"
+      },
+      {
+        "id": "Extension.value[x]",
+        "path": "Extension.value[x]",
+        "max": "0"
+      }
+    ]
+  }
+}

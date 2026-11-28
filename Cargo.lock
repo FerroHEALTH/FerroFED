@@ -1352,6 +1352,7 @@ dependencies = [
  "openehr-mapping-core",
  "openehr-query",
  "openehr-rm",
+ "secrecy",
  "serde",
  "serde_json",
  "tempfile",
