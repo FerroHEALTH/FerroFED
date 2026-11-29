@@ -246,6 +246,40 @@ could not hold its rate, whose second half differs from its first, or that
 stalled (every route's p99 over ten times its p50 at once), and a base that
 fell behind the schedule.
 
+## Latest numbers
+
+These numbers come from the gate's first run on `ferrohealth-perf` 0.21.0, in the
+pull request that moved it there (#2150, commit `5af9efa3`). The runner was a
+4-vCPU hosted runner, an Intel Xeon 6975P-C with 15 GiB of memory, holding 20
+arrivals a second. The first attempt judged its four pairs with no retry. Each
+figure is the head's median over the four pairs, with the base beside it. Both
+builds are the same code, so the two columns show how close two arms on one
+runner come. Each group gets one arrival in seven, about 85 samples in each
+half of a phase, so the p95 and p99 of a group rest on its few largest
+samples. Latencies are in milliseconds.
+
+| Group | p50 | p95 | p99 | Base p50 / p95 / p99 |
+|---|---|---|---|---|
+| `self-description` | 1.10 | 5.49 | 12.37 | 1.05 / 7.05 / 18.35 |
+| `definition-read` | 1.55 | 1.85 | 2.03 | 1.56 / 1.85 / 2.18 |
+| `population-query` | 4.15 | 6.16 | 9.05 | 4.08 / 5.78 / 9.36 |
+| `patient-query` | 10.74 | 25.96 | 43.39 | 10.80 / 25.03 / 43.06 |
+| `stored-query-run` | 11.18 | 12.62 | 13.86 | 11.10 / 12.77 / 14.86 |
+| `contact-point-emergency` | 105.34 | 134.02 | 158.02 | 105.70 / 138.11 / 153.73 |
+| `contact-point-summary` | 116.06 | 162.88 | 185.22 | 116.00 / 167.23 / 186.43 |
+
+| Metric | Head | Base |
+|---|---|---|
+| Throughput | 20.0 per second | 20.0 per second |
+| CPU per request | 7.81 ms | 7.79 ms |
+| Database transactions per request | 1.16 | 1.16 |
+| Peak memory | 78.6 MiB | 78.6 MiB |
+
+At idle the head used 0.0 % of one core against the 2 % limit and held
+53 MiB. Its database ran 0.23 transactions a second against the limit of
+one. With the self-test's poller planted beside it, the database ran 19,370
+transactions a second, and the gate failed the idle phase as it should.
+
 ## Retries
 
 Some runners stall every route for a whole job: on an AMD EPYC 9V74 the
