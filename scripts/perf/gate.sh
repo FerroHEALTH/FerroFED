@@ -39,8 +39,9 @@
 #       perf/compose.yaml, at that tree's pins and under its configuration,
 #       seeded by its own tree, as the compose project ferrofed-perf-base on
 #       SIBLING_HOST; it shares the rest, being the same. Then it starts the store's
-#       PostgreSQL over TLS and both gateways, the head on 8080 and
-#       the base on 8070, each under its own tree's configuration contract:
+#       PostgreSQL over TLS and two gateways of each arm, each over a store
+#       database of its own (the head on 8080 and 8086, the base on 8070 and
+#       8076), each under its own tree's configuration contract:
 #       its perf/ferrofed.toml and the overrides of its perf/arm.env, or for
 #       a tree from before that file the overrides its own gate set; the
 #       base's file has the address of each service its stack publishes
@@ -48,8 +49,11 @@
 #       that refuses its own configuration stops the run with exit 2, naming
 #       the refusal. It renders perf/plan.toml with the quickstart's
 #       development token and the synthetic contact point's DPoP-bound
-#       tokens, and runs `ferrohealth-perf ab`: the head's idle
-#       phase, then pairs of load phases in turn. Then it plants a poller of
+#       tokens, and runs `ferrohealth-perf ab` over both gateways of each
+#       arm, which the pairs take in turn, so the spread between two
+#       instances of one build reaches the noise floor
+#       (FerroHEALTH/FerroSYS#489): the head's idle phase, then pairs of load
+#       phases in turn. Then it plants a poller of
 #       the head's store that never waits and runs the idle phase of
 #       perf/busy-loop.toml beside it, which must fail on idle transactions.
 #       Node A is reached through an onward lane at the test kit's token
@@ -83,6 +87,9 @@ readonly BASE_TREE=target/perf-base
 readonly TOOLS=target/perf-tools
 readonly HEAD_URL=http://127.0.0.1:8080
 readonly BASE_URL=http://127.0.0.1:8070
+# Each arm's second gateway, over a store database of its own.
+readonly HEAD_URL_2=http://127.0.0.1:8086
+readonly BASE_URL_2=http://127.0.0.1:8076
 readonly STORE_NAME=ferrofed-perf-store
 readonly STORE_PORT=5433
 readonly STORE_PASSWORD=perf
@@ -517,13 +524,15 @@ relocate() {
 
 head_pid=""
 base_pid=""
+head_pid_2=""
+base_pid_2=""
 poller_pid=""
 token_pid=""
 uncached_pid=""
 cleanup() {
   [[ -n "$poller_pid" ]] && kill "$poller_pid" 2> /dev/null || true
   local pid
-  for pid in "$head_pid" "$base_pid" "$uncached_pid" "$token_pid"; do
+  for pid in "$head_pid" "$base_pid" "$head_pid_2" "$base_pid_2" "$uncached_pid" "$token_pid"; do
     [[ -n "$pid" ]] && kill "$pid" 2> /dev/null || true
     [[ -n "$pid" ]] && wait "$pid" 2> /dev/null || true
   done
@@ -766,14 +775,18 @@ answered() {
   jq --arg group "$2" '[.pairs[].head.groups[$group].answered // 0] | add // 0' "$1"
 }
 
-# counted ANSWERED: whether the head's store holds at least ANSWERED emergency
-# attempts, read again for up to STATS_WAIT seconds, since a backend reports
-# its statistics after its transaction ends.
+# counted ANSWERED: whether the stores of the head's two gateways hold at least
+# ANSWERED emergency attempts between them, read again for up to STATS_WAIT
+# seconds, since a backend reports its statistics after its transaction ends.
 counted() {
-  local attempts
+  local attempts one db
   for _ in $(seq 1 "$STATS_WAIT"); do
-    attempts="$(docker exec "$STORE_NAME" psql --quiet --no-psqlrc --tuples-only --no-align \
-      --username postgres --dbname ferrofed --command "$ATTEMPTS")" || return 1
+    attempts=0
+    for db in ferrofed ferrofed_2; do
+      one="$(docker exec "$STORE_NAME" psql --quiet --no-psqlrc --tuples-only --no-align \
+        --username postgres --dbname "$db" --command "$ATTEMPTS")" || return 1
+      attempts=$((attempts + one))
+    done
     if ((attempts >= $1)); then
       echo "$attempts"
       return 0
@@ -901,8 +914,10 @@ start() {
   docker exec "$STORE_NAME" psql --quiet -v ON_ERROR_STOP=1 --username postgres --dbname ferrofed \
     --command "CREATE ROLE ferrofed LOGIN PASSWORD '${STORE_PASSWORD}'" \
     --command "CREATE DATABASE ferrofed_base" \
+    --command "CREATE DATABASE ferrofed_2" \
+    --command "CREATE DATABASE ferrofed_base_2" \
     --command "CREATE DATABASE ferrofed_uncached" > /dev/null
-  for db in ferrofed ferrofed_base ferrofed_uncached; do
+  for db in ferrofed ferrofed_base ferrofed_2 ferrofed_base_2 ferrofed_uncached; do
     docker exec "$STORE_NAME" psql --quiet -v ON_ERROR_STOP=1 --username postgres --dbname ferrofed \
       --command "GRANT CREATE ON DATABASE ${db} TO ferrofed" > /dev/null
   done
@@ -914,8 +929,12 @@ start() {
   accepts "$BASE_TREE/ferrofed" "$BASE_CONFIG" ferrofed_base 8070 "$base_contract"
   head_pid="$(serve head target/release/ferrofed "$CONFIG" ferrofed 8080 "$ARM_ENV")"
   base_pid="$(serve base "$BASE_TREE/ferrofed" "$BASE_CONFIG" ferrofed_base 8070 "$base_contract")"
+  head_pid_2="$(serve head-2 target/release/ferrofed "$CONFIG" ferrofed_2 8086 "$ARM_ENV")"
+  base_pid_2="$(serve base-2 "$BASE_TREE/ferrofed" "$BASE_CONFIG" ferrofed_base_2 8076 "$base_contract")"
   wait_for "the head gateway" 60 curl --fail --silent "$HEAD_URL/health/readiness"
   wait_for "the base gateway" 60 curl --fail --silent "$BASE_URL/health/readiness"
+  wait_for "the head's second gateway" 60 curl --fail --silent "$HEAD_URL_2/health/readiness"
+  wait_for "the base's second gateway" 60 curl --fail --silent "$BASE_URL_2/health/readiness"
 }
 
 # busy_loop: the planted poller must fail the idle phase on its
@@ -972,7 +991,9 @@ run() {
   render "$PLAN" "$WORK/plan.toml" "$token" "$ncp" "$ncp_emergency" || exit 2
   ferrohealth-perf ab --plan "$WORK/plan.toml" \
     --base-url "$BASE_URL" --base-pid "$base_pid" --base-database-url "$(admin_url ferrofed_base)" \
+    --base-url "$BASE_URL_2" --base-pid "$base_pid_2" --base-database-url "$(admin_url ferrofed_base_2)" \
     --head-url "$HEAD_URL" --head-pid "$head_pid" --head-database-url "$(admin_url ferrofed)" \
+    --head-url "$HEAD_URL_2" --head-pid "$head_pid_2" --head-database-url "$(admin_url ferrofed_2)" \
     --out-dir target/perf || code=$?
   if [[ -f target/perf/latest.json ]]; then
     emergency_counted target/perf/latest.json || { [[ "$code" -ne 0 ]] || code=1; }
@@ -980,7 +1001,7 @@ run() {
   busy_loop || { [[ "$code" -ne 0 ]] || code=1; }
   onward "$token" || { [[ "$code" -ne 0 ]] || code=1; }
   if [[ "$code" -ne 0 ]]; then
-    for server in head base uncached; do
+    for server in head head-2 base base-2 uncached; do
       echo "perf-gate: the $server gateway's log follows" >&2
       [[ -f "$WORK/$server/server.log" ]] && tail -n 50 "$WORK/$server/server.log" >&2
     done
@@ -1309,6 +1330,12 @@ GATE
   # shellcheck disable=SC2016 # the pattern matches the script's own text
   check "the head starts on its own tree's contract and the base on its own" 2 \
     "$(grep -cE '^  (head_pid="\$\(serve head [^ ]+ "\$CONFIG" ferrofed 8080 "\$ARM_ENV"|base_pid="\$\(serve base [^ ]+ "\$BASE_CONFIG" ferrofed_base 8070 "\$base_contract")' "$root/scripts/perf/gate.sh")"
+  # shellcheck disable=SC2016 # the pattern matches the script's own text
+  check "each arm's second gateway starts on its arm's contract over a store of its own" 2 \
+    "$(grep -cE '^  (head_pid_2="\$\(serve head-2 [^ ]+ "\$CONFIG" ferrofed_2 8086 "\$ARM_ENV"|base_pid_2="\$\(serve base-2 [^ ]+ "\$BASE_CONFIG" ferrofed_base_2 8076 "\$base_contract")' "$root/scripts/perf/gate.sh")"
+  # shellcheck disable=SC2016 # the pattern matches the script's own text
+  check "the two gateways of each arm are both measured" 4 \
+    "$(grep -cE '^    --(head|base)-url "\$(HEAD|BASE)_URL(_2)?" --(head|base)-pid "\$(head|base)_pid(_2)?" --(head|base)-database-url' "$root/scripts/perf/gate.sh")"
   local config="$root/$CONFIG"
   check "the gateway trusts the contact point the gate mints for" 2 \
     "$(grep -cxF "issuer = \"$NCP_ISSUER\"" "$config")"
