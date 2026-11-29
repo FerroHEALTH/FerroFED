@@ -54,11 +54,12 @@ then:
 2. starts a PostgreSQL server over TLS for FerroFED's own store, with a
    database for each gateway;
 3. checks with `ferrofed config check` that the base binary reads its own
-   tree's configuration, and starts both gateways, each over its own nodes
-   and FerroPIX and under its own tree's configuration contract: the head on
-   port 8080 and the base on port 8070, each with the stored-query registry
-   on its own store database;
-4. runs `ferrohealth-perf ab` over `perf/plan.toml`;
+   tree's configuration, and starts two gateways of each arm, each over its
+   arm's nodes and FerroPIX, under its own tree's configuration contract and
+   with the stored-query registry on a store database of its own: the head
+   on ports 8080 and 8086, the base on ports 8070 and 8076;
+4. runs `ferrohealth-perf ab` over `perf/plan.toml` with both gateways of
+   each arm;
 5. plants a poller of the head's store that never waits, and runs the idle
    phase of `perf/busy-loop.toml` beside it, which must fail on idle
    transactions. That proves the gate still catches the case it was built
@@ -73,7 +74,9 @@ The A/B run has two parts:
 2. **Load, in pairs.** Four pairs, each a load phase against both gateways
    at once: 20 arrivals a second to each for 60 seconds after a 10-second
    warm-up, open loop, one gateway's arrivals half an interval after the
-   other's, the gateway that leads alternating by pair. Run side by side,
+   other's, the gateway that leads alternating by pair. The first two pairs
+   take each arm's first gateway and the next two its second, so each
+   gateway meets both arms leading. Run side by side,
    both arms see the same runner, whose speed can move by a third from one
    minute to the next. The arrivals go over the gateway's hot
    paths: the self-description, a patient's federated query, a population
@@ -220,11 +223,15 @@ The release workflow refuses to draft a release whose gate named no base.
 ## Reading the report
 
 Each load metric (throughput, latency p50, p95 and p99 per group, peak
-memory, CPU time per request and transactions per request) is the median of
-an arm's four phases. Its noise floor is the worse of the two arms' spread,
-how far an arm's worst phase strayed from its median. A metric breaches when
-the head's median is worse than the base's by more than the larger of its
-tolerance and that floor. The tolerances are the plan's `[tolerance]`
+memory, CPU time per request and transactions per request) is judged on the
+median over the pairs of the head's value over the base's in that pair. Its
+noise floor is the widest of the two arms' spread, how far an arm's worst
+phase strayed from its median, and the spread of those pair ratios. Two
+instances of one build on one runner can differ for a whole run. With two
+gateways an arm, that difference reaches only the pairs on one gateway, so
+it widens the floor and does not fail the head; a regression reaches both
+head gateways, so every pair. A metric breaches when the median ratio is
+worse than the larger of its tolerance and that floor. The tolerances are the plan's `[tolerance]`
 table: latency and CPU 25 %, throughput 20 %, memory 20 %, transactions per
 request 10 %. A metric fails only when the head also breaches against the
 base in most of the pairs, so a stall in one phase clears and a regression,
@@ -236,7 +243,7 @@ threshold and in how many pairs the head breached. Requests the head
 answered other than expected fail the gate; those the base answered other
 than expected, such as a route the change adds, are notes. Each attempt
 uploads its reports as `perf-report-attempt-<n>`: the JSON reports under
-`target/perf/`, both gateways' logs, the compose and seed logs, the base
+`target/perf/`, the four gateways' logs, the compose and seed logs, the base
 commit and `base.md`, the line naming the base, so `ferrohealth-perf compare --report target/perf/latest.json`
 judges a report again without a gateway.
 
@@ -308,7 +315,7 @@ The gate reads each gateway's CPU and memory from `/proc`, so it runs on
 Linux with Docker, Compose, `curl`, `git` and `openssl`:
 
 ```sh
-cargo install ferrohealth-perf --version =0.21.0 --locked
+cargo install ferrohealth-perf --version =0.22.0 --locked
 bash scripts/perf/gate.sh build origin/main
 bash scripts/perf/gate.sh run
 ```
