@@ -255,37 +255,47 @@ fell behind the schedule.
 
 ## Latest numbers
 
-These numbers come from the gate's first run on `ferrohealth-perf` 0.21.0, in the
-pull request that moved it there (#2150, commit `5af9efa3`). The runner was a
-4-vCPU hosted runner, an Intel Xeon 6975P-C with 15 GiB of memory, holding 20
-arrivals a second. The first attempt judged its four pairs with no retry. Each
-figure is the head's median over the four pairs, with the base beside it. Both
-builds are the same code, so the two columns show how close two arms on one
-runner come. Each group gets one arrival in seven, about 85 samples in each
-half of a phase, so the p95 and p99 of a group rest on its few largest
-samples. Latencies are in milliseconds.
+These numbers come from the gate's run on two gateways per arm and
+`ferrohealth-perf` 0.22.0, in the pull request that moved it there (#2169,
+commit `df9e9004`). The runner was a 4-vCPU hosted runner, an Intel Xeon
+6975P-C with 15 GiB of memory, holding 20 arrivals a second. The first
+attempt judged four pairs and failed. One request of the head timed out in
+three of its groups, and four of the base's timed out in the same pairs, so
+the runner stalled under both arms, with p99 tails near 940 ms in the first
+two pairs. A second run of the job judged four pairs and passed; its
+figures follow. Each figure is the head's median over the four pairs, with
+the base beside it. Both builds are the same code, so the two columns show
+how close two arms on one runner come. Each group gets one arrival in
+seven, about 85 samples in each half of a phase, so the p95 and p99 of a
+group rest on its few largest samples. Latencies are in milliseconds.
 
 | Group | p50 | p95 | p99 | Base p50 / p95 / p99 |
 |---|---|---|---|---|
-| `self-description` | 1.10 | 5.49 | 12.37 | 1.05 / 7.05 / 18.35 |
-| `definition-read` | 1.55 | 1.85 | 2.03 | 1.56 / 1.85 / 2.18 |
-| `population-query` | 4.15 | 6.16 | 9.05 | 4.08 / 5.78 / 9.36 |
-| `patient-query` | 10.74 | 25.96 | 43.39 | 10.80 / 25.03 / 43.06 |
-| `stored-query-run` | 11.18 | 12.62 | 13.86 | 11.10 / 12.77 / 14.86 |
-| `contact-point-emergency` | 105.34 | 134.02 | 158.02 | 105.70 / 138.11 / 153.73 |
-| `contact-point-summary` | 116.06 | 162.88 | 185.22 | 116.00 / 167.23 / 186.43 |
+| `self-description` | 1.47 | 6.67 | 17.98 | 1.41 / 6.77 / 18.59 |
+| `definition-read` | 1.77 | 2.12 | 2.42 | 1.79 / 2.18 / 2.71 |
+| `population-query` | 4.43 | 9.61 | 24.86 | 4.52 / 7.28 / 20.65 |
+| `patient-query` | 14.37 | 35.18 | 69.38 | 14.82 / 35.26 / 55.92 |
+| `stored-query-run` | 12.01 | 14.07 | 16.71 | 12.01 / 14.02 / 15.23 |
+| `contact-point-emergency` | 113.09 | 146.59 | 184.51 | 114.34 / 148.16 / 176.58 |
+| `contact-point-summary` | 127.26 | 173.06 | 208.77 | 128.45 / 177.41 / 217.54 |
 
 | Metric | Head | Base |
 |---|---|---|
 | Throughput | 20.0 per second | 20.0 per second |
-| CPU per request | 7.81 ms | 7.79 ms |
+| CPU per request | 8.26 ms | 8.31 ms |
 | Database transactions per request | 1.16 | 1.16 |
-| Peak memory | 78.6 MiB | 78.6 MiB |
+| Peak memory | 78.7 MiB | 77.7 MiB |
 
-At idle the head used 0.0 % of one core against the 2 % limit and held
-53 MiB. Its database ran 0.23 transactions a second against the limit of
-one. With the self-test's poller planted beside it, the database ran 19,370
-transactions a second, and the gate failed the idle phase as it should.
+The two gateways of one arm stayed within 8 % of each other at p50 in
+every group. The judged ratio is the median of four pair ratios, so in a
+group of a few dozen samples it can stand off the ratio of the two medians:
+`self-description` p50 was judged at 1.33 while the medians stood at 1.47
+and 1.41. The widest noise floor was 3.76, on a p95. At idle the head used
+0.0 % of one core against the 2 % limit and held 53 MiB. Its database ran
+0.23 transactions a second against the limit of one. The head's two stores
+counted 800 emergency attempts for the 688 the head answered. With the
+self-test's poller planted beside it, the database ran 18,952 transactions
+a second, and the gate failed the idle phase as it should.
 
 ## Retries
 
