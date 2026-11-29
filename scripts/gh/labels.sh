@@ -250,6 +250,7 @@ label spec:federation 5319e7 "The Federation Tier with AQL specification: sectio
 label spec:openEHR    006b75 "The openEHR ITS-REST and AQL wire between a client, the gateway, and a node."
 label spec:IHE        1d76db "The IHE identity and directory binding: PIXm, PDQm, XCPD, PMIR, mCSD (Annex A)."
 label spec:NL-GF      0e8a16 "The Dutch Generic Functions regional binding (Annex B)."
+label spec:FHIR       d93f0b "HL7 FHIR: the FHIR face, the EEHRxF documents, and the HL7 Europe and MyHealth@EU guides."
 
 echo "== area labels (a product part with its own crate) =="
 label console          e6c3a5 "The operator console (app/ferrofed-console)."
