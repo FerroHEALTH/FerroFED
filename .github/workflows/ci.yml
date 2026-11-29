@@ -12,7 +12,8 @@
 #      file honest, so none of them may depend on the Rust toolchain.
 #   2. The Rust tier is gated behind a detection job that looks for a root
 #      Cargo.toml. The workspace carries one, so every cargo lane runs on
-#      every change, and a tree without one would skip them cleanly.
+#      every change but a pull request that changes only guard scripts no
+#      Rust-tier lane reads, and a tree without one would skip them cleanly.
 #      hashFiles() cannot gate a job at `if:` time, because the runner
 #      workspace is empty before checkout, so a real detection job is the
 #      correct primitive.
@@ -307,6 +308,14 @@ jobs:
       - name: fast
         if: ${{ !cancelled() }}
         run: bash scripts/checks/fast.sh --self-test
+
+      # ---- rust-tier -----------------------------------------------------
+      # What the detect job asks of a pull request (#2165): its self-test
+      # builds a fixture repository and holds each kind of change to the tier
+      # it reaches.
+      - name: rust-tier
+        if: ${{ !cancelled() }}
+        run: bash scripts/checks/rust-tier.sh --self-test
 
       # ---- duplication -------------------------------------------------
       # The duplication ratchet (#1463): jscpd, pinned in docs/VERSIONS.md and
@@ -831,10 +840,22 @@ jobs:
           # The first parent of a pull request's merge commit is its base,
           # which the perf probe diffs against.
           fetch-depth: 2
+      - name: The runner's yq is the one rust-tier.sh reads ci.yml with
+        env:
+          YQ_MIN_VERSION: v4.53.3
+        run: bash scripts/checks/runner-yq.sh
+      # A pull request whose change is guard scripts no Rust-tier lane reads
+      # runs tier 1 alone (scripts/checks/rust-tier.sh, #2165).
       - id: check
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [ -f Cargo.toml ]; then
+          if [ -f Cargo.toml ] && [ "$EVENT" = "pull_request" ] &&
+            [ "$(git diff --name-only HEAD^1 HEAD | scripts/checks/rust-tier.sh)" = "cargo=false" ]; then
+            echo "cargo=false" >> "$GITHUB_OUTPUT"
+            echo "Only guard scripts no Rust-tier lane reads changed: the Rust lanes are skipped."
+          elif [ -f Cargo.toml ]; then
             echo "cargo=true" >> "$GITHUB_OUTPUT"
             echo "Cargo.toml present: the Rust lanes will run."
           else
