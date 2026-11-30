@@ -67,15 +67,32 @@ fn gateway(
     (a, b): (&Server, &Server),
     pdq: &Server,
 ) -> Result<axum::Router, Box<dyn Error>> {
+    reading(dir, (a, b), pdq, "")
+}
+
+/// The gateway of [`gateway`] with the `[[fhir.report]]` tables `report`.
+fn reading(
+    dir: &Path,
+    (a, b): (&Server, &Server),
+    pdq: &Server,
+    report: &str,
+) -> Result<axum::Router, Box<dyn Error>> {
     let crossref = rows(&[
         (NAMESPACE, PATIENT, "node-a", EHR_A),
         (NAMESPACE, PATIENT, "node-b", EHR_B),
     ]);
-    gateway_with(
-        dir,
-        (a, b),
-        (&crossref, &receiving(dir, &pdqm_stub::base_url(pdq))?),
-        &settings_with_room(),
+    let tables = format!("{}{report}", receiving(dir, &pdqm_stub::base_url(pdq))?);
+    gateway_with(dir, (a, b), (&crossref, &tables), &settings_with_room())
+}
+
+/// The `[[fhir.report]]` table of the laboratory category over the shipped
+/// template, naming `KDS_Laborbericht` as its parent (#2177).
+fn parent_report() -> String {
+    let path = |value: &Path| toml::Value::String(value.display().to_string()).to_string();
+    format!(
+        "\n[[fhir.report]]\ncategory = \"Laboratory-Reports\"\ntemplate = {}\nparents = [{}]\n",
+        path(&laboratory::opt()),
+        path(&laboratory::parent_opt()),
     )
 }
 
@@ -365,16 +382,35 @@ async fn served(
 /// Lists `composition`, node A's laboratory composition, and reads it
 /// through its attachment, as [`served`] does.
 async fn serving(dir: &Path, composition: &str) -> Result<(Value, Value, Server), Box<dyn Error>> {
-    let row = format!(
-        r#"[{composition},"{LAB_VERSION}","{}"]"#,
-        laboratory::TEMPLATE
+    let (reference, read, a) =
+        listed_and_read(dir, (composition, laboratory::TEMPLATE), "").await?;
+    let (status, text) = read;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let read = eehrxf::receive::ReceivedDocument::read(&text)?;
+    assert_eq!(
+        eehrxf::category::Category::Laboratory,
+        read.category()?,
+        "the served document is a laboratory report"
     );
+    Ok((reference, serde_json::from_str(&text)?, a))
+}
+
+/// Lists `composition`, node A's laboratory composition of `template`, on a
+/// gateway with the `[[fhir.report]]` tables `report`, and reads it through
+/// its attachment, returning the list's reference, the read's status and
+/// text, and node A.
+async fn listed_and_read(
+    dir: &Path,
+    (composition, template): (&str, &str),
+    report: &str,
+) -> Result<(Value, (StatusCode, String), Server), Box<dyn Error>> {
+    let row = format!(r#"[{composition},"{LAB_VERSION}","{template}"]"#);
     let (a, b) = (
         holding(&row, Some(composition)).await,
         holding("", None).await,
     );
     let pdq = supplier().await;
-    let app = gateway(dir, (&a, &b), &pdq)?;
+    let app = reading(dir, (&a, &b), &pdq, report)?;
     let (status, text) = call(app.clone(), list("&type=11502-2")?).await?;
     assert_eq!(StatusCode::OK, status, "{text}");
     let bundle: Value = serde_json::from_str(&text)?;
@@ -387,15 +423,8 @@ async fn serving(dir: &Path, composition: &str) -> Result<(Value, Value, Server)
         .and_then(Value::as_str)
         .ok_or("an attachment url")?;
     assert!(url.starts_with("Binary/"), "{url}");
-    let (status, text) = call(app, binary(url)?).await?;
-    assert_eq!(StatusCode::OK, status, "{text}");
-    let read = eehrxf::receive::ReceivedDocument::read(&text)?;
-    assert_eq!(
-        eehrxf::category::Category::Laboratory,
-        read.category()?,
-        "the served document is a laboratory report"
-    );
-    Ok(((*reference).clone(), serde_json::from_str(&text)?, a))
+    let read = call(app, binary(url)?).await?;
+    Ok(((*reference).clone(), read, a))
 }
 
 /// The resource of `kind` among the entries of the document `document`.
@@ -678,5 +707,56 @@ async fn a_range_text_the_composition_lacks_is_declared_beside_the_original() ->
             .count(),
         "the text is kept in the original alone"
     );
+    Ok(())
+}
+
+/// Node A's laboratory composition of the published `KDS_Laborbericht`,
+/// under [`LAB_VERSION`].
+fn kds_composition(dir: &Path) -> Result<String, Box<dyn Error>> {
+    laboratory::parent_composition(dir, &[(NAMESPACE, PATIENT)], (LAB_VERSION, &[]))
+}
+
+// NOTE: eehrxf 0.53 Project::parents and Mapping::reading; hazard I-18 of the clinical safety
+// risk file: a member's report recorded under KDS_Laborbericht is written as one of the shipped
+// template is.
+#[tokio::test]
+async fn a_members_kds_laborbericht_composition_is_listed_and_read_through_the_parent() -> TestResult
+{
+    let dir = tempfile::tempdir()?;
+    let composition = kds_composition(dir.path())?;
+    let (reference, (status, text), a) = listed_and_read(
+        dir.path(),
+        (&composition, laboratory::PARENT),
+        &parent_report(),
+    )
+    .await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    assert_eq!(
+        reference.pointer("/category/0/coding/1/code"),
+        Some(&Value::from("Laboratory-Reports"))
+    );
+    let document: Value = serde_json::from_str(&text)?;
+    let result = only(&document, "Observation")?;
+    assert_eq!(
+        result.pointer("/code/coding/0/code"),
+        Some(&Value::from(laboratory::ANALYTE)),
+        "{result}"
+    );
+    wire(&a).await?.assert_withholds(
+        &[PATIENT, PATIENT_TAIL],
+        "N33: no patient identifier reaches node A",
+    );
+    Ok(())
+}
+
+// NOTE: hazard I-18 of the clinical safety risk file: a composition that does not map is
+// refused 424 and never answered empty.
+#[tokio::test]
+async fn without_the_parent_a_kds_laborbericht_composition_is_refused_424() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let composition = kds_composition(dir.path())?;
+    let (_, (status, text), _) =
+        listed_and_read(dir.path(), (&composition, laboratory::PARENT), "").await?;
+    assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
     Ok(())
 }

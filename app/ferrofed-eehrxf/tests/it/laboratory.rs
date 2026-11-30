@@ -17,10 +17,12 @@ use eehrxf::terminology::Terminology;
 use eehrxf::terminology::translation::MYHEALTH_EU_LABORATORY;
 use ferrofed_eehrxf::laboratory::{self, ARCHETYPES, ELEMENT, SLUG, Served};
 use ferrofed_eehrxf::prescriptions::mapped::Template;
+use ferrofed_eehrxf::report::ServedError;
 use ferrofed_eehrxf::reserved::{self, NAMESPACE, SAVED, VERSION};
 use ferrofed_eehrxf::section_query::{ISSUER, PATIENT};
 use ferrofed_identity::role::header::{PatientHeader, PersonName};
 use ferrofed_testkit::{fhir_packages, laboratory as fixture};
+use fhir_types::r4::bundle::Bundle;
 use openehr_query::parser;
 
 use crate::conforming;
@@ -162,7 +164,7 @@ async fn written(header: &PatientHeader) -> Result<String, Box<dyn Error>> {
     )?;
     let opt = std::fs::read_to_string(fixture::opt())?;
     let bundle = conforming::written(
-        &Served::compile(Template::of(&opt, &[]))?,
+        &Served::compile(Template::of(&opt, &[]), &[])?,
         (
             &composition,
             "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b1",
@@ -188,7 +190,7 @@ async fn transcoding_to_its_own_guide_leaves_a_loinc_coded_laboratory_report_as_
     )?;
     let opt = std::fs::read_to_string(fixture::opt())?;
     conforming::untouched(
-        &Served::compile(Template::of(&opt, &[]))?,
+        &Served::compile(Template::of(&opt, &[]), &[])?,
         (
             &composition,
             "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b1",
@@ -271,7 +273,7 @@ async fn under_its_own_guide_an_npu_coded_result_gains_its_loinc_code() -> TestR
     let dir = tempfile::tempdir()?;
     let opt = std::fs::read_to_string(fixture::opt())?;
     let delivered = conforming::delivered(
-        &Served::compile(Template::of(&opt, &[]))?,
+        &Served::compile(Template::of(&opt, &[]), &[])?,
         (
             &npu_composition(dir.path())?,
             "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b1",
@@ -362,5 +364,127 @@ async fn the_composition_names_the_member_its_custodian() -> TestResult {
     let custodian = conforming::custodian(&bundle)?;
     assert_eq!(custodian["resourceType"], "Organization", "{custodian}");
     assert_eq!(custodian["name"], conforming::MEMBER, "{custodian}");
+    Ok(())
+}
+
+/// The version id the parent-template tests name their composition by.
+const PARENT_VERSION: &str = "7c4e1d20-0000-4000-8000-0000000008b2::cdr-a.example.org::1";
+
+/// The laboratory mapping compiled against the shipped template, reading the
+/// compositions of its parent `KDS_Laborbericht` as well, when `parent`.
+fn served(parent: bool) -> Result<Served, Box<dyn Error>> {
+    let opt = std::fs::read_to_string(fixture::opt())?;
+    let kds = std::fs::read_to_string(fixture::parent_opt())?;
+    let parents = if parent {
+        vec![Template::Opt14(&kds)]
+    } else {
+        Vec::new()
+    };
+    Ok(Served::compile(Template::of(&opt, &[]), &parents)?)
+}
+
+/// What `served` writes from `composition`, about a patient the binding
+/// holds nothing of.
+async fn from(served: &Served, composition: &str) -> Result<Bundle, ServedError> {
+    conforming::attested(
+        served,
+        (composition, "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b2"),
+        (&PatientHeader::default(), &[]),
+        &Terminology::none(),
+    )
+    .await
+}
+
+/// The code and the value of each `Observation` of `bundle`.
+fn results(bundle: &Bundle) -> Result<Vec<serde_json::Value>, Box<dyn Error>> {
+    let tree = serde_json::to_value(bundle)?;
+    Ok(tree
+        .get("entry")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.get("resource"))
+        .filter(|resource| {
+            resource
+                .get("resourceType")
+                .and_then(serde_json::Value::as_str)
+                == Some("Observation")
+        })
+        .map(|observation| {
+            serde_json::json!({
+                "code": observation.get("code"),
+                "value": observation.get("valueQuantity"),
+                "range": observation.get("referenceRange"),
+            })
+        })
+        .collect())
+}
+
+// NOTE: eehrxf 0.53 Project::parents and Mapping::reading; a member records laboratory reports
+// under the published KDS_Laborbericht, which ferrobridge_laborbericht.v1.0.0 specialises.
+#[tokio::test]
+async fn a_composition_of_the_shipped_template_is_written_by_the_mapping_reading_its_parent()
+-> TestResult {
+    let dir = tempfile::tempdir()?;
+    let composition = fixture::composition(
+        dir.path(),
+        &[("urn:oid:2.999.1", "synthetic-patient-0001")],
+        (PARENT_VERSION, &[]),
+    )?;
+    let bundle = from(&served(true)?, &composition).await?;
+    let breaks = breaks(&serde_json::to_string(&bundle)?).await?;
+    assert!(breaks.is_empty(), "{breaks:#?}");
+    assert_eq!(1, results(&bundle)?.len(), "the one result");
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_composition_of_kds_laborbericht_is_written_as_the_same_conforming_report() -> TestResult
+{
+    let dir = tempfile::tempdir()?;
+    let identifiers = [("urn:oid:2.999.1", "synthetic-patient-0001")];
+    let shipped = fixture::composition(dir.path(), &identifiers, (PARENT_VERSION, &[]))?;
+    let parent = fixture::parent_composition(dir.path(), &identifiers, (PARENT_VERSION, &[]))?;
+    assert!(
+        parent.contains(&format!(r#""value":"{}""#, fixture::PARENT)),
+        "the composition is of the parent template"
+    );
+    let served = served(true)?;
+    let bundle = from(&served, &parent).await?;
+    let breaks = breaks(&serde_json::to_string(&bundle)?).await?;
+    assert!(breaks.is_empty(), "{breaks:#?}");
+    assert_eq!(
+        results(&from(&served, &shipped).await?)?,
+        results(&bundle)?,
+        "a composition of either template maps to the same results"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn without_its_parent_the_mapping_does_not_map_a_kds_laborbericht_composition() -> TestResult
+{
+    let dir = tempfile::tempdir()?;
+    let parent = fixture::parent_composition(
+        dir.path(),
+        &[("urn:oid:2.999.1", "synthetic-patient-0001")],
+        (PARENT_VERSION, &[]),
+    )?;
+    let refused = from(&served(false)?, &parent).await;
+    assert!(
+        matches!(refused, Err(ServedError::Run(_))),
+        "a template the mapping was not compiled against: {refused:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_parent_the_shipped_project_does_not_declare_is_refused() -> TestResult {
+    let opt = std::fs::read_to_string(fixture::opt())?;
+    let refused = Served::compile(Template::of(&opt, &[]), &[Template::Opt14(&opt)]);
+    assert!(
+        matches!(refused, Err(ServedError::Parent(_))),
+        "the shipped template is no parent of itself: {refused:?}"
+    );
     Ok(())
 }

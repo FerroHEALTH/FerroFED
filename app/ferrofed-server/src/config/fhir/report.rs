@@ -37,6 +37,11 @@ pub struct ReportEntry {
     /// The archetypes an ADL 2 `template` specialises or fills a slot with,
     /// each an ADL file.
     pub archetypes: Vec<PathBuf>,
+    /// The templates the members' compositions of the category may be of
+    /// beside `template`, each an OPT 1.4 `.opt` that `template` specialises
+    /// and the shipped mapping declares as its parent: `KDS_Laborbericht` for
+    /// `Laboratory-Reports`, and none for any other category.
+    pub parents: Vec<PathBuf>,
 }
 
 /// The `[fhir.vaccination]` table.
@@ -74,6 +79,25 @@ pub enum ReportError {
         /// The category.
         category: &'static str,
     },
+    /// The entry names parent templates for a category whose shipped
+    /// mapping reads none.
+    #[error(
+        "fhir.report[{position}].parents is set for {category}, whose shipped mapping reads no parent template"
+    )]
+    Parents {
+        /// The position of the entry.
+        position: usize,
+        /// The category.
+        category: &'static str,
+    },
+    /// A parent template of the entry is no OPT 1.4 `.opt`.
+    #[error("fhir.report[{position}].parents names {}, which is no OPT 1.4 .opt", path.display())]
+    ParentForm {
+        /// The position of the entry.
+        position: usize,
+        /// The path.
+        path: PathBuf,
+    },
     /// A file of the entry cannot be read.
     #[error("fhir.report[{position}] {} cannot be read", path.display())]
     File {
@@ -96,6 +120,8 @@ pub(super) struct Declared {
     archetypes: Vec<(String, String)>,
     /// Whether the template is an OPT 1.4.
     opt14: bool,
+    /// The text of each parent template, an OPT 1.4.
+    parents: Vec<String>,
 }
 
 impl Declared {
@@ -115,7 +141,27 @@ impl Declared {
             text: read(template)?,
             archetypes,
             opt14,
+            parents: Vec::new(),
         })
+    }
+
+    /// Returns this template with the parent templates `parents`, each read
+    /// with `read`.
+    fn with_parents<E>(
+        mut self,
+        parents: &[PathBuf],
+        read: impl Fn(&PathBuf) -> Result<String, E>,
+    ) -> Result<Self, E> {
+        self.parents = parents.iter().map(read).collect::<Result<_, E>>()?;
+        Ok(self)
+    }
+
+    /// The parent templates as the shipped mapping reads them.
+    pub(super) fn parents(&self) -> Vec<Template<'_>> {
+        self.parents
+            .iter()
+            .map(|text| Template::Opt14(text))
+            .collect()
     }
 
     /// The template as the shipped mappings compile against it.
@@ -138,7 +184,10 @@ impl Fhir {
     ///
     /// [`ReportError::Category`] for an entry of a category the gateway
     /// writes no report of, [`ReportError::Twice`] for a category named
-    /// twice, and [`ReportError::File`] for a file that cannot be read.
+    /// twice, [`ReportError::Parents`] for parent templates of a category
+    /// whose shipped mapping reads none, [`ReportError::ParentForm`] for a
+    /// parent that is no OPT 1.4, and [`ReportError::File`] for a file that
+    /// cannot be read.
     pub(super) fn declared(&self, category: Category) -> Result<Option<Declared>, FhirError> {
         let mut found = None;
         for (position, entry) in self.report.iter().enumerate() {
@@ -162,6 +211,26 @@ impl Fhir {
         let Some((position, entry)) = found else {
             return Ok(None);
         };
+        // NOTE: no specification governs this: our own design; only the laboratory project of
+        // eehrxf declares a parent template (Project::parents), so no other category takes one.
+        if !entry.parents.is_empty() && category != Category::Laboratory {
+            return Err(ReportError::Parents {
+                position,
+                category: category.code(),
+            }
+            .into());
+        }
+        if let Some(path) = entry
+            .parents
+            .iter()
+            .find(|path| path.extension().is_none_or(|extension| extension != "opt"))
+        {
+            return Err(ReportError::ParentForm {
+                position,
+                path: path.clone(),
+            }
+            .into());
+        }
         let read = |path: &PathBuf| {
             std::fs::read_to_string(path).map_err(|source| ReportError::File {
                 position,
@@ -169,11 +238,10 @@ impl Fhir {
                 source,
             })
         };
-        Ok(Some(Declared::read(
-            &entry.template,
-            &entry.archetypes,
-            read,
-        )?))
+        Ok(Some(
+            Declared::read(&entry.template, &entry.archetypes, read)?
+                .with_parents(&entry.parents, read)?,
+        ))
     }
 
     /// Compiles the shipped vaccination mapping against the template of the
@@ -256,7 +324,8 @@ impl Fhir {
     }
 
     /// Compiles the shipped laboratory mapping against the template of the
-    /// `Laboratory-Reports` `[[fhir.report]]` entry, else of its
+    /// `Laboratory-Reports` `[[fhir.report]]` entry, reading the compositions
+    /// of its parent templates as well, else against the template of its
     /// `[[fhir.receive]]` entry, when there is one.
     ///
     /// # Errors
@@ -265,7 +334,7 @@ impl Fhir {
     /// [`FhirError::Laboratory`] when the mapping does not compile against it.
     pub(super) fn laboratory(&self) -> Result<Option<Served>, FhirError> {
         if let Some(declared) = self.declared(Category::Laboratory)? {
-            return Served::compile(declared.template())
+            return Served::compile(declared.template(), &declared.parents())
                 .map(Some)
                 .map_err(|source| FhirError::Laboratory {
                     source: Box::new(source),
@@ -288,7 +357,7 @@ impl Fhir {
                 source,
             }
         })?;
-        Served::compile(Template::Opt14(&opt))
+        Served::compile(Template::Opt14(&opt), &[])
             .map(Some)
             .map_err(|source| FhirError::Laboratory {
                 source: Box::new(source),
@@ -308,5 +377,55 @@ impl FhirSettings {
             Written::Vaccination => Some(self.vaccination.as_deref()?),
         };
         served
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use eehrxf::category::Category;
+
+    use super::{ReportEntry, ReportError};
+    use crate::config::fhir::{Fhir, FhirError};
+
+    fn fhir(category: &str, parent: &str) -> Fhir {
+        Fhir {
+            report: vec![ReportEntry {
+                category: category.to_owned(),
+                template: "template.opt".into(),
+                parents: vec![parent.into()],
+                ..ReportEntry::default()
+            }],
+            ..Fhir::default()
+        }
+    }
+
+    #[test]
+    fn parents_of_a_category_whose_mapping_reads_none_are_refused() {
+        let refused = fhir("Discharge-Reports", "parent.opt").declared(Category::Discharge);
+        assert!(
+            matches!(
+                refused,
+                Err(FhirError::Report(ReportError::Parents {
+                    position: 0,
+                    category: "Discharge-Reports"
+                }))
+            ),
+            "{refused:?}"
+        );
+    }
+
+    #[test]
+    fn a_laboratory_parent_that_is_no_opt_is_refused() {
+        let refused = fhir("Laboratory-Reports", "parent.adlt").declared(Category::Laboratory);
+        assert!(
+            matches!(
+                refused,
+                Err(FhirError::Report(ReportError::ParentForm {
+                    position: 0,
+                    ..
+                }))
+            ),
+            "{refused:?}"
+        );
     }
 }
