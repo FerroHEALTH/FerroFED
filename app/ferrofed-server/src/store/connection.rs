@@ -15,10 +15,10 @@
 
 use std::num::NonZeroUsize;
 use std::str::FromStr;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ferrohealth_secret::secret_url::SecretUrl;
 use rustls::ClientConfig;
@@ -41,6 +41,16 @@ pub const BUDGET: Duration = Duration::from_secs(10);
 /// task, which the hot-path budget counts per request (#2003).
 pub const CALL_TARGET: &str = "ferrofed_server::store::call";
 
+/// How many calls may wait for each connection before the next is refused
+/// as busy.
+// NOTE: no specification governs this: our own design; a call waits at most one budget in the
+// queue, so the bound only keeps a slow database from holding calls without limit.
+pub const QUEUED_PER_CONNECTION: usize = 64;
+
+/// What a blocking caller waits beyond the queue and the statement, for the
+/// thread that runs them to hand the answer back.
+const HANDOVER: Duration = Duration::from_secs(1);
+
 /// A failure of a connection's own, beside the client's errors.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
@@ -61,6 +71,14 @@ pub enum ConnectionError {
     /// The database did not answer within the budget.
     #[error("the PostgreSQL database did not answer within {}s", .0.as_secs())]
     Timeout(Duration),
+    /// Every connection is busy and the queue of calls waiting for one is
+    /// full.
+    #[error("the PostgreSQL store's connections are busy and its queue is full")]
+    Busy,
+    /// The call waited for a connection longer than the budget, so it was
+    /// dropped before it ran.
+    #[error("the call waited more than {}s for a PostgreSQL store connection and did not run", .0.as_secs())]
+    Queued(Duration),
 }
 
 /// One call into a connection's thread, which sends its own answer.
@@ -147,7 +165,8 @@ fn session(config: &mut Config, budget: Duration) {
 /// Connections to a PostgreSQL database, each on a thread of its own.
 #[derive(Debug, Clone)]
 pub(crate) struct Connection {
-    jobs: Sender<Job>,
+    jobs: SyncSender<Job>,
+    budget: Duration,
 }
 
 impl Connection {
@@ -185,7 +204,8 @@ impl Connection {
         prepare: Prepare,
         size: NonZeroUsize,
     ) -> Result<Self, StoreError> {
-        let (jobs, received) = mpsc::channel::<Job>();
+        let (jobs, received) =
+            mpsc::sync_channel::<Job>(size.get().saturating_mul(QUEUED_PER_CONNECTION));
         let received = Arc::new(Mutex::new(received));
         let (ready, opened) = mpsc::sync_channel(size.get());
         for _ in 0..size.get() {
@@ -212,25 +232,41 @@ impl Connection {
                 .recv()
                 .map_err(|_stopped| backend(ConnectionError::Stopped))??;
         }
-        Ok(Self { jobs })
+        Ok(Self {
+            jobs,
+            budget: target.budget,
+        })
     }
 
-    /// Runs `work` on a connection's thread and waits for its answer.
+    /// Runs `work` on a connection's thread and waits for its answer, no
+    /// longer than the call may wait in the queue and run.
     ///
     /// # Errors
     ///
-    /// [`StoreError::Backend`] when every thread has stopped, the database
+    /// [`StoreError::Backend`] when every thread has stopped, the queue is
+    /// full, the call waited past its budget for a connection, the database
     /// does not answer in time, and every error `work` returns.
     pub(crate) fn call<T: Send + 'static>(&self, work: impl Work<T>) -> Result<T, StoreError> {
         let (reply, answer) = mpsc::sync_channel(1);
-        self.send(job(work, move |answered| reply.send(answered).is_ok()))?;
-        answer
-            .recv()
-            .map_err(|_stopped| backend(ConnectionError::Stopped))?
+        self.send(job(
+            work,
+            self.deadline(),
+            self.budget,
+            Reply::Blocking(reply),
+        ))?;
+        // NOTE: no specification governs this: our own design; a call waits one budget in the
+        // queue, then a reconnect and its statement take one budget each, so nothing it queued
+        // can still run once the caller stops waiting.
+        let waited = self.budget.saturating_mul(3).saturating_add(HANDOVER);
+        answer.recv_timeout(waited).map_err(|error| match error {
+            RecvTimeoutError::Timeout => backend(ConnectionError::Timeout(self.budget)),
+            RecvTimeoutError::Disconnected => backend(ConnectionError::Stopped),
+        })?
     }
 
     /// Runs `work` on a connection's thread and awaits its answer, without
-    /// blocking the task's thread.
+    /// blocking the task's thread. A call whose task is dropped before a
+    /// connection takes it never runs.
     ///
     /// # Errors
     ///
@@ -240,29 +276,84 @@ impl Connection {
         work: impl Work<T>,
     ) -> Result<T, StoreError> {
         let (reply, answer) = tokio::sync::oneshot::channel();
-        self.send(job(work, move |answered| reply.send(answered).is_ok()))?;
+        self.send(job(
+            work,
+            self.deadline(),
+            self.budget,
+            Reply::Awaited(reply),
+        ))?;
         answer
             .await
             .map_err(|_stopped| backend(ConnectionError::Stopped))?
     }
 
-    /// Queues `job` for the next free connection.
+    /// The instant past which a call queued now no longer runs.
+    fn deadline(&self) -> Option<Instant> {
+        Instant::now().checked_add(self.budget)
+    }
+
+    /// Queues `job` for the next free connection, refused as busy when the
+    /// queue is full.
     fn send(&self, job: Job) -> Result<(), StoreError> {
         tracing::trace!(target: CALL_TARGET, "a store call");
-        self.jobs
-            .send(job)
-            .map_err(|_stopped| backend(ConnectionError::Stopped))
+        self.jobs.try_send(job).map_err(|error| match error {
+            TrySendError::Full(_) => backend(ConnectionError::Busy),
+            TrySendError::Disconnected(_) => backend(ConnectionError::Stopped),
+        })
+    }
+}
+
+/// Where a call's answer goes: a blocked thread or an awaiting task.
+enum Reply<T> {
+    /// A thread waiting in [`Connection::call`].
+    Blocking(SyncSender<Result<T, StoreError>>),
+    /// A task awaiting [`Connection::call_async`].
+    Awaited(tokio::sync::oneshot::Sender<Result<T, StoreError>>),
+}
+
+impl<T> Reply<T> {
+    /// Whether the caller still waits; a blocked thread always does until
+    /// its own deadline, which outlasts every call it queued.
+    fn waits(&self) -> bool {
+        match self {
+            Self::Blocking(_) => true,
+            Self::Awaited(sender) => !sender.is_closed(),
+        }
+    }
+
+    /// Hands `answer` to the caller, returning whether it still waited.
+    fn send(self, answer: Result<T, StoreError>) -> bool {
+        match self {
+            Self::Blocking(sender) => sender.send(answer).is_ok(),
+            Self::Awaited(sender) => sender.send(answer).is_ok(),
+        }
     }
 }
 
 /// The call that runs `work` on a connection and hands its answer to
-/// `reply`, which says whether the caller still waits.
+/// `reply`, unless the caller stopped waiting or the call waited past
+/// `deadline` in the queue, `budget` after it was queued; then it does not
+/// run, so a write a caller gave up on is never made.
 fn job<T: Send + 'static>(
     work: impl Work<T>,
-    reply: impl FnOnce(Result<T, StoreError>) -> bool + Send + 'static,
+    deadline: Option<Instant>,
+    budget: Duration,
+    reply: Reply<T>,
 ) -> Job {
     Box::new(move |worker: &mut Worker| {
-        if !reply(worker.run(work)) {
+        if !reply.waits() {
+            tracing::debug!(
+                "a PostgreSQL store call was dropped unrun: its caller stopped waiting"
+            );
+            return;
+        }
+        if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+            if !reply.send(Err(backend(ConnectionError::Queued(budget)))) {
+                tracing::debug!("a PostgreSQL store caller stopped waiting");
+            }
+            return;
+        }
+        if !reply.send(worker.run(work)) {
             tracing::debug!("a PostgreSQL store caller stopped waiting");
         }
     })
