@@ -229,6 +229,20 @@ w3c_verdict() {
   fi
 }
 
+# commit_verdict PINNED HEAD HOLD: the verdict on a commit pin PINNED against
+# the head HEAD of its branch, `current`, `held` (behind, with a HOLD other
+# than `-`) or `stale`.
+commit_verdict() {
+  local pinned="$1" head="$2" hold="$3"
+  if [[ "$pinned" = "$head" ]]; then
+    echo current
+  elif [[ "$hold" != "-" ]]; then
+    echo held
+  else
+    echo stale
+  fi
+}
+
 # One "vendor script<TAB>reason" record per line: a script whose corpus rows
 # no reader above watches, with the reason none is needed. The self-test
 # fails on a corpus row with neither.
@@ -832,6 +846,13 @@ self_test() {
   esac
   got="$(family_verdict ferroterm 0.4.2 "$d1" f "a reason" FerroTERM v0.4.7 0.4.7 "$d2" | cut -c1-10)"
   expect "HELD      " "$got" "a held pin behind the latest release"
+  local pin="9cb8606d1fce457b6b7f3a42f703d7069686a413" head="486a9b0631ca8fd1494cd7e79337bd3e6908e889"
+  expect current "$(commit_verdict "$pin" "$pin" -)" "a commit pin at its branch head"
+  expect held "$(commit_verdict "$pin" "$head" "the commit that tracks the pinned specification")" "a held commit pin behind its branch head"
+  expect stale "$(commit_verdict "$pin" "$head" -)" "an unheld commit pin behind its branch head"
+  local holds
+  holds="$(awk -F'\t' 'NF != 4 || $4 == "" { print $1 }' <<< "$WATCHED_COMMITS")"
+  expect "" "$holds" "a WATCHED_COMMITS record without its hold column"
   [[ "$failed" -eq 0 ]] || exit 1
   echo "pin-freshness: self-test OK."
 }
@@ -932,16 +953,18 @@ while IFS=$'\t' read -r label repo branch hold; do
     continue
   fi
 
-  if [[ "$pinned" = "$head" ]]; then
-    printf 'current    %s %s (%s %s)\n' "$label" "$pinned" "$repo" "$branch"
-  elif [[ "$hold" != "-" ]]; then
-    printf 'held       %s: pinned %s, newest commit on %s %s, held at %s\n' \
-      "$label" "$pinned" "$branch" "$head" "$hold"
-  else
-    printf 'STALE      %s: pinned %s, newest commit on %s %s (https://github.com/%s/commit/%s)\n' \
-      "$label" "$pinned" "$branch" "$head" "$repo" "$head"
-    stale=1
-  fi
+  case "$(commit_verdict "$pinned" "$head" "$hold")" in
+    current) printf 'current    %s %s (%s %s)\n' "$label" "$pinned" "$repo" "$branch" ;;
+    held)
+      printf 'held       %s: pinned %s, newest commit on %s %s, held at %s\n' \
+        "$label" "$pinned" "$branch" "$head" "$hold"
+      ;;
+    *)
+      printf 'STALE      %s: pinned %s, newest commit on %s %s (https://github.com/%s/commit/%s)\n' \
+        "$label" "$pinned" "$branch" "$head" "$repo" "$head"
+      stale=1
+      ;;
+  esac
 done <<< "$WATCHED_COMMITS"
 
 # The tag-pinned corpora, each against the newest tag of its shape.

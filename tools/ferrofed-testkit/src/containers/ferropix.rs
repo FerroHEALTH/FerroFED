@@ -263,6 +263,8 @@ fn config(
          [usage_report]\nenabled = false\n\n\
          [dev]\nloopback = false\n"
     );
+    // NOTE: FerroPIX 0.0.50 `[auth.tls]`; the harness CA publishes no CRL and
+    // answers no OCSP request, the one ground for trusting it with no revocation check.
     // NOTE: writing to a String cannot fail, so each result is dropped.
     let _written: std::fmt::Result = write!(
         text,
