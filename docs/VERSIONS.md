@@ -341,8 +341,8 @@ version like any other dependency (`docs/architecture.md` §2). FerroEHR
 releases them as one lockstep family, so the four rows below are one group:
 they move together, and `scripts/checks/versions.sh` fails when one member
 moves alone, here or in the root `Cargo.toml` `[workspace.dependencies]`. The
-pin is 0.5.3 since 2026-11-30, on the 0.5 line the published `eehrxf` 0.54,
-`fhirconnect` 0.17 and `openehr-mapping-core` 0.9 require by a caret range, so
+pin is 0.5.3 since 2026-11-30, on the 0.5 line the published `eehrxf` 0.55,
+`fhirconnect` 0.18 and `openehr-mapping-core` 0.9 require by a caret range, so
 the lock holds one copy of each member (#1181, #813, #1891, #1899, #1915, #2173, #2183).
 `openehr-sdt` left the group with 0.0.116, which no longer carries the
 SMART on openEHR scope grammar: the onward grant (#81) writes and checks the
@@ -498,9 +498,9 @@ received document is validated in full by FerroBRIDGE's `ferrobridge-validator`
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `eehrxf` | 0.54.1 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
-| `fhirconnect` | 0.17.1 | the root `Cargo.toml` `[workspace.dependencies]` |
-| `openehr-mapping-core` | 0.9.1 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `eehrxf` | 0.55.0 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
+| `fhirconnect` | 0.18.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `openehr-mapping-core` | 0.10.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `ferrobridge-term` | 0.27.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `ferrobridge-validator` | 0.28.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 

@@ -79,9 +79,9 @@ ehds-logging = { version = "0.34.0", default-features = false }
 # owner decision of 2026-10-28 (#813). Like every FerroBRIDGE crate here it
 # is required by a caret range: FerroBRIDGE's published crates follow Cargo
 # SemVer, a breaking change moving the minor while a crate is 0.x, judged by
-# cargo-semver-checks (FerroHEALTH/FerroBRIDGE#1745; #1772). 0.54.1 is the
-# release on jiff 1.0 (#2183). Verified against crates.io on 2026-11-30.
-eehrxf = { version = "0.54.1", default-features = false }
+# cargo-semver-checks (FerroHEALTH/FerroBRIDGE#1745; #1772). 0.55.0 is the
+# release on jiff 1.0 and jsonschema 0.63 (#2183). Verified against crates.io on 2026-11-30.
+eehrxf = { version = "0.55.0", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
@@ -227,9 +227,9 @@ fhir-search = "0.2.1"
 # runs in process (#684), and the template index and mapping-file loader it
 # takes, both from FerroBRIDGE on the workspace openehr-* line, so the build
 # carries one copy of that family (#1028). Required by a caret range, as
-# eehrxf above (#1772), at the release eehrxf 0.54.1 requires (#2183).
+# eehrxf above (#1772), at the release eehrxf 0.55.0 requires (#2183).
 # Verified against crates.io on 2026-11-30.
-fhirconnect = "0.17.1"
+fhirconnect = "0.18.0"
 # The FHIR terminology client the European interoperability component asks
 # its terminology server through (#925), from FerroBRIDGE, with the `context`
 # form of `$validate-code`; required by a caret range, as eehrxf above (#1772),
@@ -241,7 +241,7 @@ ferrobridge-term = "0.27.0"
 # a caret range, as eehrxf above (#1772), at the release on ferrobridge-term
 # 0.27 (#2183). Verified against crates.io on 2026-11-30.
 ferrobridge-validator = "0.28.0"
-openehr-mapping-core = "0.9.1"
+openehr-mapping-core = "0.10.0"
 # The IHE identity profiles (PIXm, PDQm, mCSD, PMIR, XCPD, with their audit
 # records behind `balp` and `atna`), owned and published by FerroHEALTH/FerroPIX
 # since #367 and required by a caret range, at the release on jiff 1.0

@@ -1100,9 +1100,9 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "eehrxf"
-version = "0.54.1"
+version = "0.55.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a285734cc8a489f1514ef71b3905c9c9484b599c2170be3c88e881d28efd0c0b"
+checksum = "8c0c65641bbd6833ce352f2742d296a18eb955f88012f2adae086b7e577d4481"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1375,7 +1375,7 @@ dependencies = [
  "ferrohealth-smart",
  "http",
  "jiff 1.0.3",
- "jsonschema 0.63.2",
+ "jsonschema",
  "jsonwebtoken",
  "mime",
  "nl-generic-functions",
@@ -1501,7 +1501,7 @@ dependencies = [
  "ihe-iti",
  "ipnet",
  "jiff 1.0.3",
- "jsonschema 0.63.2",
+ "jsonschema",
  "jsonwebtoken",
  "nl-generic-functions",
  "openehr-base",
@@ -1833,13 +1833,13 @@ dependencies = [
 
 [[package]]
 name = "fhirconnect"
-version = "0.17.1"
+version = "0.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6aca38c88231e47af5ad6ed658e1d81b20d43e30640d796a5496430794ea4f4e"
+checksum = "6158932a748af22fd8bf305e8fe4028ba7101f28c7f792badb72f94a6e28db78"
 dependencies = [
  "base64 0.23.1",
  "fhir-types",
- "jsonschema 0.61.2",
+ "jsonschema",
  "openehr-base",
  "openehr-its",
  "openehr-mapping-core",
@@ -2826,34 +2826,6 @@ dependencies = [
 
 [[package]]
 name = "jsonschema"
-version = "0.61.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0e37f27df77c7887edbc5f5a59ecd8e5ec4a669319266ec1b61068667a603183"
-dependencies = [
- "ahash",
- "bytecount",
- "data-encoding",
- "email_address",
- "fancy-regex",
- "fraction",
- "getrandom 0.3.4",
- "itoa",
- "jsonschema-regex 0.61.2",
- "jsonschema-value 0.61.2",
- "num-cmp",
- "num-traits",
- "percent-encoding",
- "referencing 0.61.2",
- "regex",
- "serde",
- "serde_json",
- "strum",
- "unicode-general-category",
- "uuid-simd",
-]
-
-[[package]]
-name = "jsonschema"
 version = "0.63.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b0802aebc749a4ef12e76aee083622b100249be0dc6d2103d84bbb2f7936a1ae"
@@ -2866,12 +2838,12 @@ dependencies = [
  "fraction",
  "getrandom 0.3.4",
  "itoa",
- "jsonschema-regex 0.63.2",
- "jsonschema-value 0.63.2",
+ "jsonschema-regex",
+ "jsonschema-value",
  "num-cmp",
  "num-traits",
  "percent-encoding",
- "referencing 0.63.2",
+ "referencing",
  "regex",
  "serde",
  "serde_json",
@@ -2882,37 +2854,11 @@ dependencies = [
 
 [[package]]
 name = "jsonschema-regex"
-version = "0.61.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e41151614b6c927e21982be8bef5a26741ae5a0ae6a781eedee2aa930a980e6"
-dependencies = [
- "regex-syntax",
-]
-
-[[package]]
-name = "jsonschema-regex"
 version = "0.63.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba1527289dfcb1400df61b5c591218e8e30031376671f611faecb5b9a1ff4987"
 dependencies = [
  "regex-syntax",
-]
-
-[[package]]
-name = "jsonschema-value"
-version = "0.61.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1515b9a91134ef67d7bac95c2d76fbc7e383c4c55ee544204ceec8088f881fef"
-dependencies = [
- "ahash",
- "bytecount",
- "fraction",
- "getrandom 0.3.4",
- "memchr",
- "num-cmp",
- "num-traits",
- "serde_json",
- "zmij",
 ]
 
 [[package]]
@@ -3370,7 +3316,7 @@ name = "openehr-federation"
 version = "0.0.68"
 dependencies = [
  "ferrofed-testkit",
- "jsonschema 0.63.2",
+ "jsonschema",
  "openehr-base",
  "openehr-its",
  "openehr-query",
@@ -3430,11 +3376,11 @@ dependencies = [
 
 [[package]]
 name = "openehr-mapping-core"
-version = "0.9.4"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "edb8f3f05e8d45d2ad497d2aefe0eff17cc3faa2ecc5405baef44ab00a121d9d"
+checksum = "10d61b639e67435c8817bfc2d299b807fc50d9bb089f62b71523d309b273a29b"
 dependencies = [
- "jsonschema 0.61.2",
+ "jsonschema",
  "openehr-am",
  "openehr-base",
  "openehr-its",
@@ -4149,23 +4095,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "referencing"
-version = "0.61.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a028057ef852c58a42d75e09da87b5e733f4030f4c7411728955e4f87203a577"
-dependencies = [
- "ahash",
- "fluent-uri",
- "getrandom 0.3.4",
- "hashbrown 0.17.1",
- "itoa",
- "micromap",
- "parking_lot",
- "percent-encoding",
- "serde_json",
 ]
 
 [[package]]
