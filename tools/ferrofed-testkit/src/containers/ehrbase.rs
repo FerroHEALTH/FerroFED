@@ -30,7 +30,7 @@ use super::{
     CDR_PORT, DatabaseServer, HarnessError, Node, POSTGRES_PORT, Product, names,
     postgres_health_check, ready, role_password,
 };
-use crate::issuer::{Claims, Issuer, JWKS_PATH};
+use crate::issuer::{Claims, Issuer, JWKS_PATH, RealmAccess};
 use crate::mock::Server;
 use crate::reference::CONTAINER_HOST;
 
@@ -113,10 +113,10 @@ pub fn withheld_path(ehr_id: Uuid) -> String {
 /// [`Issuer`], which it reads from a server on every interface of the
 /// Docker host, as [`CONTAINER_HOST`], and holds its `iss` to that issuer:
 /// the image names an issuer of its own by default, and Spring's resource
-/// server reads no metadata for it beside a key set URI. EHRbase takes a
-/// token's roles from
-/// its `scope` (EHRbase's `SecurityConfigOAuth2`), so the administrator's
-/// token states `ADMIN` and the user's `USER`. EHRbase 2.36.0 has no access
+/// server reads no metadata for it beside a key set URI. EHRbase 2.39.0
+/// takes a token's roles from its `realm_access.roles` claim alone and no
+/// longer from its `scope` (EHRbase's `SecurityConfigOAuth2`, `UPDATING.md`),
+/// so the administrator's token states `ADMIN` there and the user's `USER`. EHRbase 2.36.0 has no access
 /// policy over an EHR's content; the narrowest refusal its configuration
 /// expresses is a role rule over a request path
 /// (`security.additionalAuthorizations`), so the node admits the
@@ -191,8 +191,11 @@ pub async fn ehrbase_restricted(
 fn token(issuer: &Issuer, subject: &str, role: &str) -> Result<String, HarnessError> {
     let mut claims = Claims::new(ISSUER, AUDIENCE);
     subject.clone_into(&mut claims.sub);
-    claims.scope = Some(role.to_owned());
+    claims.scope = None;
     claims.extensions = None;
+    claims.realm_access = Some(RealmAccess {
+        roles: vec![role.to_owned()],
+    });
     let mut header = issuer.header();
     header.typ = Some(String::from("JWT"));
     issuer
