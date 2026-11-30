@@ -70,8 +70,9 @@ These are the ones to know before you deploy FerroFED; the
   ([Prescriptions and dispensations over FHIR](../integrate/prescriptions.md)).
   It lists, reads and receives laboratory reports
   ([Laboratory reports over FHIR](../integrate/laboratory-reports.md)),
-  with hazard I-16 of the [clinical safety risk file](clinical-safety.md)
-  open and I-18 closed at S4, P1. It lists and reads discharge and
+  with hazards I-16 and I-18 of the
+  [clinical safety risk file](clinical-safety.md) closed at S4, P1
+  ([#2139](https://github.com/FerroHEALTH/FerroFED/issues/2139)). It lists and reads discharge and
   imaging reports and receives both
   ([Discharge reports over FHIR](../integrate/discharge-reports.md),
   [Imaging reports over FHIR](../integrate/imaging-reports.md)), with
