@@ -199,7 +199,7 @@ impl DateBound {
             .map_err(|_unparsed| "a date parameter is neither a date nor an instant")?;
         let start = |day: Date| {
             day.to_datetime(jiff::civil::Time::midnight())
-                .to_zoned(jiff::tz::TimeZone::UTC)
+                .to_zoned_datetime(jiff::tz::TimeZone::UTC)
                 .map(|zoned| zoned.timestamp())
         };
         let low = start(day).map_err(|_unrepresented| "a date parameter is out of range")?;
