@@ -57,6 +57,45 @@ patient `422`, with no report written. The report is written on each read
 and kept nowhere. Each list and read is recorded
 under `Laboratory-Reports` in the access log.
 
+### Reports recorded under the published KDS_Laborbericht
+
+The shipped mapping maps `ferrobridge_laborbericht.v1.0.0`, which
+specialises the published `KDS_Laborbericht` template with the report
+composition's Comment. A member often holds laboratory reports that other
+systems wrote under `KDS_Laborbericht` itself. The query lists them, since
+it selects by the laboratory test result entry and names no template. To
+read them as well, declare the category in a `[[fhir.report]]` entry that
+names `KDS_Laborbericht` as a parent:
+
+```toml
+[[fhir.report]]
+category = "Laboratory-Reports"
+template = "/etc/ferrofed/templates/ferrobridge_laborbericht.opt"
+parents = ["/etc/ferrofed/templates/KDS_Laborbericht.opt"]
+```
+
+- `parents` names OPT 1.4 `.opt` files of templates that `template`
+  specialises and the shipped mapping declares as its parent (`eehrxf`
+  `Project::parents`). The laboratory project declares `KDS_Laborbericht`
+  alone, and no other category declares any.
+- The gateway compiles the mapping once more against each parent
+  (`Mapping::reading`), so a composition of either template is written as
+  the same report. A mapping that would read a node only
+  `ferrobridge_laborbericht.v1.0.0` holds is refused at start. Without the
+  parent, reading a `KDS_Laborbericht` composition is refused `424`, never
+  answered empty.
+- `config check` refuses `parents` on any other category, a parent that is
+  no `.opt`, and a parent the mapping does not declare or compile against.
+- A received laboratory report is still written under
+  `ferrobridge_laborbericht.v1.0.0`, the template of the `[[fhir.receive]]`
+  entry.
+
+(`ferrofed-eehrxf` `tests/it/laboratory.rs`:
+`a_composition_of_kds_laborbericht_is_written_as_the_same_conforming_report`,
+`without_its_parent_the_mapping_does_not_map_a_kds_laborbericht_composition`;
+`fhir/receive/laboratory.rs`:
+`a_members_kds_laborbericht_composition_is_listed_and_read_through_the_parent`.)
+
 The component work behind these reports is FerroBRIDGE's, through the
 published `eehrxf` crate: the
 [laboratory report crosswalk](https://ferrobridge.eu/docs/evaluate/category-crosswalks.html#the-laboratory-report-crosswalk)

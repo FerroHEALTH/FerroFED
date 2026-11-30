@@ -117,21 +117,30 @@ pub const RESULT_CONTEXT: &str = "ferrobridge_eu_laboratory.context";
 impl Served {
     /// Compiles the result context ([`RESULT_CONTEXT`]) of the shipped
     /// laboratory mapping (`eehrxf::mappings::LABORATORY`) against
-    /// `template`.
+    /// `template`, reading the compositions of each of `parents` as well:
+    /// templates `template` specialises, such as the published
+    /// `KDS_Laborbericht` a member records its reports under.
     ///
     /// # Errors
     ///
-    /// [`ServedError::Template`] when the template does not read,
-    /// [`ServedError::Context`] when the project names no result context, and
-    /// [`ServedError::Compile`] when the mapping does not compile against it.
-    pub fn compile(template: Template<'_>) -> Result<Self, ServedError> {
+    /// [`ServedError::Template`] when the template or a parent does not read,
+    /// [`ServedError::Context`] when the project names no result context,
+    /// [`ServedError::Compile`] when the mapping does not compile against the
+    /// template, and [`ServedError::Parent`] when the project declares no
+    /// such parent or the mapping does not compile against it.
+    pub fn compile(template: Template<'_>, parents: &[Template<'_>]) -> Result<Self, ServedError> {
         let source = template.source().map_err(ServedError::Template)?;
         // NOTE: no specification governs this: our own design; the project may list more than one
         // context over one template, so only the result context is compiled and run.
         let result = LABORATORY
             .with_context(RESULT_CONTEXT)
             .map_err(ServedError::Context)?;
-        let mapping = Mapping::compile_project(&source, &result).map_err(ServedError::Compile)?;
+        let mut mapping =
+            Mapping::compile_project(&source, &result).map_err(ServedError::Compile)?;
+        for parent in parents {
+            let source = parent.source().map_err(ServedError::Template)?;
+            mapping = mapping.reading(&source).map_err(ServedError::Parent)?;
+        }
         Ok(Self { mapping })
     }
 }

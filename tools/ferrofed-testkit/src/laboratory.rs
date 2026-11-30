@@ -94,6 +94,17 @@ pub fn opt() -> PathBuf {
     PathBuf::from(ROOT).join("docs/specs/ferrobridge-laboratory/ferrobridge_laborbericht.opt")
 }
 
+/// The published template the shipped laboratory mapping's template
+/// specialises, which the shipped project declares as its parent.
+pub const PARENT: &str = "KDS_Laborbericht";
+
+/// Returns the path of the vendored `KDS_Laborbericht` operational template
+/// (#2177).
+#[must_use]
+pub fn parent_opt() -> PathBuf {
+    PathBuf::from(ROOT).join("docs/specs/kds-laborbericht/KDS_Laborbericht.opt")
+}
+
 /// Writes the laboratory mapping `eehrxf` ships into `directory`, which
 /// must exist, and returns its files in loading order.
 ///
@@ -339,4 +350,55 @@ pub fn composition(
             serde_json::json!({"_type": "OBJECT_VERSION_ID", "value": uid}),
         );
     Ok(canonical.to_string())
+}
+
+/// Returns the synthetic report as a member serves it under the published
+/// `KDS_Laborbericht` template ([`PARENT`]), as [`composition`] writes it.
+///
+/// The two templates differ only in the Comment (`at0007`) of the report
+/// composition's `other_context`, which `ferrobridge_laborbericht.v1.0.0`
+/// adds, so the composition is the same one under the parent's template id.
+/// One that carries the Comment is refused, since the parent has no place
+/// for it.
+///
+/// # Errors
+///
+/// The errors of [`composition`], and when the composition names no template
+/// or carries the Comment.
+pub fn parent_composition(
+    directory: &Path,
+    identifiers: &[(&str, &str)],
+    (uid, typed): (&str, &[TypedRange<'_>]),
+) -> Result<String, Box<dyn Error>> {
+    let mut canonical: Value =
+        serde_json::from_str(&composition(directory, identifiers, (uid, typed))?)?;
+    if canonical
+        .pointer("/context/other_context")
+        .is_some_and(|context| holds_node(context, COMMENT))
+    {
+        return Err(
+            "the composition carries the Comment the parent template has no place for".into(),
+        );
+    }
+    let template = canonical
+        .pointer_mut("/archetype_details/template_id/value")
+        .ok_or("the composition names no template")?;
+    *template = Value::from(PARENT);
+    Ok(canonical.to_string())
+}
+
+/// The node id of the report composition's Comment in its `other_context`,
+/// which `ferrobridge_laborbericht.v1.0.0` adds to [`PARENT`].
+const COMMENT: &str = "at0007";
+
+/// Whether `node`, or a node within it, has the archetype node id `id`.
+fn holds_node(node: &Value, id: &str) -> bool {
+    match node {
+        Value::Object(map) => {
+            map.get("archetype_node_id").and_then(Value::as_str) == Some(id)
+                || map.values().any(|value| holds_node(value, id))
+        }
+        Value::Array(items) => items.iter().any(|value| holds_node(value, id)),
+        _ => false,
+    }
 }

@@ -103,6 +103,10 @@ pub enum ServedError {
     /// The shipped mapping does not compile against the template.
     #[error("the shipped mapping does not compile against the template")]
     Compile(#[source] MappingError),
+    /// The shipped project declares no parent of the template it maps over
+    /// by the template given, or its mapping does not compile against it.
+    #[error("the shipped mapping does not read the compositions of the parent template")]
+    Parent(#[source] MappingError),
     /// The composition is no canonical JSON.
     #[error("the composition is no canonical JSON")]
     Composition(#[source] serde_json::Error),
