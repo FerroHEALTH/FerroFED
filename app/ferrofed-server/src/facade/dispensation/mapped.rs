@@ -42,7 +42,7 @@ use crate::error::Code;
 use crate::facade::located::Located;
 use crate::facade::mapped::{Answered, queried};
 use crate::facade::native::Chosen;
-use crate::facade::prescriptions::Member;
+use crate::facade::prescriptions::{Member, Unprescribed};
 use crate::facade::request::Arrived;
 use crate::federation::Federation;
 use crate::metrics::dispensations::Outcome;
@@ -174,14 +174,14 @@ async fn duplicated(
             "the dispensation was not written: the owner did not answer the search for its dispensations of the patient ({status}), so a dispensation already written under the same identifier cannot be ruled out"
         )
     };
-    let refused = |_failed| {
-        (
-            StatusCode::SERVICE_UNAVAILABLE,
-            "transient",
-            unread(EndpointStatus::NodeError.as_str()),
-        )
-    };
-    let name = Medication::Actions.name().map_err(refused)?;
+    let name = Medication::Actions.name().map_err(|unnamed| {
+        tracing::error!(
+            request_id = %arrived.outbound,
+            error = %crate::chain(&unnamed),
+            "the duplicate check of a dispensation has no query name"
+        );
+        unchecked(Code::Internal)
+    })?;
     let answered = queried(
         federation,
         arrived,
@@ -191,13 +191,7 @@ async fn duplicated(
         crate::facade::summary::compositions,
     )
     .await
-    .map_err(|_failed| {
-        (
-            StatusCode::SERVICE_UNAVAILABLE,
-            "transient",
-            unread(EndpointStatus::NodeError.as_str()),
-        )
-    })?;
+    .map_err(|unprescribed| unanswered(arrived, &unprescribed))?;
     let Some((_, answered)) = answered.first() else {
         return Err((
             StatusCode::SERVICE_UNAVAILABLE,
@@ -219,6 +213,43 @@ async fn duplicated(
             Err((answer.0, answer.1, unread(status.as_str())))
         }
     }
+}
+
+/// The refusal of a duplicate check whose search could not be run, as
+/// `unprescribed` says: its status from the face's own mapping of the
+/// failure (§11.2), its cause logged under the request's outbound id.
+fn unanswered(
+    arrived: &Arrived<'_>,
+    unprescribed: &Unprescribed,
+) -> (StatusCode, &'static str, String) {
+    let code = match unprescribed {
+        Unprescribed::Failure(failure) => failure.code(),
+        _ => Code::Internal,
+    };
+    tracing::warn!(
+        request_id = %arrived.outbound,
+        code = code.as_str(),
+        error = %crate::chain(unprescribed),
+        "the duplicate check of a dispensation could not search the owner"
+    );
+    unchecked(code)
+}
+
+/// The refusal of a duplicate check that ended in `code`: its status, the
+/// FHIR R4 issue type of a server error (`exception`) or of a request the
+/// gateway refused (`invalid`), and why nothing was written.
+fn unchecked(code: Code) -> (StatusCode, &'static str, String) {
+    let status = code.status();
+    let issue = if status.is_server_error() {
+        "exception"
+    } else {
+        "invalid"
+    };
+    let text = format!(
+        "the dispensation was not written: the gateway could not search the owner for its dispensations of the patient ({}), so a dispensation already written under the same identifier cannot be ruled out",
+        code.as_str()
+    );
+    (status, issue, text)
 }
 
 /// Whether the composition `composition` keeps, in its feeder audit, a
@@ -359,5 +390,34 @@ fn unmade_composition(error: &EhrCallError) -> (StatusCode, EndpointStatus, &'st
             "exception",
             String::from("failed the write, so the dispensation may not be written"),
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ferrofed_engine::fanout::FanOutError;
+    use http::StatusCode;
+
+    use super::unchecked;
+    use crate::error::Code;
+    use crate::facade::answer::Failure;
+
+    #[test]
+    fn a_search_the_gateway_could_not_run_takes_the_status_of_its_failure() {
+        let failure = Failure::FanOut(FanOutError::Clock);
+        let (status, issue, text) = unchecked(failure.code());
+        assert_eq!(StatusCode::INTERNAL_SERVER_ERROR, status);
+        assert_ne!(StatusCode::SERVICE_UNAVAILABLE, status, "never a fixed 503");
+        assert_eq!("exception", issue);
+        assert!(text.contains("cannot be ruled out"), "{text}");
+        assert!(text.contains(Code::Internal.as_str()), "{text}");
+    }
+
+    #[test]
+    fn a_refused_request_is_answered_as_invalid_with_its_own_status() {
+        let (status, issue, _) = unchecked(Code::PatientInvalid);
+        assert_eq!(Code::PatientInvalid.status(), status);
+        assert!(status.is_client_error(), "{status}");
+        assert_eq!("invalid", issue);
     }
 }
