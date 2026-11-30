@@ -567,7 +567,7 @@ async fn an_id_token_signed_with_a_published_shared_secret_is_refused() -> Resul
             exp: now + 300,
             nonce: begun.nonce.clone(),
         },
-        &jsonwebtoken::EncodingKey::from_secret(secret),
+        &jsonwebtoken::EncodingKey::from_secret(secret)?,
     )?;
     provider.answers(&token).await;
     let response = complete(&service, &begun).await?;
