@@ -67,8 +67,8 @@ pub const FERROEHR_POSTGRES: PinnedImage = PinnedImage {
 /// node profile runs against beside FerroEHR.
 pub const EHRBASE: PinnedImage = PinnedImage {
     repository: "ehrbase/ehrbase",
-    tag: "2.38.0",
-    digest: "sha256:b265855956270f028b7e457340d87c96290a007252ac5a52dffed3321a6ce93a",
+    tag: "2.39.0",
+    digest: "sha256:ffc2c879b9c770f0b49357881a07778a37ae3fb2c6c4e1c9c58a2212f7427976",
 };
 
 /// The database image EHRbase documents beside that release, which creates
@@ -86,8 +86,8 @@ pub const EHRBASE_POSTGRES: PinnedImage = PinnedImage {
 /// lane resolves and localizes patients through.
 pub const FERROPIX: PinnedImage = PinnedImage {
     repository: "ghcr.io/ferrohealth/ferropix",
-    tag: "0.0.45",
-    digest: "sha256:e688ac42a9f57afb6d22a8db22fd042c331de4d425e6d78a7e83a08f0930636b",
+    tag: "0.0.52",
+    digest: "sha256:96876e7e2d5d5b1d16939978328d340417c72969389159de36ddf896a3a1f172",
 };
 
 /// The PostgreSQL FerroPIX keeps its cross-reference in: PostgreSQL 19, the
@@ -129,16 +129,16 @@ pub const SANTEMPI_POSTGRES: PinnedImage = PinnedImage {
 /// in, on the Java release its build declares (`java.version` 21).
 pub const MAVEN: PinnedImage = PinnedImage {
     repository: "maven",
-    tag: "3.10.0-eclipse-temurin-21",
-    digest: "sha256:9b4877723dadf350b452dd97d9a6401e7b56f98fa9dfe420c32ad909989c7e4c",
+    tag: "3.10.2-eclipse-temurin-21",
+    digest: "sha256:451c216d03f7cb0a0a26f61bb037fe24dcebaf6aa4e3168789911619ff9aaea0",
 };
 
 /// The Java runtime image the reference implementation runs on, and the
 /// Keycloak recipe's admin CLI.
 pub const TEMURIN_JRE: PinnedImage = PinnedImage {
     repository: "eclipse-temurin",
-    tag: "21.0.13_9-jre-noble",
-    digest: "sha256:0d57a8e90c2bb844c5a8e1b2b71e11eff06dad7edcfd803cd21ed4ae203b2515",
+    tag: "21.0.13.1_2-jre-noble",
+    digest: "sha256:e6477549486b533e1953672f56f5599f9ba9a6274bab5c834cbb2f4a9d241807",
 };
 
 /// Keycloak, the identity provider the production guide's issuer recipe is

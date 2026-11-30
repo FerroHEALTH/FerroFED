@@ -90,7 +90,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
-          tool: zizmor@1.32.0
+          tool: zizmor@1.33.1
       - name: zizmor / Audit .github
         if: ${{ !cancelled() }}
         # GH_TOKEN enables the online audits. impostor-commit verifies that a
@@ -1242,8 +1242,8 @@ jobs:
     permissions:
       contents: read
     env:
-      FHIR_VALIDATOR_VERSION: 7.0.6
-      FHIR_VALIDATOR_SHA256: 2686590539f0b3ba7683149b25d78249f6886c04e2c326e884c5049d8947df89
+      FHIR_VALIDATOR_VERSION: 7.0.8
+      FHIR_VALIDATOR_SHA256: c7c901a978bf9edc8511ffc957cdfa64bda72c500c6461cfe97a254d97759407
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1534,7 +1534,7 @@ jobs:
         id: chrome
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         with:
-          chrome-version: 157.0.8103.78
+          chrome-version: 158.0.8127.88
           install-chromedriver: true
       # Each journey starts the pinned chromedriver on a port of its own and
       # stops it with its session, so the journeys run at the profile's full

@@ -64,15 +64,17 @@ readonly REGISTRY_UA=ferrofed-pin-check
 # The most pages of one tag list the read follows before it gives up.
 readonly MAX_TAG_PAGES=200
 
-# One "matrix label<TAB>upstream repository<TAB>branch" record per line: a
-# corpus pinned by commit on a repository that publishes no releases, read
-# against the newest commit of the branch the pin follows.
+# One "matrix label<TAB>upstream repository<TAB>branch<TAB>hold" record per
+# line: a corpus pinned by commit on a repository that publishes no releases,
+# read against the newest commit of the branch the pin follows. A held corpus
+# is pinned at the commit that tracks another pin (the hold says which), so a
+# newer commit is printed and is not a stale pin.
 readonly WATCHED_COMMITS="\
-Federation Tier reference implementation	syntaric/openehr-federation-ref	main
-Nuts specifications	nuts-foundation/nuts-specification	master
-did:web Method Specification	w3c-ccg/did-method-web	main
-DIF Presentation Exchange 2.0.0	decentralized-identity/presentation-exchange	main
-DIF Claim Format Registry	decentralized-identity/claim-format-registry	main"
+Federation Tier reference implementation	syntaric/openehr-federation-ref	main	the commit that tracks the pinned Federation Tier specification 1.0.1, since later commits track the 1.1.0 draft
+Nuts specifications	nuts-foundation/nuts-specification	master	-
+did:web Method Specification	w3c-ccg/did-method-web	main	-
+DIF Presentation Exchange 2.0.0	decentralized-identity/presentation-exchange	main	-
+DIF Claim Format Registry	decentralized-identity/claim-format-registry	main	-"
 
 # One "matrix label<TAB>upstream repository<TAB>tag prefix<TAB>hold" record
 # per line: a corpus pinned by a release tag, read against the newest tag of
@@ -914,7 +916,7 @@ while IFS=$'\t' read -r label repo; do
 done <<< "$WATCHED"
 
 # The commit-pinned corpora, each against the head of its branch.
-while IFS=$'\t' read -r label repo branch; do
+while IFS=$'\t' read -r label repo branch hold; do
   [[ -n "$label" ]] || continue
 
   pinned="$(matrix_first "$label" '[0-9a-f]{40}')"
@@ -932,6 +934,9 @@ while IFS=$'\t' read -r label repo branch; do
 
   if [[ "$pinned" = "$head" ]]; then
     printf 'current    %s %s (%s %s)\n' "$label" "$pinned" "$repo" "$branch"
+  elif [[ "$hold" != "-" ]]; then
+    printf 'held       %s: pinned %s, newest commit on %s %s, held at %s\n' \
+      "$label" "$pinned" "$branch" "$head" "$hold"
   else
     printf 'STALE      %s: pinned %s, newest commit on %s %s (https://github.com/%s/commit/%s)\n' \
       "$label" "$pinned" "$branch" "$head" "$repo" "$head"

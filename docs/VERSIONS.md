@@ -280,7 +280,7 @@ are rows of the proxy table.
 | MyHealth@EU Patient Summary | package `myhealth.eu.fhir.eps` 1.0.0-poc and its rendered home page (CC-BY-4.0), pin-set digest `0dc5b4f7bc3bc4770c7e2673420eeb945366524a2324abd205c16a851c457c85`, tarball sha256 `34c49509890f6b41f5ffcb788f04cbeefb5379ba92c2a1f486f4295ee58fdb62` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-eps/PROVENANCE.md` |
 | MyHealth@EU ePrescription and eDispensation | package `myhealth.eu.fhir.epd` 1.0.0-poc and its rendered home page (CC-BY-4.0), pin-set digest `27781c1e57be144cd78fccd659f8f27eead8e70c29149dbdde0b9774a2de95d4`, tarball sha256 `5e9e01171e70cb62d523c64c7e47238584bdde3c43875dd09fd2dbb5eaed1d5e` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-epd/PROVENANCE.md` |
 | MyHealth@EU Laboratory Report | package `myhealth.eu.fhir.laboratory` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-11-24), pin-set digest `751fe398e5b9fd3f6668745d4e731f77ba9fe01d40e572e62ec81b76a2977740`, tarball sha256 `e258e974945caa6f0f41a0816231d617638f56c3f16bf6382760ecb2ca3dd0ce` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-laboratory/PROVENANCE.md` |
-| MyHealth@EU Hospital Discharge Report | package `myhealth.eu.fhir.hdr` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-11-24), pin-set digest `89bd71d64ad45aa1b7dad366868565027217ec8d5758b5f7792e1d9f121ceb65`, tarball sha256 `f3b649348d82c94821ef201ab9513517cfc143aa30cf623093f8772f21b93f6b` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-hdr/PROVENANCE.md` |
+| MyHealth@EU Hospital Discharge Report | package `myhealth.eu.fhir.hdr` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-11-25), pin-set digest `eb6bd93fa5de6bc8e6df3b0435118f5a25bf9413244f0be9d10c699687fdf8ef`, tarball sha256 `f41a42d80ea01be9d89e8a4582f741e1dee14641fdd3b9fbb3d26e6b5905f8b0` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-hdr/PROVENANCE.md` |
 | MyHealth@EU Medical Imaging Report | pin-set digest `28478270f5ca1df8358480a8b18a004e141f5ed1d710975b82306e2e2c25b6d2`, package `myhealth.eu.fhir.imaging` 9.1.1 (the build `fhir.ehdsi.eu` serves, 2026-05-05), tarball sha256 `286eebc30bc4be9c95b2478152e1dce95a6f23bc31f42f4587fd846ae04a982d` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-imaging/PROVENANCE.md` |
 | MyHealth@EU Vaccination | package `myhealth.eu.fhir.euvac` 10.0.0-preview (CC-BY-4.0), pin-set digest `c4ad39ad2bdbcd4f4061ca49be293dee7a5064403758d031d7d075d5f2d605e5`, tarball sha256 `96bf16bc13cf01b1c9a7642aef20704cb210c4900d83ae4ec6511081535fe3f6` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-euvac/PROVENANCE.md` |
 | eHDSI CDA reference test documents | pin-set digest `5f358affe656663017a0f806d54791dce590497aa3db325429cbfb956b2e9147`, `code.europa.eu/ehdsi/ehdsi-general-repository` branch `main` commit `e521266708aac6e47a1e78f243c178bc0eb7d3b2`, cache only (no licence statement) | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-cda-test-documents/PROVENANCE.md` |
@@ -580,11 +580,11 @@ so each digest was taken on 2026-11-12 of a download whose MD5 equals the
 | Item | Pin | Repeated in |
 |---|---|---|
 | `thirtyfour` | 0.38.1 | the root `Cargo.toml` `[workspace.dependencies]` |
-| Chrome for Testing (Chrome and chromedriver) | 157.0.8103.78 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `9223832977a13db3646201b1341c1f9cf08afa3ceae92540116d7b0c062364fb` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `bf3b49d0fe62a62397e98641aa736ef813c46014f03ec13d4913442e6966c7fc` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `0c27ff9aac902d3f7d2d01dde2235c1ff9c320bb8914b3624f4c79d52abacaea` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `dc099dc128da1a324d85f877db7930b1ecd38e097aff02996434ebaacf4417bf` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing (Chrome and chromedriver) | 158.0.8127.88 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `afabc2d0f866af4d9e209389f930ce34b5f2d365fb1b6c83874845cc123b0e2e` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `7f9653f99ff26c4649dd7dc771c0c5a28248d836dd8bae6e71227b3d35cfd642` | `scripts/release/journey-tools.sh` |
 
 ## Language and runtime
 
@@ -647,17 +647,17 @@ it.
 | Container base image | `gcr.io/distroless/static-debian13:nonroot@sha256:d62067879de890a1def9da0e7766b7d20810a5e5555cef8506b752437d7a3e88` | `docker/Dockerfile` `FROM`, `docker/console/Dockerfile` `FROM` |
 | FerroEHR node image | `ghcr.io/ferrohealth/ferroehr:5.7.0@sha256:44c9268cb8a154df118a10ffe84329633f22923ea2cc54261ff0cea57a2ee7e7` | `compose.yaml`, the `FERROEHR` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroEHR node database image | `ghcr.io/ferrohealth/ferroehr-postgres:5.7.0@sha256:3b7dbfce603b4ff3c8a29366655f195baf2bfeaf903a1bf1be851ba69293743a` | `compose.yaml`, the `FERROEHR_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| EHRbase node image | `ehrbase/ehrbase:2.38.0@sha256:b265855956270f028b7e457340d87c96290a007252ac5a52dffed3321a6ce93a` | the `EHRBASE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
+| EHRbase node image | `ehrbase/ehrbase:2.39.0@sha256:ffc2c879b9c770f0b49357881a07778a37ae3fb2c6c4e1c9c58a2212f7427976` | the `EHRBASE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | EHRbase node database image | `ehrbase/ehrbase-v2-postgres:16.2@sha256:abe14e8f9ba33cabc9946c6c17c5aa95b64b35387f266cd20a894149203196d7` | the `EHRBASE_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| FerroPIX PIX Manager image | `ghcr.io/ferrohealth/ferropix:0.0.45@sha256:e688ac42a9f57afb6d22a8db22fd042c331de4d425e6d78a7e83a08f0930636b` | `compose.yaml`, the `FERROPIX` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
+| FerroPIX PIX Manager image | `ghcr.io/ferrohealth/ferropix:0.0.52@sha256:96876e7e2d5d5b1d16939978328d340417c72969389159de36ddf896a3a1f172` | `compose.yaml`, the `FERROPIX` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroFED store database image | `postgres:19.0@sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1` | the `POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroPIX database image | `postgres:19.0@sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1` | `compose.yaml`, the `FERROPIX_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Quickstart FerroPIX token issuer image | `ghcr.io/navikt/mock-oauth2-server:7.0.2@sha256:95966a61e512c003daa3c884623665c2bbf04f46f85ce97d7ee659384d804202` | `compose.yaml` |
 | Quickstart FerroPIX seed image | `curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93` | `compose.yaml` |
 | SanteMPI PIX Manager image | `santesuite/santedb-mpi:2.5.12@sha256:608484de046a932ec2f92e9991a32507fc8ec89d53d7639cbab886a63dbf6207` | the `SANTEMPI` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | SanteMPI database image | `postgres:15.20@sha256:91b9edc40277faf94bc1e3d7ae621b185fa70f3099b94309c4731a8296114870` | the `SANTEMPI_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| Reference implementation build image | `maven:3.10.0-eclipse-temurin-21@sha256:9b4877723dadf350b452dd97d9a6401e7b56f98fa9dfe420c32ad909989c7e4c` | the `MAVEN` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| Reference implementation runtime image | `eclipse-temurin:21.0.13_9-jre-noble@sha256:0d57a8e90c2bb844c5a8e1b2b71e11eff06dad7edcfd803cd21ed4ae203b2515` | the `TEMURIN_JRE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
+| Reference implementation build image | `maven:3.10.2-eclipse-temurin-21@sha256:451c216d03f7cb0a0a26f61bb037fe24dcebaf6aa4e3168789911619ff9aaea0` | the `MAVEN` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
+| Reference implementation runtime image | `eclipse-temurin:21.0.13.1_2-jre-noble@sha256:e6477549486b533e1953672f56f5599f9ba9a6274bab5c834cbb2f4a9d241807` | the `TEMURIN_JRE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Keycloak identity provider image | `quay.io/keycloak/keycloak:26.8.2@sha256:723b1d6e254c0fc96d5cffec860c7e0744d6a3277822b865bb538cf891575e41` | the `KEYCLOAK` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | nginx reverse proxy image | `nginx:1.30.5-alpine@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94` | read from this row by `scripts/checks/production-guide.sh`, which runs `deploy/nginx/ferrofed.conf` in it |
 
@@ -674,8 +674,9 @@ test suite always run the same nodes. The weekly
 
 The node profile also runs against a second CDR product, EHRbase (#549), so a
 finding can be told apart as the product's or the check's. Its rows pin the
-current stable release, 2.38.0, and the database image EHRbase's own compose
-file documents beside it, each resolved on 2026-11-12 from the registry by
+current stable release, 2.39.0, and the database image EHRbase's own compose
+file documents beside it (unchanged at 2.39.0), the node image resolved on
+2026-11-30 and the database image on 2026-11-12, each from the registry by
 the digest of its image index. EHRbase is published under the Apache License
 2.0, and both images are public and need no credential to pull. No specification governs which products the
 harness runs: our own design.
@@ -710,8 +711,8 @@ The differential run (#94) builds the Federation Tier reference
 implementation from the vendored source at its pinned commit, with the Maven
 manifest fetched from that commit and held to the sha256 its `PROVENANCE.md`
 records, in the build image and on the runtime image above. The build image
-is Maven 3.10.0 on Temurin 21, the newest `-eclipse-temurin-21` tag,
-resolved on 2026-10-06 from Docker Hub by the digest of its image index;
+is Maven 3.10.2 on Temurin 21, the newest `-eclipse-temurin-21` tag,
+resolved on 2026-11-30 from Docker Hub by the digest of its image index;
 the reference implementation builds in it. The testkit's
 `REFERENCE_COMMIT` and `POM_SHA256` constants
 (`tools/ferrofed-testkit/src/reference.rs`) repeat the reference
@@ -818,7 +819,7 @@ versions the vendored manifests name.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `zizmor` | 1.32.0 | `.github/workflows/ci.yml` |
+| `zizmor` | 1.33.1 | `.github/workflows/ci.yml` |
 | `actionlint` | 1.7.12 | `.github/workflows/ci.yml` |
 | `shellcheck` | 0.11.0 | `.github/workflows/ci.yml` |
 | `hadolint` | 2.15.1 | `.github/workflows/ci.yml` |
@@ -829,7 +830,7 @@ versions the vendored manifests name.
 | `kustomize` | 5.8.3 | `.github/workflows/ci.yml` |
 | `lychee` | 0.24.2 | `.github/workflows/ci.yml` |
 | `promtool` | 3.16.0 | `.github/workflows/ci.yml` |
-| `validator_cli` | 7.0.6 | `.github/workflows/ci.yml` |
+| `validator_cli` | 7.0.8 | `.github/workflows/ci.yml` |
 
 Keep the locally installed versions on these numbers, so a finding costs a
 local run rather than a CI round trip (`.claude/rules/ci-cd.md`).

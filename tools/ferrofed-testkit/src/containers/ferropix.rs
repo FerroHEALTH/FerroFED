@@ -14,7 +14,9 @@
 //! Launch 2.2.0, §Metadata). The harness issuer ([`crate::issuer::Issuer`])
 //! serves its metadata, its key set and its token endpoint from a wiremock
 //! server behind a TLS front ([`MutualTls::open`]), which FerroPIX reaches on
-//! the Docker host gateway, as [`CONTAINER_HOST`], trusting the front's CA.
+//! the Docker host gateway, as [`CONTAINER_HOST`], trusting the front's CA
+//! as a root with no revocation check (FerroPIX 0.0.50), since the harness
+//! CA publishes no CRL and answers no OCSP request.
 //! That issuer signs the tokens of the two machines: the Patient
 //! Identity Source every domain is fed by ([`SOURCE`]) and the PIXm Consumer
 //! the gateway asks as ([`CONSUMER`]). FerroPIX links two records only
@@ -264,7 +266,7 @@ fn config(
     // NOTE: writing to a String cannot fail, so each result is dropped.
     let _written: std::fmt::Result = write!(
         text,
-        "\n[auth.tls]\ntrust_roots_file = \"{ROOTS_TARGET}\"\n\n\
+        "\n[auth.tls]\ntrust_roots_without_revocation_file = \"{ROOTS_TARGET}\"\n\n\
          [auth.issuer.harness]\nissuer = \"{issuer}\"\naudience = [\"{AUDIENCE}\"]\n\n\
          [[trust.issuer]]\nissuer = \"harness\"\nclients = [\"{}\"]\n",
         SOURCE.id
@@ -472,7 +474,7 @@ mod tests {
         );
         assert!(text.contains(&format!("clients = [\"{}\"]", SOURCE.id)));
         assert!(text.contains(&format!("issuer = \"{ISSUER_NAME}\"")));
-        assert!(text.contains("[auth.tls]\ntrust_roots_file = "));
+        assert!(text.contains("[auth.tls]\ntrust_roots_without_revocation_file = "));
         assert_ne!(SOURCE.id, CONSUMER.id);
         assert!(text.contains("@db:5432/ferropix"));
         assert!(
