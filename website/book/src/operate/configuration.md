@@ -113,7 +113,7 @@ source and run on a terminal with the development configuration of
 | |_ / _ \ '__| '__/ _ \| |_  |  _| | | | |
 |  _|  __/ |  | | | (_) |  _| | |___| |_| |
 |_|  \___|_|  |_|  \___/|_|   |_____|____/
-ferrofed 0.0.22
+ferrofed 0.0.23
   Product          openEHR federation gateway
   Maintainer       Ruben Talstra · https://github.com/FerroHEALTH/FerroFED
   Manufacturer     Cadasto B.V. · info@cadasto.com

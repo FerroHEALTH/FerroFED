@@ -25,6 +25,211 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.23] - 2026-11-30
+
+Security fixes until 2031-11-30, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Upgrade notes
+
+- A map-mode member of `Electronic-Prescriptions` now needs `[eehrxf.terminology]`: the gateway writes each mapped prescription's language only once that server answers that `eHDSILanguage` holds the composition's language and territory, so without one the member's orders are unread and it is named in `node-error` (#2035).
+- A member that receives discharge reports needs FerroBRIDGE's discharge
+  report template `openEHR-EHR-COMPOSITION.ferrobridge_discharge_report.v1.1.0`
+  uploaded as an operational template beside v1.0.0: a received report is
+  now written under v1.1.0, whose context holds the Comment that names what
+  the composition does not carry. Compositions written under v1.0.0 stay and
+  are still listed and read.
+- The laboratory report mapping of `eehrxf` 0.52 maps over
+  `ferrobridge_laborbericht.v1.0.0`, the `KDS_Laborbericht` template with
+  the report composition's Comment added, which the crate ships as
+  `ferrobridge_laborbericht.opt`. Point the laboratory `[[fhir.receive]]`
+  table's `template` at it, and upload it to the member that stores received
+  laboratory reports, before you upgrade.
+- A root named in an outbound table's `trust_roots_file` must now have a CRL
+  or OCSP responder that answers, or every connection over it fails closed.
+  Move the roots of a private PKI that publishes no revocation service to
+  the table's new `trust_roots_without_revocation_file`.
+
+### Added
+
+- The book explains how FerroFED federates on one page: the two faces, the federated query, the identity services, identity and trust, the FHIR face, a national contact point and MyHealth@EU, and the EHDS articles the gateway answers, each citing the specification or the Regulation and labelling FerroFED's own design.
+- The book has a tutorial, "Your first federated query", whose requests a test sends in CI to a gateway over the quickstart's registry and patients, and a command-line reference generated from the `clap` definition, which a test holds to the binary.
+- The gateway counts the requests national contact points relay by patient, by point of care and in all against the new `[anomaly]` rules, and raises each NCPeH Architecture Specifications 10.0.0 §5.1.9 warning a rule passes in its security log and access record while still serving the request; `OPTIONS {base}/` declares the rules in effect, and MyHealth@EU rows 11.01.04 and 11.01.04.01 are met (#2037).
+- `POST {fhir-base}/Patient/$match` identifies a person by demographics or
+  by the person identification data of an EU digital identity wallet. It
+  takes the IHE PDQm Match Input Parameters with `onlyCertainMatches` set to
+  `true`, asks the `[pdqm]` Supplier with ITI-119, and answers the one
+  person the Supplier is certain of, graded `certain`, when a member holds
+  that person; no person, several and a restricted patient answer the empty
+  `searchset` alike. It needs `[pdqm] transaction = "iti-119"`, and is
+  refused to a grant confined to one patient. `metadata` declares the
+  operation, and a `patient-identification` extension on its `Patient`
+  resource names the identifier systems and attributes the gateway
+  identifies a patient by.
+- `[eehrxf.terminology] transcode = "myhealth-eu"` has the terminology server add, beside each recorded coding, the code the MyHealth@EU Core required bindings take: ATC for an allergen and ICD-10 for a problem. A concept no exact translation reaches is kept as recorded and logged by element path. The MyHealth@EU Patient Summary badge counts the summaries written this way (#2039).
+- With `[eehrxf.terminology] designations` set, each MyHealth@EU coding a
+  laboratory, discharge, imaging or vaccination report gains through the
+  terminology server carries the server's designation in that language, as
+  a patient summary's codings already did. A server that refuses the
+  `$lookup` fails the report, so no designation is left out silently.
+- A person's own grant lists and downloads their discharge and imaging reports on the FHIR face, confined to their own EHR, with a restriction the consent service reports carried out and its fact hidden (Regulation (EU) 2025/327 Art 3 and Art 8); MyHealth@EU rows 09 and 09.02 are met (#2040).
+- The MyHealth@EU validator lane holds the patient summaries to the Patient Summary guide, the prescriptions the map mode writes to the ePrescription and eDispensation guide, and the imaging report to the Medical Imaging Report guide, with a README badge per guide; each invalid verdict names its cause, and the imaging guide, whose dependency closure names a package no registry publishes, is recorded as an upstream report (#2041).
+- Each release saves the repository at Software Heritage, waits until the archive holds the tagged commit, attaches `ferrofed-vX.Y.Z-archive.json` with the commit's SWHID and names the SWHID in the notes, so the copy outside GitHub that Regulation (EU) 2025/327 Art 30(3) asks for exists for every release.
+- Track 8 of the Federation Tier tests (PMIR merge and split) is covered: a merge delivered on the ITI-93 route drops the bindings of the retired `ehr_id` and the next query of the patient is scoped to the surviving one alone, and a split, which ITI-93 carries only as an update, drops every binding. The track, its three obligation rows and the decision that deferred it are rescored (#2047).
+- The operator console's `[oidc] algorithms` lists the ID Token signature
+  algorithms it accepts, ML-DSA-44, ML-DSA-65 and ML-DSA-87 among them
+  (RFC 9964), through `ferrohealth-session` 0.36; the post-quantum inventory
+  splits the console sign-in into its ML-DSA and its classical row.
+- ML-DSA (RFC 9964) for the JOSE signatures FerroFED makes and checks with
+  its peers, chosen per peer: an issuer's `algorithms` and `[auth.dpop]
+  algorithms` admit ML-DSA-44, ML-DSA-65 and ML-DSA-87 tokens and proofs; an
+  `oauth` grant's `private_key_file` and `dpop_key_file` take an ML-DSA key
+  for its client assertions and `DPoP` proofs, the assertion key published in
+  the JWK Set; and `[signing] ml_dsa_key_file` publishes an ML-DSA key that
+  signs the caller token of each node whose `[credentials."<endpoint id>"]`
+  sets `conveyance_ml_dsa = true`. The post-quantum inventory splits each of
+  these uses into its ML-DSA and its classical row.
+- Each release attaches `ferrofed-vX.Y.Z-test-reports.tar.gz` with its SHA-256: the JUnit reports, node profile findings, conformance report and HL7 FHIR Validator results of the CI run that tested its tagged commit, kept with the release for Regulation (EU) 2024/2847 Annex VII point 6 and Regulation (EU) 2025/327 Annex III item 4.
+- The README shows six more counted badges, each written by
+  `scripts/conformance/matrix.sh` from its table and held by
+  `scripts/checks/conformance-matrix.sh`: the Federation Tier gateway
+  obligations a test asserts and the §16.3 test tracks covered, and, in a
+  new compliance group, the EHDS Annex II points and Chapter III and Annex
+  IV provisions met and the EHDS Annex III and CRA Annex VII items
+  documented. The conformance page names, for each, every other status of
+  the denominator and the not-applicable or other-actor items kept out of
+  the count.
+- A test shows a national contact point listing and reading a patient's laboratory, discharge and imaging reports on the FHIR face, and the rights page marks Regulation (EU) 2025/327 Art 7(2) met (#2079).
+- `[eehrxf.terminology] designations`, a BCP 47 language tag, gives each
+  MyHealth@EU coding a transcoded summary gains the terminology server's
+  designation in that language (`CodeSystem/$lookup` with
+  `displayLanguage`); a server that refuses the lookup fails the summary.
+- Under `[eehrxf.terminology] transcode = "myhealth-eu"`, a member of `Electronic-Dispensations` can name the code systems it records (`systems` in its `[[fhir.serve]]` table). A dispensation it owns is translated into them through the terminology server before it is written, exact matches alone, after the codings sent; a concept no exact translation reaches is refused `422` naming its element path and code systems, with nothing sent to the member (#2084).
+- `[eehrxf.terminology] transcode = "myhealth-eu"` now also applies to the laboratory, discharge, imaging and vaccination reports: each mapped resource is translated through the terminology server before it enters the document, so a discharge report's diagnosis recorded in SNOMED CT gains its exact ICD-10 coding. A concept no exact translation reaches is kept as recorded and logged by element path, and a server that refuses the translation refuses the report (#2085).
+- `[access_log.regulatory]` declares the legal basis the gateway processes under (the GDPR Art 6(1) point and Art 9(2) condition) and its controllers and processors, and every access record states them on its categories entity (`ehds-legal-basis`, `ehds-legal-condition`, `ehds-controller`, `ehds-processor`; Xt-EHR D5.2 §7.2.7). Nothing is declared by default, and a record then writes none.
+- The document list reads laboratory reports a member records under the
+  published `KDS_Laborbericht` template. Name that template in the
+  `Laboratory-Reports` `[[fhir.report]]` entry's new `parents` key, and the
+  shipped mapping, compiled once more against it, writes such a composition
+  as it writes one of `ferrobridge_laborbericht.v1.0.0`.
+
+### Changed
+
+- Hazard I-23 of the clinical safety risk file closes at S4, P1: a written
+  vaccination history names in its narrative, by openEHR path and never by
+  value, every element of the immunisation list the `euvac` mapping of
+  `eehrxf` 0.49 declares it does not carry, and a test holds it.
+- The book is organised in the Diátaxis form: Tutorials, How-to guides for integrating and for deploying and operating, Reference, Explanation, Compliance and Contribute, with a landing page that sends integrators, a contact point's integrators, operators, decision makers and contributors to their first page. The patient summary, client authentication, onward credentials and configuration pages are split by task, and every published address stays.
+- The operator pages describe the current release: Upgrading keeps the procedure, the compatibility policy and the current release's notes, and points at the changelog for the notes of earlier releases; What FerroFED runs beside lists every store a gateway can have (the registry, the routing state in memory, the stored-query store, FerroFED's own PostgreSQL store, the configuration revisions, the audit spools, the usage report's state and the key files), each with the setting that turns it on.
+- The FHIR face checks a member's own laboratory, discharge and imaging documents before it serves them (MyHealth@EU Requirements Catalogue v10.0.0 §1.16 and §1.16.1). A `DocumentReference` that lacks the header data of the MyHealth@EU `DocumentReference-minimal-myhealtheu` profile, or an attachment media type, is not listed, and an `outcome` entry names the member in `node-error`. A `Binary/{token}` read serves an original only as a PDF/A-1 (draft exchange-format implementing act Annex II), a JPEG or PNG image, or for imaging a DICOM file, whose bytes match the media type the member names; any other answer is refused with `424`, naming the member. Rows 08 and 08.01 of the MyHealth@EU self-assessment are met.
+- The FHIR face serves a prescription only when it conforms to the MyHealth@EU ePrescription profile `MedicationRequest-myhealtheu-epd` and carries its narrative and language, the copy of the original (MyHealth@EU Requirements Catalogue v10.0.0 §1.14.1 and §1.14.2). A member's prescription that fails is left out of the search, with a `warning` `outcome` entry naming the member and what is missing, and its read answers `424`. In the map mode the gateway writes the FHIR R4 `data-absent-reason` `unknown` on `identifier`, `authoredOn` or `requester` when the order gives none, the composition's language-region tag once the terminology server answers that `eHDSILanguage` holds it, and a narrative of the order's own texts. Rows 06.01 and 06.02 of the MyHealth@EU self-assessment are met.
+- The MyHealth@EU self-assessment scores eleven rows the gateway carries a share of as national infrastructure, which it had marked not-applicable: security, availability and performance monitoring (11, 11.01, 11.01.01 to 11.01.03, 11.01.04.02, 11.02), non-repudiation evidence (12, 12.01) and patient access (09, 09.02). Six are met and five partly met, each with its tests, and 09.01 and 09.01.01 name the provision that leaves them to the central terminology service. The badge reads 32 of 42 binding rows met (#2036).
+- Every not-applicable row of the MyHealth@EU self-assessment names the public provision that assigns the requirement elsewhere, such as Implementing Regulation (EU) 2026/2099 Art 6 for the professional's identification, 2026/2083 Art 15 for the joint controllers and Regulation (EU) 2025/327 Art 12 for display to the professional, or says that no text FerroFED read assigns it, and `scripts/checks/myhealth-eu.sh` refuses one that does neither (#2042).
+- Every row of the Annex II checklist, the Chapter III record and the two technical documentation indexes that is not met names an open issue, and the new `record-issues` guard fails a row whose issues are all closed. CRA Annex VII point 5 is documented: the risk assessment states that no harmonised standard, common specification or certification scheme is applied and describes the solutions point by point, which point 5 accepts. Point 6 and EHDS Annex III item 4 name the test reports no release keeps yet (#2060), and Art 30(1)(h) and Art 49(2) the EU database entry (#2061) (#2043).
+- The interoperability component's overall residual risk is evaluated again
+  now that hazard I-16 is closed: it is acceptable, and the component is
+  offered for its Annex II purpose. Annex II points 1.3, 2.2 and 2.3 are
+  met, with Art 7(4), a person sending a downloaded copy, among the rights
+  of 1.3. Point 1.1 stays partial on hazard L-07 of the logging component.
+- The obligations checklist keeps `n/a` for statements addressed to a client or an editor, and its guard refuses `n/a` on a Gateway, Node or Operator row. The fifteen rows that carried it are rescored: six Gateway rows are tested (the stored-query `name` the registry emits, the endpoint URL in rows and in `meta`, the node's status in the per-endpoint error), five are deferred with the decision cited (the cursor, the dedup scope, the alternative scope form, the `_`-prefixed fields and short codes), and four go to the member nodes or the operator. The cursor and asynchronous queries are re-decided and stay not built (#2046).
+- The document list's `Binary/{token}` URLs are signed with ML-DSA-65 (RFC 9964) under a key derived from `fhir.id_key`, in place of the `[signing]` key, so no classical signature protects them and every replica sharing the key verifies them; the post-quantum inventory counts the use as safe.
+- The post-quantum inventory says whose choice each unsafe use outside FerroFED's control is, with the text that gives it to them, in place of "no standard yet": the eHDSI trust model for the TLS 1.2 key exchange, the operator for TLS certificates, FHIR R4 for the attachment hash, GitHub for crates.io publishing and Sigstore for the release attestations.
+- MyHealth@EU row 11.01.02 is met: a received report is validated in full
+  and filed with each loss named to the reader of the member's record. The
+  catalogue badge reads 45 of 54 binding rows met. Six partly met rows now
+  name the issue that holds them until the catalogue can be read, row 15.01
+  names its upstream report, Annex II point 2.4 names the provision that
+  confines it to systems with a data entry function, and no Chapter III or
+  Annex III row names a closed issue.
+- The MyHealth@EU self-assessment scores rows 11.01.03, 11.01.04.02, 11.02, 09.01, 09.01.01 and 09.02 partly met, on what FerroFED's own pages, tests and the public provisions show, until the catalogue text can be judged again; 02.01.02 says no read text assigns it. The badge reads 32 of 46 binding rows met (#2052).
+- A written imaging report's `Composition.type` carries LOINC `18748-4`,
+  MyHealth@EU's imaging report type, beside the report's own code, and a
+  test holds the report to MyHealth@EU Medical Imaging Report 9.1.1, naming
+  the one rule it still breaks: the guide's `Medical-Imaging` category names
+  HL7 Europe Health Data API's code system by a URL its 1.0.0-ballot no
+  longer uses. Row 15.01 of the MyHealth@EU self-assessment stays
+  `partly-met` with that reason.
+- The interoperability component moves to `eehrxf` 0.51 with
+  `ferrobridge-term` 0.24.2. A received discharge or imaging report's
+  composition names each element it does not carry, by FHIRPath, in its
+  Comment, the same elements the feeder audit declares beside the original,
+  so hazards I-21 and I-22 close at S4, P1. A received laboratory report's
+  losses are declared in the feeder audit alone, and I-16 stays open.
+  Transcoding for MyHealth@EU asks `ValueSet/$validate-code` whether a
+  concept is in a binding's value set before it asks `$translate`.
+- The MyHealth@EU self-assessment scores the transcoding rows from the tests of the `myhealth-eu` option. Row 07.02, the dispensation translated back into its owner's code systems, is met. Rows 13.02 to 16.02 move from not applicable to partly met, waiting on the report-specific bindings (#2105). Rows 05.02 and 10.01 now name the option. Decision A72 records transcoding as an option of the national side. The badge reads 35/51 met (#2086).
+- The Federation Tier, EHDS and CRA badges of the README show their count
+  alone, for example `Federation Tier 1.0.1 | 364/383 tested` and
+  `EHDS Annex II | 11/18 met`, and link to a new README badges section of
+  the book's conformance matrix page, which `scripts/conformance/matrix.sh`
+  renders from the same tables: the rest of each count by status and the
+  items kept out of it. The badge scripts fail a label past 30 characters or
+  a message past 20.
+- The MyHealth@EU badges of the README sit under their own heading and
+  name the guide and its version alone, for example `Core 1.0.1 | 15/15 valid`
+  and `MyHealth@EU catalogue v10.0.0 | 34/46 met`; the book's MyHealth@EU
+  page names each badge's build (CI, preview, proof of concept, draft).
+- Under `[eehrxf.terminology] transcode = "myhealth-eu"` each report is
+  translated to meet the required bindings of its own MyHealth@EU guide: a
+  laboratory report's `Observation.code` and `ServiceRequest.code` to LOINC
+  (Laboratory 9.2.0 `eHDSILabCodeWithExceptions`), so a result recorded in
+  NPU gains its LOINC code. The discharge, imaging and vaccination reports
+  and the patient summary keep the MyHealth@EU Core bindings, the only ones
+  their guides set on the elements the shipped mappings write.
+- FerroFED takes the FerroHEALTH family's `fhir-types` 0.4 and `ferrohealth-smart` 0.36 line: `ferrohealth-session` 0.33, `ihe-atna` and `ehds-logging` 0.31, `ihe-iti` and `nl-generic-functions` 0.28, and FerroBRIDGE's `ferrobridge-term` 0.24, `ferrobridge-validator` 0.25, `fhirconnect` 0.15 and `eehrxf` 0.49. The console's `[session]` keeps the memory store alone.
+- The gateway moves to the FerroHEALTH family set: `ferrohealth-server`
+  0.14.0, `ferrohealth-config` 0.5.0, `ferrohealth-telemetry` 0.6.0,
+  `ferrohealth-usage-report` 0.6.0, `ferrohealth-smart` 0.38.2,
+  `ferrohealth-session` 0.36.0, `ihe-atna` and `ehds-logging` 0.32.0,
+  `ihe-iti` and `nl-generic-functions` 0.30.0, and `fhir-types` 0.5.0 with
+  the interoperability component at `eehrxf` 0.52.0, `fhirconnect` 0.16.0,
+  `ferrobridge-term` 0.25.0 and `ferrobridge-validator` 0.26.0. Transcoding
+  for MyHealth@EU knows every system a binding's value set draws on, so a
+  concept coded in one of them that is not a translation target, such as a
+  SNOMED CT allergen, is asked of `ValueSet/$validate-code` and translated
+  only when it is no member.
+- A received laboratory report's composition names each element it does not
+  carry, by FHIRPath, in its Comment, the same elements the feeder audit
+  declares beside the original, so hazard I-16 closes at S4, P1.
+- Every outbound TLS client verifies a chain by its root. A chain to a root
+  of a table's `trust_roots_file` is verified on every operating system,
+  ML-DSA certificates included (RFC 9881), and opens a connection only once
+  a CRL or OCSP check cleared the endpoint: the gateway clears each node,
+  the ITI-20 syslog repository, the OTLP collector and every other endpoint
+  it reaches under such roots when it builds the client and every four
+  minutes after, and a connection fails closed while no revocation source
+  answers. The new `trust_roots_without_revocation_file` key of every
+  outbound `tls` table names roots whose PKI publishes no revocation
+  service: a chain to one of them is trusted with no check, each connection
+  over one is logged, and the startup banner names each such table and its
+  roots on a `No revocation` line. A chain to any other root goes to the
+  platform's verifier as before. The post-quantum inventory scores the
+  certificate rows by the same split: 16 of 29 uses are safe.
+- FerroFED takes the FerroHEALTH family's `fhir-types` 0.6 line: `ihe-atna`
+  and `ehds-logging` 0.33.0, `ihe-iti` and `nl-generic-functions` 0.31.1,
+  `openehr-query` and `openehr-adl` 0.5.2, and the interoperability
+  component at `eehrxf` 0.53.0, `fhirconnect` 0.17.0, `ferrobridge-term`
+  0.26.0 and `ferrobridge-validator` 0.27.0.
+- FerroFED takes the FerroHEALTH family's `jiff` 1.0 line: `jiff` 1.0.3,
+  `ferrohealth-smart` 0.39.0, `ferrohealth-session` 0.37.0,
+  `ferrohealth-server` 0.14.1, `ferrohealth-usage-report` 0.7.0, `ihe-atna` and
+  `ehds-logging` 0.34.0, `ihe-iti` and `nl-generic-functions` 0.32.1,
+  `fhir-search` 0.2.1, the `openehr-*` family at 0.5.3, and the
+  interoperability component at `eehrxf` 0.55.0, `fhirconnect` 0.18.0,
+  `openehr-mapping-core` 0.10.0, `ferrobridge-term` 0.27.0 and
+  `ferrobridge-validator` 0.28.0, with one `jsonschema`, 0.63.
+
+### Removed
+
+- The book no longer narrates past releases inside its pages: the claims page's list of what each release shipped, the per-release upgrade rows of the instructions for use, the console's rename from `ferrofed-viewer`, the quickstart notes for images and volumes of v0.0.7 and v0.0.8, the milestone table of the first releases, the performance gate's measurement history, and the issue numbers given as the source of a feature. The hardening checklist names the TLS export of `[telemetry.otlp]`.
+
+### Fixed
+
+- The book names the configuration keys the gateway reads: `[telemetry.otlp.tls]` for the TLS of a remote collector, the issuer's `clock_skew`, `jwks_max_age`, `jwks_refresh_interval`, `timeout` and `[auth.issuer.<name>.attributes]`, `previous_key_overlap`, the endpoint tables' `timeout` and `refresh_margin`, `[registry.mcsd] max_size`, and the console's session and `[oidc]` keys. Pages no longer quote removal refusals the gateway does not give, and the move from `[stored_queries] url` is gone from the store page.
+- The startup banner sample on the configuration page is rendered by a test from the quickstart configuration and the version being built, so it no longer drifts at a release, and it now names every credential the quickstart sends unencrypted, the onward OAuth lanes and the PIX Manager among them.
+- The configuration page no longer says a renamed key is still read under its old name with a warning: a release that renames or removes a key stops reading it and refuses it by name for that one release. A test now fails when a book page quotes a removal refusal `config::retired` does not declare.
+- The README's MyHealth@EU badges render as badges again on GitHub; the block showed as raw markdown text.
+- A test holds `config::retired::PREPARING` to the release the workspace prepares, now v0.0.23, so a removal refusal is no longer judged against the release already cut.
+
 ## [0.0.22] - 2026-11-27
 
 Security fixes until 2031-11-27, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -7682,7 +7887,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.22...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.23...HEAD
+[0.0.23]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.22...v0.0.23
 [0.0.22]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.21...v0.0.22
 [0.0.21]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.20...v0.0.21
 [0.0.20]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.19...v0.0.20

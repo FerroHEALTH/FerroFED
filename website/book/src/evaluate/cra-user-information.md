@@ -180,6 +180,7 @@ is the newest. The end dates, as `SECURITY.md` lists them:
 | v0.0.20 | 2026-11-12 | 2031-11-12 |
 | v0.0.22 | 2026-11-27 | 2031-11-27 |
 | v0.0.21 | 2026-11-25 | 2031-11-25 |
+| v0.0.23 | 2026-11-30 | 2031-11-30 |
 
 `SECURITY.md` is the record. The release cut adds each new row to it and
 copies the row here, and a guard, `scripts/checks/support-periods.sh`, fails

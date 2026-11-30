@@ -98,25 +98,32 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
-### To v0.0.22, from v0.0.21
+### To v0.0.23, from v0.0.22
 
-- Give the FHIR face a key for its stable ids: `fhir.id_key`, or
-  `fhir.id_key_file`, 32 random bytes in base64url (for example
-  `openssl rand 32 | basenc --base64url`). A configuration with `[fhir]` and
-  no key is refused at start and by `config check`. Rotating the key changes
-  every patient id the face gives
-  ([Looking a patient up](../integrate/patient-summary.md#looking-a-patient-up),
-  #1976).
-- `[store]`: the gateway sends the libpq `options` startup parameter on
-  every connection, which sets `statement_timeout`, `lock_timeout` and
-  `idle_in_transaction_session_timeout` to `[store] timeout`. A connection
-  pooler in front of the store must pass it on, or the gateway must connect
-  to PostgreSQL itself ([FerroFED's own store](store.md), #2004).
-- Name a terminology server in `[eehrxf.terminology]` where the FHIR face
-  writes discharge reports: a written discharge report states the record's
-  language only once that server answers that `eHDSILanguage` holds it, so
-  without one each discharge report is listed unavailable with the reason
-  ([Discharge reports](../integrate/discharge-reports.md), #1962).
+- A map-mode member of `Electronic-Prescriptions` needs
+  `[eehrxf.terminology]`: the gateway writes a mapped prescription's language
+  only once that server answers that `eHDSILanguage` holds the composition's
+  language and territory, so without one the member's orders are unread and
+  it is named in `node-error`
+  ([The map mode](../integrate/prescription-members.md#the-map-mode), #2035).
+- A member that receives discharge reports needs FerroBRIDGE's discharge
+  report template v1.1.0
+  (`openEHR-EHR-COMPOSITION.ferrobridge_discharge_report.v1.1.0`) uploaded
+  beside v1.0.0: a received report is written under v1.1.0, whose context
+  holds the Comment that names what the composition does not carry.
+  Compositions written under v1.0.0 stay, and are still listed and read
+  ([Discharge reports the gateway receives](../integrate/discharge-reports.md#discharge-reports-the-gateway-receives)).
+- Point the laboratory `[[fhir.receive]]` table's `template` at
+  `ferrobridge_laborbericht.opt`, which `eehrxf` ships: the
+  `KDS_Laborbericht` template with the report composition's Comment added.
+  Upload it to the member that stores received laboratory reports before
+  you upgrade
+  ([A laboratory report](../evaluate/receiving-documents.md#a-laboratory-report)).
+- A root named in an outbound table's `trust_roots_file` must have a CRL or
+  an OCSP responder that answers, or every connection over it fails closed.
+  Move the roots of a private PKI that publishes no revocation service to
+  the table's `trust_roots_without_revocation_file`
+  ([The endpoint table of a service](service-endpoints.md#the-endpoint-table-of-a-service)).
 
 ### Earlier releases
 

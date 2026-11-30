@@ -74,6 +74,7 @@ as a broken command, is fixed in the same change.
 | v0.0.20 | 2026-11-12 | see below | 96 to 100, below | the v0.0.20 version bump |
 | v0.0.21 | 2026-11-25 | see below | 101 to 104, below | the v0.0.21 version bump |
 | v0.0.22 | 2026-11-26 | see below | 105 to 107, below | the v0.0.22 version bump |
+| v0.0.23 | 2026-11-30 | see below | 108 and 109, below | the v0.0.23 version bump |
 
 ### Findings of 2026-10-06
 
@@ -752,6 +753,51 @@ self-assessment names the five binding rows still partly met, and the
 instructions for use name the key, the pooler setting and the terminology
 server 0.0.22 asks for in their maintenance table, with the Upgrading
 page's notes for v0.0.22.
+
+No text suggested a use outside the intended purpose, (c).
+
+### Findings of 2026-11-30
+
+The review at the v0.0.23 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet, the claims page, the instructions for use, the
+Upgrading page, the receiving-documents page, the laboratory reports page
+and the assembled release notes. Every other page of the book, `SUPPORT.md`,
+`SECURITY.md`, `llms.txt` and `README.md` was searched for "v0.0.22", the
+hazards I-16, I-18, I-21 and I-22 next to "open" or "not offered", the
+component pins of earlier releases (`eehrxf` 0.45 to 0.54, `fhir-types` 0.2
+to 0.5, `openehr-*` 0.5.0 to 0.5.2, `jiff` 0.2, `ferrohealth-smart` 0.30 to
+0.38), "not yet offered", "stays open" and "still open".
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+108. The claims page said hazard I-16 of the clinical safety risk file was
+     open. #2139 closed it at S4, P1, with each element a received
+     laboratory report's composition does not carry named in its Comment.
+     The page now says I-16 and I-18 are closed
+     ([#2139](https://github.com/FerroHEALTH/FerroFED/issues/2139)).
+109. The Upgrading page had no notes for v0.0.23. It now gives the four
+     upgrade notes of the release: the terminology server a map-mode
+     prescription member needs, the discharge report template v1.1.0, the
+     laboratory report template the receiving member needs, and the
+     revocation service a root of `trust_roots_file` needs
+     ([#2035](https://github.com/FerroHEALTH/FerroFED/issues/2035), [#2124](https://github.com/FerroHEALTH/FerroFED/issues/2124)).
+
+Against Art 28(b), no limitation was left out:
+- The instructions for use and the claims page say that the logging
+  component's records are kept and limited to their readers at your Audit
+  Record Repository (Annex II, points 3.3 and 3.4), the deployment control
+  hazard L-07 rests on. The clinical safety risk file and point 1.1 of the
+  Annex II checklist say its residual risk awaits the owner's acceptance.
+- The MyHealth@EU self-assessment names each row still partly met, eight
+  of them pending a reading of the catalogue
+  ([#2161](https://github.com/FerroHEALTH/FerroFED/issues/2161)) and row
+  15.01 on an upstream report
+  ([#2134](https://github.com/FerroHEALTH/FerroFED/issues/2134)), and the
+  imaging report the MyHealth@EU imaging guide cannot validate
+  ([#2163](https://github.com/FerroHEALTH/FerroFED/issues/2163)).
+- The laboratory reports page says a member's `KDS_Laborbericht` composition
+  is read only with that template named as a parent.
 
 No text suggested a use outside the intended purpose, (c).
 
