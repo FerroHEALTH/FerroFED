@@ -181,7 +181,7 @@ fn a_search_reads_no_minted_claim_and_every_caller_claim() -> Result<(), Box<dyn
     let token = jsonwebtoken::encode(
         &jsonwebtoken::Header::default(),
         &claims,
-        &jsonwebtoken::EncodingKey::from_secret(b"synthetic"),
+        &jsonwebtoken::EncodingKey::from_secret(b"synthetic")?,
     )?;
     let searched = searched_claims(&token)?;
     assert!(!searched.contains("12345"), "{searched}");

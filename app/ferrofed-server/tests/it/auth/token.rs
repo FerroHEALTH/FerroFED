@@ -180,7 +180,7 @@ async fn an_hmac_token_is_401() -> TestResult {
     let token = jsonwebtoken::encode(
         &header,
         &claims(),
-        &EncodingKey::from_secret(support::caller::issuer().jwks_json()?.as_bytes()),
+        &EncodingKey::from_secret(support::caller::issuer().jwks_json()?.as_bytes())?,
     )?;
     assert_refused(&gateway, bearing(query()?, &token)?, Refusal::Invalid).await
 }
