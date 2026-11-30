@@ -324,6 +324,10 @@ pub struct Claims {
     /// token is bound to.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cnf: Option<serde_json::Value>,
+    /// The Keycloak `realm_access` claim, when set: the realm roles EHRbase
+    /// reads a token's roles from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub realm_access: Option<RealmAccess>,
     /// What a contact point's authorization server writes under `ehdsi`,
     /// each value at its dotted field name (`professional.hp_identifier`),
     /// nested at the dots when the token is signed; empty by default.
@@ -391,10 +395,19 @@ impl Claims {
             ehr_id: None,
             act: None,
             cnf: None,
+            realm_access: None,
             ehdsi: std::collections::BTreeMap::new(),
             other: std::collections::BTreeMap::new(),
         }
     }
+}
+
+/// The Keycloak `realm_access` claim: the realm roles of the token's
+/// subject.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RealmAccess {
+    /// `roles`.
+    pub roles: Vec<String>,
 }
 
 /// The `extensions` claim of IHE IUA.

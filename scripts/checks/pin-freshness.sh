@@ -64,15 +64,17 @@ readonly REGISTRY_UA=ferrofed-pin-check
 # The most pages of one tag list the read follows before it gives up.
 readonly MAX_TAG_PAGES=200
 
-# One "matrix label<TAB>upstream repository<TAB>branch" record per line: a
-# corpus pinned by commit on a repository that publishes no releases, read
-# against the newest commit of the branch the pin follows.
+# One "matrix label<TAB>upstream repository<TAB>branch<TAB>hold" record per
+# line: a corpus pinned by commit on a repository that publishes no releases,
+# read against the newest commit of the branch the pin follows. A held corpus
+# is pinned at the commit that tracks another pin (the hold says which), so a
+# newer commit is printed and is not a stale pin.
 readonly WATCHED_COMMITS="\
-Federation Tier reference implementation	syntaric/openehr-federation-ref	main
-Nuts specifications	nuts-foundation/nuts-specification	master
-did:web Method Specification	w3c-ccg/did-method-web	main
-DIF Presentation Exchange 2.0.0	decentralized-identity/presentation-exchange	main
-DIF Claim Format Registry	decentralized-identity/claim-format-registry	main"
+Federation Tier reference implementation	syntaric/openehr-federation-ref	main	the commit that tracks the pinned Federation Tier specification 1.0.1, since later commits track the 1.1.0 draft
+Nuts specifications	nuts-foundation/nuts-specification	master	-
+did:web Method Specification	w3c-ccg/did-method-web	main	-
+DIF Presentation Exchange 2.0.0	decentralized-identity/presentation-exchange	main	-
+DIF Claim Format Registry	decentralized-identity/claim-format-registry	main	-"
 
 # One "matrix label<TAB>upstream repository<TAB>tag prefix<TAB>hold" record
 # per line: a corpus pinned by a release tag, read against the newest tag of
@@ -222,6 +224,20 @@ w3c_verdict() {
     && to="$(day_number "$(w3c_date "$latest")")" && [[ -n "$to" ]] \
     && (( to - from <= lag )); then
     echo "lagging $(( to - from ))"
+  else
+    echo stale
+  fi
+}
+
+# commit_verdict PINNED HEAD HOLD: the verdict on a commit pin PINNED against
+# the head HEAD of its branch, `current`, `held` (behind, with a HOLD other
+# than `-`) or `stale`.
+commit_verdict() {
+  local pinned="$1" head="$2" hold="$3"
+  if [[ "$pinned" = "$head" ]]; then
+    echo current
+  elif [[ "$hold" != "-" ]]; then
+    echo held
   else
     echo stale
   fi
@@ -830,6 +846,13 @@ self_test() {
   esac
   got="$(family_verdict ferroterm 0.4.2 "$d1" f "a reason" FerroTERM v0.4.7 0.4.7 "$d2" | cut -c1-10)"
   expect "HELD      " "$got" "a held pin behind the latest release"
+  local pin="9cb8606d1fce457b6b7f3a42f703d7069686a413" head="486a9b0631ca8fd1494cd7e79337bd3e6908e889"
+  expect current "$(commit_verdict "$pin" "$pin" -)" "a commit pin at its branch head"
+  expect held "$(commit_verdict "$pin" "$head" "the commit that tracks the pinned specification")" "a held commit pin behind its branch head"
+  expect stale "$(commit_verdict "$pin" "$head" -)" "an unheld commit pin behind its branch head"
+  local holds
+  holds="$(awk -F'\t' 'NF != 4 || $4 == "" { print $1 }' <<< "$WATCHED_COMMITS")"
+  expect "" "$holds" "a WATCHED_COMMITS record without its hold column"
   [[ "$failed" -eq 0 ]] || exit 1
   echo "pin-freshness: self-test OK."
 }
@@ -914,7 +937,7 @@ while IFS=$'\t' read -r label repo; do
 done <<< "$WATCHED"
 
 # The commit-pinned corpora, each against the head of its branch.
-while IFS=$'\t' read -r label repo branch; do
+while IFS=$'\t' read -r label repo branch hold; do
   [[ -n "$label" ]] || continue
 
   pinned="$(matrix_first "$label" '[0-9a-f]{40}')"
@@ -930,13 +953,18 @@ while IFS=$'\t' read -r label repo branch; do
     continue
   fi
 
-  if [[ "$pinned" = "$head" ]]; then
-    printf 'current    %s %s (%s %s)\n' "$label" "$pinned" "$repo" "$branch"
-  else
-    printf 'STALE      %s: pinned %s, newest commit on %s %s (https://github.com/%s/commit/%s)\n' \
-      "$label" "$pinned" "$branch" "$head" "$repo" "$head"
-    stale=1
-  fi
+  case "$(commit_verdict "$pinned" "$head" "$hold")" in
+    current) printf 'current    %s %s (%s %s)\n' "$label" "$pinned" "$repo" "$branch" ;;
+    held)
+      printf 'held       %s: pinned %s, newest commit on %s %s, held at %s\n' \
+        "$label" "$pinned" "$branch" "$head" "$hold"
+      ;;
+    *)
+      printf 'STALE      %s: pinned %s, newest commit on %s %s (https://github.com/%s/commit/%s)\n' \
+        "$label" "$pinned" "$branch" "$head" "$repo" "$head"
+      stale=1
+      ;;
+  esac
 done <<< "$WATCHED_COMMITS"
 
 # The tag-pinned corpora, each against the newest tag of its shape.

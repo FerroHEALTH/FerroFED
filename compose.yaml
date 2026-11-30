@@ -480,7 +480,7 @@ services:
   # ITI-83 and takes the seed's ITI-104 feed, in the issuer's network
   # namespace, as `ferropix` on the compose network.
   ferropix:
-    image: ghcr.io/ferrohealth/ferropix:0.0.45@sha256:e688ac42a9f57afb6d22a8db22fd042c331de4d425e6d78a7e83a08f0930636b
+    image: ghcr.io/ferrohealth/ferropix:0.0.52@sha256:96876e7e2d5d5b1d16939978328d340417c72969389159de36ddf896a3a1f172
     restart: unless-stopped
     network_mode: service:ferropix-issuer
     depends_on:
