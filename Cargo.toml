@@ -187,7 +187,7 @@ percent-encoding = "2.3.2"
 ipnet = "2.12.2"
 # The one time library (clippy.toml): the `saved` instant of a stored query
 # (#77).
-jiff = { version = "0.2.37", default-features = false, features = ["std"] }
+jiff = { version = "1.0.0", default-features = false, features = ["std"] }
 # The embedded store behind the stored-query registry (#77), reached only from
 # the server (app/ferrofed-engine/tests/it/architecture.rs).
 redb = { version = "4.3.0", default-features = false, features = ["std"] }
