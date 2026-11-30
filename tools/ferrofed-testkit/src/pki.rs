@@ -127,7 +127,7 @@ pub(crate) fn server_tls_chain(
 
 /// Makes `params` valid from yesterday to tomorrow.
 pub(crate) fn validity(params: &mut CertificateParams) {
-    let today = jiff::Zoned::now().date();
+    let today = jiff::ZonedDateTime::now().date();
     let (yesterday, tomorrow) = (
         today.yesterday().unwrap_or(today),
         today.tomorrow().unwrap_or(today),

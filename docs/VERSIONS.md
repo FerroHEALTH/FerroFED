@@ -341,9 +341,9 @@ version like any other dependency (`docs/architecture.md` §2). FerroEHR
 releases them as one lockstep family, so the four rows below are one group:
 they move together, and `scripts/checks/versions.sh` fails when one member
 moves alone, here or in the root `Cargo.toml` `[workspace.dependencies]`. The
-pin is 0.5.2 since 2026-11-30, on the 0.5 line the published `eehrxf` 0.53,
+pin is 0.5.3 since 2026-11-30, on the 0.5 line the published `eehrxf` 0.54,
 `fhirconnect` 0.17 and `openehr-mapping-core` 0.9 require by a caret range, so
-the lock holds one copy of each member (#1181, #813, #1891, #1899, #1915, #2173).
+the lock holds one copy of each member (#1181, #813, #1891, #1899, #1915, #2173, #2183).
 `openehr-sdt` left the group with 0.0.116, which no longer carries the
 SMART on openEHR scope grammar: the onward grant (#81) writes and checks the
 scope it requests with `ferrohealth-smart`'s `openehr::smart_scopes`, the
@@ -352,10 +352,10 @@ module client authentication (#80) already read every caller's scopes with
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `openehr-query` | 0.5.2 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
-| `openehr-its` | 0.5.2 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
-| `openehr-base` | 0.5.2 | the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
-| `openehr-rm` | 0.5.2 | the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
+| `openehr-query` | 0.5.3 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
+| `openehr-its` | 0.5.3 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
+| `openehr-base` | 0.5.3 | the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
+| `openehr-rm` | 0.5.3 | the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
 
 **0.0.74 is the lockstep release of the whole `openehr-*` family that carries
 the federation gaps FerroFED raised, FerroEHR #3505 to #3514 (the AST visitor,
@@ -463,7 +463,7 @@ and the root `Cargo.toml` `[workspace.dependencies]` disagree.
 | Item | Pin | Repeated in |
 |---|---|---|
 | `fhir-types` | 0.6.0 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]` |
-| `fhir-search` | 0.1.131 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `fhir-search` | 0.2.1 | the root `Cargo.toml` `[workspace.dependencies]` |
 
 The `pixm` feature takes `r4` and `terminology`: that root set holds every
 type ITI-83 reads (`Parameters`, `OperationOutcome`, `Identifier`, `Reference`,
@@ -498,11 +498,11 @@ received document is validated in full by FerroBRIDGE's `ferrobridge-validator`
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `eehrxf` | 0.53.0 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
-| `fhirconnect` | 0.17.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `eehrxf` | 0.54.1 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
+| `fhirconnect` | 0.17.1 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `openehr-mapping-core` | 0.9.1 | the root `Cargo.toml` `[workspace.dependencies]` |
-| `ferrobridge-term` | 0.26.0 | the root `Cargo.toml` `[workspace.dependencies]` |
-| `ferrobridge-validator` | 0.27.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ferrobridge-term` | 0.27.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ferrobridge-validator` | 0.28.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 
 ## Audit crates (crates.io)
 
@@ -515,8 +515,8 @@ where FerroFED's own code, tests or guards still read them.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `ihe-atna` | 0.33.0 | the root `Cargo.toml` `[workspace.dependencies]` |
-| `ehds-logging` | 0.33.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ihe-atna` | 0.34.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ehds-logging` | 0.34.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 
 ## Metrics crates (crates.io)
 
