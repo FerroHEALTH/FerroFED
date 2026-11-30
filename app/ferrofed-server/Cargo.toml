@@ -167,7 +167,10 @@ fhir-types = { workspace = true, features = ["r4", "resources"] }
 redb.workspace = true
 secrecy.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+# preserve_order: a problem body keeps its RFC 9457 members in the order the
+# answer builds them, in every feature set, not only where another crate turns
+# the feature on (#2173).
+serde_json = { workspace = true, features = ["preserve_order"] }
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync", "fs"] }
 # The archive of the report bundle (#705).
