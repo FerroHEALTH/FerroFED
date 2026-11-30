@@ -8,25 +8,24 @@
 //! of use of stored queries by teams, companies, etc." (ITS-REST Query API,
 //! "Qualified query name"). The gateway's own queries sit under
 //! [`NAMESPACE`], the reverse of the product's domain, `ferrofed.eu`,
-//! followed by the component. They are read-only and held at one immutable
-//! [`VERSION`] (§12.7, N44): a `PUT` into the namespace is refused, and a
+//! followed by the component. They are read-only, each held at the immutable
+//! version its module names (§12.7, N44): a `PUT` into the namespace is refused, and a
 //! store that holds a definition there is refused when it is read, so a
 //! deployment can never shadow one. No specification governs the
 //! reservation: our own design.
 
 use ferrofed_registry::definition::StoredDefinition;
 use jiff::Timestamp;
-use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError, QueryVersion};
+use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError};
 
 /// The reserved namespace, a reverse domain name under `ferrofed.eu`.
 pub const NAMESPACE: &str = "eu.ferrofed.eehrxf";
 
-/// The one version every reserved definition is held at.
-pub const VERSION: QueryVersion = QueryVersion::new(1, 0, 0);
-
-/// The ITS-REST `saved` instant of every reserved definition: the day its
-/// version was fixed, 2026-10-06T00:00:00Z, so the answer does not change
-/// from one start to the next.
+/// The ITS-REST `saved` instant of the reserved definitions at their first version.
+///
+/// It is the day that version was fixed, 2026-10-06T00:00:00Z, so the answer
+/// does not change from one start to the next. A query at a later version
+/// names its own.
 pub const SAVED: Timestamp = Timestamp::constant(1_791_244_800, 0);
 
 /// Every stored query the gateway holds in the reserved namespace.

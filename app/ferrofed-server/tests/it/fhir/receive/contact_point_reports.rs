@@ -92,11 +92,8 @@ async fn withheld(node: &Server) -> TestResult {
 async fn a_contact_point_lists_and_reads_a_laboratory_report() -> TestResult {
     let dir = tempfile::tempdir()?;
     let composition = laboratory::lab_composition(dir.path())?;
-    let row = format!(
-        r#"[{composition},"{}","{}"]"#,
-        laboratory::LAB_VERSION,
-        lab::TEMPLATE
-    );
+    let row =
+        super::golden::report_row(&composition, laboratory::LAB_VERSION, lab::TEMPLATE, None)?;
     let (a, b) = (
         laboratory::holding(&row, Some(&composition)).await,
         laboratory::holding("", None).await,
@@ -124,11 +121,7 @@ async fn a_contact_point_lists_and_reads_a_laboratory_report() -> TestResult {
 #[tokio::test]
 async fn a_contact_point_lists_and_reads_a_discharge_report() -> TestResult {
     let composition = hdr::composition(discharge::VERSION);
-    let row = format!(
-        r#"[{composition},"{}","{}"]"#,
-        discharge::VERSION,
-        hdr::TEMPLATE
-    );
+    let row = super::golden::report_row(&composition, discharge::VERSION, hdr::TEMPLATE, None)?;
     let (a, b) = (
         discharge::holding(&row, Some(&composition)).await,
         discharge::holding("", None).await,
@@ -161,11 +154,8 @@ async fn a_contact_point_lists_and_reads_a_discharge_report() -> TestResult {
 #[tokio::test]
 async fn a_contact_point_lists_and_reads_an_imaging_report() -> TestResult {
     let composition = imaging::written_composition()?;
-    let row = format!(
-        r#"[{composition},"{}","{}"]"#,
-        imaging::VERSION,
-        eu_imaging::TEMPLATE
-    );
+    let row =
+        super::golden::report_row(&composition, imaging::VERSION, eu_imaging::TEMPLATE, None)?;
     let (a, b) = (
         imaging::holding(&row, Some(&composition)).await,
         imaging::holding("", None).await,

@@ -22,8 +22,11 @@ A `type` of `11502-2`, `http://loinc.org|11502-2` or `http://loinc.org|`
 admits them, and a `type` that admits only them lists no summary.
 
 The gateway runs the reserved stored query
-`eu.ferrofed.eehrxf::laboratory-report` on every member the patient
-resolves at, by each member's own `ehr_id` alone, and lists one entry per
+`eu.ferrofed.eehrxf::laboratory-report`, at version `1.1.0`, on every
+member the patient resolves at, by each member's own `ehr_id` alone. It
+selects of each laboratory composition only what the entry reads: its uid,
+template id, context start and end time, language and territory. The list
+names one entry per
 laboratory composition, the interoperability component's description of
 it: typed LOINC `11502-2` in the `Laboratory-Reports` category, its
 version, language and period the composition's, its custodian the

@@ -24,12 +24,15 @@
 //! filter would hide every dispensation received through the gateway.
 
 use ferrofed_registry::definition::{StoredDefinition, query_name};
-use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError};
+use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError, QueryVersion};
 use openehr_query::ast::{IdentifiedExpr, SelectQuery, WhereExpr};
 use openehr_query::printer;
 
-use crate::reserved::{NAMESPACE, SAVED, VERSION};
+use crate::reserved::{NAMESPACE, SAVED};
 use crate::section_query::{self, Archetype};
+
+/// The version the query is held at.
+pub const VERSION: QueryVersion = QueryVersion::new(1, 0, 0);
 
 /// The medication order, one prescription item.
 pub const ORDER: Archetype = Archetype {

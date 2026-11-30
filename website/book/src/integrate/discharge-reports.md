@@ -67,9 +67,11 @@ archetypes = [
 
 The list then runs the reserved stored query
 `eu.ferrofed.eehrxf::discharge-report` on every member the patient resolves
-at that does not serve its discharge reports itself. It selects every whole
-composition of `openEHR-EHR-COMPOSITION.transfer_summary.v1`, by the
-member's own `ehr_id` alone. The list names one `DocumentReference` per
+at that does not serve its discharge reports itself, at version `1.1.0`.
+It selects every composition of `openEHR-EHR-COMPOSITION.transfer_summary.v1`,
+by the member's own `ehr_id` alone, and of each only what the list's entry
+reads: its uid, template id, context start and end time, language and
+territory. Reading the report asks the member for the whole composition. The list names one `DocumentReference` per
 composition, the interoperability component's description of it, typed
 `34105-7`, the one code MyHealth@EU `DocumentReference-minimal` takes for a
 discharge report, in the category `Discharge-Reports`, its format

@@ -54,7 +54,7 @@ fn declared() -> String {
 /// other query with none, and the read of its version with `version`.
 async fn holding(rows: &str, version: Option<&str>) -> Server {
     let server = Server::start().await;
-    let columns = r#"[{"name":"composition","path":"c"},{"name":"uid","path":"c/uid/value"},{"name":"template_id","path":"c/archetype_details/template_id/value"},{"name":"attestations","path":"v/attestations"}]"#;
+    let columns = super::golden::ATTESTED_COLUMNS;
     let answer = |rows: &str| {
         ResponseTemplate::new(200).set_body_raw(
             format!(r#"{{"q":"node","columns":{columns},"rows":[{rows}]}}"#).into_bytes(),
@@ -90,11 +90,12 @@ async fn holding(rows: &str, version: Option<&str>) -> Server {
 
 /// The row node A answers the query with, its version attested by
 /// `attestations`, a JSON array.
-fn row(attestations: &str) -> String {
-    format!(
-        r#"[{},"{VERSION}","{}",{attestations}]"#,
-        vaccination::composition(VERSION),
-        medication::PATIENT_SUMMARY_TEMPLATE
+fn row(attestations: &str) -> Result<String, Box<dyn Error>> {
+    super::golden::report_row(
+        &vaccination::composition(VERSION),
+        VERSION,
+        medication::PATIENT_SUMMARY_TEMPLATE,
+        Some(attestations),
     )
 }
 
@@ -132,7 +133,7 @@ async fn an_attested_immunisation_list_is_listed_and_read_as_a_vaccination_histo
     let attested = format!("[{}]", vaccination::attestation(false));
     let version = vaccination::original_version(VERSION, Some(&attested));
     let (a, b) = (
-        holding(&row(&attested), Some(&version)).await,
+        holding(&row(&attested)?, Some(&version)).await,
         holding("", None).await,
     );
     let dir = tempfile::tempdir()?;
@@ -228,7 +229,7 @@ async fn a_version_no_person_attested_is_listed_unavailable_with_its_reason() ->
         String::from("[]"),
         format!("[{}]", vaccination::attestation(true)),
     ] {
-        let (matches, outcomes) = listed(&row(&attestations), &pdq).await?;
+        let (matches, outcomes) = listed(&row(&attestations)?, &pdq).await?;
         assert!(matches.is_empty(), "{matches:?}");
         assert!(
             unavailable(&outcomes, "no attestation"),
@@ -242,7 +243,7 @@ async fn a_version_no_person_attested_is_listed_unavailable_with_its_reason() ->
 async fn a_patient_with_no_birth_date_gets_the_history_listed_unavailable() -> TestResult {
     let pdq = supplier(None).await;
     let attested = format!("[{}]", vaccination::attestation(false));
-    let (matches, outcomes) = listed(&row(&attested), &pdq).await?;
+    let (matches, outcomes) = listed(&row(&attested)?, &pdq).await?;
     assert!(matches.is_empty(), "{matches:?}");
     assert!(unavailable(&outcomes, "birth date"), "{outcomes:?}");
     Ok(())
@@ -257,7 +258,7 @@ async fn the_list_entry_of_an_attested_immunisation_list_is_the_golden_one() -> 
         VERSION,
         medication::PATIENT_SUMMARY_TEMPLATE,
         Some(&attested),
-    );
+    )?;
     let (a, b) = (holding(&row, Some(&version)).await, holding("", None).await);
     let dir = tempfile::tempdir()?;
     let pdq = supplier(Some("1970-01-01")).await;

@@ -188,6 +188,7 @@ async fn duplicated(
         located,
         (patient, (&name, Medication::Actions.aql())),
         &members,
+        crate::facade::summary::compositions,
     )
     .await
     .map_err(|_failed| {

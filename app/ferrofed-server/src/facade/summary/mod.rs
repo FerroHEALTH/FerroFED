@@ -666,6 +666,90 @@ pub(crate) fn compositions(rows: &[ResultSetRow], sources: &[ColumnSource]) -> V
         .collect()
 }
 
+/// The compositions of `rows` of a described query
+/// ([`ferrofed_eehrxf::section_query::described`]): the uid and template id
+/// columns `sources` places first, then the context's start and end time,
+/// the language and the territory, then the attestations when the query
+/// selects them. Each composition holds only those values, at the paths the
+/// document list's entry reads them from, since the list reads no more of
+/// it; a read asks the member for the whole composition.
+#[expect(
+    clippy::expect_used,
+    reason = "a struct of text fields always serializes to JSON"
+)]
+pub(crate) fn described(rows: &[ResultSetRow], sources: &[ColumnSource]) -> Vec<Held> {
+    let node = |column: usize| match sources.get(column) {
+        Some(ColumnSource::Node(index)) => Some(*index),
+        _ => None,
+    };
+    let (Some(uid), Some(template)) = (node(0), node(1)) else {
+        return Vec::new();
+    };
+    let [start, end, language, territory] = [node(2), node(3), node(4), node(5)];
+    let attestations = node(6);
+    rows.iter()
+        .filter_map(|row| {
+            // NOTE: AQL §SELECT; a row without its uid or template id holds nothing a mapping can
+            // be chosen for, so it is legitimately no composition.
+            let uid = cells::text(row, uid)?.to_owned();
+            let text = |column: Option<usize>| column.and_then(|column| cells::text(row, column));
+            let (start, end) = (text(start), text(end));
+            let composition = Described {
+                uid: Valued { value: &uid },
+                context: (start.is_some() || end.is_some()).then_some(Context {
+                    start_time: start.map(|value| Valued { value }),
+                    end_time: end.map(|value| Valued { value }),
+                }),
+                language: text(language).map(|code_string| Coded { code_string }),
+                territory: text(territory).map(|code_string| Coded { code_string }),
+            };
+            Some(Held {
+                composition: serde_json::to_string(&composition)
+                    .expect("a composition of four text values should serialize"),
+                uid,
+                template: cells::text(row, template)?.to_owned(),
+                // NOTE: openEHR RM Common ORIGINAL_VERSION.attestations is 0..1; a version with
+                // none legitimately has no cell, so the composition is kept with none.
+                attestations: attestations.and_then(|column| cells::json(row, column)),
+            })
+        })
+        .collect()
+}
+
+/// What a described query answers of a composition, at the paths of its
+/// canonical JSON (openEHR RM 1.1.0 `COMPOSITION`).
+#[derive(serde::Serialize)]
+struct Described<'a> {
+    uid: Valued<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    context: Option<Context<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    language: Option<Coded<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    territory: Option<Coded<'a>>,
+}
+
+/// An `EVENT_CONTEXT`'s start and end time.
+#[derive(serde::Serialize)]
+struct Context<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    start_time: Option<Valued<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    end_time: Option<Valued<'a>>,
+}
+
+/// A value under `value`, such as an `OBJECT_VERSION_ID` or a `DV_DATE_TIME`.
+#[derive(serde::Serialize)]
+struct Valued<'a> {
+    value: &'a str,
+}
+
+/// A `CODE_PHRASE`'s `code_string`.
+#[derive(serde::Serialize)]
+struct Coded<'a> {
+    code_string: &'a str,
+}
+
 /// The organisation that holds `node`'s data, as the registry names it.
 pub(crate) fn organisation(snapshot: &RegistrySnapshot, node: &NodeId) -> Organisation {
     let held = snapshot

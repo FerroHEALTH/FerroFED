@@ -63,6 +63,47 @@ pub struct Placed {
     pub archetype: Archetype,
 }
 
+/// The aliases of the columns a described query selects in place of the composition.
+///
+/// They follow its uid and template id: what the document list's entry reads
+/// of a composition, its period, language and territory.
+pub const DESCRIPTION: [&str; 4] = ["start_time", "end_time", "language", "territory"];
+
+/// Returns `query` selecting what the document list's entry reads of each composition.
+///
+/// In place of the whole composition it selects the uid and template id,
+/// then the columns [`DESCRIPTION`] names, then any column after the
+/// template id, such as the version's attestations.
+///
+/// The entry describes a composition by its uid's version, its context's
+/// start and end time, and its language and territory (openEHR RM 1.1.0
+/// `COMPOSITION`, `EVENT_CONTEXT`), so the list carries no more of it; a
+/// read still asks for the whole composition. `DISTINCT` over the uid still
+/// returns a composition once (AQL §DISTINCT). No specification governs
+/// the projection: our own design.
+#[must_use]
+pub fn described(mut query: SelectQuery) -> SelectQuery {
+    let column = |parts: &[&str], alias: &str| SelectExpr {
+        column: ColumnExpr::Path(identified("c", parts)),
+        alias: Some(alias.to_owned()),
+    };
+    let columns = &mut query.select.columns;
+    if !columns.is_empty() {
+        columns.remove(0);
+    }
+    let after = columns.len().min(2);
+    let paths: [&[&str]; 4] = [
+        &["context", "start_time", "value"],
+        &["context", "end_time", "value"],
+        &["language", "code_string"],
+        &["territory", "code_string"],
+    ];
+    for (offset, (parts, alias)) in paths.iter().zip(DESCRIPTION).enumerate() {
+        columns.insert(after.saturating_add(offset), column(parts, alias));
+    }
+    query
+}
+
 /// Returns the section query that selects the compositions containing at
 /// least one of `archetypes`, or one of `held` under the `SECTION` that
 /// holds it, or `None` when both are empty.

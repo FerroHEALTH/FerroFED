@@ -21,9 +21,10 @@ use eehrxf::document::language::LanguageError;
 use eehrxf::terminology::Terminology;
 use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
 use ferrofed_eehrxf::discharge::{self, COMPOSITION, ELEMENT, SLUG, Served};
+use ferrofed_eehrxf::discharge::{SAVED, VERSION};
 use ferrofed_eehrxf::prescriptions::mapped::Template;
 use ferrofed_eehrxf::report::{Delivered, ServedError, Transcoding};
-use ferrofed_eehrxf::reserved::{self, NAMESPACE, SAVED, VERSION};
+use ferrofed_eehrxf::reserved::{self, NAMESPACE};
 use ferrofed_eehrxf::section_query::{self, ISSUER, PATIENT};
 use ferrofed_identity::role::header::{PatientHeader, PersonName};
 use ferrofed_testkit::discharge as fixture;
@@ -44,7 +45,7 @@ const UID: &str = "5b0c3f7e-0000-4000-8000-00000000d101::cdr-a.example.org::1";
 #[test]
 fn the_query_parses_back_to_the_tree_it_was_printed_from() -> TestResult {
     assert_eq!(
-        section_query::composed(COMPOSITION),
+        section_query::described(section_query::composed(COMPOSITION)),
         parser::parse_str(&discharge::aql())?
     );
     Ok(())

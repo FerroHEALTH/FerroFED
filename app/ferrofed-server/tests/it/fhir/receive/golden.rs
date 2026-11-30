@@ -25,19 +25,37 @@ fn directory() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/it/fhir/receive/golden")
 }
 
+/// The columns a member answers a written category's stored query with:
+/// the uid, the template id and what the list reads of the composition.
+pub(super) const REPORT_COLUMNS: &str = r#"[{"name":"uid","path":"c/uid/value"},{"name":"template_id","path":"c/archetype_details/template_id/value"},{"name":"start_time","path":"c/context/start_time/value"},{"name":"end_time","path":"c/context/end_time/value"},{"name":"language","path":"c/language/code_string"},{"name":"territory","path":"c/territory/code_string"}]"#;
+
+/// [`REPORT_COLUMNS`] with the version's attestations after them.
+pub(super) const ATTESTED_COLUMNS: &str = r#"[{"name":"uid","path":"c/uid/value"},{"name":"template_id","path":"c/archetype_details/template_id/value"},{"name":"start_time","path":"c/context/start_time/value"},{"name":"end_time","path":"c/context/end_time/value"},{"name":"language","path":"c/language/code_string"},{"name":"territory","path":"c/territory/code_string"},{"name":"attestations","path":"v/attestations"}]"#;
+
 /// The row a member answers a written category's stored query with for
 /// `composition`, held under the version `uid` of `template`, with the
-/// version's `attestations` when the query selects them.
+/// version's `attestations` when the query selects them: each value read
+/// from the composition at the path its column names.
 pub(super) fn report_row(
     composition: &str,
     uid: &str,
     template: &str,
     attestations: Option<&str>,
-) -> String {
-    match attestations {
-        Some(attestations) => format!(r#"[{composition},"{uid}","{template}",{attestations}]"#),
-        None => format!(r#"[{composition},"{uid}","{template}"]"#),
+) -> Result<String, Box<dyn Error>> {
+    let read: Value = serde_json::from_str(composition)?;
+    let at = |pointer: &str| read.pointer(pointer).cloned().unwrap_or(Value::Null);
+    let mut row = vec![
+        Value::from(uid),
+        Value::from(template),
+        at("/context/start_time/value"),
+        at("/context/end_time/value"),
+        at("/language/code_string"),
+        at("/territory/code_string"),
+    ];
+    if let Some(attestations) = attestations {
+        row.push(serde_json::from_str(attestations)?);
     }
+    Ok(Value::Array(row).to_string())
 }
 
 /// The one entry `app`'s document list names for the type `code`, its

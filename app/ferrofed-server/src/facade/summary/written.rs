@@ -137,6 +137,7 @@ async fn reports(
         located,
         ((system, value), (&name, category.aql())),
         &members,
+        super::described,
     )
     .await
     .map_err(|unprescribed| match unprescribed {

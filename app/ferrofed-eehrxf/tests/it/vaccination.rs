@@ -21,9 +21,10 @@ use eehrxf::receive::ReceivedDocument;
 use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
 use ferrofed_eehrxf::prescriptions::mapped::Template;
 use ferrofed_eehrxf::report::ServedError;
-use ferrofed_eehrxf::reserved::{self, NAMESPACE, SAVED, VERSION};
+use ferrofed_eehrxf::reserved::{self, NAMESPACE};
 use ferrofed_eehrxf::section_query::{self, ATTESTATIONS, ISSUER, PATIENT};
 use ferrofed_eehrxf::vaccination::{self, SECTION, SLUG, Served, Unattested, Unnamed, Unversioned};
+use ferrofed_eehrxf::vaccination::{SAVED, VERSION};
 use ferrofed_identity::role::header::{PatientHeader, PersonName};
 use ferrofed_testkit::medication;
 use ferrofed_testkit::vaccination as fixture;
@@ -119,7 +120,7 @@ async fn transcoding_for_myhealth_eu_leaves_a_vaccination_history_as_recorded() 
 #[test]
 fn the_query_parses_back_to_the_tree_it_was_printed_from() -> TestResult {
     assert_eq!(
-        section_query::attested(SECTION),
+        section_query::described(section_query::attested(SECTION)),
         parser::parse_str(&vaccination::aql())?
     );
     Ok(())

@@ -86,7 +86,7 @@ fn gateway(
 /// query with none, and the read of its composition with `composition`.
 pub(super) async fn holding(rows: &str, composition: Option<&str>) -> Server {
     let server = Server::start().await;
-    let columns = r#"[{"name":"composition","path":"c"},{"name":"uid","path":"c/uid/value"},{"name":"template_id","path":"c/archetype_details/template_id/value"}]"#;
+    let columns = super::golden::REPORT_COLUMNS;
     let answer = |rows: &str| {
         ResponseTemplate::new(200).set_body_raw(
             format!(r#"{{"q":"node","columns":{columns},"rows":[{rows}]}}"#).into_bytes(),
@@ -121,7 +121,7 @@ pub(super) async fn holding(rows: &str, composition: Option<&str>) -> Server {
 #[tokio::test]
 async fn a_members_imaging_composition_is_listed_and_read_as_an_imaging_report() -> TestResult {
     let composition = written_composition()?;
-    let row = format!(r#"[{composition},"{VERSION}","{}"]"#, imaging::TEMPLATE);
+    let row = super::golden::report_row(&composition, VERSION, imaging::TEMPLATE, None)?;
     let (a, b) = (
         holding(&row, Some(&composition)).await,
         holding("", None).await,
@@ -187,7 +187,7 @@ async fn a_members_imaging_composition_is_listed_and_read_as_an_imaging_report()
 #[tokio::test]
 async fn an_imaging_composition_is_served_with_the_report_its_study_and_impression() -> TestResult {
     let composition = written_composition()?;
-    let row = format!(r#"[{composition},"{VERSION}","{}"]"#, imaging::TEMPLATE);
+    let row = super::golden::report_row(&composition, VERSION, imaging::TEMPLATE, None)?;
     let (a, b) = (
         holding(&row, Some(&composition)).await,
         holding("", None).await,
@@ -367,7 +367,7 @@ async fn the_written_imaging_list_and_read_are_recorded_under_the_category() -> 
     use ferrofed_testkit::atna_feed::FeedRepository;
 
     let composition = written_composition()?;
-    let row = format!(r#"[{composition},"{VERSION}","{}"]"#, imaging::TEMPLATE);
+    let row = super::golden::report_row(&composition, VERSION, imaging::TEMPLATE, None)?;
     let (a, b) = (
         holding(&row, Some(&composition)).await,
         holding("", None).await,
@@ -419,7 +419,7 @@ async fn the_written_imaging_list_and_read_are_recorded_under_the_category() -> 
 #[tokio::test]
 async fn the_list_entry_of_an_imaging_composition_is_the_golden_one() -> TestResult {
     let composition = written_composition()?;
-    let row = super::golden::report_row(&composition, VERSION, imaging::TEMPLATE, None);
+    let row = super::golden::report_row(&composition, VERSION, imaging::TEMPLATE, None)?;
     let (a, b) = (
         holding(&row, Some(&composition)).await,
         holding("", None).await,

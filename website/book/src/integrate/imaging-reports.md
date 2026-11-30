@@ -49,9 +49,12 @@ The configuration refuses a template the mapping does not compile against.
 
 The list then runs the reserved stored query
 `eu.ferrofed.eehrxf::imaging-report` on every member the patient resolves
-at that does not serve its imaging documents itself. It selects every whole
-composition that contains `openEHR-EHR-OBSERVATION.imaging_exam_result.v1`,
-by the member's own `ehr_id` alone. The list names one `DocumentReference`
+at that does not serve its imaging documents itself, at version `1.1.0`.
+It selects every composition that contains
+`openEHR-EHR-OBSERVATION.imaging_exam_result.v1`, by the member's own
+`ehr_id` alone, and of each only what the list's entry reads: its uid,
+template id, context start and end time, language and territory. Reading
+the report asks the member for the whole composition. The list names one `DocumentReference`
 per composition, the interoperability component's description of it, typed
 `18748-4`, the one code MyHealth@EU `DocumentReference-minimal` takes for
 an imaging report, in the category `Medical-Imaging`, its format

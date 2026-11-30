@@ -61,12 +61,12 @@
 //! member's own `ehr_id`; no patient identifier reaches a node (§5.4.1, N33).
 //!
 //! ```
-//! use ferrofed_eehrxf::patient_summary::Section;
+//! use ferrofed_eehrxf::patient_summary::{self, Section};
 //! use ferrofed_eehrxf::reserved;
 //!
 //! let held = Section::Problems.definition()?;
 //! assert!(reserved::reserves(held.name()));
-//! assert_eq!(reserved::VERSION, held.version());
+//! assert_eq!(patient_summary::VERSION, held.version());
 //! assert!(held.aql().contains("openEHR-EHR-EVALUATION.problem_diagnosis.v1"));
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
