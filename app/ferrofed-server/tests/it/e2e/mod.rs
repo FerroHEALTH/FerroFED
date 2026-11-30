@@ -118,6 +118,7 @@ mod revisions_postgres;
 mod santempi;
 mod scenario;
 pub(crate) mod store;
+mod store_queue;
 mod stored_postgres;
 mod track1;
 mod track10;

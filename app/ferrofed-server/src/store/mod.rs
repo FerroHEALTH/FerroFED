@@ -41,6 +41,8 @@ pub mod face_id;
 pub mod migrations;
 pub mod ready;
 pub mod replay;
+#[cfg(feature = "test-seam")]
+pub mod seam;
 
 use std::sync::Arc;
 use std::time::Duration;
