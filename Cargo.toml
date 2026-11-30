@@ -52,17 +52,17 @@ publish = false
 # printed a scope in its canonical form (FerroEHR #3557) and sent a DPoP-bound
 # token with a proof from a prover (FerroEHR #3558). 0.2.0 is the line
 # eehrxf 0.14, fhirconnect 0.4 and openehr-mapping-core 0.3 require (#1891).
-openehr-base = "0.5.0"
-openehr-rm = "0.5.0"
-openehr-query = { version = "0.5.0", features = ["federation"] }
-openehr-its = { version = "0.5.0", default-features = false }
+openehr-base = "0.5.2"
+openehr-rm = "0.5.2"
+openehr-query = { version = "0.5.2", features = ["federation"] }
+openehr-its = { version = "0.5.2", default-features = false }
 # The ADL parser and the OPT2 builder of the family, at its version: a map-mode
 # member's ADL 2 template is built into its operational template with them
-# (#1560). Verified against crates.io on 2026-11-08.
-openehr-adl = "0.5.0"
+# (#1560). Verified against crates.io on 2026-11-30.
+openehr-adl = "0.5.2"
 # The archetype model the OPT2 builder writes, which a test hands the ADL 2
-# printer (#1581). Verified against crates.io on 2026-11-08.
-openehr-am = "0.5.0"
+# printer (#1581). Verified against crates.io on 2026-11-30.
+openehr-am = "0.5.2"
 # Internal crates. A crates/* member another member depends on takes a path for
 # the workspace and a version for its packaged manifest, moved with the member
 # (the Cargo reference, Specifying Dependencies, multiple locations); an app/*
@@ -71,19 +71,18 @@ openehr-federation = { path = "crates/openehr-federation", version = "0.0.66" }
 # The shared audit library of the family, published from FerroHEALTH/FerroAUDIT
 # and required by a caret range: the ATNA ITI-20 sender and the BALP AuditEvent
 # (ihe-atna), and the EHDS logging component (ehds-logging), at the release on
-# fhir-types 0.5, ferrohealth-smart 0.38 and ferrohealth-config 0.5 (#2124).
-# Verified against crates.io on 2026-11-28.
-ihe-atna = { version = "0.32.0", default-features = false }
-ehds-logging = { version = "0.32.0", default-features = false }
+# fhir-types 0.6 (#2173). Verified against crates.io on 2026-11-30.
+ihe-atna = { version = "0.33.0", default-features = false }
+ehds-logging = { version = "0.33.0", default-features = false }
 # The European interoperability software component of Regulation (EU)
 # 2025/327 (Art 2(2)(n)), published from FerroHEALTH/FerroBRIDGE since the
 # owner decision of 2026-10-28 (#813). Like every FerroBRIDGE crate here it
 # is required by a caret range: FerroBRIDGE's published crates follow Cargo
 # SemVer, a breaking change moving the minor while a crate is 0.x, judged by
-# cargo-semver-checks (FerroHEALTH/FerroBRIDGE#1745; #1772). 0.52.0 is the
-# release on fhir-types 0.5 and ferrohealth-server 0.14 (#2124). Verified
-# against crates.io on 2026-11-28.
-eehrxf = { version = "0.52.0", default-features = false }
+# cargo-semver-checks (FerroHEALTH/FerroBRIDGE#1745; #1772). 0.53.0 is the
+# release on fhir-types 0.6 (#2173). Verified against crates.io on
+# 2026-11-30.
+eehrxf = { version = "0.53.0", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
@@ -218,9 +217,9 @@ base64 = { version = "0.23.1", default-features = false, features = ["std"] }
 # docs/VERSIONS.md by scripts/checks/versions.sh. Each binding names the root
 # set it reads: `terminology` for PIXm (#42), `resources` for the PDQm Patient
 # (#119) and the mCSD Organization and Endpoint (#74); the testkit's Manager
-# adds `resources` for the ITI-104 Patient (#47). 0.5.0 is the release every
-# family crate here builds on, so the build carries one fhir-types (#2124).
-fhir-types = { version = "0.5.0", default-features = false }
+# adds `resources` for the ITI-104 Patient (#47). 0.6.0 is the release every
+# family crate here builds on, so the build carries one fhir-types (#2173).
+fhir-types = { version = "0.6.0", default-features = false }
 # The FHIR R4 search value grammar the document list reads the NCPeH API
 # DocumentReference parameters with (#1975), on the fhir-types line.
 fhir-search = "0.1.131"
@@ -228,30 +227,30 @@ fhir-search = "0.1.131"
 # runs in process (#684), and the template index and mapping-file loader it
 # takes, both from FerroBRIDGE on the workspace openehr-* line, so the build
 # carries one copy of that family (#1028). Required by a caret range, as
-# eehrxf above (#1772), at the release eehrxf 0.52.0 requires (#2124).
-# Verified against crates.io on 2026-11-28.
-fhirconnect = "0.16.0"
+# eehrxf above (#1772), at the release eehrxf 0.53.0 requires (#2173).
+# Verified against crates.io on 2026-11-30.
+fhirconnect = "0.17.0"
 # The FHIR terminology client the European interoperability component asks
 # its terminology server through (#925), from FerroBRIDGE, with the `context`
 # form of `$validate-code`; required by a caret range, as eehrxf above (#1772),
-# at the release on ferrohealth-smart 0.38 (#2124).
-ferrobridge-term = "0.25.0"
+# at the release on fhir-types 0.6 (#2173).
+ferrobridge-term = "0.26.0"
 # The FHIR R4 profile validator a document received in the exchange format is
 # held to in full: every invariant, binding and entry profile (#808), from
 # FerroBRIDGE on the fhir-types and ferrobridge-term lines above. Required by
 # a caret range, as eehrxf above (#1772), at the release on ferrobridge-term
-# 0.25 (#2124). Verified against crates.io on 2026-11-28.
-ferrobridge-validator = "0.26.0"
+# 0.26 (#2173). Verified against crates.io on 2026-11-30.
+ferrobridge-validator = "0.27.0"
 openehr-mapping-core = "0.9.1"
 # The IHE identity profiles (PIXm, PDQm, mCSD, PMIR, XCPD, with their audit
 # records behind `balp` and `atna`), owned and published by FerroHEALTH/FerroPIX
-# since #367 and required by a caret range, at the release on ferrohealth-smart
-# 0.38 and fhir-types 0.5 (#2124).
-ihe-iti = "0.30.0"
+# since #367 and required by a caret range, at the release on fhir-types 0.6
+# (#2173).
+ihe-iti = "0.31.1"
 # The Dutch Generic Functions (NVI, Mitz, LRZa and the Nuts grant), owned and
 # published by FerroHEALTH/FerroPIX since #367 and required by a caret range, at
-# the release on ihe-iti 0.30 (#2124).
-nl-generic-functions = "0.30.0"
+# the release on ihe-iti 0.31 (#2173).
+nl-generic-functions = "0.31.1"
 # The FHIR package archive (an npm tarball, gzip over tar) the testkit reads
 # the vendored packages from (#684): flate2 on its pure-Rust backend, at the
 # version tower-http already locks, and tar without the extended attributes.
