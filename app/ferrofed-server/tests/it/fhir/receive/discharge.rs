@@ -543,3 +543,30 @@ async fn the_written_discharge_list_and_read_are_recorded_under_the_category() -
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn the_list_entry_of_a_discharge_composition_is_the_golden_one() -> TestResult {
+    let composition = discharge::composition(VERSION);
+    let row = super::golden::report_row(&composition, VERSION, discharge::TEMPLATE, None);
+    let (a, b) = (
+        holding(&row, Some(&composition)).await,
+        holding("", None).await,
+    );
+    let crossref = rows(&[
+        (NAMESPACE, PATIENT, "node-a", EHR_A),
+        (NAMESPACE, PATIENT, "node-b", EHR_B),
+    ]);
+    let dir = tempfile::tempdir()?;
+    let pdq = supplier().await;
+    let terminology = ehdsi_language::start().await;
+    let app = gateway_with(
+        dir.path(),
+        (&a, &b),
+        (
+            &crossref,
+            &writing(&pdqm_stub::base_url(&pdq), &declared(), &terminology),
+        ),
+        &settings_with_room(),
+    )?;
+    super::golden::golden("discharge", &super::golden::listed(app, "34105-7").await?)
+}

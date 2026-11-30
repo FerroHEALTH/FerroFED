@@ -415,3 +415,17 @@ async fn the_written_imaging_list_and_read_are_recorded_under_the_category() -> 
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn the_list_entry_of_an_imaging_composition_is_the_golden_one() -> TestResult {
+    let composition = written_composition()?;
+    let row = super::golden::report_row(&composition, VERSION, imaging::TEMPLATE, None);
+    let (a, b) = (
+        holding(&row, Some(&composition)).await,
+        holding("", None).await,
+    );
+    let dir = tempfile::tempdir()?;
+    let pdq = supplier().await;
+    let app = gateway(dir.path(), (&a, &b), &pdq)?;
+    super::golden::golden("imaging", &super::golden::listed(app, "18748-4").await?)
+}

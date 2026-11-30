@@ -15,6 +15,7 @@ mod contact_point_reports;
 mod discharge;
 mod discharge_received;
 mod display;
+mod golden;
 mod imaging;
 mod imaging_received;
 mod inserted;

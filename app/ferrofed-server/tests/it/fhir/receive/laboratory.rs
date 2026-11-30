@@ -760,3 +760,17 @@ async fn without_the_parent_a_kds_laborbericht_composition_is_refused_424() -> T
     assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
     Ok(())
 }
+
+#[tokio::test]
+async fn the_list_entry_of_a_laboratory_composition_is_the_golden_one() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let composition = lab_composition(dir.path())?;
+    let row = super::golden::report_row(&composition, LAB_VERSION, laboratory::TEMPLATE, None);
+    let (a, b) = (
+        holding(&row, Some(&composition)).await,
+        holding("", None).await,
+    );
+    let pdq = supplier().await;
+    let app = reading(dir.path(), (&a, &b), &pdq, "")?;
+    super::golden::golden("laboratory", &super::golden::listed(app, "11502-2").await?)
+}

@@ -247,3 +247,20 @@ async fn a_patient_with_no_birth_date_gets_the_history_listed_unavailable() -> T
     assert!(unavailable(&outcomes, "birth date"), "{outcomes:?}");
     Ok(())
 }
+
+#[tokio::test]
+async fn the_list_entry_of_an_attested_immunisation_list_is_the_golden_one() -> TestResult {
+    let attested = format!("[{}]", vaccination::attestation(false));
+    let version = vaccination::original_version(VERSION, Some(&attested));
+    let row = super::golden::report_row(
+        &vaccination::composition(VERSION),
+        VERSION,
+        medication::PATIENT_SUMMARY_TEMPLATE,
+        Some(&attested),
+    );
+    let (a, b) = (holding(&row, Some(&version)).await, holding("", None).await);
+    let dir = tempfile::tempdir()?;
+    let pdq = supplier(Some("1970-01-01")).await;
+    let (app, _terminology) = gateway(dir.path(), (&a, &b), &pdq).await?;
+    super::golden::golden("vaccination", &super::golden::listed(app, "11369-6").await?)
+}
