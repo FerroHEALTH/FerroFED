@@ -36,15 +36,18 @@ The base is:
 
 ## What runs
 
-The `perf` workflow's build job installs `ferrohealth-perf` at its pin in
-`docs/VERSIONS.md`, and `scripts/perf/gate.sh build` builds the release
-gateway of the base, from `git archive` of the base commit under
-`target/perf-base/`, and of the head, and keeps the base tree's
-configuration contract beside its binary. `scripts/perf/gate.sh pack` hands all
-of them to the attempt jobs as one artifact, so an attempt builds nothing
-and a retry measures at once (#1807). In each attempt,
-`scripts/perf/gate.sh unpack` restores them and `scripts/perf/gate.sh run`
-then:
+The `perf` workflow builds the two arms in two jobs on two runners at once,
+so its build time is the slower arm's (#2185). `perf build (base)` installs
+`ferrohealth-perf` at its pin in `docs/VERSIONS.md`, and
+`scripts/perf/gate.sh build-base` builds the release gateway of the base,
+from `git archive` of the base commit under `target/perf-base/`, and keeps
+the base tree's configuration contract beside its binary. `perf build
+(head)` builds the head's release gateway and token endpoint with
+`scripts/perf/gate.sh build-head`. Each job hands its arm to the attempt
+jobs as an artifact with `scripts/perf/gate.sh pack base` or `pack head`,
+so an attempt builds nothing and a retry measures at once (#1807). In each
+attempt, `scripts/perf/gate.sh unpack` restores both arms and
+`scripts/perf/gate.sh run` then:
 
 1. starts the head's quickstart, the four FerroEHR nodes and FerroPIX from
    `compose.yaml`, with `perf/compose.yaml` publishing FerroPIX on
@@ -210,7 +213,7 @@ The release lane's base is the previous release. A release that carries no
 gate contract (neither `perf/arm.env` nor a gate whose `gateway_env()` sets
 a gateway's overrides; v0.0.16 has none) cannot be booted as an arm, so the
 base is then the oldest commit after that tag that carries one.
-`scripts/perf/gate.sh build` resolves it and writes the base and why to
+`scripts/perf/gate.sh build-base` resolves it and writes the base and why to
 `target/perf-base/base.md`, which the job summary shows, and the release
 workflow adds that line to the release notes:
 
