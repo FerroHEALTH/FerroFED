@@ -257,8 +257,8 @@ struct LateChallenge {
 impl Transport for LateChallenge {
     async fn send(
         &self,
-        _request: http::Request<Vec<u8>>,
-    ) -> Result<http::Response<Vec<u8>>, TransportError> {
+        _request: http::Request<bytes::Bytes>,
+    ) -> Result<http::Response<bytes::Bytes>, TransportError> {
         self.sends.fetch_add(1, Ordering::SeqCst);
         tokio::time::sleep(self.delay).await;
         http::Response::builder()
@@ -268,7 +268,7 @@ impl Transport for LateChallenge {
                 "DPoP error=\"use_dpop_nonce\", error_description=\"a nonce is required\"",
             )
             .header(dpop::NONCE_HEADER, "synthetic-rs-nonce-7")
-            .body(Vec::new())
+            .body(bytes::Bytes::new())
             .map_err(|source| TransportError::Send {
                 source: Box::new(source),
             })

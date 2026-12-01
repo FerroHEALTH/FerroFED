@@ -42,8 +42,8 @@ struct Bounded;
 impl Transport for Bounded {
     async fn send(
         &self,
-        _request: http::Request<Vec<u8>>,
-    ) -> Result<http::Response<Vec<u8>>, TransportError> {
+        _request: http::Request<bytes::Bytes>,
+    ) -> Result<http::Response<bytes::Bytes>, TransportError> {
         Err(TransportError::BodyTooLarge {
             status: StatusCode::OK,
             limit: LIMIT,

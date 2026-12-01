@@ -10,6 +10,7 @@
 //! gateway sent; the import is never retried. No specification governs the
 //! admin listener: the gateway's own design.
 
+use axum::body::Bytes;
 use ferrofed_operator_api::revision::{Imported, RevisionId};
 use http::{Method, StatusCode};
 use openehr_its::rest::client::Request;
@@ -34,7 +35,7 @@ impl Gateway {
         replica: &ReplicaSettings,
         token: &AccessToken,
         id: RevisionId,
-    ) -> Result<Vec<u8>, GatewayError> {
+    ) -> Result<Bytes, GatewayError> {
         let path = format!("/admin/config/revisions/{id}/export");
         let client = self.client(replica.url.clone(), token)?;
         let answer = client

@@ -33,6 +33,8 @@
 
 use std::fmt;
 
+use bytes::Bytes;
+
 use crate::conveyance::ConveyanceError;
 use crate::declared::{self, Refusal};
 use crate::dispatch::cap::{Capped, Expired, Slot};
@@ -94,7 +96,7 @@ impl fmt::Debug for ClientRequest {
 pub struct Forwarded {
     status: StatusCode,
     headers: HeaderMap,
-    body: Vec<u8>,
+    body: Bytes,
 }
 
 impl Forwarded {
@@ -135,13 +137,13 @@ impl Forwarded {
         Self {
             status,
             headers: HeaderMap::new(),
-            body: Vec::new(),
+            body: Bytes::new(),
         }
     }
 
     /// The status, the headers and the body.
     #[must_use]
-    pub fn into_parts(self) -> (StatusCode, HeaderMap, Vec<u8>) {
+    pub fn into_parts(self) -> (StatusCode, HeaderMap, Bytes) {
         (self.status, self.headers, self.body)
     }
 }
