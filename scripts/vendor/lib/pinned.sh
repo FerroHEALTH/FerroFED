@@ -23,6 +23,9 @@
 #   the directory PINNED_SUPPLIED names by its sha256 and commits it
 #   verbatim, and a `withheld` row (a file the owner read whose terms do not
 #   allow redistribution) records its sha256 and is never copied;
+# - derives each `pdftext` artefact with `pdftotext -layout` from the PDF of
+#   the same corpus its URL field names, beside that PDF and with its mode,
+#   so a cached PDF yields cached text;
 # - writes docs/specs/<corpus>/PROVENANCE.md, which names every artefact, its
 #   URL, version, sha256 and licence, whatever its mode.
 #
@@ -45,7 +48,8 @@
 # of the same script cannot be fetched (a publisher answering with a bot
 # check) and keeps its tree.
 #
-# Requires: curl, shasum, awk, and scripts/vendor/lib/corpus.sh sourced first.
+# Requires: curl, shasum, awk, pdftotext (poppler) for a corpus with a
+# `pdftext` row, and scripts/vendor/lib/corpus.sh sourced first.
 #
 # No specification governs this file; it is FerroFED's own design.
 
@@ -64,7 +68,9 @@ pinned_begin() {
 # pin MODE FILE VERSION URL SHA256 LICENCE [NOTE]
 #
 # Adds one artefact to the corpus being declared. MODE is commit, cache,
-# manual, supplied or withheld; SHA256 is `-` for a manual row. LICENCE is the licence statement as
+# manual, supplied, withheld or pdftext; SHA256 is `-` for a manual or a
+# pdftext row, and the URL of a pdftext row is the file name of the PDF of
+# the same corpus it is extracted from. LICENCE is the licence statement as
 # the publisher makes it (quoted verbatim where it is quoted) or the legal
 # ground on which the text is free.
 pin() {
@@ -73,8 +79,8 @@ pin() {
     commit | cache | supplied | withheld)
       grep -qE '^[0-9a-f]{64}$' <<< "$sha" || die "$file: '$sha' is not a sha256"
       ;;
-    manual) [ "$sha" = "-" ] || die "$file: a manual row pins no sha256" ;;
-    *) die "$file has mode '$mode', not commit, cache, manual, supplied or withheld" ;;
+    manual | pdftext) [ "$sha" = "-" ] || die "$file: a $mode row pins no sha256" ;;
+    *) die "$file has mode '$mode', not commit, cache, manual, supplied, withheld or pdftext" ;;
   esac
   case "$file" in
     */* | .* | '') die "'$file' is not a plain file name" ;;
@@ -187,8 +193,26 @@ pinned_corpus() {
       *) ;;
     esac
   done <<< "$pins"
+  pinned_pdftext "$dir" "$pins"
 
   pinned_provenance "$dir" "$title" "$about" "$pins" "$digest" "$ua" "$read_by"
+}
+
+# Extracts the text of each pdftext row of the pins $2 of the corpus $1 from
+# its source PDF, into the directory that PDF was written to.
+pinned_pdftext() {
+  local dir="$1" pins="$2" mode file version url sha licence note src out
+  while IFS=$'\t' read -r mode file version url sha licence note; do
+    [ "$mode" = "pdftext" ] || continue
+    corpus_require pdftotext
+    src=""
+    for out in "docs/specs/$dir" "$pinned_cache_root/$dir"; do
+      [ -f "$out/$url" ] && src="$out/$url" && break
+    done
+    [ -n "$src" ] || die "$dir: $file extracts from $url, which this corpus does not pin"
+    say "$dir: extracting $file from $url"
+    pdftotext -layout -enc UTF-8 "$src" "$out/$file" || die "$dir: pdftotext failed on $url"
+  done <<< "$pins"
 }
 
 # pinned_take_supplied DIR FILE SHA256 OUT
@@ -238,6 +262,9 @@ pinned_check_tree() {
           bad=1
         fi
         ;;
+      pdftext)
+        [ -f "$dest/$url" ] && named="$named$file"$'\n'
+        ;;
       withheld)
         if [ -e "$dest/$file" ]; then
           printf '%s: %s: %s is withheld and must not be committed\n' "$corpus_script" "$dir" "$file" >&2
@@ -265,8 +292,8 @@ pinned_provenance() {
   local dir="$1" title="$2" about="$3" pins="$4" digest="$5" ua="$6" read_by="$7"
   local dest="docs/specs/$dir" cache="$pinned_cache_root/$dir"
   local mode file version url sha licence note heading
-  local n_commit=0 n_cache=0 n_manual=0 n_withheld=0 n_supplied=0 fetched files tree body="" withheld_count=""
-  local served="publisher serves it"
+  local n_commit=0 n_cache=0 n_manual=0 n_withheld=0 n_supplied=0 n_text=0 fetched files tree body="" withheld_count=""
+  local served="publisher serves it" text_count="" tool
 
   while IFS=$'\t' read -r mode file version url sha licence note; do
     [ -n "$mode" ] || continue
@@ -287,6 +314,20 @@ pinned_provenance() {
       cache)
         n_cache=$((n_cache + 1))
         heading="cache only, not redistributed"
+        ;;
+      pdftext)
+        n_text=$((n_text + 1))
+        tool="$(pdftotext -v 2>&1 | head -n1)"
+        body="$body
+
+### \`$file\` (text extracted from \`$url\`)
+
+- Source: \`$url\` of this corpus, extracted with \`pdftotext -layout -enc UTF-8\`
+  ($tool), kept beside its PDF and with its mode, so that code and
+  documentation can cite a line; the PDF is the authority
+- Version: $(pinned_md "$version")
+- Licence: $(pinned_md "$licence")"
+        continue
         ;;
       *)
         n_manual=$((n_manual + 1))
@@ -341,6 +382,10 @@ pinned_provenance() {
   done <<< "$pins"
 
   [ "$n_withheld" -gt 0 ] && withheld_count=", $n_withheld read and not redistributed"
+  if [ "$n_text" -gt 0 ]; then
+    text_count=", $n_text extracted text"
+    served="$served or the text extracted from such a file"
+  fi
   fetched="$(corpus_fetched)"
   if [ -n "$ua" ]; then
     fetched="$fetched, with the User-Agent \`$ua\`"
@@ -367,7 +412,7 @@ the script and the pin-set digest in docs/VERSIONS.md, and re-run the script.
   the pins): \`$digest\`
 - Fetched: $fetched
 - Artefacts: $n_commit committed, $n_cache cache only, $n_manual needing
-  manual retrieval$withheld_count
+  manual retrieval$withheld_count$text_count
 - Files in this directory: $files besides this one, each verbatim as the
   $served
 - Tree digest (sha256 over the sorted per-file \`sha256  path\` listing,

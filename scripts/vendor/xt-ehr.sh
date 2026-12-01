@@ -4,11 +4,10 @@
 # scripts/vendor/xt-ehr.sh
 #
 # Vendors the published output of the Xt-EHR joint action: every deliverable
-# and task outcome its deliverables page lists, among them the closest
-# published text of the specifications Regulation (EU) 2025/327 Article
-# 15(1) leaves to an implementing act, while the Commission has published no
-# draft of it (Have your say initiative 17512 lists the draft act as
-# upcoming, with no attachment), and the Xt-EHR Metadata Foundation guide.
+# and task outcome its deliverables page lists, among them the work the
+# draft implementing act under Regulation (EU) 2025/327 Article 15(1) builds
+# on (Have your say initiative 17512, published 2026-11-23, vendored by
+# scripts/vendor/ehds-drafts.sh), and the Xt-EHR Metadata Foundation guide.
 # Each is pinned by URL and sha256 (scripts/vendor/lib/pinned.sh). The
 # deliverables state no licence and the site reserves all rights, so they
 # are kept in the git-ignored cache only and never committed; PROVENANCE.md
@@ -147,10 +146,11 @@ version the version and date its text states, or the date of the file when
 it states none. No deliverable the page lists is unpublished, and D3.3 says
 all 22 deliverables are complete, one pending approval by the Commission,
 without naming it. D5.1, D5.2, D6.1, D6.2, D7.1 to D7.3 and D8.1 are the
-closest published text of the specifications Regulation (EU) 2025/327
-Article 15(1) leaves to an implementing act the Commission has not adopted,
-and no draft of that act is published for feedback; FerroFED reads them as
-a draft. They carry no licence statement and the site reserves all rights,
+work behind the specifications Regulation (EU) 2025/327 Article 15(1) leaves
+to an implementing act; the Commission published the draft of that act on
+2026-11-23 (\`docs/specs/ehds-eehrxf-draft/\`), which is not adopted, and
+where the draft decides a point FerroFED follows the draft over these
+deliverables. They carry no licence statement and the site reserves all rights,
 so each is fetched into the cache only and this repository carries none of
 their content." "" "$read_by_xtehr"
 

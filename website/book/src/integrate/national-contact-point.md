@@ -601,12 +601,14 @@ stay with the contact point:
 ## The sources these decisions were checked against
 
 The Commission has not adopted the implementing act on the exchange
-format (Regulation (EU) 2025/327 Art 15(1)), and its Have your say page
-(initiative 17512) shows the draft act in inter-service consultation, with
-no published text (read 2026-11-24). The
-closest published text is the Xt-EHR joint action's deliverables D6.1
-(Patient Summary) and D6.2 (electronic prescription and dispensation),
-which FerroFED reads as a draft (`scripts/vendor/xt-ehr.sh`). Their
+format (Regulation (EU) 2025/327 Art 15(1)). It published the draft act for
+feedback on 2026-11-23 (Have your say initiative 17512, Ares(2026)10884928,
+`scripts/vendor/ehds-drafts.sh`). The draft fixes HL7 FHIR R4 and the HL7
+FHIR REST API for every priority category at the level of EHR systems (its
+Art 3 and Annex II) and says nothing of the contact point's side, so the
+list above stands. The Xt-EHR joint action's deliverables D6.1 (Patient
+Summary) and D6.2 (electronic prescription and dispensation), the work the
+draft builds on (`scripts/vendor/xt-ehr.sh`), describe the flow. Their
 cross-border flow agrees with the list above: the contact point of the
 patient's country retrieves the summary from the national systems, the
 patient's identity is confirmed before the request, and transformation and

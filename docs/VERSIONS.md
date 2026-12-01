@@ -263,8 +263,9 @@ The public material of the MyHealth@EU programme and of the Xt-EHR joint
 action that the decisions on the national contact point, the exchange format
 and the priority categories read. The MyHealth@EU FHIR guides and the eHDSI
 material are pinned in `scripts/vendor/myhealth-eu.sh`, the Xt-EHR
-deliverables and metadata guide in `scripts/vendor/xt-ehr.sh`, each by URL
-and sha256 through `scripts/vendor/lib/pinned.sh`. A guide on the FHIR
+deliverables and metadata guide in `scripts/vendor/xt-ehr.sh`, and the draft
+Art 15(1) and Art 40(4) implementing acts in `scripts/vendor/ehds-drafts.sh`,
+each by URL and sha256 through `scripts/vendor/lib/pinned.sh`. A guide on the FHIR
 package registry is its registry tarball; a guide only its publisher's site
 serves is pinned at that site's package URL, which serves the current build.
 Each row carries the pin-set digest before any tarball sha256.
@@ -285,8 +286,10 @@ are rows of the proxy table.
 | MyHealth@EU Vaccination | package `myhealth.eu.fhir.euvac` 10.0.0-preview (CC-BY-4.0), pin-set digest `c4ad39ad2bdbcd4f4061ca49be293dee7a5064403758d031d7d075d5f2d605e5`, tarball sha256 `96bf16bc13cf01b1c9a7642aef20704cb210c4900d83ae4ec6511081535fe3f6` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-euvac/PROVENANCE.md` |
 | eHDSI CDA reference test documents | pin-set digest `5f358affe656663017a0f806d54791dce590497aa3db325429cbfb956b2e9147`, `code.europa.eu/ehdsi/ehdsi-general-repository` branch `main` commit `e521266708aac6e47a1e78f243c178bc0eb7d3b2`, cache only (no licence statement) | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-cda-test-documents/PROVENANCE.md` |
 | OpenNCP Transformation Manager resources | pin-set digest `5de8e98013948ea4433573a33c99e2b069129fe4d1e6bbcbe5d27d88c518526a`, `code.europa.eu/ehdsi/ehealth` tag `v10.1.0`, commit `bac7cc3ef88fe5dee01287c2dfc01fc00d5c945f`: the CDA Schematrons and the eHDSI coded element list, committed (Apache-2.0) | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-openncp-tm/PROVENANCE.md` |
-| Xt-EHR deliverables | every deliverable on `xt-ehr.eu/deliverables/` (D1.1 to D9.3) with the T5.2 and T5.3 outcomes, cache only (no licence statement, the site reserves all rights), among them D5.1, D5.2, D6.1, D6.2, D7.1 to D7.3 and D8.1, the closest published text of the Article 15(1) specifications while no draft act is published; pin-set digest `c1201635d3c9a535301b5fc317276178b031217406813e5601fdd4142f7a774a`, D6.1 sha256 `65da226ed74e549e4e3d3611b9a458382a147f8059bd7903b6e1d2bc6fe0374c` | `scripts/vendor/xt-ehr.sh`, `docs/specs/xt-ehr-deliverables/PROVENANCE.md` |
+| Xt-EHR deliverables | every deliverable on `xt-ehr.eu/deliverables/` (D1.1 to D9.3) with the T5.2 and T5.3 outcomes, cache only (no licence statement, the site reserves all rights), among them D5.1, D5.2, D6.1, D6.2, D7.1 to D7.3 and D8.1, the work the draft Article 15(1) act (initiative 17512, 2026-11-23) builds on; pin-set digest `c1201635d3c9a535301b5fc317276178b031217406813e5601fdd4142f7a774a`, D6.1 sha256 `65da226ed74e549e4e3d3611b9a458382a147f8059bd7903b6e1d2bc6fe0374c` | `scripts/vendor/xt-ehr.sh`, `docs/specs/xt-ehr-deliverables/PROVENANCE.md` |
 | Xt-EHR Metadata Foundation | pin-set digest `a029ec92d1c9994de051cf23183620fd712c92a662c3e33e615d13de1b2adb52`, package `hl7.eu.fhir.xt-ehr.metadata` 0.1.0 (the continuous build at `xt-ehr.github.io`, 2025-09-10), tarball sha256 `50066947a06a59f819b44024650a2ebada71dea40479c239db770b0893713a4a` | `scripts/vendor/xt-ehr.sh`, `docs/specs/eu-xtehr-metadata/PROVENANCE.md` |
+| EHDS draft EEHRxF implementing act | `090166e5374c0181` (act) and `090166e5374c0182` (Annexes I to X), Have your say initiative 17512, Ares(2026)10884928, published 2026-11-23, a draft for feedback until 2026-12-21 and not adopted, pin-set digest `1703a4ae9eab9f4d5759ba14c6e2c2b9335c127f99214b979dc12ba42125470f`, act sha256 `58bcf64645fda2cf0e0914d3035afbbc27af4e98dee0ebe73f42c436eb85954a`, annexes sha256 `7e3db6da13c7760b122691f466423dd57c5eb519457e3ca0dcae60f3565c00fb` | `scripts/vendor/ehds-drafts.sh`, `docs/specs/ehds-eehrxf-draft/PROVENANCE.md` |
+| EHDS draft testing environment implementing act | `090166e537270100` (act) and `090166e537270101` (annex), Have your say initiative 17513, Ares(2026)10805685, published 2026-11-19, a draft for feedback until 2026-12-17 and not adopted, pin-set digest `5864d994c9e1a8b73318c0df95c3e4eb366b6468205c429a28c8546c8f7cf85d`, act sha256 `d970e4eb3705991b9bee18d44d5bea2375bf7977fb0753f56da0edfb18d0c9ca`, annex sha256 `c28a667e0d6a666f908f00ad50e50345795a7cfc1d6d88b71bb4028a3749c8c7` | `scripts/vendor/ehds-drafts.sh`, `docs/specs/ehds-testing-draft/PROVENANCE.md` |
 
 ### FHIR R4 core specification (#1053, #1072, #1040)
 

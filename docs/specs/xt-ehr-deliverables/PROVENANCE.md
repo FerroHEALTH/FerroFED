@@ -9,7 +9,7 @@ the script and the pin-set digest in docs/VERSIONS.md, and re-run the script.
 
 - Pin-set digest (sha256 over the sorted `mode  file  url  sha256` lines of
   the pins): `c1201635d3c9a535301b5fc317276178b031217406813e5601fdd4142f7a774a`
-- Fetched: 2026-10-24, with the User-Agent `ferrofed-vendor (scripts/vendor)`
+- Fetched: 2026-12-01, with the User-Agent `ferrofed-vendor (scripts/vendor)`
 - Artefacts: 0 committed, 24 cache only, 0 needing
   manual retrieval
 - Files in this directory: 0 besides this one, each verbatim as the
@@ -27,10 +27,11 @@ version the version and date its text states, or the date of the file when
 it states none. No deliverable the page lists is unpublished, and D3.3 says
 all 22 deliverables are complete, one pending approval by the Commission,
 without naming it. D5.1, D5.2, D6.1, D6.2, D7.1 to D7.3 and D8.1 are the
-closest published text of the specifications Regulation (EU) 2025/327
-Article 15(1) leaves to an implementing act the Commission has not adopted,
-and no draft of that act is published for feedback; FerroFED reads them as
-a draft. They carry no licence statement and the site reserves all rights,
+work behind the specifications Regulation (EU) 2025/327 Article 15(1) leaves
+to an implementing act; the Commission published the draft of that act on
+2026-11-23 (`docs/specs/ehds-eehrxf-draft/`), which is not adopted, and
+where the draft decides a point FerroFED follows the draft over these
+deliverables. They carry no licence statement and the site reserves all rights,
 so each is fetched into the cache only and this repository carries none of
 their content.
 

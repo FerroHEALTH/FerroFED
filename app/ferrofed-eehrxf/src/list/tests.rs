@@ -31,6 +31,71 @@ fn the_summary_written_on_request_is_listed_as_an_on_demand_entry() {
 }
 
 #[test]
+fn the_summary_entry_carries_the_draft_document_category_beside_the_priority_category() {
+    let listing = super::Listing {
+        system: "urn:oid:2.999.1",
+        value: "synthetic-1",
+        patient: "patient-id",
+        date: "2026-11-25T10:00:00Z",
+    };
+    let operator = crate::summary::Organisation {
+        id: String::from("operator"),
+        name: None,
+        identifiers: Vec::new(),
+    };
+    let entry = super::on_demand(("entry-id", "urn:uuid:entry"), listing, &operator);
+    let [category] = entry.category.as_slice() else {
+        panic!("one category, as IHE MHD 4.2.2 Minimal holds it");
+    };
+    let codings: Vec<_> = category
+        .coding
+        .iter()
+        .map(|coding| {
+            (
+                coding
+                    .system
+                    .as_ref()
+                    .and_then(|system| system.value.clone()),
+                coding.code.as_ref().and_then(|code| code.value.clone()),
+            )
+        })
+        .collect();
+    // Draft EEHRxF Annex III Table 1 documentCategory, LOINC; Annex IV gives 60591-5.
+    assert_eq!(
+        vec![
+            (
+                Some(super::LOINC.to_owned()),
+                Some(super::PATIENT_SUMMARY.to_owned())
+            ),
+            (
+                Some(super::CATEGORY_SYSTEM.to_owned()),
+                Some(String::from("Patient-Summaries"))
+            ),
+        ],
+        codings
+    );
+}
+
+#[test]
+fn a_laboratory_category_narrowing_names_both_codes_of_annex_viii() {
+    let read = ListRequest::from_query(Some(
+        "patient.identifier=urn%3Aoid%3A2.999.1%7Csynthetic-1&category=http%3A%2F%2Floinc.org%7C70004-7&status=current",
+    ))
+    .expect("a valid search");
+    assert_eq!(
+        [
+            (
+                String::from("category"),
+                String::from("http://loinc.org|70004-7,http://loinc.org|11502-2")
+            ),
+            (String::from("status"), String::from("current")),
+        ]
+        .as_slice(),
+        read.narrowing()
+    );
+}
+
+#[test]
 fn the_patient_and_the_summary_type_are_read() {
     for query in [
         "patient.identifier=urn%3Aoid%3A2.999.1%7Csynthetic-1",
