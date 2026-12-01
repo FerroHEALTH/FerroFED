@@ -52,17 +52,17 @@ publish = false
 # printed a scope in its canonical form (FerroEHR #3557) and sent a DPoP-bound
 # token with a proof from a prover (FerroEHR #3558). 0.2.0 is the line
 # eehrxf 0.14, fhirconnect 0.4 and openehr-mapping-core 0.3 require (#1891).
-openehr-base = "0.5.3"
-openehr-rm = "0.5.3"
-openehr-query = { version = "0.5.3", features = ["federation"] }
-openehr-its = { version = "0.5.3", default-features = false }
+openehr-base = "0.6.0"
+openehr-rm = "0.6.0"
+openehr-query = { version = "0.6.0", features = ["federation"] }
+openehr-its = { version = "0.6.0", default-features = false }
 # The ADL parser and the OPT2 builder of the family, at its version: a map-mode
 # member's ADL 2 template is built into its operational template with them
 # (#1560). Verified against crates.io on 2026-11-30.
-openehr-adl = "0.5.3"
+openehr-adl = "0.6.0"
 # The archetype model the OPT2 builder writes, which a test hands the ADL 2
 # printer (#1581). Verified against crates.io on 2026-11-30.
-openehr-am = "0.5.3"
+openehr-am = "0.6.0"
 # Internal crates. A crates/* member another member depends on takes a path for
 # the workspace and a version for its packaged manifest, moved with the member
 # (the Cargo reference, Specifying Dependencies, multiple locations); an app/*
@@ -356,7 +356,7 @@ ferrohealth-secret = "=0.2.2"
 # session store, the four sign-in routes and the middleware every page sits
 # behind, over ferrohealth-smart's relying party. Pinned exactly, as a product
 # pins every family crate, at the release on ferrohealth-smart 0.39 (#2183).
-ferrohealth-session = { version = "=0.37.0", default-features = false }
+ferrohealth-session = { version = "=0.37.1", default-features = false }
 # The configuration loader of FerroHEALTH/FerroSYS (#1397, #1408): the
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
@@ -381,7 +381,7 @@ ferrohealth-server = { version = "=0.14.1", default-features = false }
 # and the one OpenTelemetry provider read by Prometheus and pushed over OTLP.
 # Pinned exactly, as a product pins every family crate, at the release on
 # ferrohealth-config 0.5 (#2124).
-ferrohealth-telemetry = { version = "=0.6.0", default-features = false }
+ferrohealth-telemetry = { version = "=0.6.1", default-features = false }
 # The installation report of FerroHEALTH/FerroSYS to FerroPULSE (#1397): the
 # `[usage_report]` section, envelope v2, the instance id, the window and the
 # reporter. Pinned exactly, as a product pins every family crate, at the
