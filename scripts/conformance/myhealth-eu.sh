@@ -36,8 +36,8 @@ set -euo pipefail
 export LC_ALL=C
 # shellcheck source=scripts/checks/badge-logos/logo.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../checks/badge-logos/logo.sh"
-# shellcheck source=scripts/conformance/upstream.sh
-source "$(dirname "${BASH_SOURCE[0]}")/upstream.sh"
+# shellcheck source=scripts/conformance/lib/upstream.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/upstream.sh"
 
 readonly MAPPING=conformance/myhealth-eu.tsv
 readonly BADGE=conformance/myhealth-eu-badge.json

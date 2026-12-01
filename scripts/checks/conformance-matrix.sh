@@ -295,7 +295,7 @@ coloured+=("conformance/myhealth-eu-badge.json=$(bash scripts/conformance/myheal
 for file in conformance/myhealth-eu/*.json; do
   coloured+=("$file=$(bash scripts/conformance/myhealth-eu.sh --held "$(basename "$file" .json)")")
 done
-badge_color_check "${coloured[@]}" conformance/post-quantum-badge.json ||
+badge_color_check ${coloured[@]+"${coloured[@]}"} conformance/post-quantum-badge.json ||
   problem "a badge's colour does not follow its count"
 
 # 13. Every badge within the length limits, and the check refuses a long one.

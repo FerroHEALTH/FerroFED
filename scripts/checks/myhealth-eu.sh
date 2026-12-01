@@ -357,6 +357,7 @@ self_test() {
       "$repo/docs" "$repo/website/book/src/evaluate" "$repo/tests"
     cp "$script" "$repo/scripts/checks/myhealth-eu.sh"
     cp "$render" "$repo/scripts/conformance/myhealth-eu.sh"
+    cp -R "$(dirname "$render")/lib" "$repo/scripts/conformance/lib"
     cp -R "$(dirname "$script")/badge-logos" "$repo/scripts/checks/badge-logos"
     printf '# Evidence\n\n## The evidence\n' > "$repo/docs/evidence.md"
     printf '#[test]\nfn a_test() {}\n\nfn not_a_test() {}\n\n#[tokio::test]\n#[expect(\n    clippy::panic_in_result_fn,\n    reason = "a test asserts"\n)]\nasync fn an_expecting_test() {}\n' > "$repo/tests/it.rs"

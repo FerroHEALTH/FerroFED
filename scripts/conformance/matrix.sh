@@ -83,8 +83,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 # shellcheck source=scripts/checks/badge-logos/logo.sh
 source scripts/checks/badge-logos/logo.sh
-# shellcheck source=scripts/conformance/upstream.sh
-source scripts/conformance/upstream.sh
+# shellcheck source=scripts/conformance/lib/upstream.sh
+source scripts/conformance/lib/upstream.sh
 
 readonly PAGES=docs/specs/federation-spec/modules/ROOT/pages
 readonly MATRIX=conformance/matrix.tsv
