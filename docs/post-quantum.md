@@ -38,10 +38,16 @@ in the file disagrees with the tree.
 A row is `safe` when every key it depends on is established or verified by a
 post-quantum or hybrid mechanism, or when it is a symmetric primitive at 128
 bits or more. A row whose post-quantum form has no standard yet, or whose
-algorithm another party chooses, counts as not safe. A `no standard yet` row
-stays out of the badge, which counts the safe rows of the rows a
-post-quantum standard covers; the `no standard yet` rows of the table below
-are the rest.
+algorithm another party chooses, counts as not safe.
+
+The badge counts the safe rows of the rows a post-quantum standard covers,
+by the family rule (#2052): a row leaves the denominator only when no
+published post-quantum standard exists for its mechanism, or when a third
+party runs the mechanism and offers no post-quantum form FerroFED could
+choose. Such a row reads exactly `no standard yet` in `pq_standard`, with
+the reason, naming the third party, in parentheses in its location. A row
+whose algorithm the operator or a peer chooses among forms FerroFED offers
+(an ML-DSA certificate, key or issuer algorithm) stays counted.
 
 ## What FerroFED does
 
@@ -101,7 +107,7 @@ until those services move.
 | TLS 1.3 key exchange of the clients FerroFED builds: the node engines, the Nuts grant, the conformance run and the console's client of the gateway | X25519MLKEM768 first (rustls prefer-post-quantum); X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `app/ferrofed-server/src/onward.rs (node_transport, transport), app/ferrofed-server/src/federation/build.rs, app/ferrofed-server/src/binding/nl/nuts.rs (http_client), app/ferrofed-server/src/conformance/client.rs, app/ferrofed-console/src/gateway/mod.rs` |
 | TLS 1.3 key exchange of the family clients: the identity services, the audit repository, the terminology server, the OpenID Provider and the OTLP export | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-server tls_client, ferrohealth-smart client, app/ferrofed-server/src/config/tls.rs, app/ferrofed-identity/src/outbound.rs, app/ferrofed-server/src/config/ihe/audit_repository.rs` |
 | TLS 1.3 key exchange of the PostgreSQL store | X25519MLKEM768 first (rustls prefer-post-quantum); X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `app/ferrofed-server/src/store/connection.rs (client_config)` |
-| TLS 1.2 key exchange where min_version lowers the minimum | ECDHE over X25519, P-256 or P-384 | no | the eHDSI trust model's: Cryptographic Algorithms 9.0.0 §3 requires at least TLS 1.2, and RFC 10024 defines the hybrid groups for TLS 1.3 alone | `ferrohealth-server tls (protocol_versions)` |
+| TLS 1.2 key exchange where min_version lowers the minimum | ECDHE over X25519, P-256 or P-384 | no | no standard yet | `ferrohealth-server tls (protocol_versions) (no post-quantum key exchange exists or will be specified for TLS 1.2: the TLS working group works on TLS 1.3 and later alone (RFC 9851 §2) and RFC 10024 defines the hybrid groups for TLS 1.3; eHDSI Cryptographic Algorithms 9.0.0 §3 keeps TLS 1.2 in the trust model)` |
 | TLS certificate authentication by an ML-DSA certificate: the listeners, the client identities FerroFED presents, and an outbound chain to a root of trust_roots_file or trust_roots_without_revocation_file | ML-DSA-44, ML-DSA-65 or ML-DSA-87 in TLS 1.3, an outbound chain verified by webpki on every operating system through the PlatformTls of ferrohealth-server 0.14, with CRLs and OCSP answers an ML-DSA key signs under trust_roots_file | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `ferrohealth-server tls, ferrohealth-server tls_client, app/ferrofed-server/src/onward.rs (transport), app/ferrofed-server/src/binding/ihe/audit/mod.rs, app/ferrofed-server/src/revocation.rs` |
 | TLS certificate authentication by any other certificate | ECDSA, RSA or Ed25519, as the operator's certificates hold | no | the operator's: the certificates it configures for the listeners and the client identities, and the peers' it reaches (RFC 8446 §4.4.2.2) | `ferrohealth-server tls, ferrohealth-server tls_client` |
 | Outbound certificate verification of a chain to no configured root | the operating system verifier's algorithms; the macOS platform verifier refuses ML-DSA (FerroHEALTH/FerroSYS#470) | no | the platform's: its verifier's policy, which rustls-platform-verifier hands the chain to | `ferrohealth-server tls_client` |
@@ -116,14 +122,14 @@ until those services move.
 | The caller token FerroFED signs for every other node | ES256 or ES384 | no | RFC 9964 | `app/ferrofed-engine/src/conveyance/mod.rs` |
 | DPoP proofs FerroFED signs with an ML-DSA dpop_key_file | ML-DSA-44, ML-DSA-65 or ML-DSA-87 | yes | RFC 9964 | `ferrohealth-smart client dpop, app/ferrofed-engine/src/dispatch/dpop.rs` |
 | DPoP proofs FerroFED signs with an EC dpop_key_file | ES256 or ES384 | no | RFC 9964 | `ferrohealth-smart client dpop, app/ferrofed-engine/src/dispatch/dpop.rs` |
-| Nuts grants FerroFED signs | ES256 or ES384 | no | the Nuts network's: the RFC021 grant is signed with the holder's DID key, RFC003 §4.2.1 lists PS256 to ES512, and no Nuts RFC defines ML-DSA | `app/ferrofed-engine/src/onward/grant/nl/nuts.rs, app/ferrofed-server/src/config/nl/nuts.rs` |
+| Nuts grants FerroFED signs | ES256 or ES384 | no | no standard yet | `app/ferrofed-engine/src/onward/grant/nl/nuts.rs, app/ferrofed-server/src/config/nl/nuts.rs (the Nuts network runs the grant: the RFC021 grant is signed with the holder's DID key and RFC003 §4.2.1 lists PS256 to ES512; no Nuts RFC defines ML-DSA)` |
 | Signed Binary tokens of the document list | ML-DSA-65, under a key derived from fhir.id_key | yes | RFC 9964 | `app/ferrofed-server/src/fhir/binary.rs, app/ferrofed-server/src/ids.rs` |
 | Console sign-in ID token verification, [oidc] algorithms listing ML-DSA alone | ML-DSA-44, ML-DSA-65, ML-DSA-87 | yes | RFC 9964 | `ferrohealth-session config, ferrohealth-smart oidc, app/ferrofed-console/src/config/settings.rs` |
 | Console sign-in ID token verification, [oidc] at its default algorithms or listing a classical one | RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, EdDSA | no | RFC 9964 | `ferrohealth-session config, ferrohealth-smart oidc, app/ferrofed-console/src/config/settings.rs` |
 | Patient and document ids of the FHIR face, and identifier sealing | HMAC-SHA-256, AES-256-GCM, HKDF-SHA-256 | yes | NIST IR 8547 4.1.3 | `app/ferrofed-server/src/ids.rs` |
 | Caller references in the security log | HMAC-SHA-256 | yes | NIST IR 8547 4.1.3 | `app/ferrofed-server/src/auth/reference.rs` |
 | TRC patient pseudonyms | HMAC-SHA-256 | yes | NIST IR 8547 4.1.3 | `app/ferrofed-server/src/facade/trc.rs` |
-| Document list attachment hashes | SHA-1, as FHIR R4 Attachment.hash defines | no | FHIR R4's: Attachment.hash is the SHA-1 of the data, base64, and is not intended to support digital signatures | `app/ferrofed-server/src/fhir/list.rs` |
+| Document list attachment hashes | SHA-1, as FHIR R4 Attachment.hash defines | no | no standard yet | `app/ferrofed-server/src/fhir/list.rs (HL7 FHIR R4 fixes the algorithm: Attachment.hash is the SHA-1 of the data in base64 and is not intended to support digital signatures)` |
 | Basic password hashing | Argon2id | yes | NIST IR 8547 4.1.3 | `ferrohealth-smart basic, app/ferrofed-server/src/config/auth` |
-| crates.io publishing | Trusted Publishing (OIDC token from GitHub, RS256) | no | GitHub's: it issues the Trusted Publishing OIDC token and signs it with RS256 | `.github/workflows/publish-crates.yml` |
-| Release provenance and SBOM attestations | Sigstore attestation (ECDSA P-256) | no | Sigstore's: its client signs each attestation with an ECDSA P-256 key under a Fulcio certificate | `.github/workflows/release-build.yml, .github/workflows/release-image.yml, .github/workflows/release-console.yml` |
+| crates.io publishing | Trusted Publishing (OIDC token from GitHub, RS256) | no | no standard yet | `.github/workflows/publish-crates.yml (GitHub runs the OIDC issuer of Trusted Publishing and lists RS256 alone as id_token_signing_alg_values_supported (checked 2026-12-01); it offers no ML-DSA (RFC 9964))` |
+| Release provenance and SBOM attestations | Sigstore attestation (ECDSA P-256) | no | no standard yet | `.github/workflows/release-build.yml, .github/workflows/release-image.yml, .github/workflows/release-console.yml (Sigstore runs the signing; its algorithm registry marks ML-DSA-44 to ML-DSA-87 not operational within Sigstore (checked 2026-12-01))` |
