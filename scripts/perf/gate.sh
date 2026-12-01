@@ -21,16 +21,22 @@
 #       perf/ferrofed.toml and perf/arm.env (or, from before that file, its
 #       own gate) are kept beside it. target/perf-base/base.md names the
 #       base and why.
-#   scripts/perf/gate.sh pack FILE
-#       Packs what `run` reads into the tar FILE: the head's release
-#       gateway and token endpoint, the base's gateway, its rev, base.md,
-#       configuration contract and the files of its tree its sibling
-#       services start and are seeded from, and the ferrohealth-perf on PATH as
-#       target/perf-tools/. The perf
-#       workflow's build job writes it once for every attempt (#1807).
-#   scripts/perf/gate.sh unpack FILE
-#       Unpacks FILE into the checkout, so `run` measures with nothing built;
-#       put target/perf-tools on PATH for the tool.
+#   scripts/perf/gate.sh build-base [BASE]
+#       Builds the base alone, as `build` does, into target/perf-base.
+#   scripts/perf/gate.sh build-head
+#       Builds the head's release gateway and token endpoint alone, so the
+#       two arms can build on two runners at once (#2185).
+#   scripts/perf/gate.sh pack base|head FILE
+#       Packs one built arm into the tar FILE: the base's gateway, its rev,
+#       base.md, configuration contract and the files of its tree its
+#       sibling services start and are seeded from, with the
+#       ferrohealth-perf on PATH as target/perf-tools/; or the head's
+#       release gateway and token endpoint. The perf workflow's two build
+#       jobs write one each, once for every attempt (#1807).
+#   scripts/perf/gate.sh unpack FILE...
+#       Unpacks the FILEs into the checkout, which must then hold both arms,
+#       so `run` measures with nothing built; put target/perf-tools on PATH
+#       for the tool.
 #   scripts/perf/gate.sh run
 #       Starts the head's quickstart nodes and FerroPIX on 127.0.0.1 and
 #       seeds them. Each of those services whose definition or files differ
@@ -357,18 +363,12 @@ build_base() {
   # From inside the base's tree, so its own toolchain pin builds it.
   (cd "$src" && cargo build --release --locked -p ferrofed-server --bin ferrofed --target-dir "$root/target")
   cp target/release/ferrofed "$BASE_TREE/ferrofed"
-  # The base's sources are extracted after the head's checkout, so cargo would
-  # read the head's first-party crates as fresh; only their artifacts are cleaned,
-  # and the dependencies stay built.
-  cargo metadata --no-deps --format-version 1 --locked \
-    | jq -r '.packages[].name | "--package=" + .' \
-    | xargs cargo clean --release
 }
 
-# build [BASE]: the base's release gateway and configuration contract into
-# target/perf-base/, the record of the base into target/perf-base/base.md,
-# then the head's into target/release/ferrofed.
-build() {
+# build_base_arm [BASE]: the base's release gateway and configuration
+# contract into target/perf-base/, and the record of the base into
+# target/perf-base/base.md.
+build_base_arm() {
   local rev why
   cd "$root"
   why="$(mktemp)"
@@ -379,8 +379,27 @@ build() {
   printf 'The base is `%s`, %s.\n' "$rev" "$(< "$why")" > "$BASE_TREE/base.md"
   rm -f -- "$why"
   echo "perf-gate: $(< "$BASE_TREE/base.md")"
+}
+
+# build_head: the head's release gateway and token endpoint into
+# target/release/.
+build_head() {
+  cd "$root"
   cargo build --release --locked -p ferrofed-server --bin ferrofed
   cargo build --release --locked -p ferrofed-testkit --bin ferrofed-perf-token
+}
+
+# build [BASE]: the base, then the head in the same target directory, so a
+# local run builds the dependencies once.
+build() {
+  build_base_arm "$@"
+  # The base's sources are extracted after the head's checkout, so cargo would
+  # read the head's first-party crates as fresh; only their artifacts are cleaned,
+  # and the dependencies stay built.
+  cargo metadata --no-deps --format-version 1 --locked \
+    | jq -r '.packages[].name | "--package=" + .' \
+    | xargs cargo clean --release
+  build_head
 }
 
 # contract: the base's configuration contract `build` kept, one path a line.
@@ -392,38 +411,51 @@ contract() {
   return 0
 }
 
-# pack FILE: what `run` reads, built by `build`, into the tar FILE.
+# pack ARM FILE: one built arm, as `run` reads it, into the tar FILE: the
+# base with its contract, its services' tree and ferrohealth-perf, or the
+# head's gateway and token endpoint.
 pack() {
-  [[ $# -eq 1 ]] || die "usage: gate.sh pack FILE"
-  local file="$1" tool kept=()
+  [[ $# -eq 2 ]] || die "usage: gate.sh pack base|head FILE"
+  local arm="$1" out="$2" file tool kept=()
   cd "$root"
-  [[ -x target/release/ferrofed && -x target/release/ferrofed-perf-token ]] ||
-    die "the head is not built: run gate.sh build first"
-  [[ -x "$BASE_TREE/ferrofed" && -s "$BASE_TREE/rev" && -f "$BASE_TREE/base.md" && -f "$BASE_TREE/ferrofed.toml" ]] ||
-    die "the base is not built: run gate.sh build first"
-  [[ -f "$BASE_TREE/arm.env" || -f "$BASE_TREE/gate.sh" ]] || die "the base's overrides are not kept: run gate.sh build first"
-  tool="$(command -v ferrohealth-perf)" || die "ferrohealth-perf is not on PATH"
-  mkdir -p "$TOOLS"
-  [[ "$tool" -ef "$TOOLS/ferrohealth-perf" ]] || cp "$tool" "$TOOLS/ferrohealth-perf"
-  [[ -f "$BASE_TREE/src/compose.yaml" ]] || die "the base's tree is not kept: run gate.sh build first"
-  while IFS= read -r file; do kept+=("$file"); done < <(contract)
-  for file in "${SIBLING_TREE[@]}"; do
-    [[ -e "$BASE_TREE/src/$file" ]] && kept+=("$BASE_TREE/src/$file")
-  done
-  tar -cf "$1" target/release/ferrofed target/release/ferrofed-perf-token \
-    "$BASE_TREE/ferrofed" "$BASE_TREE/rev" "$BASE_TREE/base.md" ${kept[@]+"${kept[@]}"} "$TOOLS/ferrohealth-perf"
+  case "$arm" in
+    base)
+      [[ -x "$BASE_TREE/ferrofed" && -s "$BASE_TREE/rev" && -f "$BASE_TREE/base.md" && -f "$BASE_TREE/ferrofed.toml" ]] ||
+        die "the base is not built: run gate.sh build-base first"
+      [[ -f "$BASE_TREE/arm.env" || -f "$BASE_TREE/gate.sh" ]] || die "the base's overrides are not kept: run gate.sh build-base first"
+      [[ -f "$BASE_TREE/src/compose.yaml" ]] || die "the base's tree is not kept: run gate.sh build-base first"
+      tool="$(command -v ferrohealth-perf)" || die "ferrohealth-perf is not on PATH"
+      mkdir -p "$TOOLS"
+      [[ "$tool" -ef "$TOOLS/ferrohealth-perf" ]] || cp "$tool" "$TOOLS/ferrohealth-perf"
+      while IFS= read -r file; do kept+=("$file"); done < <(contract)
+      for file in "${SIBLING_TREE[@]}"; do
+        [[ -e "$BASE_TREE/src/$file" ]] && kept+=("$BASE_TREE/src/$file")
+      done
+      tar -cf "$out" "$BASE_TREE/ferrofed" "$BASE_TREE/rev" "$BASE_TREE/base.md" ${kept[@]+"${kept[@]}"} "$TOOLS/ferrohealth-perf"
+      ;;
+    head)
+      [[ -x target/release/ferrofed && -x target/release/ferrofed-perf-token ]] ||
+        die "the head is not built: run gate.sh build-head first"
+      tar -cf "$out" target/release/ferrofed target/release/ferrofed-perf-token
+      ;;
+    *) die "usage: gate.sh pack base|head FILE" ;;
+  esac
 }
 
-# unpack FILE: the tar `pack` wrote, into the checkout.
+# unpack FILE...: the tars `pack` wrote, into the checkout, which must then
+# hold both arms.
 unpack() {
-  [[ $# -eq 1 ]] || die "usage: gate.sh unpack FILE"
+  [[ $# -ge 1 ]] || die "usage: gate.sh unpack FILE..."
   local file
-  file="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+  for file in "$@"; do
+    file="$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"
+    (cd "$root" && tar -xf "$file")
+  done
   cd "$root"
-  tar -xf "$file"
-  [[ -x target/release/ferrofed && -x "$BASE_TREE/ferrofed" && -s "$BASE_TREE/rev" && -f "$BASE_TREE/ferrofed.toml" ]] ||
-    die "$file holds no built arms"
-  [[ -f "$BASE_TREE/src/compose.yaml" ]] || die "$file holds no base tree to start its services from"
+  [[ -x target/release/ferrofed && -x target/release/ferrofed-perf-token ]] || die "no packed head among $*"
+  [[ -x "$BASE_TREE/ferrofed" && -s "$BASE_TREE/rev" && -f "$BASE_TREE/ferrofed.toml" && -x "$TOOLS/ferrohealth-perf" ]] ||
+    die "no packed base among $*"
+  [[ -f "$BASE_TREE/src/compose.yaml" ]] || die "no base tree to start its services from among $*"
 }
 
 compose() {
@@ -1248,10 +1280,21 @@ GATE
   printf 'name: base\n' > "$work/arms/$BASE_TREE/src/compose.yaml"
   printf 'services: {}\n' > "$work/arms/$BASE_TREE/src/$OVERRIDE"
   : > "$work/arms/$BASE_TREE/src/crates/lib.rs"
-  check "the build job packs both arms and the tool" 0 \
-    "$( (root="$work/arms" PATH="$work/tool:$PATH" pack "$work/arms.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
-  check "an attempt unpacks them with nothing built" 0 \
-    "$( (root="$work/attempt" unpack "$work/arms.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+  check "the base's build job packs the base and the tool" 0 \
+    "$( (root="$work/arms" PATH="$work/tool:$PATH" pack base "$work/base.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+  check "the head's build job packs the head" 0 \
+    "$( (root="$work/arms" pack head "$work/head.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+  check "the head's tar holds the head alone" "target/release/ferrofed target/release/ferrofed-perf-token" \
+    "$(tar -tf "$work/head.tar" | sort | tr '\n' ' ' | sed 's/ $//')"
+  mkdir -p "$work/only-head" "$work/only-base"
+  check "the head alone does not unpack" 1 \
+    "$( (root="$work/only-head" unpack "$work/head.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+  check "the base alone does not unpack" 1 \
+    "$( (root="$work/only-base" unpack "$work/base.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+  check "an attempt unpacks both with nothing built" 0 \
+    "$( (root="$work/attempt" unpack "$work/base.tar" "$work/head.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+  check "the unpacked head is the packed one" "head token" \
+    "$(printf '%s %s' "$("$work/attempt/target/release/ferrofed")" "$("$work/attempt/target/release/ferrofed-perf-token")")"
   check "the unpacked base is the packed one" "abc123 base perf" \
     "$(printf '%s %s %s' "$(< "$work/attempt/$BASE_TREE/rev")" "$("$work/attempt/$BASE_TREE/ferrofed")" "$("$work/attempt/$TOOLS/ferrohealth-perf")")"
   check "the unpacked base carries its own configuration contract" "[server] FERROFED__A=1" \
@@ -1261,15 +1304,18 @@ GATE
       "$(find "$work/attempt/$BASE_TREE/src" -name lib.rs | wc -l | tr -d ' ')")"
   mv "$work/arms/$BASE_TREE/src/compose.yaml" "$work/arms/$BASE_TREE/src/compose.kept"
   check "a base whose tree is not kept is not packed" 1 \
-    "$( (root="$work/arms" PATH="$work/tool:$PATH" pack "$work/none.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+    "$( (root="$work/arms" PATH="$work/tool:$PATH" pack base "$work/none.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
   mv "$work/arms/$BASE_TREE/src/compose.kept" "$work/arms/$BASE_TREE/src/compose.yaml"
   rm -f -- "${work:?}/arms/${BASE_TREE:?}/arm.env"
   check "a base whose overrides are not kept is not packed" 1 \
-    "$( (root="$work/arms" PATH="$work/tool:$PATH" pack "$work/none.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+    "$( (root="$work/arms" PATH="$work/tool:$PATH" pack base "$work/none.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
   printf 'FERROFED__A=1\n' > "$work/arms/$BASE_TREE/arm.env"
   rm -f -- "$work/arms/$BASE_TREE/rev"
   check "an unbuilt base is not packed" 1 \
-    "$( (root="$work/arms" PATH="$work/tool:$PATH" pack "$work/none.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+    "$( (root="$work/arms" PATH="$work/tool:$PATH" pack base "$work/none.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
+  rm -f -- "$work/arms/target/release/ferrofed-perf-token"
+  check "a head without its token endpoint is not packed" 1 \
+    "$( (root="$work/arms" pack head "$work/none.tar") > /dev/null 2>&1 && echo 0 || echo 1)"
   root="$saved_root"
   # RFC 9449 §6.1: the thumbprint of the key of the example proof (§4.1).
   check "a P-256 key's thumbprint is RFC 7638's" "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I" \
@@ -1376,6 +1422,15 @@ case "${1:-}" in
     shift
     build "$@"
     ;;
+  build-base)
+    shift
+    build_base_arm "$@"
+    ;;
+  build-head)
+    shift
+    [[ $# -eq 0 ]] || die "usage: gate.sh build-head"
+    build_head
+    ;;
   run)
     shift
     run "$@"
@@ -1389,5 +1444,5 @@ case "${1:-}" in
     unpack "$@"
     ;;
   --self-test) self_test ;;
-  *) die "usage: gate.sh build [BASE] | pack FILE | unpack FILE | run | --self-test" ;;
+  *) die "usage: gate.sh build [BASE] | build-base [BASE] | build-head | pack base|head FILE | unpack FILE... | run | --self-test" ;;
 esac
