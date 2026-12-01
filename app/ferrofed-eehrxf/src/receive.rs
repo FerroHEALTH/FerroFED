@@ -21,7 +21,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use eehrxf::category::Category;
 use eehrxf::mapping::{Mapping, MappingError};
@@ -337,13 +337,64 @@ impl Receivers {
     }
 }
 
-/// The package sets read so far, by the files they were read from.
-type Read = BTreeMap<Vec<(PathBuf, Option<(u64, std::time::SystemTime)>)>, Arc<PackageSet>>;
+/// The stamp of a file a value was read from: its length and modification
+/// time, or none when its metadata cannot be read.
+type Stamp = Option<(u64, std::time::SystemTime)>;
+
+/// A value read from files, with the stamps those files had then.
+type Held<T> = (Vec<Stamp>, Arc<T>);
+
+/// The values read from files, each by the paths it was read from with the
+/// stamps those files had then, so the process holds one per path list.
+struct Stamped<T>(Mutex<BTreeMap<Vec<PathBuf>, Held<T>>>);
+
+impl<T> Stamped<T> {
+    /// No value read yet.
+    const fn new() -> Self {
+        Self(Mutex::new(BTreeMap::new()))
+    }
+
+    /// The value read before from `paths` while every file keeps its stamp,
+    /// or the one `read` gives, which replaces it.
+    fn read<E>(
+        &self,
+        paths: &[&PathBuf],
+        read: impl FnOnce() -> Result<T, E>,
+    ) -> Result<Arc<T>, E> {
+        let key: Vec<PathBuf> = paths.iter().map(|path| (*path).clone()).collect();
+        // NOTE: no specification governs this: our own design; a file whose metadata cannot be
+        // read is stamped without it, and the read that follows reports why it cannot be used.
+        let stamps: Vec<Stamp> = paths
+            .iter()
+            .map(|path| {
+                std::fs::metadata(path)
+                    .and_then(|metadata| Ok((metadata.len(), metadata.modified()?)))
+                    .ok()
+            })
+            .collect();
+        if let Some((held, value)) = self
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&key)
+            && *held == stamps
+        {
+            return Ok(Arc::clone(value));
+        }
+        let value = Arc::new(read()?);
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(key, (stamps, Arc::clone(&value)));
+        Ok(value)
+    }
+}
 
 /// Every package set this process read, so a reload or a second gateway
-/// over unchanged files reads them once (no specification governs this: our
-/// own design).
-static READ: LazyLock<Mutex<Read>> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
+/// over unchanged files reads them once, and one read again over changed
+/// files replaces the one before (no specification governs this: our own
+/// design).
+static READ: Stamped<PackageSet> = Stamped::new();
 
 /// The package set of `source`'s package and dependencies: the one read
 /// before from the same files, of the same length and modification time,
@@ -352,29 +403,7 @@ fn packages(source: &Source) -> Result<Arc<PackageSet>, LoadError> {
     let paths: Vec<&PathBuf> = std::iter::once(&source.package)
         .chain(source.dependencies.iter())
         .collect();
-    // NOTE: no specification governs this: our own design; a file whose metadata cannot be
-    // read is keyed without it, and the read that follows reports why it cannot be used.
-    let key: Vec<_> = paths
-        .iter()
-        .map(|path| {
-            let stamp = std::fs::metadata(path)
-                .and_then(|metadata| Ok((metadata.len(), metadata.modified()?)))
-                .ok();
-            ((*path).clone(), stamp)
-        })
-        .collect();
-    if let Some(read) = READ
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .get(&key)
-    {
-        return Ok(Arc::clone(read));
-    }
-    let read = Arc::new(PackageSet::load(paths)?);
-    READ.lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(key, Arc::clone(&read));
-    Ok(read)
+    READ.read(&paths, || PackageSet::load(paths.iter().copied()))
 }
 
 /// What `receiver`'s mapping did to `document`, of `category`, which it
@@ -618,7 +647,10 @@ mod tests {
     use eehrxf::category::Category;
     use eehrxf::mappings::HDR;
 
-    use super::accounted;
+    use std::path::PathBuf;
+    use std::sync::PoisonError;
+
+    use super::{Stamped, accounted};
 
     /// No element accounted for.
     const NONE: &[&str] = &[];
@@ -634,5 +666,34 @@ mod tests {
         assert!(Category::Prescription.profiles().is_none());
         assert_eq!(accounted(Category::Prescription), NONE);
         assert_eq!(accounted(Category::Dispensation), NONE);
+    }
+
+    #[test]
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "test assertions in a test that returns its setup errors"
+    )]
+    fn a_read_over_a_changed_file_replaces_the_one_before() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let file: PathBuf = dir.path().join("package.tgz");
+        let read = Stamped::<String>::new();
+        let contents = || std::fs::read_to_string(&file);
+
+        std::fs::write(&file, "first")?;
+        let first = read.read(&[&file], contents)?;
+        let again = read.read(&[&file], || {
+            Err(std::io::Error::other(
+                "a file whose stamp is unchanged is not read again",
+            ))
+        })?;
+        assert!(std::sync::Arc::ptr_eq(&first, &again));
+
+        std::fs::write(&file, "the second, longer")?;
+        let second = read.read(&[&file], contents)?;
+
+        assert_eq!("the second, longer", second.as_str());
+        let held = read.0.lock().unwrap_or_else(PoisonError::into_inner);
+        assert_eq!(1, held.len(), "the changed read replaces the one before");
+        Ok(())
     }
 }
