@@ -236,6 +236,22 @@ fn a_dispensation_with_no_language_and_territory_is_refused() -> TestResult {
     Ok(())
 }
 
+/// `composition` with its language rewritten to `code`, and the code it was
+/// written in before.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test seam: the composition's language is rewritten by its path in the JSON"
+)]
+fn written_in(composition: &str, code: &str) -> Result<(String, Option<String>), Box<dyn Error>> {
+    let mut canonical: serde_json::Value = serde_json::from_str(composition)?;
+    let language = canonical
+        .pointer_mut("/language/code_string")
+        .ok_or("the composition names its language")?;
+    let written = language.as_str().map(str::to_owned);
+    *language = serde_json::Value::from(code);
+    Ok((canonical.to_string(), written))
+}
+
 #[test]
 fn an_order_the_composition_does_not_hold_names_nothing() -> TestResult {
     let (_, composition) = compiled()?;
@@ -272,11 +288,13 @@ async fn a_mapped_prescription_conforms_to_the_myhealth_eu_profile() -> TestResu
 #[tokio::test]
 async fn an_order_in_a_language_ehdsi_language_does_not_hold_is_withheld() -> TestResult {
     let (mode, composition) = compiled()?;
-    let english = composition.replace(
-        r#""code_string":"nl"},"territory""#,
-        r#""code_string":"en"},"territory""#,
+    let (english, written) = written_in(&composition, "en")?;
+    assert_eq!(
+        Some("nl"),
+        written.as_deref(),
+        "the fixture is written in Dutch"
     );
-    assert_ne!(english, composition, "the fixture is written in Dutch");
+    assert_ne!(english, composition);
     let (_server, terminology) = crate::conforming::language_terminology().await?;
     let page = mode
         .page(&english, PATIENT, ("2026-11-04T10:00:00Z", &terminology))
