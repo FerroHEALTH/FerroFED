@@ -45,9 +45,12 @@ archetypes = [
 
 The list runs the reserved stored query
 `eu.ferrofed.eehrxf::vaccination-history` on every member the patient
-resolves at, by the member's own `ehr_id` alone. It selects every
-composition that holds the immunisations section, with the attestations of
-its version (`VERSION v CONTAINS COMPOSITION c`, `v/attestations`). Each
+resolves at, by the member's own `ehr_id` alone, at version `1.1.0`. It
+selects every composition that holds the immunisations section, with the
+attestations of its version (`VERSION v CONTAINS COMPOSITION c`,
+`v/attestations`), and of each composition only what the list's entry
+reads: its uid, template id, context start and end time, language and
+territory. Reading the history asks the member for the whole version. Each
 such composition is the member's persistent immunisation list, so the list
 names one history per composition per member: a history merged across
 members would have no one legal authenticator.

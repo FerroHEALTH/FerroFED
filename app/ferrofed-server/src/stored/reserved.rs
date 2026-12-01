@@ -136,7 +136,8 @@ mod tests {
     use std::sync::Mutex;
 
     use ferrofed_eehrxf::patient_summary::Section;
-    use ferrofed_eehrxf::reserved::{SAVED, VERSION};
+    use ferrofed_eehrxf::patient_summary::VERSION;
+    use ferrofed_eehrxf::reserved::SAVED;
     use ferrofed_registry::definition::store::{DefinitionStore, Insertion, StoreError};
     use ferrofed_registry::definition::{StoredDefinition, query_name};
     use openehr_its::rest::stored_query::QueryVersion;
@@ -168,7 +169,7 @@ mod tests {
     }
 
     #[test]
-    fn every_read_adds_the_section_queries_at_their_one_version() {
+    fn every_read_adds_the_section_queries_at_their_version() {
         let store = Memory::default();
         store.0.lock().unwrap().push(held("org.example::mine"));
         let reserved = Reserved::new(Box::new(store)).unwrap();

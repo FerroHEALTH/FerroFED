@@ -32,15 +32,26 @@ use eehrxf::document::{Document, DocumentError};
 use eehrxf::mapping::Mapping;
 use eehrxf::mappings::LABORATORY;
 use ferrofed_registry::definition::{StoredDefinition, query_name};
-use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError};
+use jiff::Timestamp;
+use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError, QueryVersion};
 use openehr_query::ast::SelectQuery;
 use openehr_query::printer;
 
 use crate::prescriptions::mapped::Template;
 use crate::report::{self, Author, Delivered, Report, ServedError, Transcoding, Writes};
-use crate::reserved::{NAMESPACE, SAVED, VERSION};
+use crate::reserved::NAMESPACE;
 use crate::section_query::{self, Archetype};
 use async_trait::async_trait;
+
+/// The version the query is held at: 1.1.0, the version that selects what
+/// the document list's entry reads in place of the whole composition.
+// NOTE: §12.7, N44: a registered version never changes its definition, so the narrowed
+// projection carries a version of its own, and 1.0.0 is no longer served.
+pub const VERSION: QueryVersion = QueryVersion::new(1, 1, 0);
+
+/// The ITS-REST `saved` instant of the query at [`VERSION`]: the day that
+/// version was fixed, 2026-11-30T00:00:00Z.
+pub const SAVED: Timestamp = Timestamp::constant(1_795_996_800, 0);
 
 /// The query's name in the reserved namespace.
 pub const SLUG: &str = "laboratory-report";
@@ -78,7 +89,10 @@ pub fn name() -> Result<QualifiedQueryName, QueryNameError> {
     reason = "ARCHETYPES names one archetype, which a test holds"
 )]
 pub fn query() -> SelectQuery {
-    section_query::query(ARCHETYPES, &[]).expect("the laboratory report should name an archetype")
+    section_query::described(
+        section_query::query(ARCHETYPES, &[])
+            .expect("the laboratory report should name an archetype"),
+    )
 }
 
 /// Returns the query as AQL text, printed from its syntax tree.

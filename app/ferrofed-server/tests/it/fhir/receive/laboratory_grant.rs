@@ -68,11 +68,12 @@ fn others_list() -> Result<http::Request<axum::body::Body>, http::Error> {
 async fn a_persons_own_grant_lists_and_reads_their_laboratory_report() -> TestResult {
     let dir = tempfile::tempdir()?;
     let composition = lab_composition(dir.path())?;
-    let row = format!(
-        r#"[{composition},"{}","{}"]"#,
+    let row = super::golden::report_row(
+        &composition,
         super::laboratory::LAB_VERSION,
-        laboratory::TEMPLATE
-    );
+        laboratory::TEMPLATE,
+        None,
+    )?;
     let (a, b) = (
         holding(&row, Some(&composition)).await,
         holding("", None).await,

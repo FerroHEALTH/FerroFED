@@ -1,0 +1,87 @@
+{
+  "author": [
+    {
+      "display": "Synthetic Operator",
+      "identifier": {
+        "system": "urn:oid:2.999.9",
+        "value": "operator-1"
+      },
+      "type": "Organization"
+    }
+  ],
+  "category": [
+    {
+      "coding": [
+        {
+          "code": "11369-6",
+          "system": "http://loinc.org"
+        }
+      ]
+    }
+  ],
+  "content": [
+    {
+      "attachment": {
+        "contentType": "application/fhir+json",
+        "language": "nl-NL",
+        "title": "Vaccination history written by the gateway from the member's record",
+        "url": "Binary/{token}"
+      }
+    }
+  ],
+  "context": {
+    "period": {
+      "start": "2026-10-01T08:00:00Z"
+    }
+  },
+  "custodian": {
+    "display": "org-a",
+    "type": "Organization"
+  },
+  "date": "{date}",
+  "description": "Vaccination history written by the gateway from the member's record",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.version",
+      "valueString": "1"
+    }
+  ],
+  "id": "tuo2utm3jggpxthddt7qnnmnz5jmpnrzsbgketztq4hfrl2cbgoq",
+  "masterIdentifier": {
+    "system": "urn:ietf:rfc:3986",
+    "type": {
+      "coding": [
+        {
+          "code": "uniqueId",
+          "system": "https://profiles.ihe.net/ITI/MHD/CodeSystem/IHE.MHD.MHDIdentifierType"
+        }
+      ]
+    },
+    "use": "usual",
+    "value": "urn:uuid:4f5c1d1e-0000-4000-8000-000000001980"
+  },
+  "meta": {
+    "profile": [
+      "http://hl7.eu/fhir/health-data-api/StructureDefinition/EehrxfMhdDocumentReference"
+    ]
+  },
+  "resourceType": "DocumentReference",
+  "status": "current",
+  "subject": {
+    "identifier": {
+      "system": "urn:oid:2.999.1",
+      "value": "SENTINEL-PATIENT-N33-WITHHELD-38kq7"
+    },
+    "reference": "Patient/tbhm65vjliq6uhkz5hgo75j6qx6m746m2nigbmgthejbanvanpcq",
+    "type": "Patient"
+  },
+  "type": {
+    "coding": [
+      {
+        "code": "11369-6",
+        "display": "History of Immunization note",
+        "system": "http://loinc.org"
+      }
+    ]
+  }
+}

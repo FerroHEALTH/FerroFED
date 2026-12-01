@@ -90,7 +90,7 @@ fn gateway(
 /// query with none, and the read of its composition with `composition`.
 pub(super) async fn holding(rows: &str, composition: Option<&str>) -> Server {
     let server = Server::start().await;
-    let columns = r#"[{"name":"composition","path":"c"},{"name":"uid","path":"c/uid/value"},{"name":"template_id","path":"c/archetype_details/template_id/value"}]"#;
+    let columns = super::golden::REPORT_COLUMNS;
     let answer = |rows: &str| {
         ResponseTemplate::new(200).set_body_raw(
             format!(r#"{{"q":"node","columns":{columns},"rows":[{rows}]}}"#).into_bytes(),
@@ -127,7 +127,7 @@ pub(super) async fn holding(rows: &str, composition: Option<&str>) -> Server {
 #[tokio::test]
 async fn a_members_discharge_composition_is_listed_and_read_as_a_discharge_report() -> TestResult {
     let composition = discharge::composition(VERSION);
-    let row = format!(r#"[{composition},"{VERSION}","{}"]"#, discharge::TEMPLATE);
+    let row = super::golden::report_row(&composition, VERSION, discharge::TEMPLATE, None)?;
     let (a, b) = (
         holding(&row, Some(&composition)).await,
         holding("", None).await,
@@ -209,7 +209,7 @@ async fn read_with(
     composition: &str,
     pdq: &str,
 ) -> Result<(StatusCode, String), Box<dyn Error>> {
-    let row = format!(r#"[{composition},"{VERSION}","{}"]"#, discharge::TEMPLATE);
+    let row = super::golden::report_row(composition, VERSION, discharge::TEMPLATE, None)?;
     let (a, b) = (
         holding(&row, Some(composition)).await,
         holding("", None).await,
@@ -494,7 +494,7 @@ async fn the_written_discharge_list_and_read_are_recorded_under_the_category() -
     use ferrofed_testkit::atna_feed::FeedRepository;
 
     let composition = discharge::composition(VERSION);
-    let row = format!(r#"[{composition},"{VERSION}","{}"]"#, discharge::TEMPLATE);
+    let row = super::golden::report_row(&composition, VERSION, discharge::TEMPLATE, None)?;
     let (a, b) = (
         holding(&row, Some(&composition)).await,
         holding("", None).await,
@@ -542,4 +542,31 @@ async fn the_written_discharge_list_and_read_are_recorded_under_the_category() -
         }
     }
     Ok(())
+}
+
+#[tokio::test]
+async fn the_list_entry_of_a_discharge_composition_is_the_golden_one() -> TestResult {
+    let composition = discharge::composition(VERSION);
+    let row = super::golden::report_row(&composition, VERSION, discharge::TEMPLATE, None)?;
+    let (a, b) = (
+        holding(&row, Some(&composition)).await,
+        holding("", None).await,
+    );
+    let crossref = rows(&[
+        (NAMESPACE, PATIENT, "node-a", EHR_A),
+        (NAMESPACE, PATIENT, "node-b", EHR_B),
+    ]);
+    let dir = tempfile::tempdir()?;
+    let pdq = supplier().await;
+    let terminology = ehdsi_language::start().await;
+    let app = gateway_with(
+        dir.path(),
+        (&a, &b),
+        (
+            &crossref,
+            &writing(&pdqm_stub::base_url(&pdq), &declared(), &terminology),
+        ),
+        &settings_with_room(),
+    )?;
+    super::golden::golden("discharge", &super::golden::listed(app, "34105-7").await?)
 }

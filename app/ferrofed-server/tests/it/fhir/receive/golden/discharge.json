@@ -1,0 +1,96 @@
+{
+  "author": [
+    {
+      "display": "Synthetic Operator",
+      "identifier": {
+        "system": "urn:oid:2.999.9",
+        "value": "operator-1"
+      },
+      "type": "Organization"
+    }
+  ],
+  "category": [
+    {
+      "coding": [
+        {
+          "code": "34105-7",
+          "system": "http://loinc.org"
+        },
+        {
+          "code": "Discharge-Reports",
+          "system": "http://hl7.eu/fhir/health-data-api/CodeSystem/eehrxf-document-priority-category-cs"
+        }
+      ]
+    }
+  ],
+  "content": [
+    {
+      "attachment": {
+        "contentType": "application/fhir+json",
+        "language": "nl-NL",
+        "title": "Discharge report written by the gateway from the member's record",
+        "url": "Binary/{token}"
+      },
+      "format": {
+        "code": "http://hl7.eu/fhir/hdr/StructureDefinition/bundle-eu-hdr",
+        "system": "urn:ietf:rfc:3986"
+      }
+    }
+  ],
+  "context": {
+    "period": {
+      "end": "2026-10-20T11:00:00Z",
+      "start": "2026-10-12T09:30:00Z"
+    }
+  },
+  "custodian": {
+    "display": "org-a",
+    "type": "Organization"
+  },
+  "date": "{date}",
+  "description": "Discharge report written by the gateway from the member's record",
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.version",
+      "valueString": "1"
+    }
+  ],
+  "id": "3s4ossq4gtw2caabhocmtpe5wipq4fseadph4ohdjju577tojrrq",
+  "masterIdentifier": {
+    "system": "urn:ietf:rfc:3986",
+    "type": {
+      "coding": [
+        {
+          "code": "uniqueId",
+          "system": "https://profiles.ihe.net/ITI/MHD/CodeSystem/IHE.MHD.MHDIdentifierType"
+        }
+      ]
+    },
+    "use": "usual",
+    "value": "urn:uuid:5b0c3f7e-0000-4000-8000-00000000d1a1"
+  },
+  "meta": {
+    "profile": [
+      "http://hl7.eu/fhir/health-data-api/StructureDefinition/EehrxfMhdDocumentReference"
+    ]
+  },
+  "resourceType": "DocumentReference",
+  "status": "current",
+  "subject": {
+    "identifier": {
+      "system": "urn:oid:2.999.1",
+      "value": "SENTINEL-PATIENT-N33-WITHHELD-38kq7"
+    },
+    "reference": "Patient/tbhm65vjliq6uhkz5hgo75j6qx6m746m2nigbmgthejbanvanpcq",
+    "type": "Patient"
+  },
+  "type": {
+    "coding": [
+      {
+        "code": "34105-7",
+        "display": "Hospital Discharge summary",
+        "system": "http://loinc.org"
+      }
+    ]
+  }
+}

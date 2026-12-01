@@ -21,9 +21,10 @@ use eehrxf::receive::ReceivedDocument;
 use eehrxf::receive::conform::CheckError;
 use eehrxf::terminology::Terminology;
 use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
+use ferrofed_eehrxf::imaging::VERSION;
 use ferrofed_eehrxf::imaging::{self, ARCHETYPE, ELEMENT, SLUG, Served};
 use ferrofed_eehrxf::prescriptions::mapped::Template;
-use ferrofed_eehrxf::reserved::{self, NAMESPACE, VERSION};
+use ferrofed_eehrxf::reserved::{self, NAMESPACE};
 use ferrofed_eehrxf::section_query::{self, ISSUER, PATIENT};
 use ferrofed_identity::role::header::PatientHeader;
 use ferrofed_testkit::{fhir_packages, imaging as fixture};
@@ -41,7 +42,7 @@ const UID: &str = "5b0c3f7e-0000-4000-8000-00000000e101::cdr-a.example.org::1";
 fn the_query_selects_compositions_holding_the_imaging_result_by_parameter_alone() -> TestResult {
     let aql = imaging::aql();
     assert_eq!(
-        section_query::containing(&ARCHETYPE),
+        section_query::described(section_query::containing(&ARCHETYPE)),
         parser::parse_str(&aql)?
     );
     assert!(aql.contains(ARCHETYPE.id), "{aql}");

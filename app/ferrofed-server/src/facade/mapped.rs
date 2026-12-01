@@ -41,6 +41,7 @@ use ferrofed_registry::snapshot::{Node, RegistrySnapshot};
 use http::header::ACCEPT;
 use http::{HeaderMap, HeaderValue, Method, StatusCode};
 use openehr_base::prelude::ObjectVersionId;
+use openehr_federation::aql::ColumnSource;
 use openehr_federation::dedup::DedupMode;
 use openehr_federation::outcome::EndpointOutcome;
 use openehr_federation::status::EndpointStatus;
@@ -97,6 +98,7 @@ pub(crate) async fn asked(
         located,
         (patient, (&name, Medication::Orders.aql())),
         &members,
+        compositions,
     )
     .await?;
     let mut asked = Vec::with_capacity(members.len());
@@ -138,10 +140,15 @@ pub(crate) enum Answered {
     },
 }
 
+/// How a query's rows are read into compositions, by the columns it selects.
+pub(crate) type Read = fn(&[ResultSetRow], &[ColumnSource]) -> Vec<ferrofed_eehrxf::summary::Held>;
+
 /// Runs the reserved query `name`, of the text `aql`, for the patient `patient`
 /// over the members `members`, Query API endpoints the plan of `located`
 /// dispatches to, as `arrived` asks, and returns what each answered, in
-/// endpoint order.
+/// endpoint order, each row read by `reader`: [`compositions`] for a query that
+/// selects whole compositions, [`described`](crate::facade::summary::described)
+/// for one that selects what the document list reads.
 ///
 /// # Errors
 ///
@@ -152,6 +159,7 @@ pub(crate) async fn queried(
     located: &Located,
     (patient, (name, aql)): ((&str, &str), (&QualifiedQueryName, String)),
     members: &BTreeSet<EndpointId>,
+    reader: Read,
 ) -> Result<Vec<(EndpointId, Answered)>, Unprescribed> {
     let snapshot = federation.snapshot();
     let logged = arrived.outbound.to_string();
@@ -211,7 +219,7 @@ pub(crate) async fn queried(
                 .map_or(EndpointStatus::Excluded, EndpointOutcome::status);
             let answered = if status == EndpointStatus::Active {
                 let rows = held.get(endpoint).map_or(&[][..], Vec::as_slice);
-                Answered::Rows(compositions(rows, &sources))
+                Answered::Rows(reader(rows, &sources))
             } else {
                 Answered::Silent {
                     status,

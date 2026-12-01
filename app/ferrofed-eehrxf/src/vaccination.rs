@@ -40,8 +40,9 @@ use fhir_types::r4::identifier::Identifier;
 use fhir_types::r4::meta::Meta;
 use fhir_types::r4::practitioner::Practitioner;
 use fhir_types::r4::resource::Resource;
+use jiff::Timestamp;
 use openehr_its::json::{JsonParseError, from_canonical_json, to_canonical_json};
-use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError};
+use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError, QueryVersion};
 use openehr_query::printer;
 use openehr_rm::v1_2::common::change_control::original_version::OriginalVersion;
 use openehr_rm::v1_2::common::generic::attestation::Attestation;
@@ -52,8 +53,18 @@ use openehr_rm::v1_2::composition::composition::Composition;
 use crate::list::LOINC;
 use crate::prescriptions::mapped::Template;
 use crate::report::{self, Author, Delivered, Report, ServedError, Transcoding, Writes};
-use crate::reserved::{NAMESPACE, SAVED, VERSION};
+use crate::reserved::NAMESPACE;
 use crate::section_query;
+
+/// The version the query is held at: 1.1.0, the version that selects what
+/// the document list's entry reads in place of the whole composition.
+// NOTE: §12.7, N44: a registered version never changes its definition, so the narrowed
+// projection carries a version of its own, and 1.0.0 is no longer served.
+pub const VERSION: QueryVersion = QueryVersion::new(1, 1, 0);
+
+/// The ITS-REST `saved` instant of the query at [`VERSION`]: the day that
+/// version was fixed, 2026-11-30T00:00:00Z.
+pub const SAVED: Timestamp = Timestamp::constant(1_795_996_800, 0);
 
 /// The query's name in the reserved namespace.
 pub const SLUG: &str = "vaccination-history";
@@ -77,7 +88,10 @@ pub fn name() -> Result<QualifiedQueryName, QueryNameError> {
 /// [`SECTION`] printed from its syntax tree.
 #[must_use]
 pub fn aql() -> String {
-    printer::to_aql(&section_query::attested(SECTION), None)
+    printer::to_aql(
+        &section_query::described(section_query::attested(SECTION)),
+        None,
+    )
 }
 
 /// Returns the query as the registry holds it: under its reserved name, at

@@ -106,11 +106,7 @@ async fn own_report(app: axum::Router, code: &str) -> Result<(Value, String), Bo
 #[tokio::test]
 async fn a_persons_own_grant_lists_and_downloads_their_discharge_report() -> TestResult {
     let composition = hdr::composition(discharge::VERSION);
-    let row = format!(
-        r#"[{composition},"{}","{}"]"#,
-        discharge::VERSION,
-        hdr::TEMPLATE
-    );
+    let row = super::golden::report_row(&composition, discharge::VERSION, hdr::TEMPLATE, None)?;
     let (a, b) = (
         discharge::holding(&row, Some(&composition)).await,
         discharge::holding("", None).await,
@@ -144,11 +140,8 @@ async fn a_persons_own_grant_lists_and_downloads_their_discharge_report() -> Tes
 #[tokio::test]
 async fn a_persons_own_grant_lists_and_downloads_their_imaging_report() -> TestResult {
     let composition = imaging::written_composition()?;
-    let row = format!(
-        r#"[{composition},"{}","{}"]"#,
-        imaging::VERSION,
-        eu_imaging::TEMPLATE
-    );
+    let row =
+        super::golden::report_row(&composition, imaging::VERSION, eu_imaging::TEMPLATE, None)?;
     let (a, b) = (
         imaging::holding(&row, Some(&composition)).await,
         imaging::holding("", None).await,
@@ -224,11 +217,7 @@ async fn a_persons_own_grant_asking_for_another_patients_reports_is_refused() ->
 async fn a_member_the_consent_service_restricts_reads_to_the_persons_grant_as_one_holding_nothing()
 -> TestResult {
     let composition = hdr::composition(discharge::VERSION);
-    let row = format!(
-        r#"[{composition},"{}","{}"]"#,
-        discharge::VERSION,
-        hdr::TEMPLATE
-    );
+    let row = super::golden::report_row(&composition, discharge::VERSION, hdr::TEMPLATE, None)?;
     let (pdq, terminology) = (crate::fhir::supplier().await, ehdsi_language::start().await);
     let token = minted(&own_grant())?;
     let restricted = {

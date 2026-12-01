@@ -8,8 +8,9 @@
 
 use std::error::Error;
 
+use ferrofed_eehrxf::medication::VERSION;
 use ferrofed_eehrxf::medication::{self, ACTION, Medication, ORDER};
-use ferrofed_eehrxf::reserved::{self, NAMESPACE, SAVED, VERSION};
+use ferrofed_eehrxf::reserved::{self, NAMESPACE, SAVED};
 use ferrofed_eehrxf::section_query::{ISSUER, PATIENT};
 use openehr_query::parser;
 

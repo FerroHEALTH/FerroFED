@@ -46,8 +46,8 @@ summary is read again against the adopted act
 ## The patient summary's section queries
 
 Each section openEHR content feeds has a stored query the gateway holds
-itself, read-only, under the namespace `eu.ferrofed.eehrxf` at the one
-version `1.0.0` (§12.7, N44). The crate `app/ferrofed-eehrxf`, the
+itself, read-only, under the namespace `eu.ferrofed.eehrxf` at version
+`1.0.0` (§12.7, N44). The crate `app/ferrofed-eehrxf`, the
 federation half of the interoperability component, builds them; `eehrxf`
 links nothing of the gateway. The queries are:
 
@@ -85,7 +85,8 @@ list names it beside each member's own summary
 
 One stored query selects the laboratory reports,
 `eu.ferrofed.eehrxf::laboratory-report`, held beside the patient summary's
-and in their shape: every whole composition that contains an
+at version `1.1.0`: every composition, by what the document list's entry
+reads of it, that contains an
 `openEHR-EHR-OBSERVATION.laboratory_test_result.v1`, the entry the openEHR
 international Clinical Knowledge Manager's template "Generic lab test result
 example simple" names (CKM cid `1013.26.408`, asset version 3). That

@@ -336,7 +336,7 @@ pub(super) fn lab_composition(dir: &Path) -> Result<String, Box<dyn Error>> {
 /// query with none, and the read of its composition with `composition`.
 pub(super) async fn holding(rows: &str, composition: Option<&str>) -> Server {
     let server = Server::start().await;
-    let columns = r#"[{"name":"composition","path":"c"},{"name":"uid","path":"c/uid/value"},{"name":"template_id","path":"c/archetype_details/template_id/value"}]"#;
+    let columns = super::golden::REPORT_COLUMNS;
     let answer = |rows: &str| {
         ResponseTemplate::new(200).set_body_raw(
             format!(r#"{{"q":"node","columns":{columns},"rows":[{rows}]}}"#).into_bytes(),
@@ -404,7 +404,7 @@ async fn listed_and_read(
     (composition, template): (&str, &str),
     report: &str,
 ) -> Result<(Value, (StatusCode, String), Server), Box<dyn Error>> {
-    let row = format!(r#"[{composition},"{LAB_VERSION}","{template}"]"#);
+    let row = super::golden::report_row(composition, LAB_VERSION, template, None)?;
     let (a, b) = (
         holding(&row, Some(composition)).await,
         holding("", None).await,
@@ -759,4 +759,18 @@ async fn without_the_parent_a_kds_laborbericht_composition_is_refused_424() -> T
         listed_and_read(dir.path(), (&composition, laboratory::PARENT), "").await?;
     assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
     Ok(())
+}
+
+#[tokio::test]
+async fn the_list_entry_of_a_laboratory_composition_is_the_golden_one() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let composition = lab_composition(dir.path())?;
+    let row = super::golden::report_row(&composition, LAB_VERSION, laboratory::TEMPLATE, None)?;
+    let (a, b) = (
+        holding(&row, Some(&composition)).await,
+        holding("", None).await,
+    );
+    let pdq = supplier().await;
+    let app = reading(dir.path(), (&a, &b), &pdq, "")?;
+    super::golden::golden("laboratory", &super::golden::listed(app, "11502-2").await?)
 }

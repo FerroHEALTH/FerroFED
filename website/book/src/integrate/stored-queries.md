@@ -140,8 +140,13 @@ See how it works: [definitions and stored queries](../how-it-works/definitions.m
 ## The gateway's own queries
 
 Wherever the registry is offered, it also holds the gateway's own stored
-queries, read-only, under the namespace `eu.ferrofed.eehrxf` at the one
-version `1.0.0`. ITS-REST names a stored query `[{namespace}::]{query-name}`,
+queries, read-only, under the namespace `eu.ferrofed.eehrxf`, each at its
+own version: `1.1.0` for the laboratory, discharge and imaging report
+queries and the vaccination history's, which select of each composition
+only what the document list's entry reads, and `1.0.0` for the medication
+and patient summary queries. Version `1.0.0` of the four report queries,
+which selected whole compositions, is no longer served: a request naming it
+answers `404`. ITS-REST names a stored query `[{namespace}::]{query-name}`,
 the namespace "in a form of a reverse domain name", so the gateway's sits
 under the reverse of `ferrofed.eu`. They are the laboratory report's query,
 `eu.ferrofed.eehrxf::laboratory-report`; the discharge report's,
