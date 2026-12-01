@@ -58,6 +58,13 @@ pub const PATIENT_SUMMARY: &str = "60591-5";
 /// `eehrxf-document-type-laboratory-report-vs` value set.
 pub const LABORATORY_REPORT: &str = "11502-2";
 
+/// The LOINC document categories of a laboratory or other test report.
+///
+/// They are `11502-2` "Laboratory report" and `70004-7` "Diagnostic study
+/// note", the two draft `EEHRxF` Annex VIII Table 1 names for its
+/// `documentCategory`; the gateway writes the first.
+pub const LABORATORY_CATEGORIES: [&str; 2] = [LABORATORY_REPORT, "70004-7"];
+
 /// The LOINC codes of a discharge report, the codes of the
 /// `eehrxf-document-type-discharge-report-vs` value set, in its order.
 pub const DISCHARGE_REPORTS: [&str; 2] = [DISCHARGE_SUMMARY, "100719-4"];
@@ -252,9 +259,12 @@ impl ListRequest {
         &self.imaging
     }
 
-    /// Returns each parameter of the search a member that serves its own
-    /// documents is asked with as a narrowing, its name and its value as
-    /// given: `category`, `creation`, `date`, `period` and `status`, the
+    /// Returns each parameter a member that serves its own documents is
+    /// asked with as a narrowing.
+    ///
+    /// Each keeps its name and its value as given, but a `category` naming
+    /// one laboratory category also names the other
+    /// ([`LABORATORY_CATEGORIES`]): `category`, `creation`, `date`, `period` and `status`, the
     /// ones IHE MHD 4.2.2 ITI-67 defines beside `type`, which the member's
     /// search names by the codes the search admits. The gateway evaluates
     /// each again on every entry it lists ([`ListRequest::selects`]).
@@ -322,7 +332,9 @@ impl ListRequest {
                     if !criteria.read(other, &value)? {
                         return Err(ListRefusal::Parameter);
                     }
-                    if NARROWING.contains(&other) {
+                    if other == "category" {
+                        narrowing.push((other.to_owned(), criteria::widened_category(&value)));
+                    } else if NARROWING.contains(&other) {
                         narrowing.push((other.to_owned(), value.clone().into_owned()));
                     }
                 }
@@ -487,7 +499,8 @@ pub fn native(
 /// The document type and the priority category an entry names.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Kind {
-    /// The LOINC code of the type.
+    /// The LOINC code of the type, which is also the document category of
+    /// draft `EEHRxF` Annex III Table 1.
     pub(super) code: &'static str,
     /// Its display.
     pub(super) display: &'static str,
@@ -534,13 +547,23 @@ pub(super) fn entry(
             }],
             ..CodeableConcept::default()
         }),
+        // NOTE: draft EEHRxF Annex III Table 1 binds documentCategory 1..1 to LOINC and Annex IV gives
+        // 60591-5, so the LOINC category sits beside the priority category in the one MHD category.
         category: vec![CodeableConcept {
-            coding: vec![Coding {
-                system: Some(CATEGORY_SYSTEM.into()),
-                code: Some(kind.category.into()),
-                display: Some(kind.category_display.into()),
-                ..Coding::default()
-            }],
+            coding: vec![
+                Coding {
+                    system: Some(LOINC.into()),
+                    code: Some(kind.code.into()),
+                    display: Some(kind.display.into()),
+                    ..Coding::default()
+                },
+                Coding {
+                    system: Some(CATEGORY_SYSTEM.into()),
+                    code: Some(kind.category.into()),
+                    display: Some(kind.category_display.into()),
+                    ..Coding::default()
+                },
+            ],
             ..CodeableConcept::default()
         }],
         subject: Some(subject(listing)),

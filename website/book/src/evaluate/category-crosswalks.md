@@ -11,8 +11,9 @@ and pinned exactly here, so its crosswalks are described on
 [FerroBRIDGE's crosswalk page](https://ferrobridge.eu/docs/evaluate/category-crosswalks.html): the patient summary, the
 prescription and dispensation, the discharge report, the laboratory report
 and the imaging study and report. This page keeps what the gateway does with
-them: its reading of the patient summary against the Xt-EHR D6.1 draft and
-the section queries that select the openEHR content each document is written
+them: its reading of the patient summary against the draft Art 15(1) act
+and the Xt-EHR deliverable D6.1, the document metadata it lists, and the
+section queries that select the openEHR content each document is written
 from. Where the component stands as a whole is on
 [Regulatory status](regulatory-status.md#what-is-built-and-what-is-planned).
 
@@ -22,14 +23,23 @@ file](clinical-safety.md) (hazard I-03) and the gateway writes them as
 unavailable: the medical alert (A.2.1.2), which a producer must be able to
 populate, and the functional status (A.2.3.4).
 
-## Against the Xt-EHR D6.1 draft
+## Against the draft act and Xt-EHR D6.1
 
-The Commission has adopted no Art 15(1) act and published no draft of one,
-so the patient summary is also read against the Xt-EHR deliverable D6.1
+The Art 15(1) act is not adopted. The Commission published its draft for
+feedback on 2026-11-23 (Have your say initiative 17512, Ares(2026)10884928,
+vendored under `docs/specs/ehds-eehrxf-draft/`): Annex III lays down the
+metadata of every document and Annex IV the patient summary's dataset. A
+draft binds nobody, and the gateway follows it where it decides something no
+adopted text decides: the document list writes the draft's LOINC
+`documentCategory` beside the priority category
+([Document metadata](#document-metadata)). The component is compared with
+the draft annexes in FerroBRIDGE.
+
+The patient summary is also read against the Xt-EHR deliverable D6.1
 (*Patient Summary: implementation guides on the EEHRxF*, published in
-2026-05), the closest published text of the specifications that act will
-lay down. It defers its datasets to the Xt-EHR logical models, which the
-crosswalk above is read from, and adds these points for an EHR system:
+2026-05), the work the draft builds on. It defers its datasets to the
+Xt-EHR logical models, which the crosswalk above is read from, and adds
+these points for an EHR system:
 
 | D6.1 | What it asks | What the gateway does |
 |---|---|---|
@@ -42,6 +52,30 @@ crosswalk above is read from, and adds these points for an EHR system:
 D6.1 asks nothing the gateway does not do, and changes no decision. The
 summary is read again against the adopted act
 ([FerroHEALTH/FerroBRIDGE#1327](https://github.com/FerroHEALTH/FerroBRIDGE/issues/1327)).
+
+## Document metadata
+
+The document list (`DocumentReference`, HL7 Europe EU Health Data API
+`EehrxfMhdDocumentReference` on IHE MHD 4.2.2, which holds `category` to
+one) carries the draft act's Annex III `documentCategory`, bound to LOINC,
+and the Art 14(1) priority category as two codings of that one category:
+
+| Entry | `documentCategory` (LOINC) | The draft's example | Priority category |
+|---|---|---|---|
+| Patient summary | `60591-5` | Annex IV | `Patient-Summaries` |
+| Laboratory report | `11502-2` | Annex VIII, which also names `70004-7` | `Laboratory-Reports` |
+| Imaging report | `18748-4` | Annex VII | `Medical-Imaging` |
+| Discharge report | `34105-7` | Annex IX | `Discharge-Reports` |
+
+A `category` search finds an entry by either coding. The draft names two
+codes for the laboratory category, so a search for `11502-2` or `70004-7`
+finds a laboratory entry carrying either one, and a member that serves its
+own documents is asked with both. The draft gives prescriptions and
+dispensations (Annexes V and VI) no `documentCategory`. The access record
+keeps the priority category alone: the draft codes a document, and the
+logging component's common specifications are the Art 36(1) act, which has
+no published draft. These choices follow a draft and are checked again
+when the act is adopted.
 
 ## The patient summary's section queries
 

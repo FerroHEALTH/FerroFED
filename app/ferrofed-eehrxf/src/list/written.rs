@@ -108,8 +108,8 @@ pub fn entry(
         ..CodeableConcept::default()
     };
     let composition = serde_json::from_str(writing.composition).map_err(Undescribed::Json)?;
-    // NOTE: draft EEHRxF Annex III Table 1 documentCategory names no value set, so the category is
-    // the LOINC document type the list names the report by.
+    // NOTE: draft EEHRxF Annex III Table 1 binds documentCategory to LOINC with no value set, and
+    // Annexes VII to IX give 18748-4, 11502-2 and 34105-7, the types the list names the reports by.
     let metadata =
         DocumentMetadata::from_composition(&composition, concept(None), writing.written.priority())
             .map_err(Undescribed::Document)?;

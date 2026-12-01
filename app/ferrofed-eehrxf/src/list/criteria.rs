@@ -23,6 +23,8 @@ use fhir_types::codec::Value;
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 
+use super::{LABORATORY_CATEGORIES, LOINC};
+
 /// The R5 cross-version extension the imaging modality is carried in
 /// (`SearchParameter-DocumentReference-modality`).
 const MODALITY: &str =
@@ -157,7 +159,7 @@ impl Criterion {
                 .and_then(Value::as_str)
                 .is_some_and(|id| ids.iter().any(|wanted| wanted == id)),
             Self::Category(tokens) => {
-                concepts(items(document, "category")).any(|coding| coded(tokens, coding))
+                concepts(items(document, "category")).any(|coding| categorised(tokens, coding))
             }
             Self::ContentType(tokens) => attachments(document)
                 .filter_map(|attachment| attachment.get("contentType")?.as_str())
@@ -258,7 +260,66 @@ fn concepts<'a>(concepts: impl Iterator<Item = &'a Value>) -> impl Iterator<Item
 fn coded(tokens: &[Token], coding: &Value) -> bool {
     let system = coding.get("system").and_then(Value::as_str);
     let code = coding.get("code").and_then(Value::as_str);
-    tokens.iter().any(|token| match token {
+    tokens.iter().any(|token| names(token, system, code))
+}
+
+/// Whether the `category` `Coding` `coding` meets one of `tokens`.
+///
+/// A laboratory category meets a token for either code of
+/// [`LABORATORY_CATEGORIES`].
+// NOTE: draft EEHRxF Annex VIII documentCategory names "11502-2 'Laboratory report' or 70004-7
+// 'Diagnostic study note'" for one category, so a search for either finds both.
+fn categorised(tokens: &[Token], coding: &Value) -> bool {
+    let system = coding.get("system").and_then(Value::as_str);
+    let code = coding.get("code").and_then(Value::as_str);
+    let laboratory =
+        system == Some(LOINC) && code.is_some_and(|code| LABORATORY_CATEGORIES.contains(&code));
+    if laboratory {
+        LABORATORY_CATEGORIES
+            .iter()
+            .any(|code| tokens.iter().any(|token| names(token, system, Some(code))))
+    } else {
+        tokens.iter().any(|token| names(token, system, code))
+    }
+}
+
+/// The value of one `category` occurrence a member is asked with.
+///
+/// It is the value as given, with the other code of
+/// [`LABORATORY_CATEGORIES`] added as an alternative to a value that names
+/// one of them, so a member's own search finds what [`categorised`]
+/// selects.
+pub(super) fn widened_category(value: &str) -> String {
+    let mut parts = split(value, ',');
+    let mut added = Vec::new();
+    for part in &parts {
+        for (one, other) in [
+            (LABORATORY_CATEGORIES[0], LABORATORY_CATEGORIES[1]),
+            (LABORATORY_CATEGORIES[1], LABORATORY_CATEGORIES[0]),
+        ] {
+            let partner = if part.as_str() == one {
+                other.to_owned()
+            } else if part
+                .strip_prefix(LOINC)
+                .and_then(|rest| rest.strip_prefix('|'))
+                == Some(one)
+            {
+                format!("{LOINC}|{other}")
+            } else {
+                continue;
+            };
+            if !parts.contains(&partner) && !added.contains(&partner) {
+                added.push(partner);
+            }
+        }
+    }
+    parts.extend(added);
+    parts.join(",")
+}
+
+/// Whether the coding with `system` and `code` meets `token`.
+fn names(token: &Token, system: Option<&str>, code: Option<&str>) -> bool {
+    match token {
         Token::Code(wanted) => code == Some(wanted.as_str()),
         Token::SystemCode {
             system: wanted_system,
@@ -266,7 +327,7 @@ fn coded(tokens: &[Token], coding: &Value) -> bool {
         } => system == Some(wanted_system.as_str()) && code == Some(wanted.as_str()),
         Token::NoSystem(wanted) => system.is_none() && code == Some(wanted.as_str()),
         Token::System(wanted_system) => system == Some(wanted_system.as_str()),
-    })
+    }
 }
 
 /// Whether the `code` element `code`, whose system is the implicit
@@ -485,5 +546,63 @@ mod tests {
         assert!(criteria.read("date", "2026-13").is_err());
         assert!(criteria.read("status", "|").is_err());
         assert_eq!(criteria.read("subject", "x"), Ok(false));
+    }
+
+    fn categorised(code: &str, value: &str) -> bool {
+        let document = Value::from_serde_json(serde_json::json!({
+            "category": [{"coding": [
+                {"system": "http://loinc.org", "code": code},
+                {"system": "http://hl7.eu/fhir/health-data-api/CodeSystem/eehrxf-document-priority-category-cs", "code": "Laboratory-Reports"}
+            ]}]
+        }));
+        let mut criteria = Criteria::default();
+        assert_eq!(criteria.read("category", value), Ok(true), "{value}");
+        criteria.selects(&document, Timestamp::UNIX_EPOCH)
+    }
+
+    #[test]
+    fn either_laboratory_category_of_annex_viii_finds_both() {
+        for code in ["11502-2", "70004-7"] {
+            for value in [
+                "11502-2",
+                "70004-7",
+                "http://loinc.org|11502-2",
+                "http://loinc.org|70004-7",
+                "http://hl7.eu/fhir/health-data-api/CodeSystem/eehrxf-document-priority-category-cs|Laboratory-Reports",
+            ] {
+                assert!(categorised(code, value), "{code} {value}");
+            }
+            for value in [
+                "http://snomed.info/sct|70004-7",
+                "60591-5",
+                "http://loinc.org|18748-4",
+            ] {
+                assert!(!categorised(code, value), "{code} {value}");
+            }
+        }
+    }
+
+    #[test]
+    fn another_category_is_not_widened() {
+        assert!(!categorised("60591-5", "11502-2"));
+        assert_eq!("60591-5,x", super::widened_category("60591-5,x"));
+    }
+
+    #[test]
+    fn a_laboratory_category_a_member_is_asked_with_names_both() {
+        for (given, asked) in [
+            ("70004-7", "70004-7,11502-2"),
+            (
+                "http://loinc.org|11502-2",
+                "http://loinc.org|11502-2,http://loinc.org|70004-7",
+            ),
+            ("11502-2,70004-7", "11502-2,70004-7"),
+            (
+                "x,http://loinc.org|70004-7",
+                "x,http://loinc.org|70004-7,http://loinc.org|11502-2",
+            ),
+        ] {
+            assert_eq!(asked, super::widened_category(given), "{given}");
+        }
     }
 }

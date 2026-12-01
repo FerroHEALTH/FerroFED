@@ -262,7 +262,8 @@ se.sh	the country research evidence of #488, read as published when it was pinne
 no.sh	the country research evidence of #488, read as published when it was pinned; the script fails when an upstream byte moves
 fi.sh	the country research evidence of #488, read as published when it was pinned; the script fails when an upstream byte moves
 fhir-r4.sh	FHIR R4 4.0.1 is the version every vendored HL7 Europe package declares, so a later FHIR release is a re-target and never a refresh; the script fails when an upstream byte moves
-xt-ehr.sh	the Xt-EHR joint action publishes no release feed for its deliverables; they stand in for the Article 15(1) act until it is adopted, the script fails when an upstream byte moves, and the adopted act is a re-pin under scripts/vendor/eu.sh
+xt-ehr.sh	the Xt-EHR joint action publishes no release feed for its deliverables; the draft Article 15(1) act builds on them, and the script fails when an upstream byte moves
+ehds-drafts.sh	scripts/checks/ehds-acts.sh, the second job of the weekly run, reads every publication of initiatives 17512 and 17513 on the Commission's register, so a new draft or the adopted act is reported there; the adopted act is a re-pin under scripts/vendor/eu.sh
 ehdsi-specifications.sh	the eHDSI wiki sits behind EU Login and publishes no release feed; each document is pinned by the sha256 of the copy the owner supplied, and a new version is a re-pin from a new owner retrieval
 sogis-acm.sh	the SOG-IS Crypto Working Group publishes no release feed; ACM 1.3 is the version eHDSI Cryptographic Algorithms 9.0.0 names by URL, so a newer ACM applies only when an eHDSI release names it, and that is a re-pin
 ferrobridge-laboratory.sh	a test fixture the laboratory report mapping of the pinned eehrxf compiles against, pinned by commit and checksum; it moves only when the eehrxf pin changes the template its mapping names

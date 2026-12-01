@@ -231,10 +231,21 @@ live under `docs/specs/`, one directory per corpus, each fetched by its own
   change that adds the reader pins the package's whole closure.
 - `docs/specs/xt-ehr-deliverables/`: every Xt-EHR deliverable and task
   outcome the joint action publishes (D1.1 to D9.3, with the T5.2 and T5.3
-  outcomes), among them the closest published text of the Art 15(1)
-  exchange format while no draft act is published, pinned by URL and sha256
-  in `scripts/vendor/xt-ehr.sh` and kept in the cache only, since they state
-  no licence and the site reserves all rights (#1265, #1290).
+  outcomes), among them the work the draft Art 15(1) act builds on, pinned
+  by URL and sha256 in `scripts/vendor/xt-ehr.sh` and kept in the cache
+  only, since they state no licence and the site reserves all rights
+  (#1265, #1290).
+- `docs/specs/ehds-eehrxf-draft/` and `docs/specs/ehds-testing-draft/`: the
+  draft implementing acts of Regulation (EU) 2025/327 the Commission
+  published for feedback, the Art 15(1) exchange format (Have your say
+  17512, Ares(2026)10884928, 2026-11-23, the act and Annexes I to X) and the
+  Art 40(4) European digital testing environment (17513,
+  Ares(2026)10805685, 2026-11-19, the act and its annex), each PDF pinned by
+  URL and sha256 with its `pdftotext -layout` text beside it, committed
+  under Commission Decision 2011/833/EU (`scripts/vendor/ehds-drafts.sh`,
+  #2215). A draft is not adopted: it is followed where it decides what no
+  adopted text decides, and the adopted act is a re-pin under
+  `scripts/vendor/eu.sh`.
 - `docs/specs/eu-xtehr-metadata/`: the Xt-EHR Metadata Foundation guide
   `hl7.eu.fhir.xt-ehr.metadata` 0.1.0 behind D5.2, its continuous build
   pinned by URL and sha256 in the same script (CC0-1.0, #1290).

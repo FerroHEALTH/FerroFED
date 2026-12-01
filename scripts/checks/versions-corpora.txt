@@ -24,6 +24,8 @@ docs/specs/ihe-balp-pages|IHE BALP narrative pages
 docs/specs/eu-xtehr-models|Xt-EHR EHDS Logical Information Models
 docs/specs/xt-ehr-deliverables|Xt-EHR deliverables
 docs/specs/eu-xtehr-metadata|Xt-EHR Metadata Foundation
+docs/specs/ehds-eehrxf-draft|EHDS draft EEHRxF implementing act
+docs/specs/ehds-testing-draft|EHDS draft testing environment implementing act
 docs/specs/fhir-packages|FHIR package closure of the Patient Summary
 docs/specs/fhir-packages-myhealth-eu|FHIR package closure of the MyHealth@EU guides
 docs/specs/fhir-packages-imaging|FHIR package closure of the Imaging Report
