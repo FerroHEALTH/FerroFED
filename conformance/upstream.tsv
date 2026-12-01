@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+#
+# The open upstream reports a conformance row may be held by (#2052). A
+# badge counts a failing row as held upstream when every issue the row names
+# is listed here, and is then yellowgreen once every failing row it counts is
+# held, by the shared colour rule (scripts/checks/badge-logos/logo.sh,
+# badge_count_color; owner decisions 2026-11-25 and 2026-11-27). The badges
+# are rendered from this file alone, so a badge stays reproducible from the
+# tree; scripts/checks/record-issues.sh reads the tracker in CI and fails when
+# a listed issue is closed or not labelled upstream-report, so a row whose
+# report closes counts against its badge again.
+#
+# Rows held, by record:
+#   conformance/obligations.tsv          the new-gap and contradiction rows,
+#                                        each naming its #212 comment
+#   conformance/myhealth-eu.tsv          a row whose issue column names only
+#                                        listed issues
+#   conformance/myhealth-eu-validation.tsv
+#                                        an invalid verdict whose cause names
+#                                        only listed issues
+#
+# Columns: issue (#N of this repository); report (what it reports). No
+# specification governs this file: our own design.
+issue	report
+#212	Federation Tier specification defects, contradictions and silences
+#2134	MyHealth@EU imaging and HL7 Europe Health Data API name the priority category code system by different URLs
+#2163	MyHealth@EU Medical Imaging Report 9.1.1 depends on hl7.fhir.eu.base 2.0.0-gamma, which no registry publishes

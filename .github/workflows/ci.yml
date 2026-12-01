@@ -562,8 +562,10 @@ jobs:
       # ---- record-issues -----------------------------------------------
       # The open-issue guard of the four conformity records (#2043): a row of
       # the Annex II checklist, the Chapter III record or either technical
-      # documentation index that is not met names at least one open issue.
-      # It asks GitHub for each issue's state, so it needs the token; its
+      # documentation index that is not met names at least one open issue,
+      # and every report of conformance/upstream.tsv is an open
+      # upstream-report (#2052). It asks GitHub for each issue's state, so it
+      # needs the token; its
       # self-test runs against a stub and proves each refusal offline.
       - name: record-issues
         if: ${{ !cancelled() }}
