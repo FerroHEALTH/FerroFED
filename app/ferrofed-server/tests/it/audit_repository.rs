@@ -400,6 +400,12 @@ async fn a_repository_that_is_down_holds_the_messages_and_shows_it() -> TestResu
         "the spool drains once the repository is back"
     );
     assert_eq!(Some("up"), await_state(&app, "up").await?.as_deref());
+    // NOTE: ihe-atna settles a message in the spool only after the repository took it (#2211),
+    // so the wait lasts until the spool holds none.
+    let until = Instant::now() + SETTLE;
+    while spooled(&spool)? > 0 && Instant::now() < until {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
     assert_eq!(0, spooled(&spool)?);
     Ok(())
 }
