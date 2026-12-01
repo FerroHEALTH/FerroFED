@@ -13,6 +13,8 @@
 #   scripts/conformance/matrix.sh --readme-block [NAME]  print the README block NAME
 #                                                 (conformance, the default, or compliance)
 #   scripts/conformance/matrix.sh --badges-write  write conformance/badges/ and the README block
+#   scripts/conformance/matrix.sh --held NAME     print the failing rows of the record badge NAME
+#                                                 an upstream report holds
 #   scripts/conformance/matrix.sh --statement     print the conformance statement block
 #   scripts/conformance/matrix.sh --tests-page    print the page of marked tests
 #   scripts/conformance/matrix.sh --statement-write-into SRC  render the statement block and the tests page into the book source SRC
@@ -81,6 +83,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 # shellcheck source=scripts/checks/badge-logos/logo.sh
 source scripts/checks/badge-logos/logo.sh
+# shellcheck source=scripts/conformance/upstream.sh
+source scripts/conformance/upstream.sh
 
 readonly PAGES=docs/specs/federation-spec/modules/ROOT/pages
 readonly MATRIX=conformance/matrix.tsv
@@ -697,9 +701,10 @@ check_pages() {
   [[ "$stale" -eq 0 ]] || exit 1
 }
 
-# The badge colour of k out of n, by the shared rule (owner decision, 2026-11-25).
+# The badge colour of k out of n, with h failing ones held upstream, by the
+# shared rule (owner decisions 2026-11-25 and 2026-11-27).
 colour_of() {
-  badge_count_color "$1" "$2"
+  badge_count_color "$1" "$2" "${3:-0}"
 }
 
 # One endpoint badge file: label, message, colour, logo.
@@ -772,14 +777,15 @@ count_of() {
 # file, status column, done status, word, logo, and the status=word pairs
 # naming every status of the record, furthest from done first. A pair
 # written !status=word is a status that binds no one the badge counts (not
-# applicable, or another actor's), kept out of the denominator.
+# applicable, or another actor's), kept out of the denominator; one written
+# ^status=word is held by the upstream report record_upstream names.
 record_spec() {
   case "$1" in
   # NOTE: obligations.tsv header: node, operator and n/a statements bind no gateway, so they stay out of the gateway's count.
   federation-obligations)
     spec=("$OBLIGATIONS" 8 tested tested network
       missing=missing planned=planned built-untested="built, untested" deferred="deferred by decision"
-      new-gap="upstream gaps" contradiction="upstream contradictions" tested=tested
+      ^new-gap="upstream gaps" ^contradiction="upstream contradictions" tested=tested
       !node="node's" !operator="operator's" !n/a="not applicable") ;;
   federation-tracks)
     spec=("$TRACKS" 5 covered covered network planned=planned deferred="deferred (provisional, §16.3)" covered=covered) ;;
@@ -797,24 +803,44 @@ record_spec() {
   esac
 }
 
+# record_upstream NAME: the upstream report the ^ statuses of the record of
+# badge NAME are held by, or nothing.
+record_upstream() {
+  case "$1" in
+  # NOTE: obligations.tsv header: a new-gap or contradiction row names its #212 comment.
+  federation-obligations) echo '#212' ;;
+  *) ;;
+  esac
+}
+
 # The record badges, in the order the breakdown lists them.
 readonly RECORD_BADGES="federation-obligations federation-tracks ehds-annex-ii ehds-chapter-iii ehds-annex-iii cra-annex-vii"
 
 # record_counts NAME: the count of the record of badge NAME, as lines of
-# "held <n>", "total <n>", then "rest <n> <word>" for each other counted
-# status and "apart <n> <word>" for each kept-out one, in ranking order.
+# "held <n>", "total <n>", "upstream <n>" (the failing rows an open upstream
+# report of conformance/upstream.tsv holds), then "rest <n> <word>" for each
+# other counted status and "apart <n> <word>" for each kept-out one, in
+# ranking order.
 # A provision or element with several rows takes the furthest status.
 record_counts() {
-  local spec=() file column finished ranking="" pair status counts total=0 n held=0 lines=()
+  local spec=() file column finished ranking="" pair status counts total=0 n held=0 upstream=0 lines=()
+  local report
+  report="$(record_upstream "$1")"
   record_spec "$1"
   file="${spec[0]}" column="${spec[1]}" finished="${spec[2]}"
   for pair in "${spec[@]:5}"; do
     status="${pair%%=*}"
+    status="${status#^}"
     ranking+="${status#!} "
   done
   counts="$(status_counts "$file" "$column" "${ranking% }")" || die "$file holds a status its badge does not know"
   for pair in "${spec[@]:5}"; do
     status="${pair%%=*}"
+    if [[ "$status" == ^* ]]; then
+      status="${status#^}"
+      n="$(count_of "$counts" "$status")"
+      [[ -n "$report" ]] && upstream_held "$report" && upstream=$((upstream + n))
+    fi
     n="$(count_of "$counts" "${status#!}")"
     if [[ "$status" == !* ]]; then
       [[ "$n" -gt 0 ]] && lines+=("apart $n ${pair#*=}")
@@ -827,19 +853,20 @@ record_counts() {
       lines+=("rest $n ${pair#*=}")
     fi
   done
-  printf 'held %s\ntotal %s\n' "$held" "$total"
+  printf 'held %s\ntotal %s\nupstream %s\n' "$held" "$total" "$upstream"
   for pair in ${lines[@]+"${lines[@]}"}; do printf '%s\n' "$pair"; done
 }
 
 # record_badge NAME: the badge of a record, its count of items done out of
 # the counted ones; the breakdown is the conformance page's.
 record_badge() {
-  local spec=() counts held total
+  local spec=() counts held total upstream
   record_spec "$1"
   counts="$(record_counts "$1")"
   held="$(awk '$1 == "held" { print $2 }' <<< "$counts")"
   total="$(awk '$1 == "total" { print $2 }' <<< "$counts")"
-  badge_json "$(label_of "$1")" "$held/$total ${spec[3]}" "$(colour_of "$held" "$total")" "${spec[4]}"
+  upstream="$(awk '$1 == "upstream" { print $2 }' <<< "$counts")"
+  badge_json "$(label_of "$1")" "$held/$total ${spec[3]}" "$(colour_of "$held" "$total" "$upstream")" "${spec[4]}"
 }
 
 # record_link NAME: the book page that holds the rows of the record of badge NAME.
@@ -1006,6 +1033,14 @@ case "${1:-}" in
   compliance) render_compliance_block ;;
   *) die "usage: $0 --readme-block [conformance | compliance]" ;;
   esac
+  ;;
+--held)
+  [[ -n "${2:-}" ]] || die "usage: $0 --held NAME"
+  if [[ " $RECORD_BADGES " == *" $2 "* ]]; then
+    record_counts "$2" | awk '$1 == "upstream" { print $2 }'
+  else
+    echo 0
+  fi
   ;;
 --badges-write)
   rm -f "$BADGES"/*.json

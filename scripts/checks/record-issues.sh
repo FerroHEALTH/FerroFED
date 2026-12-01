@@ -13,8 +13,11 @@
 # A row is settled when it is met, documented or not-applicable; any other
 # row whose issues are all closed is refused. An issue is #N of this
 # repository or Owner/Repo#N. Each record's own guard checks the issue's form
-# and that a gap names one; this guard adds only the state. No specification
-# governs this: our own design.
+# and that a gap names one; this guard adds only the state. It also holds
+# every issue of conformance/upstream.tsv, which the badges count a failing
+# row as held upstream by, to being open and labelled upstream-report
+# (#2052), so a row whose report closes counts against its badge again. No
+# specification governs this: our own design.
 #
 # Usage:
 #   scripts/checks/record-issues.sh              check the records
@@ -57,6 +60,34 @@ gaps() {
   done <<< "$RECORDS"
 }
 
+# upstream_refusals REPO: prints the number of issues of conformance/upstream.tsv
+# that are closed or not labelled upstream-report, naming each on stderr.
+upstream_refusals() {
+  local repo="$1" ref number answer state labels refused=0
+  [[ -f conformance/upstream.tsv ]] || {
+    echo 0
+    return
+  }
+  while IFS= read -r ref; do
+    number="${ref#\#}"
+    if [[ ! "$number" =~ ^[0-9]+$ ]]; then
+      echo "::error::record-issues: conformance/upstream.tsv lists $ref, which is no issue of this repository." >&2
+      refused=$((refused + 1))
+      continue
+    fi
+    answer="$(gh api "repos/$repo/issues/$number" --jq '.state + " " + ([.labels[].name] | join(","))' 2> /dev/null)" || {
+      echo "record-issues: GitHub did not answer for $repo#$number" >&2
+      exit 2
+    }
+    read -r state labels <<< "$answer"
+    if [[ "$state" != open || ",${labels}," != *",upstream-report,"* ]]; then
+      echo "::error::record-issues: conformance/upstream.tsv lists $ref, which is $state and labelled '${labels}'; a badge counts a row as held upstream only by an open upstream-report, so remove it from the list." >&2
+      refused=$((refused + 1))
+    fi
+  done < <(awk -F'\t' '/^#[0-9]/ { print $1; next } /^#/ || /^$/ { next } $1 == "issue" { next } { print $1 }' conformance/upstream.tsv)
+  echo "$refused"
+}
+
 run() {
   local here repo file line key issues ref owner number state any failures=0 cache
   here="$(repository)"
@@ -93,6 +124,7 @@ run() {
       failures=$((failures + 1))
     fi
   done < <(gaps)
+  failures=$((failures + $(upstream_refusals "$here")))
   if [[ "$failures" -gt 0 ]]; then
     echo "record-issues: $failures refusals." >&2
     exit 1
@@ -109,10 +141,13 @@ self_test() {
   # A stub gh: #1 and Other/Repo#3 are open, every other issue closed, #9 fails.
   cat > "$work/bin/gh" << 'STUB'
 #!/usr/bin/env bash
+labels=""
+[[ "${4:-}" == *labels* ]] && labels=" upstream-report"
 case "$2" in
 */issues/9) exit 1 ;;
-repos/Owner/Repo/issues/1 | repos/Other/Repo/issues/3) echo open ;;
-*) echo closed ;;
+repos/Owner/Repo/issues/1 | repos/Other/Repo/issues/3) echo "open$labels" ;;
+repos/Owner/Repo/issues/5) echo "open" ;;
+*) echo "closed$labels" ;;
 esac
 STUB
   chmod +x "$work/bin/gh"
@@ -146,6 +181,13 @@ STUB
   expect "a not-applicable row naming none" 0
   fixture partial '#9'
   expect "an issue GitHub does not answer for" 2
+  fixture partial '#1'
+  printf '# c\nissue\treport\n#1\tr\n' > "$work/repo/conformance/upstream.tsv"
+  expect "an open upstream report on the list" 0
+  printf '# c\nissue\treport\n#2\tr\n' > "$work/repo/conformance/upstream.tsv"
+  expect "a closed upstream report on the list" 1
+  printf '# c\nissue\treport\n#5\tr\n' > "$work/repo/conformance/upstream.tsv"
+  expect "an open issue not labelled upstream-report on the list" 1
   echo "record-issues: self-test OK."
 }
 

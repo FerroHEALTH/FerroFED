@@ -284,8 +284,18 @@ badge_logo_readme README.md || problem "a README badge carries no logo"
 # 11. The caption under the conformance heading.
 badge_caption_check README.md || problem "the README has no conformance caption"
 
-# 12. Every badge's colour follows its count, and an uncounted badge is blue.
-badge_color_check "$BADGES"/*.json conformance/myhealth-eu-badge.json conformance/myhealth-eu/*.json conformance/post-quantum-badge.json ||
+# 12. Every badge's colour follows its count, with the failing rows an open
+# upstream report of conformance/upstream.tsv holds, and an uncounted badge
+# is blue.
+coloured=()
+for file in "$BADGES"/*.json; do
+  coloured+=("$file=$(bash scripts/conformance/matrix.sh --held "$(basename "$file" .json)")")
+done
+coloured+=("conformance/myhealth-eu-badge.json=$(bash scripts/conformance/myhealth-eu.sh --held)")
+for file in conformance/myhealth-eu/*.json; do
+  coloured+=("$file=$(bash scripts/conformance/myhealth-eu.sh --held "$(basename "$file" .json)")")
+done
+badge_color_check "${coloured[@]}" conformance/post-quantum-badge.json ||
   problem "a badge's colour does not follow its count"
 
 # 13. Every badge within the length limits, and the check refuses a long one.

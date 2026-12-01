@@ -7,13 +7,16 @@
 #   scripts/conformance/myhealth-eu.sh --badge [NAME]  print a badge file
 #   scripts/conformance/myhealth-eu.sh --readme-block  print the README block
 #   scripts/conformance/myhealth-eu.sh --page-block    print the book page block
+#   scripts/conformance/myhealth-eu.sh --held [NAME]   print the failing rows of a
+#                                                      badge an upstream report holds
 #   scripts/conformance/myhealth-eu.sh --write         write them all in place
 #
 # conformance/myhealth-eu.tsv is the source. The badge is a shields.io
 # endpoint file (https://shields.io/badges/endpoint-badge) counting the rows
 # met among the rows that bind the gateway, coloured by that count (green
-# when all are met, yellow when some are, red when none are; owner decision,
-# 2026-11-25), with the EU emblem on EU blue. No badge repeats that its count is self-assessed or self-tested:
+# when all are met, yellowgreen when every other one is held by an open
+# upstream report of conformance/upstream.tsv, yellow when some are met, red
+# when none are; owner decisions 2026-11-25 and 2026-11-27), with the EU emblem on EU blue. No badge repeats that its count is self-assessed or self-tested:
 # the README caption under the badge heading says it once (owner decision,
 # 2026-11-25). Beside it, on the MyHealth@EU
 # CI line (#1952), one badge per NAME of BADGES: the NCPeH API
@@ -33,6 +36,8 @@ set -euo pipefail
 export LC_ALL=C
 # shellcheck source=scripts/checks/badge-logos/logo.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../checks/badge-logos/logo.sh"
+# shellcheck source=scripts/conformance/upstream.sh
+source "$(dirname "${BASH_SOURCE[0]}")/upstream.sh"
 
 readonly MAPPING=conformance/myhealth-eu.tsv
 readonly BADGE=conformance/myhealth-eu-badge.json
@@ -80,6 +85,27 @@ count() {
   '
 }
 
+# held [NAME]: the failing rows of badge NAME whose issues are all listed in
+# conformance/upstream.tsv: binding rows not met for the self-assessment, and
+# invalid verdicts for a validation badge; the search badge holds none.
+held() {
+  local name="${1:-self-assessed}" n=0 issues
+  case "$name" in
+  self-assessed)
+    while IFS= read -r issues; do
+      upstream_held "$issues" && n=$((n + 1))
+    done < <(rows | awk -F'\t' '$3 != "met" && $3 != "not-applicable" { print $5 }')
+    ;;
+  search) ;;
+  *)
+    while IFS= read -r issues; do
+      upstream_held "$issues" && n=$((n + 1))
+    done < <(data "$VALIDATION" | awk -F'\t' -v guide="$name" '$1 == guide && $3 != "valid" { print $4 }')
+    ;;
+  esac
+  echo "$n"
+}
+
 # data FILE: the data rows of FILE, without comments and its header.
 data() {
   [[ -f "$1" ]] || die "$1 is missing"
@@ -104,7 +130,7 @@ ci_badge() {
     message="$(data "$VALIDATION" | awk -F'\t' -v guide="$name" '$1 == guide { n++; if ($3 == "valid") v++ } END { printf "%d/%d valid", v, n }')"
   fi
   [[ "$message" =~ ^([0-9]+)/([0-9]+) ]] || die "the $name badge counts nothing: $message"
-  color="$(badge_count_color "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")"
+  color="$(badge_count_color "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "$(held "$name")")"
   jq -cn --arg label "$label" --arg message "$message" --arg color "$color" \
     --argjson logo "$(badge_logo_fields eu)" \
     '{schemaVersion: 1, label: $label, message: $message, color: $color} + $logo'
@@ -114,7 +140,7 @@ badge() {
   case "${1:-self-assessed}" in
   self-assessed)
     jq -cn --arg label "MyHealth@EU catalogue $CATALOGUE" --arg message "$(count met)/$(count) met" \
-      --arg color "$(badge_count_color "$(count met)" "$(count)")" --argjson logo "$(badge_logo_fields eu)" \
+      --arg color "$(badge_count_color "$(count met)" "$(count)" "$(held)")" --argjson logo "$(badge_logo_fields eu)" \
       '{schemaVersion: 1, label: $label, message: $message, color: $color} + $logo'
     ;;
   *) ci_badge "$1" ;;
@@ -216,6 +242,7 @@ case "${1:-}" in
 --badge-names) badge_names ;;
 --readme-block) readme_block ;;
 --page-block) page_block ;;
+--held) held "${2:-self-assessed}" ;;
 --write) write ;;
-*) die "usage: $0 --badge [NAME] | --badge-file NAME | --badge-names | --readme-block | --page-block | --write" ;;
+*) die "usage: $0 --badge [NAME] | --badge-file NAME | --badge-names | --readme-block | --page-block | --held [NAME] | --write" ;;
 esac
