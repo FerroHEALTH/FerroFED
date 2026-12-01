@@ -10,10 +10,12 @@
 #   1. the header row is not the ten columns, or a row has another count;
 #   2. a row id is duplicated;
 #   3. a status, actor or keyword is outside its vocabulary, a node or
-#      operator status sits on another actor, or an n/a status sits on a
-#      Gateway, Node or Operator row;
-#   4. a planned, missing, built-untested, new-gap, contradiction or deferred
-#      row names no #N, or an n/a row gives no reason;
+#      operator status sits on another actor, an n/a status sits on a
+#      Gateway, Node or Operator row, a not-taken or conditional status sits
+#      on another actor than Gateway, or a not-taken row is no MAY;
+#   4. a planned, missing, built-untested, new-gap, contradiction, deferred,
+#      not-taken or conditional row names no #N, or an n/a row gives no
+#      reason;
 #   5. a tested row names no test as file::function, or any row cites a file
 #      (a path with a / and an extension, alone or as file::function) that
 #      the tree does not hold, a function its file does not define with
@@ -125,13 +127,15 @@ check_tree() {
           if (id in seen) print file ": " id " is listed twice"
           seen[id] = 1
           s = $8; a = $4; ev = $9
-          if (s !~ /^(tested|built-untested|planned|missing|deferred|new-gap|contradiction|node|operator|n\/a)$/) print file ": " id " has status \"" s "\", outside the vocabulary"
+          if (s !~ /^(tested|built-untested|planned|missing|deferred|not-taken|conditional|new-gap|contradiction|node|operator|n\/a)$/) print file ": " id " has status \"" s "\", outside the vocabulary"
           if (a !~ /^(Gateway|Node|Operator|Client|Editor)$/) print file ": " id " has actor \"" a "\", outside Gateway, Node, Operator, Client, Editor"
           if ($5 !~ /^(MUST|MUST NOT|SHALL|SHALL NOT|REQUIRED|SHOULD|SHOULD NOT|RECOMMENDED|MAY)$/) print file ": " id " has keyword \"" $5 "\", outside RFC 2119"
           if (s == "node" && a != "Node") print file ": " id " is " a "'"'"'s, so its status cannot be node"
           if (s == "operator" && a != "Operator") print file ": " id " is " a "'"'"'s, so its status cannot be operator"
           if (s == "n/a" && a !~ /^(Client|Editor)$/) print file ": " id " is " a "'"'"'s, so its status cannot be n/a"
-          if (s ~ /^(planned|missing|built-untested|new-gap|contradiction|deferred)$/ && !issue(ev)) print file ": " id " is " s " and names no issue as #N"
+          if (s ~ /^(not-taken|conditional)$/ && a != "Gateway") print file ": " id " is " a "'"'"'s, so its status cannot be " s
+          if (s == "not-taken" && $5 != "MAY") print file ": " id " is a " $5 ", so it is no permission to leave untaken"
+          if (s ~ /^(planned|missing|built-untested|new-gap|contradiction|deferred|not-taken|conditional)$/ && !issue(ev)) print file ": " id " is " s " and names no issue as #N"
           if (s == "n/a" && (ev == "" || ev == "-")) print file ": " id " is n/a and gives no reason"
           named = 0
           cur = ""
@@ -279,6 +283,16 @@ self_test() {
   expect 1 "a missing row naming #12a, which is no issue"
   edit $'s/\tplanned\t#12 (rest-facade#7a.1 is no issue)/\tbuilt-untested\t(#290) the code/'
   expect 0 "a built-untested row naming its issue"
+  edit $'s/\tplanned\t#12 (rest-facade#7a.1 is no issue)/\tnot-taken\ta permission not taken, decided on #12/'
+  expect 0 "a Gateway MAY not taken, naming its decision"
+  edit $'s/\tplanned\t#12 (rest-facade#7a.1 is no issue)/\tnot-taken\ta permission not taken/'
+  expect 1 "a permission not taken naming no decision"
+  edit $'s/\ttested\tapp\/x\/tests\/it.rs::the_gateway_answers/\tnot-taken\t#12/'
+  expect 1 "a MUST scored as a permission not taken"
+  edit $'s/\tplanned\t#12 (rest-facade#7a.1 is no issue)/\tconditional\tbinds only a gateway that issues a cursor, #12/'
+  expect 0 "a conditional Gateway row naming its condition and decision"
+  edit $'s/\tNode\tSHOULD\tN27a\tCP-33a\tnode\tthe member nodes, #93/\tNode\tSHOULD\tN27a\tCP-33a\tconditional\t#93/'
+  expect 1 "a conditional status on a Node row"
   edit $'s/::the_gateway_answers/::the_gateway_answers_twice/'
   expect 1 "a tested row naming a function no file defines"
   edit $'s/app\/x\/tests\/it.rs::the_gateway_answers/app\/x\/tests\/it.rs/'

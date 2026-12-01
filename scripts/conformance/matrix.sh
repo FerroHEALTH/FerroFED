@@ -786,6 +786,7 @@ record_spec() {
     spec=("$OBLIGATIONS" 8 tested tested network
       missing=missing planned=planned built-untested="built, untested" deferred="deferred by decision"
       ^new-gap="upstream gaps" ^contradiction="upstream contradictions" tested=tested
+      !not-taken="permissions not taken (RFC 2119 §5)" !conditional="binding only a gateway that issues a cursor"
       !node="node's" !operator="operator's" !n/a="not applicable") ;;
   federation-tracks)
     spec=("$TRACKS" 5 covered covered network planned=planned deferred="deferred (provisional, §16.3)" covered=covered) ;;

@@ -134,12 +134,14 @@ render_page() {
       return s
     }
     BEGIN {
-      nst = split("tested built-untested planned missing deferred new-gap contradiction node operator n/a", order, " ")
+      nst = split("tested built-untested planned missing deferred not-taken conditional new-gap contradiction node operator n/a", order, " ")
       meaning["tested"] = "a test asserts it"
       meaning["built-untested"] = "the code does it and no test asserts it yet"
       meaning["planned"] = "not built yet; an open issue holds the work"
       meaning["missing"] = "not built, found missing by the audit; an issue holds the work"
-      meaning["deferred"] = "not built, or a permission or recommendation not taken, by a recorded decision"
+      meaning["deferred"] = "not built, or a recommendation not taken, by a recorded decision"
+      meaning["not-taken"] = "a permission (MAY) the gateway does not take, which breaks no obligation (RFC 2119 §5); not counted"
+      meaning["conditional"] = "binds only a gateway that does what FerroFED does not, such as issuing a cursor; not counted"
       meaning["new-gap"] = "the text contradicts itself or is silent, found by the audit and reported on #212"
       meaning["contradiction"] = "the text contradicts itself, reported on #212 before the audit"
       meaning["node"] = "a member node must meet it"

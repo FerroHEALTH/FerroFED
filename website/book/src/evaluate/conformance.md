@@ -142,7 +142,7 @@ count because they bind no one the badge counts.
 | gateway points | 35/35 covered | 0 planned, 0 deferred | the node and operator points | [Conformance points](#conformance-points) |
 | node points | 3 points | - | a member node's to meet | [Conformance points](#conformance-points) |
 | operator points | 3 points | - | the operator's to meet | [Conformance points](#conformance-points) |
-| gateway obligations | 364/383 tested | 7 deferred by decision, 7 upstream gaps, 5 upstream contradictions | 17 node's, 26 operator's, 22 not applicable | [the obligations checklist](obligations.md) |
+| gateway obligations | 364/377 tested | 1 deferred by decision, 7 upstream gaps, 5 upstream contradictions | 5 permissions not taken (RFC 2119 §5), 1 binding only a gateway that issues a cursor, 17 node's, 26 operator's, 22 not applicable | [the obligations checklist](obligations.md) |
 | test tracks | 11/11 covered | - | - | [the test tracks](#test-tracks) |
 | EHDS Annex II | 15/18 met | 3 partial | 1 not applicable | [the Annex II checklist](annex-ii.md) |
 | EHDS Chapter III, Annex IV | 29/53 met | 7 open, 6 await an implementing act, 11 manufacturer's tasks | 4 not applicable | [the conformity record](conformity-record.md) |
