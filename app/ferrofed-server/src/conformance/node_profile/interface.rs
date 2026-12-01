@@ -18,6 +18,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use axum::body::Bytes;
 use ferrofed_engine::conveyance::Conveyance;
 use ferrofed_engine::dispatch::{DispatchOptions, NodeClient, SharedCredentials};
 use ferrofed_engine::hygiene::Withheld;
@@ -140,7 +141,7 @@ pub enum CheckError {
         endpoint: EndpointId,
         /// What the node client reported.
         #[source]
-        source: ForwardError,
+        source: Box<ForwardError>,
     },
 }
 
@@ -216,7 +217,7 @@ pub(super) struct Answer {
     /// The `Location` header, when there is one.
     pub(super) location: Option<String>,
     /// The body.
-    pub(super) body: Vec<u8>,
+    pub(super) body: Bytes,
 }
 
 /// The ITS-REST interface of one node, as the checks reach it.
@@ -401,12 +402,12 @@ impl Interface {
             Err(ForwardError::Refused { status, .. }) => Ok(Answer {
                 status,
                 location: None,
-                body: Vec::new(),
+                body: Bytes::new(),
             }),
             Err(source) => Err(CheckError::Unanswered {
                 step,
                 endpoint: interface.endpoint().clone(),
-                source,
+                source: Box::new(source),
             }),
         }
     }

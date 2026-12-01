@@ -12,6 +12,7 @@
 use crate::locale::{Msg, tr, tr_with};
 use crate::server::ConsoleState;
 use axum::Extension;
+use axum::body::Bytes;
 use axum::extract::Path;
 use axum::response::{IntoResponse, Response};
 use ferrofed_operator_api::revision::RevisionId;
@@ -109,7 +110,7 @@ pub async fn export(
 }
 
 /// The `200` of revision `id`'s TOML, an attachment never cached.
-fn attachment(id: RevisionId, toml: Vec<u8>) -> Response {
+fn attachment(id: RevisionId, toml: Bytes) -> Response {
     let mut response = (StatusCode::OK, toml).into_response();
     let headers = response.headers_mut();
     headers.insert(

@@ -160,8 +160,8 @@ mod tests {
     impl Transport for Challenging {
         async fn send(
             &self,
-            _request: http::Request<Vec<u8>>,
-        ) -> Result<http::Response<Vec<u8>>, TransportError> {
+            _request: http::Request<bytes::Bytes>,
+        ) -> Result<http::Response<bytes::Bytes>, TransportError> {
             self.sends.fetch_add(1, Ordering::SeqCst);
             http::Response::builder()
                 .status(http::StatusCode::UNAUTHORIZED)
@@ -170,7 +170,7 @@ mod tests {
                     "DPoP error=\"use_dpop_nonce\", error_description=\"a nonce is required\"",
                 )
                 .header("DPoP-Nonce", "synthetic-rs-nonce-9")
-                .body(Vec::new())
+                .body(bytes::Bytes::new())
                 .map_err(|source| TransportError::Send {
                     source: Box::new(source),
                 })

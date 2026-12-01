@@ -24,6 +24,7 @@
 //! write twice. No specification governs how a member's answer is read: our
 //! own design.
 
+use bytes::Bytes;
 use ferrofed_registry::id::EhrId;
 use ferrofed_registry::native::NativeEndpoint;
 use http::{HeaderValue, Method, StatusCode};
@@ -100,14 +101,14 @@ impl std::fmt::Debug for UpdateAsked<'_> {
 #[derive(Clone, PartialEq, Eq)]
 pub struct Answered {
     status: StatusCode,
-    body: Vec<u8>,
+    body: Bytes,
 }
 
 impl Answered {
     /// The member's status `status`, with its body `body`, empty when it
     /// was not read.
     #[must_use]
-    pub fn new(status: StatusCode, body: Vec<u8>) -> Self {
+    pub fn new(status: StatusCode, body: Bytes) -> Self {
         Self { status, body }
     }
 
@@ -262,10 +263,10 @@ impl<T: Transport + Clone> NodeClient<T> {
             Some(Err(ForwardError::Oversized { status, .. }))
                 if status.is_client_error() && status != StatusCode::UNAUTHORIZED =>
             {
-                Created::Refused(Answered::new(status, Vec::new()))
+                Created::Refused(Answered::new(status, Bytes::new()))
             }
             Some(Err(ForwardError::Oversized { status, .. })) => {
-                Created::Erred(Answered::new(status, Vec::new()))
+                Created::Erred(Answered::new(status, Bytes::new()))
             }
             Some(Err(failure)) => Created::Failed(failure),
             Some(Ok(answer)) if answer.status() == StatusCode::UNAUTHORIZED => {

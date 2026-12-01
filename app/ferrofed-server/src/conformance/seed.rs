@@ -83,7 +83,7 @@ pub enum SeedError {
         endpoint: String,
         /// What the client reported.
         #[source]
-        source: ForwardError,
+        source: Box<ForwardError>,
     },
     /// A node refused a write.
     #[error("{step} at endpoint {endpoint} was answered {status}")]
@@ -157,7 +157,7 @@ impl Writer<'_> {
                 .map_err(|source| SeedError::Unanswered {
                     step: step.clone(),
                     endpoint: endpoint.to_owned(),
-                    source,
+                    source: Box::new(source),
                 })?;
         let status = answer.status();
         if status.is_success() || (conflict_is_answer && status == StatusCode::CONFLICT) {

@@ -329,7 +329,8 @@ mod tests {
             Duration::from_secs(10),
             64 * 1024,
         )?;
-        let request = http::Request::get(format!("http://{address}/v1/ehr")).body(Vec::new())?;
+        let request =
+            http::Request::get(format!("http://{address}/v1/ehr")).body(axum::body::Bytes::new())?;
         let started = std::time::Instant::now();
         let Err(error) = transport.send(request).await else {
             return Err("an endless answer was read whole".into());
@@ -360,7 +361,7 @@ mod tests {
     ) -> Result<(Option<StatusCode>, Option<NamedGroup>), Box<dyn std::error::Error>> {
         let url = format!("https://localhost:{}/v1/ehr", peer.address().port());
         let status = transport
-            .send(http::Request::get(url).body(Vec::new())?)
+            .send(http::Request::get(url).body(axum::body::Bytes::new())?)
             .await
             .ok()
             .map(|answer| answer.status());

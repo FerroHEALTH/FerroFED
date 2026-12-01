@@ -32,6 +32,8 @@ aws-lc-rs.workspace = true
 # The base64url of a DPoP proof's `ath`, and of the payload of a caller's token
 # the outbound gate reads before an exchange (#439).
 base64.workspace = true
+# The body of a node's answer, as the ITS-REST client hands it over (#2209).
+bytes.workspace = true
 ferrofed-registry.workspace = true
 # The client credentials grant's token error of ferrohealth-smart (#1174),
 # whose RFC 6749 §5.2 code a node's answer names when the token endpoint
