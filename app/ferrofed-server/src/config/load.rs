@@ -169,12 +169,16 @@ impl Config {
     }
 
     /// Resolves the configuration `loaded` holds, knowing which of its
-    /// sources set `server.shutdown_timeout`.
+    /// sources set `server.shutdown_timeout`, keeping `running`, the face
+    /// the process runs, as [`Config::keeping`] does.
     ///
     /// # Errors
     /// Every error [`Config::resolve`] returns.
-    pub fn resolve_loaded(loaded: &Loaded<Self>) -> Result<Settings, Error> {
-        let mut config = loaded.settings().clone();
+    pub fn resolve_loaded(
+        loaded: &Loaded<Self>,
+        running: Option<crate::config::fhir::RunningFace>,
+    ) -> Result<Settings, Error> {
+        let mut config = loaded.settings().clone().keeping(running);
         config.shutdown_timeout_written = shutdown_written(loaded);
         config.resolve()
     }

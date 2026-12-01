@@ -174,6 +174,11 @@ pub struct Config {
     /// [`Config::from_sources`] read it from the provenance).
     #[serde(skip)]
     pub shutdown_timeout_written: bool,
+    /// The `[fhir]` face the process runs, which a resolve keeps in place of
+    /// compiling `[fhir]` while `[fhir]` and `[eehrxf.terminology]` are as
+    /// that face was resolved from ([`Config::keeping`]).
+    #[serde(skip)]
+    pub running_fhir: Option<fhir::RunningFace>,
 }
 
 impl Default for Config {
@@ -211,6 +216,7 @@ impl Default for Config {
             revisions: revisions::Revisions::default(),
             usage_report: ferrohealth_usage_report::section::UsageReportSection::default(),
             shutdown_timeout_written: false,
+            running_fhir: None,
         }
     }
 }

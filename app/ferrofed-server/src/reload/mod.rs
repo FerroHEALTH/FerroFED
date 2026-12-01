@@ -52,6 +52,7 @@ use ferrofed_registry::snapshot::RegistrySnapshot;
 
 use crate::auth::trust::Trust;
 use crate::binding;
+use crate::config::fhir::RunningFace;
 use crate::config::settings::Settings;
 use crate::config::transport::{self, CleartextError, ProtectedSite};
 use crate::config::{Config, PREFIX};
@@ -88,6 +89,7 @@ use restart::{effective, needs_restart};
 pub struct Reloader {
     config: Option<PathBuf>,
     boot: Settings,
+    running_fhir: Option<RunningFace>,
     state: Arc<AppState>,
     serial: Mutex<Option<Settings>>,
     certificates: Vec<Arc<ReloadableTls>>,
@@ -255,6 +257,7 @@ impl Reloader {
     pub fn new(config: Option<PathBuf>, boot: Settings, state: Arc<AppState>) -> Self {
         Self {
             config,
+            running_fhir: boot.fhir.clone().map(|fhir| RunningFace(Arc::new(fhir))),
             boot,
             state,
             serial: Mutex::new(None),
@@ -289,8 +292,10 @@ impl Reloader {
         self
     }
 
-    /// Applies `config`, configuration revision `revision` with the file's
-    /// bootstrap core beside it, as a reload applies the file: the same
+    /// Applies `fresh`, the settings configuration revision `revision`
+    /// resolves to with the file's bootstrap core beside it
+    /// ([`Revisions::validate`](crate::revision::service::Revisions::validate)),
+    /// as a reload applies the file: the same
     /// checks, the same sections applied and the same changes left for a
     /// restart; records that the gateway runs `revision` when it applied;
     /// logs the outcome and returns it.
@@ -300,21 +305,17 @@ impl Reloader {
     /// registry then stays in place.
     pub fn reload_config(
         &self,
-        config: &Config,
+        fresh: Settings,
         revision: RevisionId,
     ) -> Result<Applied, ReloadError> {
         let mut applied = self.serial.lock().unwrap_or_else(PoisonError::into_inner);
-        let outcome = config
-            .resolve()
-            .map_err(ReloadError::Config)
-            .and_then(|fresh| self.apply_settings(fresh))
-            .map(|(mut outcome, effective)| {
-                outcome.auth_changed =
-                    self.put_auth(applied.as_ref().unwrap_or(&self.boot), &effective);
-                *applied = Some(effective);
-                self.ran(revision);
-                outcome
-            });
+        let outcome = self.apply_settings(fresh).map(|(mut outcome, effective)| {
+            outcome.auth_changed =
+                self.put_auth(applied.as_ref().unwrap_or(&self.boot), &effective);
+            *applied = Some(effective);
+            self.ran(revision);
+            outcome
+        });
         drop(applied);
         self.log(&outcome);
         outcome
@@ -464,7 +465,8 @@ impl Reloader {
             sets: self.sets.clone(),
         };
         let loaded = Config::load(&sources).map_err(ReloadError::Config)?;
-        let settings = Config::resolve_loaded(&loaded).map_err(ReloadError::Config)?;
+        let settings = Config::resolve_loaded(&loaded, self.running_fhir.clone())
+            .map_err(ReloadError::Config)?;
         let tree = loaded.table_with_secrets();
         let Some(revisions) = &self.revisions else {
             return Ok((settings, None, Some(tree.clone())));
@@ -474,13 +476,7 @@ impl Reloader {
         let loaded = revisions
             .file_loaded(tree)
             .map_err(ReloadError::Revisions)?;
-        let file = loaded.file;
-        let settings = loaded.config.resolve().map_err(|error| {
-            let error = ReloadError::Config(error);
-            revisions.file_refused(file, error.class(), &error.to_string());
-            error
-        })?;
-        Ok((settings, Some(file), None))
+        Ok((loaded.settings, Some(loaded.file), None))
     }
 
     /// Swaps in the registry `fresh` describes, returning what changed and

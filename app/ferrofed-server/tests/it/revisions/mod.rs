@@ -18,6 +18,8 @@ mod console;
 mod corrupt;
 mod credentials;
 mod exchange;
+#[cfg(feature = "binding-ihe")]
+mod fhir_face;
 mod file_reload;
 mod off;
 mod ownership;

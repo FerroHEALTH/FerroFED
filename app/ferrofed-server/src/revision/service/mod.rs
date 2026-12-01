@@ -5,7 +5,7 @@
 //!
 //! Every revision, a file load or an operator's save, is checked as `config
 //! check` checks the file: it parses as the configuration with the file's
-//! bootstrap core beside it, [`Config::resolve`] resolves it, and
+//! bootstrap core beside it, [`Config::resolve`](crate::config::Config::resolve) resolves it, and
 //! [`AppState::check`](crate::state::AppState::check) builds what a start would build, so a revision is
 //! refused with the errors `config check` reports. An apply moves the current
 //! mark from the revision it read and then hands the configuration to the
@@ -21,8 +21,8 @@ use std::sync::{Mutex, PoisonError};
 
 use jiff::Timestamp;
 
-use crate::config::Config;
 use crate::config::error::Error;
+use crate::config::fhir::RunningFace;
 use crate::config::revision_policy::Policy;
 use crate::config::revisions::RevisionsFault;
 use crate::config::settings::Settings;
@@ -211,6 +211,7 @@ pub struct Revisions {
     serial: Mutex<()>,
     replica: Mutex<Replica>,
     policy: Policy,
+    running_fhir: Option<RunningFace>,
 }
 
 /// Where this replica stands against the store's running mark.
@@ -258,6 +259,7 @@ impl Revisions {
             serial: Mutex::new(()),
             replica: Mutex::new(Replica::default()),
             policy: Policy::default(),
+            running_fhir: None,
         }
     }
 
@@ -266,6 +268,15 @@ impl Revisions {
     #[must_use]
     pub fn with_policy(mut self, policy: Policy) -> Self {
         self.policy = policy;
+        self
+    }
+
+    /// Returns these revisions with `running`, the `[fhir]` face the
+    /// process runs, which a check keeps as [`Config::keeping`](crate::config::Config::keeping) does: a
+    /// reload never applies `[fhir]`.
+    #[must_use]
+    pub fn with_face(mut self, running: Option<RunningFace>) -> Self {
+        self.running_fhir = running;
         self
     }
 
@@ -291,16 +302,17 @@ impl Revisions {
 
     /// Checks `text`, a revision's configuration less the bootstrap core, as
     /// `config check` checks the file, and returns it as TOML writes it with
-    /// the configuration it makes beside the core.
+    /// the settings it resolves to beside the core, keeping the running
+    /// `[fhir]` face ([`Revisions::with_face`]).
     ///
     /// # Errors
     ///
     /// [`Refused::Config`] for text that is not TOML, a secret held inline
     /// ([`RevisionsFault::InlineSecret`]) and every refusal of the parse and
-    /// of [`Config::resolve`]; [`Refused::Core`] for a key of the bootstrap
+    /// of [`Config::resolve`](crate::config::Config::resolve); [`Refused::Core`] for a key of the bootstrap
     /// core; [`Refused::State`] for what [`AppState::check`](crate::state::AppState::check) and the caller
     /// check refuse.
-    pub fn validate(&self, text: &str) -> Result<(String, Config), Refused> {
+    pub fn validate(&self, text: &str) -> Result<(String, Settings), Refused> {
         let table = crate::config::load::table(text)?;
         if let Some(key) = core_keys(&table).into_iter().next() {
             return Err(Refused::Core { key });
@@ -308,11 +320,11 @@ impl Revisions {
         if let Some(key) = inline_secrets(&table).into_iter().next() {
             return Err(Error::from(RevisionsFault::InlineSecret { key }).into());
         }
-        let config = configuration(&join(&self.core(), &table))?;
+        let config = configuration(&join(&self.core(), &table))?.keeping(self.running_fhir.clone());
         let settings = config.resolve()?;
         checked(&settings)?;
         let written = toml::to_string(&table).map_err(Error::assemble)?;
-        Ok((written, config))
+        Ok((written, settings))
     }
 
     /// Saves `toml` as the revision after `base`, made by `author` for
@@ -352,7 +364,7 @@ impl Revisions {
         toml: &str,
     ) -> Result<Revision, RevisionError> {
         let reason = reason_of(&reason)?;
-        let (toml, _config) = self.validate(toml)?;
+        let (toml, _settings) = self.validate(toml)?;
         let table = crate::config::load::table(&toml).map_err(Refused::from)?;
         let file_owned = self.file_untouched(&table)?;
         let console = present(&table)
@@ -502,7 +514,7 @@ impl Revisions {
             }
             Reviewed::Rollback => None,
         };
-        let (_, config) = self.validate(&revision.toml)?;
+        let (_, fresh) = self.validate(&revision.toml)?;
         let mark = Current {
             revision: id,
             previous: Some(running.revision),
@@ -522,7 +534,7 @@ impl Revisions {
             }
             .into());
         }
-        match reloader.reload_config(&config, id) {
+        match reloader.reload_config(fresh, id) {
             Ok(applied) => self.settle_held(mark, &applied.needs_restart),
             Err(error) => {
                 if let Swapped::Stale { current } = self.store.swap_current(Some(id), &running)? {
@@ -582,9 +594,9 @@ impl Revisions {
             .revision(id)?
             .ok_or(RevisionError::Unknown(id))
             .and_then(|revision| Ok(self.validate(&revision.toml)?.1))
-            .and_then(|config| {
+            .and_then(|fresh| {
                 reloader
-                    .reload_config(&config, id)
+                    .reload_config(fresh, id)
                     .map_err(RevisionError::Reload)
             });
         match outcome {
@@ -710,8 +722,15 @@ pub fn boot_over(
     let revisions = Revisions::new(store, split(tree).0);
     revisions.expire_unapplied(Timestamp::now())?;
     let loaded = revisions.file_loaded(tree)?;
-    let effective = loaded.config.resolve().map_err(Refused::from)?;
-    let revisions = revisions.with_policy(effective.revision_policy.clone());
+    let effective = loaded.settings;
+    let revisions = revisions
+        .with_policy(effective.revision_policy.clone())
+        .with_face(
+            effective
+                .fhir
+                .clone()
+                .map(|fhir| RunningFace(std::sync::Arc::new(fhir))),
+        );
     revisions.ran(loaded.file.revision);
     Ok((
         effective,

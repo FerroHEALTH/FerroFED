@@ -53,7 +53,7 @@ where
         return ExitCode::from(EXIT_USAGE);
     }
     let loaded = Config::load(&cli.sources).and_then(|loaded| {
-        let settings = Config::resolve_loaded(&loaded)?;
+        let settings = Config::resolve_loaded(&loaded, None)?;
         config::revisions::check_tree(settings.revisions.as_ref(), loaded.table_with_secrets())?;
         Ok((settings, loaded))
     });
