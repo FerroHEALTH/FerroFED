@@ -503,12 +503,18 @@ fn jar() -> Result<String, ReferenceError> {
 /// Returns the arguments Maven packages the reference implementation with.
 ///
 /// Maven runs in batch mode without its download progress, so a failure's
-/// tail shows Maven's own error.
-fn maven_command() -> [String; 7] {
+/// tail shows Maven's own error. It asks the remote again for a release or
+/// a download the shared local repository records as missing or failed, so
+/// one miss of a run is never read back by every later build of it
+/// (<https://maven.apache.org/ref/current/maven-embedder/cli.html>, `-U` and
+/// `-UA`).
+fn maven_command() -> [String; 9] {
     [
         "mvn".to_owned(),
         "--batch-mode".to_owned(),
         "--no-transfer-progress".to_owned(),
+        "--update-snapshots".to_owned(),
+        "--update-artifacts".to_owned(),
         format!("-Dmaven.repo.local={REPOSITORY_TARGET}"),
         format!("-Daether.transport.http.retryHandler.count={MAVEN_RETRIES}"),
         "package".to_owned(),

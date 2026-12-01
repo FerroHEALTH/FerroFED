@@ -1086,9 +1086,11 @@ jobs:
       # against (#1024), so the differential run needs no download from Maven
       # Central once a run has saved it. The key is the provenance record,
       # which holds the vendored commit and the manifest's sha256. This is a
-      # test lane: no release is built from this cache.
+      # test lane: no release is built from this cache. It is saved below,
+      # only after the run passed and without Maven's failure markers (#2216).
       - name: Restore the reference implementation's Maven repository
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: reference-maven
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/reference-maven
           key: reference-maven-${{ hashFiles('docs/specs/federation-ref/PROVENANCE.md') }}
@@ -1102,6 +1104,23 @@ jobs:
           cargo nextest run --profile ci --locked --workspace --all-features
           -E 'package(ferrofed-testkit) or test(/^e2e::/)'
           --no-tests=pass
+      # Maven records a download it could not make as a `*.lastUpdated` file
+      # and reads it back instead of asking again, so none is saved (#2216).
+      # The build container wrote the repository as root.
+      - name: Drop Maven's failure markers from the reference repository
+        if: ${{ steps.reference-maven.outputs.cache-hit != 'true' }}
+        env:
+          REFERENCE_MAVEN: ${{ runner.temp }}/reference-maven
+        run: |
+          if [[ -d "$REFERENCE_MAVEN" ]]; then
+            sudo find "$REFERENCE_MAVEN" -name '*.lastUpdated' -type f -delete
+          fi
+      - name: Save the reference implementation's Maven repository
+        if: ${{ steps.reference-maven.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/reference-maven
+          key: ${{ steps.reference-maven.outputs.cache-primary-key }}
       # The JUnit report of the gated run, for the conformance report.
       - name: Upload the gated JUnit report
         if: ${{ !cancelled() }}
