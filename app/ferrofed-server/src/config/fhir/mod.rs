@@ -245,6 +245,41 @@ pub struct FhirSettings {
     pub written: Fhir,
 }
 
+/// The `[fhir]` face a running process holds, which a reload's resolve keeps
+/// ([`Config::keeping`]). Two are equal when they are the same face.
+#[derive(Debug, Clone)]
+pub struct RunningFace(pub Arc<FhirSettings>);
+
+impl PartialEq for RunningFace {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Config {
+    /// Returns this configuration with `running`, the face the process
+    /// runs, which [`Config::resolve`] then keeps in place of compiling
+    /// `[fhir]` while `[fhir]` and `[eehrxf.terminology]` are as `running`
+    /// was resolved from.
+    #[must_use]
+    pub fn keeping(mut self, running: Option<RunningFace>) -> Self {
+        self.running_fhir = running;
+        self
+    }
+
+    /// The face the process runs, when `[fhir]` and `[eehrxf.terminology]`
+    /// are as it was resolved from.
+    pub(crate) fn kept_fhir(&self) -> Option<&FhirSettings> {
+        self.running_fhir
+            .as_ref()
+            .map(|running| running.0.as_ref())
+            .filter(|running| {
+                self.fhir.as_ref() == Some(&running.written)
+                    && self.eehrxf.terminology == running.terminology_written
+            })
+    }
+}
+
 impl FhirSettings {
     /// Returns the notes `config check` prints about the face: each Art
     /// 14(1) category received, with its member, then the categories this

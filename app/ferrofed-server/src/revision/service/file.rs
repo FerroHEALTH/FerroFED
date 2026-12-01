@@ -17,8 +17,8 @@ use super::{
 };
 use ferrofed_operator_api::revision::RevisionId;
 
-use crate::config::Config;
 use crate::config::error::Error;
+use crate::config::settings::Settings;
 use crate::config::tree::{console_keys, split, with_console_of, without_console};
 use crate::reload::log::{FileLoaded, FileRevision, LogError, RevisionLog};
 use crate::revision::resources::{remove, set, value_at};
@@ -78,7 +78,7 @@ impl Revisions {
                     .revision(current.revision)?
                     .ok_or(RevisionError::Unknown(current.revision))?;
                 return Ok(FileLoaded {
-                    config: self.validate(&running.toml)?.1,
+                    settings: self.validate(&running.toml)?.1,
                     file: FileRevision {
                         revision: running.id,
                         recorded: false,
@@ -96,7 +96,7 @@ impl Revisions {
                 self.unconfirmed_back(mark, reason)?;
                 continue;
             }
-            let (toml, config, console) = self.carried(&rest, current.as_ref(), &text)?;
+            let (toml, settings, console) = self.carried(&rest, current.as_ref(), &text)?;
             let head = history.last().map(|revision| revision.id);
             let draft = Draft {
                 origin: Origin::File,
@@ -125,7 +125,7 @@ impl Revisions {
                 recorded: true,
                 previous: running,
             };
-            return Ok(FileLoaded { config, file });
+            return Ok(FileLoaded { settings, file });
         }
         Err(Stale::Current {
             expected: None,
@@ -185,14 +185,14 @@ impl Revisions {
         rest: &toml::Table,
         current: Option<&Current>,
         text: &str,
-    ) -> Result<(String, Config, Vec<Resource>), RevisionError> {
+    ) -> Result<(String, Settings, Vec<Resource>), RevisionError> {
         let running = match current {
             Some(mark) => self.store.revision(mark.revision)?,
             None => None,
         };
         let Some(running) = running else {
-            let (written, config) = self.validate(text)?;
-            return Ok((written, config, Vec::new()));
+            let (written, settings) = self.validate(text)?;
+            return Ok((written, settings, Vec::new()));
         };
         let running_table = held_table(&running)?;
         let mut carried = with_console_of(rest, &running_table);
@@ -210,13 +210,13 @@ impl Revisions {
             }
         }
         if carried == *rest {
-            let (written, config) = self.validate(text)?;
-            return Ok((written, config, Vec::new()));
+            let (written, settings) = self.validate(text)?;
+            return Ok((written, settings, Vec::new()));
         }
         let written =
             toml::to_string(&carried).map_err(|source| Refused::from(Error::assemble(source)))?;
         match self.validate(&written) {
-            Ok((written, config)) => Ok((written, config, console)),
+            Ok((written, settings)) => Ok((written, settings, console)),
             Err(refused) => {
                 let keys: Vec<String> = console_keys(&carried)
                     .into_iter()
@@ -228,8 +228,8 @@ impl Revisions {
                     error = crate::chain(&refused),
                     "the console's resources are refused beside the file's configuration and left out of its revision; the running revision still holds them"
                 );
-                let (written, config) = self.validate(text)?;
-                Ok((written, config, Vec::new()))
+                let (written, settings) = self.validate(text)?;
+                Ok((written, settings, Vec::new()))
             }
         }
     }

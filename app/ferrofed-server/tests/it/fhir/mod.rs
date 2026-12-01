@@ -32,6 +32,7 @@ pub(crate) mod prescriptions;
 mod receipt;
 mod receive;
 mod refusals;
+mod reload;
 mod serving;
 mod summary;
 #[cfg(feature = "binding-ihe")]
@@ -64,7 +65,7 @@ type TestResult = Result<(), Box<dyn Error>>;
 const FHIR: &str = "/fhir";
 
 /// The public URL of the gateway under test, in the `example.org` domain.
-const PUBLIC: &str = "https://gw.example.org";
+pub(crate) const PUBLIC: &str = "https://gw.example.org";
 
 /// The uid of the composition node A holds.
 pub(crate) const UID_A: &str = "7c4e1d20-0000-4000-8000-0000000000a1::cdr-a.example.org::1";
@@ -86,7 +87,7 @@ const BIRTH_DATE: &str = "1970-01-01";
 
 /// A PDQm Supplier base no test reaches, for a configuration that is only
 /// read.
-const UNREACHED_SUPPLIER: &str = "http://127.0.0.1:9/fhir/";
+pub(crate) const UNREACHED_SUPPLIER: &str = "http://127.0.0.1:9/fhir/";
 
 /// The test patient as the Supplier answers with it, under its identifier,
 /// with a synthetic name and birth date.
@@ -103,7 +104,7 @@ pub(crate) async fn supplier() -> Server {
 /// fixture mapping, and the `[pdqm]` table of the Supplier at `pdq` the
 /// summary header is asked of, whose master domain is the test patient's
 /// namespace, in which a received patient is resolved too.
-fn fhir_tables(pdq: &str) -> String {
+pub(crate) fn fhir_tables(pdq: &str) -> String {
     fhir_tables_with(pdq, &format!("receive_namespaces = [\"{NAMESPACE}\"]"), "")
 }
 

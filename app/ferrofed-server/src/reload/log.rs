@@ -13,7 +13,7 @@ use std::fmt;
 
 use ferrofed_operator_api::revision::RevisionId;
 
-use crate::config::Config;
+use crate::config::settings::Settings;
 
 /// Why the configuration revisions refused what a reload asked of them.
 ///
@@ -59,8 +59,9 @@ pub struct FileRevision {
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct FileLoaded {
-    /// The configuration, the revision beside the file's bootstrap core.
-    pub config: Config,
+    /// The settings the revision resolves to beside the file's bootstrap
+    /// core.
+    pub settings: Settings,
     /// The revision it is, and whether the load recorded it.
     pub file: FileRevision,
 }

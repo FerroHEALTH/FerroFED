@@ -100,7 +100,8 @@ fn reloading(dir: &Path, (a, b): (&str, &str)) -> Result<Reloader, Box<dyn Error
             crossref(&[("node-a", EHR_A), ("node-b", EHR_B)])
         )),
     )?;
-    let settings = Config::resolve_loaded(&Config::load(&crate::support::file_sources(&config))?)?;
+    let settings =
+        Config::resolve_loaded(&Config::load(&crate::support::file_sources(&config))?, None)?;
     let state = Arc::new(AppState::build(&settings)?);
     Ok(Reloader::new(Some(config), settings, state))
 }

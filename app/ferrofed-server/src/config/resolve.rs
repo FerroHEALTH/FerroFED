@@ -86,7 +86,8 @@ impl Config {
     /// `server.trusted_proxies` that is no address or CIDR block
     /// ([`ServerFault::TrustedProxy`]). `[fhir]` is refused as
     /// [`Fhir::resolve`](crate::config::fhir::Fhir::resolve) refuses it
-    /// ([`Error::Fhir`]).
+    /// ([`Error::Fhir`]), unless the face the process runs is kept
+    /// ([`Config::keeping`]), which compiles nothing.
     pub fn resolve(&self) -> Result<Settings, Error> {
         let listen = self.server.listen;
         let base_path = crate::config::server::resolve_base_path(&self.server)?;
@@ -348,7 +349,7 @@ impl Config {
 
 impl Config {
     /// Resolves `[fhir]` with the terminology `[eehrxf.terminology]` gives
-    /// it.
+    /// it, or keeps the face the process runs ([`Config::keeping`]).
     ///
     /// # Errors
     ///
@@ -358,6 +359,11 @@ impl Config {
         base_path: &crate::config::base_path::BasePath,
         public_url: Option<&PublicUrl>,
     ) -> Result<Option<crate::config::fhir::FhirSettings>, Error> {
+        // NOTE: no specification governs this: our own design; a reload never applies
+        // `[fhir]`, so it keeps the running face unless a changed table must be checked.
+        if let Some(running) = self.kept_fhir() {
+            return Ok(Some(running.clone()));
+        }
         let terminology = self.resolve_terminology()?;
         let mut fhir = self.resolve_fhir(base_path, public_url)?;
         if let Some(fhir) = &mut fhir {
