@@ -54,7 +54,7 @@ and no other part of the record carries it:
 |---|---|
 | the IHE IUA `subject_name` | `who.display`, as BALP 1.1.4 §3:5.7.5.4 maps it |
 | the IHE IUA `national_provider_identifier` | an `ihe-otherId` extension, its `valueIdentifier` typed `NPI` (HL7 v2 table 0203), as BALP 1.1.4 §3:5.7.5.4 maps it |
-| the assurance level, `low`, `substantial` or `high` (Regulation (EU) No 910/2014 Art 8(2)) | an `ihe-assuranceLevel` extension, its `valueCodeableConcept` coded with the level's name |
+| the assurance level, `low`, `substantial` or `high` (Regulation (EU) No 910/2014 Art 8(2)) | an `ihe-assuranceLevel` extension, its `valueCodeableConcept` coded with the level's URI from the IANA Level of Assurance Profiles registry (RFC 6711), `http://eidas.europa.eu/LoA/substantial` for example, in the system `urn:ietf:rfc:3986` |
 | who acts: `person` when the token's `sub` names a natural person, `client` when a client application acts for the professional the token names | a `role` coded `person` or `client` |
 
 The assurance level is recorded only when the issuer's

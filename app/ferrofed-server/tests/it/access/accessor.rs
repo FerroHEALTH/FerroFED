@@ -41,6 +41,14 @@ const SUBSTANTIAL: &str = "urn:example:loa:substantial";
 /// The `acr` value the test issuer states for level high.
 const HIGH: &str = "urn:example:loa:high";
 
+/// The eIDAS substantial level as BALP's `ihe-assuranceLevel` codes it: its
+/// URI in the IANA Level of Assurance Profiles registry (RFC 6711), in the
+/// URI system.
+const LOA_SUBSTANTIAL: [&str; 2] = [
+    "urn:ietf:rfc:3986",
+    "http://eidas.europa.eu/LoA/substantial",
+];
+
 /// A synthetic professional's name (IHE IUA `subject_name`).
 const NAME: &str = "Qz7 Example Clinician";
 
@@ -152,13 +160,29 @@ fn extension(agent: &Value, name: &str, pointer: &str) -> Vec<String> {
         .collect()
 }
 
-/// The assurance levels `agent` carries.
-fn levels(agent: &Value) -> Vec<String> {
-    extension(
+/// The assurance levels `agent` carries, each as its coding's system and
+/// code.
+fn levels(agent: &Value) -> Vec<[String; 2]> {
+    let systems = extension(
+        agent,
+        "ihe-assuranceLevel",
+        "/valueCodeableConcept/coding/0/system",
+    );
+    let codes = extension(
         agent,
         "ihe-assuranceLevel",
         "/valueCodeableConcept/coding/0/code",
-    )
+    );
+    assert_eq!(
+        systems.len(),
+        codes.len(),
+        "a level without its system: {agent}"
+    );
+    systems
+        .into_iter()
+        .zip(codes)
+        .map(|(system, code)| [system, code])
+        .collect()
 }
 
 /// The provider identifiers `agent` carries.
@@ -215,7 +239,7 @@ async fn a_person_is_recorded_with_the_professional_and_the_verified_level() -> 
     assert_eq!(person["who"]["identifier"]["value"], claims.sub.as_str());
     assert_eq!(person["who"]["display"], NAME, "IUA subject_name");
     assert_eq!(identifiers(person), [IDENTIFIER], "IUA npi");
-    assert_eq!(levels(person), ["substantial"], "Art 8(2)(b)");
+    assert_eq!(levels(person), [LOA_SUBSTANTIAL], "Art 8(2)(b)");
     assert_eq!(acting(person), Some("person"));
     only_in_the_person(&record, &[NAME, IDENTIFIER, "ihe-assuranceLevel"]);
     Ok(())
@@ -298,7 +322,7 @@ async fn a_token_naming_no_professional_records_none() -> TestResult {
     let person = person(&record)?;
     assert!(identifiers(person).is_empty(), "{person}");
     assert!(person["who"].get("display").is_none(), "{person}");
-    assert_eq!(levels(person), ["substantial"]);
+    assert_eq!(levels(person), [LOA_SUBSTANTIAL]);
     Ok(())
 }
 

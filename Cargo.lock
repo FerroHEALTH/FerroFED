@@ -1100,9 +1100,9 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "eehrxf"
-version = "0.56.0"
+version = "0.57.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fee83ab723f1251f5b32a485f9e75317d89d512c7c23e693933d07e34f0d7440"
+checksum = "c5f75c684d62976962a3e87f1a314989f257986fe1d309f9a4384d089abb2091"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1127,9 +1127,9 @@ dependencies = [
 
 [[package]]
 name = "ehds-logging"
-version = "0.34.0"
+version = "0.38.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bfbd6e0bdea35b3b0f543bcfdc1b7b41faf4ccf5069c4107a2083f1d91234f7"
+checksum = "8e3ff199265d96b8c8e0d95288dfe3618e86bd10ee70e0c47f66b08241b69940"
 dependencies = [
  "async-trait",
  "ihe-atna",
@@ -1229,9 +1229,9 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "ferrobridge-fhirpath"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7f78b440104df4ec58553dedf0132bd8a89aa7ea75b00523578721e15f104ed"
+checksum = "15d310d5c48f4daf3d21d2caa9c37625def3058d6bcc02bf31d23c196c89adfc"
 dependencies = [
  "base64 0.23.1",
  "chumsky",
@@ -1248,9 +1248,9 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-term"
-version = "0.28.0"
+version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40d1a78b31a18645b56b81267e27dbb335f2661f4e53de25087503aedc0598ec"
+checksum = "eaa1652038c0d32b0d42958621af51920fcd4cd1d1fb4cb6a03275aa13feb2c1"
 dependencies = [
  "async-trait",
  "backon",
@@ -1268,9 +1268,9 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-validator"
-version = "0.29.0"
+version = "0.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22715019d6ac5971ee8fd91107ae567a941068fbb67d412bde602d1796625a21"
+checksum = "ff13e4ef26da7b741492b99fcdaf9d8d2c3a1337a33f151f59dbbfc3d8d0c4ea"
 dependencies = [
  "ferrobridge-fhirpath",
  "ferrobridge-term",
@@ -1823,9 +1823,9 @@ dependencies = [
 
 [[package]]
 name = "fhir-types"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "98a31f7a837d45e8e763db614ef686b80e938f799737fb9761ebbf062c00ff87"
+checksum = "661ed5f0533ebdd69586047388dfc5af2bc26dab0d4b735a2d78ed909d163789"
 dependencies = [
  "quick-xml",
  "regex",
@@ -1835,9 +1835,9 @@ dependencies = [
 
 [[package]]
 name = "fhirconnect"
-version = "0.19.0"
+version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b89a03395e4b34405635a7adfa0eef71cba00c0b138ba498ee4da650914aa5b3"
+checksum = "b3e8dc722a951338ac3d814c665bcf32aa733b3e41d21f07d5db3fec268948d2"
 dependencies = [
  "base64 0.23.1",
  "fhir-types",
@@ -2538,9 +2538,9 @@ dependencies = [
 
 [[package]]
 name = "ihe-atna"
-version = "0.34.0"
+version = "0.38.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff753266ed970e2d85c212d87d838bc50e03f416a729b3e4ec0a6958c06c4c17"
+checksum = "97a99c9740269a6f899c12257c65cfde9829e899b949ec30c202a3e4aa383f58"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2562,9 +2562,9 @@ dependencies = [
 
 [[package]]
 name = "ihe-iti"
-version = "0.32.2"
+version = "0.33.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "398e20b1ed00613c2c20e2d347ef110474f27bad75bd75e2983e53946c2e170e"
+checksum = "535f28d31a528e6a5c5a4271997644dbb22053bb3763b2cb205d5e6a8c3080f3"
 dependencies = [
  "async-trait",
  "ferrohealth-smart",
@@ -3086,9 +3086,9 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "nl-generic-functions"
-version = "0.32.3"
+version = "0.33.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38541e5177a28f1a0e4729f264f37a9456fc35394fc3f0721b9d738563965992"
+checksum = "38b61f1239cc2cf6ae728b1c5a282c8877395a2a6ac11e05c5a6e5e51b42cd9d"
 dependencies = [
  "base64 0.23.1",
  "ferrohealth-smart",
