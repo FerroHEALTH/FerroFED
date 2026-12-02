@@ -1047,12 +1047,23 @@ jobs:
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-nextest
-      - name: Run the server's tests in the build
+      - name: Build the server's tests in the build
         env:
           FEATURES: ${{ matrix.features }}
         run: >-
           cargo nextest run --profile ci --locked --package ferrofed-server
-          --no-default-features --features "${FEATURES}" --no-tests=pass
+          --no-default-features --features "${FEATURES}" --no-run
+      # NOTE: the tests' temporary directories sit in memory (tmpfs, half the
+      # runner's RAM) because a runner-wide disk stall timed out a localization (#2237).
+      - name: Run the server's tests in the build
+        env:
+          FEATURES: ${{ matrix.features }}
+        run: |
+          mkdir -p /dev/shm/ferrofed-tests
+          df -h /dev/shm
+          TMPDIR=/dev/shm/ferrofed-tests cargo nextest run --profile ci --locked \
+            --package ferrofed-server --no-default-features --features "${FEATURES}" \
+            --no-tests=pass
 
   # The container-backed suite (#39; no specification governs it: our own
   # design). Every such test checks FERROFED_E2E first and returns early without it, so the
