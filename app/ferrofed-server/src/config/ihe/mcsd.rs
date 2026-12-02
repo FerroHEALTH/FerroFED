@@ -40,6 +40,7 @@ const URL_KEY: &str = "registry.mcsd.endpoint.url";
 /// directory can neither hold it nor fill the gateway's memory (no
 /// specification governs these limits: our own design).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct McsdDirectory {
     /// The directory's FHIR base, `http` or `https` with no user name or

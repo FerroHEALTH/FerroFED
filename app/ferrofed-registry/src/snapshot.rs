@@ -31,6 +31,7 @@ pub mod join;
 /// HL7 `endpoint-connection-type` code, marks a member's own endpoint for
 /// the exchange format ([`crate::native`]), never a Query API endpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub enum ConnectionType {
     /// The openEHR ITS-REST Query API (`openehr-rest-query`).
     #[serde(rename = "openehr-rest-query")]
@@ -77,6 +78,7 @@ impl ConnectionType {
 /// reason and never contacted (§11.1); the rule for a suspended member is
 /// FerroFED's own, because §12b.3 leaves revocation open.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum EndpointStatus {
     /// The endpoint is in service; the default when the document is silent.

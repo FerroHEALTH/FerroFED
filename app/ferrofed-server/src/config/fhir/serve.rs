@@ -14,13 +14,14 @@ use std::path::{Path, PathBuf};
 use eehrxf::category::Category;
 use ferrofed_eehrxf::prescriptions::mapped::{MapMode, Template};
 use ferrofed_eehrxf::serving::Serving;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{Fhir, FhirError};
 
 /// One `[[fhir.serve]]` entry: the members that serve one Art 14(1)
 /// category resource by resource.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct ServeEntry {
     /// The category, by its HL7 Europe priority category code:
@@ -32,7 +33,8 @@ pub struct ServeEntry {
 }
 
 /// One member of a `[[fhir.serve]]` entry.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(untagged)]
 pub enum ServeMember {
     /// The node id of a member that serves the category on its own
@@ -54,7 +56,8 @@ impl ServeMember {
 }
 
 /// A `[[fhir.serve]]` member written as a table.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct DeclaredMember {
     /// The node id of the member.
@@ -83,7 +86,8 @@ pub struct DeclaredMember {
 }
 
 /// How a member serves a category on the FHIR face.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum ServeMode {
     /// On its own `hl7-fhir-rest` endpoint, passed through.

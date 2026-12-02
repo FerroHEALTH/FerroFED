@@ -74,6 +74,7 @@
 # Reference
 
 - [Command-line reference](reference/cli.md)
+- [Configuration reference](reference/configuration.md)
 - [Errors and status codes](integrate/errors.md)
 - [Metrics](operate/metrics.md)
 - [What the gateway sends a node](operate/node-requests.md)

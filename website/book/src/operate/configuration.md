@@ -188,7 +188,10 @@ header value or anything from a request.
 
 ## The file
 
-The sections, and the page that covers each:
+The [configuration reference](../reference/configuration.md) lists every key
+with its type, its default and the environment variable that sets it,
+generated from the configuration types. The sections, and the page that
+explains each:
 
 | Key or section | What it sets | Page |
 |---|---|---|

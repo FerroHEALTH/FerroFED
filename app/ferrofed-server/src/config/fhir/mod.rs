@@ -60,6 +60,7 @@ const OWN_SEGMENTS: [&str; 4] = ["v1", "health", "operator", ".well-known"];
 
 /// The `[fhir]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Fhir {
     /// The path the face is served under, `{fhir-base}`.
@@ -118,6 +119,7 @@ impl Default for Fhir {
 /// One `[[fhir.receive]]` entry: the member that stores the documents of
 /// one Art 14(1) category, and how a document of it is checked and mapped.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct ReceiveEntry {
     /// The category, by its HL7 Europe priority category code, such as
@@ -150,6 +152,7 @@ pub struct ReceiveEntry {
 
 /// The `[fhir.operator]` table.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Operator {
     /// Its display name.
@@ -162,6 +165,7 @@ pub struct Operator {
 
 /// One `[[fhir.mapping]]` entry.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct MappingEntry {
     /// The section it feeds, by the slug of its section query, such as

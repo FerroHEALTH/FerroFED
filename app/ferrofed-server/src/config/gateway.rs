@@ -24,6 +24,7 @@ pub const HOST_NAME_ENV: &str = "HOSTNAME";
 
 /// The gateway's own keys.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Gateway {
     /// The absolute URL clients reach `{base}` at, such as

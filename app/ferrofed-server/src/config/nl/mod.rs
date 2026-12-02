@@ -30,6 +30,7 @@ use crate::config::{Config, NodeCredentials};
 
 /// The Dutch Generic Functions, as the configuration writes them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct NlGf {
     /// The NVI localizer (`[nl_gf.nvi]`).

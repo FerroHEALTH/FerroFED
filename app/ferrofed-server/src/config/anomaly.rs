@@ -30,6 +30,7 @@ use crate::config::error::Error;
 
 /// `[anomaly]` as written.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Anomaly {
     /// The requests for one patient, by the patient the treatment
@@ -44,6 +45,7 @@ pub struct Anomaly {
 
 /// One `[anomaly.*]` rule as written.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct RuleTable {
     /// How many requests the window holds before the next one is a breach.

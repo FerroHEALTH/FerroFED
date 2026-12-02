@@ -17,13 +17,14 @@
 use std::path::PathBuf;
 
 use ferrofed_operator_api::console::ConsoleMember;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::config::error::Error;
 use crate::config::revisions::RevisionsFault;
 
 /// The federation's membership.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Registry {
     /// The reviewed registry document naming the organisations, nodes and
@@ -69,7 +70,8 @@ impl Registry {
 }
 
 /// The form of the registry document.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum RegistryFormat {
     /// The native TOML form: `[[organisation]]`, `[[node]]`, `[[endpoint]]`

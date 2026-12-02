@@ -15,7 +15,7 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use ferrofed_registry::id::NodeId;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::role::behalf::OnBehalfOf;
@@ -104,7 +104,8 @@ pub trait Localizer: Send + Sync {
 /// What the gateway does when a configured localizer does not answer,
 /// `federation.localization.on_failure` in `OPTIONS {base}/` (§14.1, §7a.2,
 /// N4, N30).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum OnFailure {
     /// The default: no member is a candidate, every member is `not-localized`

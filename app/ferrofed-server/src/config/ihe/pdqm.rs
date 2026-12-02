@@ -64,6 +64,7 @@ pub const PDQM_ENDPOINT: &str = "pdqm.endpoint";
 
 /// The PDQm demographics step, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Pdqm {
     /// The Supplier's FHIR base and how it is reached: `https`, `http` under

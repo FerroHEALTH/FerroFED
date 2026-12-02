@@ -91,13 +91,14 @@ use ehds_logging::map::{CategoryMap, Declared};
 use ehds_logging::record::Purpose;
 use ehds_logging::retention::{FLOOR_YEARS, RetentionPolicy};
 use ferrofed_identity::role::patient::IdentifierNamespace;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::config::error::Error;
 use crate::config::error::access_log::AccessLogFault;
 
 /// `[access_log]`, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct AccessLog {
     /// The categories national law adds (Art 14(1) third subparagraph),
@@ -144,6 +145,7 @@ impl Default for AccessLog {
 
 /// `[access_log.retention]`, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Retention {
     /// The years every record is kept, at least three.
@@ -173,7 +175,8 @@ pub const ORIGIN_SYSTEM_DEFINITION: &str =
     include_str!("../access/CodeSystem-access-log-origin.json");
 
 /// `[access_log.labels]`, as the configuration writes it.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Labels {
     /// The code system an origin with no labels of its own is labelled in,
@@ -200,6 +203,7 @@ impl Default for Labels {
 
 /// One `[[access_log.emergency_purpose]]`, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct EmergencyPurpose {
     /// The code system, such as the HL7 v3 `ActReason` system; absent, the

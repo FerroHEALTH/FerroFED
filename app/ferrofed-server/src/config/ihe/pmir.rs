@@ -46,7 +46,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ferrofed_identity::profile::Profile;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use url::Url;
 
 use crate::ITS_REST_PREFIX;
@@ -63,6 +63,7 @@ pub const ENDPOINT_KEY: &str = "pmir.endpoint";
 
 /// The PMIR identity feed, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Pmir {
     /// The Patient Identity Registry's FHIR base, with no user name or
@@ -102,7 +103,8 @@ const CALLBACK_URL: &str = "pmir.callback_url";
 /// Every gateway that shares a `callback_url` shares the one subscription
 /// that names it, so a drain deletes it only when the operator says no other
 /// gateway relies on it.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum OnDrain {

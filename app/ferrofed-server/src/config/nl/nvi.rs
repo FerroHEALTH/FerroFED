@@ -73,6 +73,7 @@ use crate::config::{Config, transport};
 
 /// The NVI localizer, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Nvi {
     /// The Localization Service's FHIR base, `https`, and how it is reached:

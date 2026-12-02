@@ -64,6 +64,7 @@ use ferrohealth_secret::file::read_secret;
 
 /// The XCPD localizer, as the configuration writes it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Xcpd {
     /// The gateway's own device OID, the sender of every request.
@@ -95,6 +96,7 @@ pub struct Xcpd {
 
 /// One responding gateway.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct XcpdGateway {
     /// The SOAP endpoint, `https`, and how it is reached: the mutual TLS of

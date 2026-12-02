@@ -73,6 +73,7 @@ pub const MITZ_ENDPOINT: &str = "nl_gf.mitz.endpoint";
 
 /// The Mitz consent pre-filter, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Mitz {
     /// The endpoint of the closed authorization question, `https`, and how
@@ -105,6 +106,7 @@ impl Default for Mitz {
 
 /// One member's data holder, as the configuration writes it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Holder {
     /// The care provider's URA, when neither the NVI custodians nor the

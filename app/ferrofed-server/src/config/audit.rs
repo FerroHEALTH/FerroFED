@@ -67,6 +67,7 @@ use crate::config::transport::{self, CleartextError, ProtectedSite};
 /// Where audit records go: the `destination` of `[audit]`, and the `audit`
 /// of the IHE binding's `[xcpd]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum AuditDestination {
     /// The Audit Record Repository the table's own repository section
@@ -94,6 +95,7 @@ impl AuditDestination {
 
 /// `[audit]`, as the configuration writes it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Audit {
     /// Where the records go: `repository`, `log`, or `off`, which only
@@ -107,6 +109,7 @@ pub struct Audit {
 
 /// `[audit.repository]`, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct FeedRepository {
     /// The repository's FHIR base and how it is reached: `https`, `http`

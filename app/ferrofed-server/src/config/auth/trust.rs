@@ -19,7 +19,7 @@ use ferrohealth_secret::secret_url::SecretUrl;
 use ferrohealth_smart::resource::Settings as KeySetSettings;
 use ferrohealth_smart::resource::introspection::IntrospectionSettings;
 use http::HeaderName;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::config::auth::{
     AuthFault, AuthMode, IssuerSettings, PatientBinding, Verification, fault,
@@ -28,6 +28,7 @@ use crate::config::error::Error;
 
 /// `[trust]` as written.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Trust {
     /// `token`, the default: every caller presents a bearer access token.
@@ -44,7 +45,8 @@ pub struct Trust {
 }
 
 /// How callers reach the gateway.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 #[non_exhaustive]
 pub enum Mode {
@@ -58,6 +60,7 @@ pub enum Mode {
 
 /// `[trust.purpose_of_use]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct PurposeOfUse {
     /// Whether a token must carry a purpose of use; `true` by default, and a
@@ -73,6 +76,7 @@ impl Default for PurposeOfUse {
 
 /// `[trust.edge]`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Edge {
     /// The request header the edge's signed assertion travels in.
@@ -81,6 +85,7 @@ pub struct Edge {
 
 /// One `[[trust.issuer]]`: the policy over one trusted issuer's tokens.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct TrustedIssuer {
     /// The issuer identifier its tokens carry in `iss`, which an
@@ -107,6 +112,7 @@ pub struct TrustedIssuer {
 /// master07 §Context Selection) is read as an identifier in that system and
 /// resolved through the cross-reference to each member's `ehr_id` (§5.2).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct PatientIssuer {
     /// The registry endpoint id of the member whose platform issues the

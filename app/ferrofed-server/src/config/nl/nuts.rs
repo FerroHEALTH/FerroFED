@@ -39,6 +39,7 @@ pub const KEY: &str = "nuts";
 ///
 /// No field has a default but `client_id`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Nuts {
     /// The authorization server's issuer identifier (RFC 8414 §2); `https`
@@ -70,6 +71,7 @@ pub struct Nuts {
 
 /// One Verifiable Credential the gateway presents in the Nuts grant.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct NutsCredential {
     /// The input descriptor of the authorization server's Presentation

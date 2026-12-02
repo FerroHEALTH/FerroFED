@@ -16,3 +16,6 @@ conformance/requirements.tsv linguist-generated
 # Rendered from the clap definition by the ferrofed-server test cli_reference,
 # which fails when the page is stale.
 website/book/src/reference/cli.md linguist-generated
+# Rendered from the configuration types by the ferrofed-server test
+# config_reference, which fails when the page is stale.
+website/book/src/reference/configuration.md linguist-generated
