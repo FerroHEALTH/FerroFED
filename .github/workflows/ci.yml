@@ -977,7 +977,15 @@ jobs:
       # that hold a patient summary document to the vendored profiles also
       # write it under FERROFED_EMIT_DIR, for the fhir-validator job.
       - if: github.event_name != 'merge_group'
-        run: cargo nextest run --profile ci --workspace --locked --all-features --no-tests=pass
+        run: cargo nextest run --profile ci --workspace --locked --all-features --no-run
+      # NOTE: the tests' temporary directories sit in memory (tmpfs, half the
+      # runner's RAM) because a runner-wide disk stall timed out a localization (#2237).
+      - if: github.event_name != 'merge_group'
+        run: |
+          mkdir -p /dev/shm/ferrofed-tests
+          df -h /dev/shm
+          TMPDIR=/dev/shm/ferrofed-tests cargo nextest run --profile ci --workspace \
+            --locked --all-features --no-tests=pass
         env:
           FERROFED_EMIT_DIR: ${{ runner.temp }}/eehrxf-documents
       # The merge group's smoke set: the pull request ran every suite, so the
@@ -987,7 +995,9 @@ jobs:
         run: |
           set -euo pipefail
           cargo nextest run --profile ci --workspace --all-features --no-run --locked
-          cargo nextest run --profile ci --workspace --lib --bins --all-features --locked --no-tests=pass
+          mkdir -p /dev/shm/ferrofed-tests
+          TMPDIR=/dev/shm/ferrofed-tests cargo nextest run --profile ci --workspace --lib \
+            --bins --all-features --locked --no-tests=pass
       - name: Upload the emitted exchange-format documents
         if: github.event_name != 'merge_group'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
