@@ -5,7 +5,7 @@
   report writes a display on its 1.0.0-alpha category and Study Instance UID
   type codings.
 - A national contact point's token carries the eHDSI attributes IHE IUA
-  names as its `extensions.ihe_iua` claims (IHE IUA §3.71.4.2.2.1.1), the
+  names as its `extensions.ihe_iua` claims (IHE ITI TF-2 3.71.4.2.2.1.1), the
   TRC patient as `person_id`, and the rest under `ehdsi`; `mapping =
   "ehdsi"` reads them there, so the contact point's authorization server
   moves with the gateway.

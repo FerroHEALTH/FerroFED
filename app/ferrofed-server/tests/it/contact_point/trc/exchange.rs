@@ -273,7 +273,7 @@ async fn a_full_exchange_reaches_the_trc_patients_member() -> TestResult {
     let ehdsi = &claims["ehdsi"];
     let iua = &claims["extensions"]["ihe_iua"];
     assert_eq!(ehdsi["professional"]["hp_identifier"], HP_ID, "{claims}");
-    // NOTE: IHE IUA §3.71.4.2.2.1.1; an attribute IUA has a claim for is that
+    // NOTE: IHE ITI TF-2 3.71.4.2.2.1.1; an attribute IUA has a claim for is that
     // claim under extensions.ihe_iua (ferrohealth-smart 0.40).
     assert_eq!(iua["subject_name"], HP_NAME, "{claims}");
     assert_eq!(iua["subject_organization_id"], ORGANIZATION_ID, "{claims}");

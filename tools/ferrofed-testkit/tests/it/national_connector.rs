@@ -65,7 +65,7 @@ fn the_token_carries_what_an_ehdsi_assertion_provides_bound_to_the_certificate()
     assert_eq!(claims["client_id"], CLIENT_ID);
     assert_eq!(claims["sub"], CLIENT_ID, "a client token");
     assert_eq!(claims["aud"], AUDIENCE);
-    // NOTE: IHE IUA §3.71.4.2.2.1.1; an attribute IUA has a claim for is that claim
+    // NOTE: IHE ITI TF-2 3.71.4.2.2.1.1; an attribute IUA has a claim for is that claim
     // under extensions.ihe_iua, and person_id is the TRC patient (SAML Profile 10.0.0 §4.3).
     let iua = &claims["extensions"]["ihe_iua"];
     assert!(

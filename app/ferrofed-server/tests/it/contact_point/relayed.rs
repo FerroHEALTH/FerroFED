@@ -94,7 +94,7 @@ async fn each_node_is_told_the_asserted_attributes_and_no_name() -> TestResult {
 }
 
 /// N33, §5.4.1: the IUA `person_id` a contact point's token carries is the
-/// TRC patient's identifier (IHE IUA §3.71.4.2.2.1.1, eHDSI SAML Profile
+/// TRC patient's identifier (IHE ITI TF-2 3.71.4.2.2.1.1, eHDSI SAML Profile
 /// 10.0.0 §4.3), so no byte of it, nor of the bare patient value, reaches
 /// any node, in the conveyance or any other part of the request.
 // conformance: CP-26 track-10

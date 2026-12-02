@@ -78,7 +78,7 @@ url_file = "/run/secrets/ferrofed/store-url"
 
 Your contact point's authorization server writes what it read from the
 validated HP Identity Assertion and the treatment relationship confirmation
-(TRC) into the token. Each attribute IHE IUA §3.71.4.2.2.1.1 has a claim
+(TRC) into the token. Each attribute IHE ITI TF-2 3.71.4.2.2.1.1 has a claim
 for is that claim under `extensions.ihe_iua`: `subject_name`,
 `subject_organization`, `subject_organization_id`, `subject_role`,
 `purpose_of_use`, `home_community_id`, `national_provider_identifier` and

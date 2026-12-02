@@ -403,7 +403,7 @@ impl Serialize for Claims {
 }
 
 /// The `extensions` and `ehdsi` claims of `claims`: each asserted field
-/// IHE IUA §3.71.4.2.2.1.1 has a claim for at that claim under
+/// IHE ITI TF-2 3.71.4.2.2.1.1 has a claim for at that claim under
 /// `extensions.ihe_iua`, over the IUA extension the claims set, and every
 /// other under `ehdsi`, nested at the dots, as a MyHealth@EU contact
 /// point's authorization server writes them
