@@ -15,7 +15,8 @@
 #                  document and verdict rows, each guide core, laboratory,
 #                  discharge, vaccination, eps, epd or imaging, each
 #                  verdict valid or invalid, and each invalid one's cause
-#                  an issue (#N or Owner/Repo#N), - for a valid one; the
+#                  one or more issues (#N or Owner/Repo#N) separated by one
+#                  space, - for a valid one; the
 #                  validator lane holds the rows to its run;
 #   the badges     every badge scripts/conformance/myhealth-eu.sh renders
 #                  equals its file, and each CI-line badge carries the EU
@@ -94,7 +95,7 @@ check_verdicts() {
     case "$guide" in core | laboratory | discharge | vaccination | eps | epd | imaging) ;; *) fail "$record: '$guide' is no MyHealth@EU guide the lane checks." ;; esac
     case "$verdict" in
     valid) [[ "$cause" == - ]] || fail "$record: valid $document names the cause '$cause', not -." ;;
-    invalid) [[ "$cause" =~ ^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+$ ]] || fail "$record: invalid $document names no issue as its cause ('$cause')." ;;
+    invalid) [[ "$cause" =~ ^(([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+)( ([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+)*$ ]] || fail "$record: invalid $document names no issue as its cause ('$cause')." ;;
     *) fail "$record: $document has verdict '$verdict', not valid or invalid." ;;
     esac
     [[ "$document" == *.json ]] || fail "$record: '$document' is no emitted document."
@@ -180,6 +181,12 @@ self_test() {
     echo "myhealth-eu-ci: self-test failed: verdicts with their causes were refused" >&2
     exit 1
   }
+  printf 'guide\tdocument\tverdict\tcause\nimaging\tb.json\tinvalid\t#2134 FerroHEALTH/FerroFED#212\n' > "$work/two-causes.tsv"
+  check_verdicts "$work/two-causes.tsv" 2> /dev/null
+  [[ "$failed" -eq 0 ]] || {
+    echo "myhealth-eu-ci: self-test failed: an invalid verdict naming two issues was refused" >&2
+    exit 1
+  }
   printf 'guide\tdocument\tverdict\tcause\neps\ta.json\tinvalid\t-\n' > "$work/uncaused.tsv"
   check_verdicts "$work/uncaused.tsv" 2> /dev/null
   [[ "$failed" -eq 1 ]] || {
@@ -187,6 +194,15 @@ self_test() {
     exit 1
   }
   failed=0
+  for cause in '#2134,#2221' '#2134  #2221' '#2134 ' 'see #2134'; do
+    printf 'guide\tdocument\tverdict\tcause\nimaging\tb.json\tinvalid\t%s\n' "$cause" > "$work/miscaused.tsv"
+    check_verdicts "$work/miscaused.tsv" 2> /dev/null
+    [[ "$failed" -eq 1 ]] || {
+      echo "myhealth-eu-ci: self-test failed: the cause '$cause' passed" >&2
+      exit 1
+    }
+    failed=0
+  done
   echo "myhealth-eu-ci: self-test OK."
 }
 

@@ -47,12 +47,17 @@ the `myhealth-eu` transcoding of `[eehrxf.terminology]`
 A summary written without it carries the codes as recorded, which the
 guide's required bindings, such as `AllergyIntolerance.code` to
 `eHDSIAllergenWithExceptions`, need not hold, so it is held to the HL7
-Europe profiles and MyHealth@EU Core alone. The imaging
-report cannot be validated against the imaging guide at all: the guide's
-dependency closure names `hl7.fhir.eu.base` `2.0.0-gamma`, which no package
-registry publishes, so the validator loads nothing and the report counts as
-invalid, recorded as upstream report
-[#2163](https://github.com/FerroHEALTH/FerroFED/issues/2163).
+Europe profiles and MyHealth@EU Core alone. The imaging guide builds on
+HL7 Europe Imaging Report `1.0.0-alpha`, whose closure names
+`hl7.fhir.eu.base` `2.0.0-gamma`. Neither is on the FHIR package registry
+([#2163](https://github.com/FerroHEALTH/FerroFED/issues/2163)), and the
+validator reads both from the tarballs HL7 Europe serves, pinned by sha256.
+Against that guide the imaging report, written to HL7 Europe Imaging Report
+`1.0.0-ballot`, is invalid: the alpha names the priority category code
+system by another URL
+([#2134](https://github.com/FerroHEALTH/FerroFED/issues/2134)) and types the
+Study Instance UID with another code
+([#2221](https://github.com/FerroHEALTH/FerroFED/issues/2221)).
 
 ## What the catalogue binds
 
