@@ -366,7 +366,7 @@ async fn a_repository_that_is_down_holds_the_messages_and_shows_it() -> TestResu
     let answer: Federated = serde_json::from_str(&text)?;
     assert_eq!(
         "active", answer.meta.federation.endpoints[0].status,
-        "an outage of the repository is stored, not refused (ITI TF-2 §3.20.4.1.1)"
+        "an outage of the repository is stored, not refused (ITI TF-2 §3.20.4.1.1): {text}"
     );
     assert_eq!(
         Some("degraded"),
