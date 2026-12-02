@@ -21,7 +21,8 @@
           "latency_ms": 306, "product": "VendorY", "version": "2026.1", "row_count": 1 },
         { "id": "node_3", "node_id": "node_3", "organisation": "Org C",
           "status": "excluded" }
-      ]
+      ],
+      "row_endpoints": [ ["node_1"], ["node_2"] ]
     }
   }
 }
