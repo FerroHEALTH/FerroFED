@@ -281,7 +281,7 @@ impl Issuer {
 /// The claims of a test token: by default, every claim RFC 9068 §2.2
 /// requires, every scope, and the purpose of use `TREAT` in the IHE IUA
 /// extension.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 #[expect(
     clippy::disallowed_types,
     reason = "the test seam: a test writes the confirmation and the eHDSI attributes it asserts as JSON"
@@ -296,7 +296,6 @@ pub struct Claims {
     /// `exp`, in seconds since the epoch.
     pub exp: i64,
     /// `nbf`, when set.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub nbf: Option<i64>,
     /// `iat`.
     pub iat: i64,
@@ -305,40 +304,30 @@ pub struct Claims {
     /// `client_id`.
     pub client_id: String,
     /// `scope`, when set.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub scope: Option<String>,
     /// The IHE IUA extension, when set.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub extensions: Option<Extensions>,
     /// RFC 9396 `authorization_details`, when set.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub authorization_details: Option<Vec<AuthorizationDetail>>,
     /// The SMART on openEHR `ehrId` of the launch context, when set.
-    #[serde(rename = "ehrId", skip_serializing_if = "Option::is_none")]
     pub ehr_id: Option<String>,
     /// The RFC 8693 §4.1 `act` claim, the current actor's string claims by
     /// name, when set.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub act: Option<std::collections::BTreeMap<String, String>>,
     /// The RFC 7800 `cnf` claim, when set: the key or the certificate the
     /// token is bound to.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub cnf: Option<serde_json::Value>,
     /// The Keycloak `realm_access` claim, when set: the realm roles EHRbase
     /// reads a token's roles from.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub realm_access: Option<RealmAccess>,
-    /// What a contact point's authorization server writes under `ehdsi`,
-    /// each value at its dotted field name (`professional.hp_identifier`),
-    /// nested at the dots when the token is signed; empty by default.
-    #[serde(
-        serialize_with = "nested",
-        skip_serializing_if = "std::collections::BTreeMap::is_empty"
-    )]
+    /// What a contact point's authorization server asserts, each value at
+    /// its dotted field name (`professional.hp_identifier`); empty by
+    /// default. A field `ferrohealth_smart::federation::EHDSI_IUA_CLAIMS`
+    /// names is written as its claim under `extensions.ihe_iua`, every other
+    /// under `ehdsi`, nested at the dots, as the `ehdsi` mapping reads them.
     pub ehdsi: Attributes,
     /// Any other string claim, by name: the claims a deployment maps in
     /// an `[auth.issuer.<name>.federation]` table, for instance.
-    #[serde(flatten)]
     pub other: std::collections::BTreeMap<String, String>,
 }
 
@@ -350,28 +339,139 @@ pub struct Claims {
 )]
 pub type Attributes = std::collections::BTreeMap<String, serde_json::Value>;
 
-/// Writes `fields`, each at a dotted name, as one object nested at the
-/// dots.
-fn nested<S: serde::Serializer>(fields: &Attributes, serializer: S) -> Result<S::Ok, S::Error> {
-    let mut root = serde_json::Map::new();
-    for (name, value) in fields {
-        let mut segments: Vec<&str> = name.split('.').collect();
-        let Some(last) = segments.pop() else {
+/// The claims of [`Claims`] as they are signed: the asserted fields
+/// placed by [`placed`], the rest as the fields hold them.
+#[derive(Serialize)]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test seam: the placed attributes are JSON"
+)]
+struct Wire<'a> {
+    iss: &'a str,
+    sub: &'a str,
+    aud: &'a str,
+    exp: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    nbf: Option<i64>,
+    iat: i64,
+    jti: &'a str,
+    client_id: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scope: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    extensions: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    authorization_details: Option<&'a [AuthorizationDetail]>,
+    #[serde(rename = "ehrId", skip_serializing_if = "Option::is_none")]
+    ehr_id: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    act: Option<&'a std::collections::BTreeMap<String, String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cnf: Option<&'a serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    realm_access: Option<&'a RealmAccess>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ehdsi: Option<serde_json::Value>,
+    #[serde(flatten)]
+    other: &'a std::collections::BTreeMap<String, String>,
+}
+
+impl Serialize for Claims {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let (extensions, ehdsi) = placed(self).map_err(serde::ser::Error::custom)?;
+        Wire {
+            iss: &self.iss,
+            sub: &self.sub,
+            aud: &self.aud,
+            exp: self.exp,
+            nbf: self.nbf,
+            iat: self.iat,
+            jti: &self.jti,
+            client_id: &self.client_id,
+            scope: self.scope.as_deref(),
+            extensions,
+            authorization_details: self.authorization_details.as_deref(),
+            ehr_id: self.ehr_id.as_deref(),
+            act: self.act.as_ref(),
+            cnf: self.cnf.as_ref(),
+            realm_access: self.realm_access.as_ref(),
+            ehdsi,
+            other: &self.other,
+        }
+        .serialize(serializer)
+    }
+}
+
+/// The `extensions` and `ehdsi` claims of `claims`: each asserted field
+/// IHE IUA §3.71.4.2.2.1.1 has a claim for at that claim under
+/// `extensions.ihe_iua`, over the IUA extension the claims set, and every
+/// other under `ehdsi`, nested at the dots, as a MyHealth@EU contact
+/// point's authorization server writes them
+/// (`ferrohealth_smart::federation::Mapping::Ehdsi`).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test seam: the placed attributes are JSON"
+)]
+fn placed(
+    claims: &Claims,
+) -> Result<(Option<serde_json::Value>, Option<serde_json::Value>), serde_json::Error> {
+    let mut extensions = claims
+        .extensions
+        .as_ref()
+        .map(serde_json::to_value)
+        .transpose()?;
+    let mut rest = serde_json::Map::new();
+    for (name, value) in &claims.ehdsi {
+        let claim = ferrohealth_smart::federation::EHDSI_IUA_CLAIMS
+            .iter()
+            .find(|(field, _)| field.as_str() == name)
+            .map(|(_, claim)| *claim);
+        let Some(claim) = claim else {
+            nest(&mut rest, name, value.clone())?;
             continue;
         };
-        let mut at = &mut root;
-        for segment in segments {
-            let entry = at
-                .entry(segment.to_owned())
-                .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
-            let serde_json::Value::Object(next) = entry else {
-                return Err(serde::ser::Error::custom("a field nests under a value"));
-            };
-            at = next;
-        }
-        at.insert(last.to_owned(), value.clone());
+        let root = extensions.get_or_insert_with(|| serde_json::json!({}));
+        let iua = root
+            .as_object_mut()
+            .map(|object| {
+                object
+                    .entry("ihe_iua")
+                    .or_insert_with(|| serde_json::json!({}))
+            })
+            .and_then(serde_json::Value::as_object_mut)
+            .ok_or_else(|| serde::ser::Error::custom("the IUA extension is no object"))?;
+        iua.insert(claim.to_owned(), value.clone());
     }
-    root.serialize(serializer)
+    let ehdsi = (!rest.is_empty()).then_some(serde_json::Value::Object(rest));
+    Ok((extensions, ehdsi))
+}
+
+/// Inserts `value` into `root` at the dotted `name`, nested at the dots.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test seam: the placed attributes are JSON"
+)]
+fn nest(
+    root: &mut serde_json::Map<String, serde_json::Value>,
+    name: &str,
+    value: serde_json::Value,
+) -> Result<(), serde_json::Error> {
+    let mut segments: Vec<&str> = name.split('.').collect();
+    let Some(last) = segments.pop() else {
+        return Ok(());
+    };
+    let mut at = root;
+    for segment in segments {
+        let entry = at
+            .entry(segment.to_owned())
+            .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
+        let serde_json::Value::Object(next) = entry else {
+            return Err(serde::ser::Error::custom("a field nests under a value"));
+        };
+        at = next;
+    }
+    at.insert(last.to_owned(), value);
+    Ok(())
 }
 
 impl Claims {

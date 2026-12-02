@@ -17,7 +17,7 @@ use ferrofed_testkit::atna_feed::FeedRepository;
 use ferrofed_testkit::containers;
 use ferrofed_testkit::containers::ferropix::{self, SOURCE};
 use ferrofed_testkit::national_connector::{
-    Answer, COUNTRY, HCP_ID, HCP_NAME, HP_ID, HP_NAME, NationalConnector, PERSON_ID,
+    Answer, COUNTRY, HCP_ID, HCP_NAME, HP_ID, HP_NAME, NationalConnector,
 };
 use ferrofed_testkit::proxy::Capture;
 use ferrofed_testkit::seed::{self, CrossReferenceSeed};
@@ -104,7 +104,8 @@ fn conveyed(capture: &Capture) -> Result<crate::support::conveyed::Conveyed, Box
 
 /// Asserts that every request in `journal` was told the foreign
 /// professional and provider, marked as the contact point's assertion, and
-/// carried no name the assertion holds and no IUA `person_id`.
+/// carried no name the assertion holds and no IUA `person_id`, the TRC
+/// patient's identifier.
 fn told_the_relayed_caller(journal: &[Capture], at: &str) -> TestResult {
     assert!(!journal.is_empty(), "{at} was asked");
     for capture in journal {
@@ -122,10 +123,10 @@ fn told_the_relayed_caller(journal: &[Capture], at: &str) -> TestResult {
                 "GDPR Art 5(1)(c): {at} saw {name}"
             );
         }
-        assert!(
-            !capture.contains(PERSON_ID.as_bytes()),
-            "N33: {at} saw the IUA person_id"
-        );
+        let patient = PATIENT.value();
+        for value in [patient.as_bytes(), b"person_id".as_slice()] {
+            assert!(!capture.contains(value), "N33: {at} saw the IUA person_id");
+        }
     }
     Ok(())
 }

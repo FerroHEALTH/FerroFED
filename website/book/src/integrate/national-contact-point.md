@@ -78,11 +78,15 @@ url_file = "/run/secrets/ferrofed/store-url"
 
 Your contact point's authorization server writes what it read from the
 validated HP Identity Assertion and the treatment relationship confirmation
-(TRC) under the token's `ehdsi` claim, each attribute at its
+(TRC) into the token. Each attribute IHE IUA §3.71.4.2.2.1.1 has a claim
+for is that claim under `extensions.ihe_iua`: `subject_name`,
+`subject_organization`, `subject_organization_id`, `subject_role`,
+`purpose_of_use`, `home_community_id`, `national_provider_identifier` and
+`person_id`. Every other attribute is under the `ehdsi` claim at its
 `ferrohealth-smart` field name (`ehdsi.professional.hp_identifier`,
 `ehdsi.point_of_care` and so on). The patient of the TRC, its `subject-id`
-(eHDSI SAML Profile 10.0.0 §4.3), travels in `ehdsi.patient.id` as one
-`system|value` token. The assertion carries no country and no issuing
+(eHDSI SAML Profile 10.0.0 §4.3), travels in `extensions.ihe_iua.person_id`
+as one `system|value` token. The assertion carries no country and no issuing
 authority, so you configure them as constants for the contact point: the
 country of the contact point, and the authorities that issue its
 professionals' and providers' identifiers. The connector reaches the
@@ -173,12 +177,12 @@ restricts alike.
 
 The patient lookup is the identification step and needs no TRC. Every other
 route reaches patient data, and the gateway holds it to the patient the
-token's `ehdsi.patient.id` names (eHDSI XCA Profile 8.0.1 §4.2.1 and
-§4.2.2):
+token's `extensions.ihe_iua.person_id` names (eHDSI XCA Profile 8.0.1
+§4.2.1 and §4.2.2):
 
-- A token with no `ehdsi.patient.id`, or one that is not `system|value`, is
-  refused `403 forbidden` with the diagnostics `trc-missing`, and nothing is
-  asked of anyone.
+- A token with no `extensions.ihe_iua.person_id`, or one that is not
+  `system|value`, is refused `403 forbidden` with the diagnostics
+  `trc-missing`, and nothing is asked of anyone.
 - The patient a summary, a document list or a prescription search names must
   be the TRC's patient, compared on the system and the value before the
   identity binding or any member is asked. A dispensation's `subject` must
@@ -227,7 +231,7 @@ same HCPO"). The identity assertion names the point of care by a name
 alone, so the gateway matches identifiers:
 
 - When the owner creates a contact point's dispensation, the gateway keeps
-  the token's `ehdsi.provider.healthcare_provider_identifier` (the
+  the token's `extensions.ihe_iua.subject_organization_id` (the
   assertion's `organization-id`) and the identifier of the `Organization`
   the dispensation names on `performer.actor`, contained or by its logical
   identifier (HL7 Europe MPD 1.0.0), for 24 hours in
@@ -257,7 +261,7 @@ gateway holds a patient-data request there to the same TRC patient, in the
 answers ITS-REST gives (openEHR ITS-REST 1.1.0; eHDSI XCA Profile 8.0.1
 §4.2.1 and §4.2.2):
 
-- A token with no `ehdsi.patient.id` is refused `403` with the code
+- A token with no `extensions.ihe_iua.person_id` is refused `403` with the code
   `trc-missing` on every route that reaches patient data: the query routes,
   the EHR API and the DEMOGRAPHIC API. A definition request reaches no
   patient data and needs none.

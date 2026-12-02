@@ -9,6 +9,8 @@
 //! Art 5(1)(c)); and never the IHE IUA `person_id` the token carries
 //! (§5.4.1, N33).
 
+use serde_json::Value;
+
 use crate::auth::{Gateway, TestResult, assert_admitted, query};
 use crate::conveyance::{published, verified};
 use crate::facade::wire;
@@ -17,8 +19,8 @@ use crate::support::conveyed::{
 };
 
 use super::{
-    COUNTRY, HCP_AUTHORITY, HCP_ID, HCP_NAME, HP_AUTHORITY, HP_ID, HP_NAME, NCP_ISSUER, PERSON_ID,
-    ROLE, ROLE_SYSTEM, declared, presenting, relaying,
+    COUNTRY, HCP_AUTHORITY, HCP_ID, HCP_NAME, HP_AUTHORITY, HP_ID, HP_NAME, NCP_ISSUER, ROLE,
+    ROLE_SYSTEM, declared, presenting, relaying,
 };
 
 /// The `national_contact_point` claim the test contact point's caller
@@ -91,18 +93,28 @@ async fn each_node_is_told_the_asserted_attributes_and_no_name() -> TestResult {
     Ok(())
 }
 
-/// N33, §5.4.1: the IUA `person_id` a contact point's token carries is a
-/// patient identifier, never read, so no byte of it reaches any node, in the
-/// conveyance or any other part of the request.
+/// N33, §5.4.1: the IUA `person_id` a contact point's token carries is the
+/// TRC patient's identifier (IHE IUA §3.71.4.2.2.1.1, eHDSI SAML Profile
+/// 10.0.0 §4.3), so no byte of it, nor of the bare patient value, reaches
+/// any node, in the conveyance or any other part of the request.
 // conformance: CP-26 track-10
 #[tokio::test]
 async fn no_iua_person_id_reaches_a_node() -> TestResult {
+    let claims = relaying();
+    let person_id = claims
+        .ehdsi
+        .get("patient.id")
+        .and_then(Value::as_str)
+        .ok_or("the token names the TRC patient")?
+        .to_owned();
     let gateway = Gateway::with(declared()).await?;
-    assert_admitted(&gateway, presenting(query()?, &relaying())?).await?;
+    assert_admitted(&gateway, presenting(query()?, &claims)?).await?;
     for node in [&gateway.a, &gateway.b] {
         let sent = wire(node).await?;
         assert!(!sent.is_empty(), "the node was asked");
-        assert!(!sent.contains(PERSON_ID), "N33: person_id reached a node");
+        for value in [person_id.as_str(), crate::facade::PATIENT] {
+            assert!(!sent.contains(value), "N33: person_id reached a node");
+        }
         assert!(!sent.contains("person_id"), "N33: no claim names it");
     }
     Ok(())

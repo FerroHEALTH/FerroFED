@@ -33,7 +33,7 @@ The HTTP surface, the section of `ferrohealth-server` with the gateway's `server
 |---|---|---|---|---|
 | `listen` | string | `"127.0.0.1:8080"` | `FERROFED__SERVER__LISTEN` | The socket address the listener binds. |
 | `base_path` | string | `""` | `FERROFED__SERVER__BASE_PATH` | The path every route is served under: empty, or starting with `/` and not ending with one. |
-| `request_timeout` | string | `"30s"` | `FERROFED__SERVER__REQUEST_TIMEOUT` | How long one request may take before the server answers `408`. |
+| `request_timeout` | string | `"30s"` | `FERROFED__SERVER__REQUEST_TIMEOUT` | How long one request may take before the server answers `503`, or `408` when the request body is still arriving (RFC 9110 §15.6.4 and §15.5.9). |
 | `header_read_timeout` | string | `"30s"` | `FERROFED__SERVER__HEADER_READ_TIMEOUT` | How long a client may take to send its first byte once it connected, and each HTTP/1.1 request head from that head's first byte; a client still sending its head then is disconnected, which bounds a connection that never finishes one. Never zero. |
 | `idle_timeout` | string | `"2min"` | `FERROFED__SERVER__IDLE_TIMEOUT` | How long a kept-alive HTTP/1.1 connection may wait for its next request before the server closes it. Keep it longer than the idle timeout of the clients and proxies in front, so they close an idle connection first. Never zero. |
 | `body_limit` | string | `"1MiB"` | `FERROFED__SERVER__BODY_LIMIT` | The largest request body the server reads before answering `413`. |
@@ -1960,8 +1960,8 @@ The `[auth.issuer.<name>]` tables by name, each issuer with its own settings. Th
 | `audience` | array of string | `[]` | `FERROFED__AUTH__ISSUER__<NAME>__AUDIENCE` | The audiences, of which a token's `aud` must contain one; the base URLs the product resolves the section for when empty. |
 | `algorithms` | array of string | `["RS256", "RS384", "PS256", "PS384", "ES256", "ES384"]` | `FERROFED__AUTH__ISSUER__<NAME>__ALGORITHMS` | The signature algorithms admitted. |
 | `clock_skew` | string | `"1min"` | `FERROFED__AUTH__ISSUER__<NAME>__CLOCK_SKEW` | The clock skew, at most `300s`. |
-| `jwks_max_age` | string | `"10min"` | `FERROFED__AUTH__ISSUER__<NAME>__JWKS_MAX_AGE` | How long a held key set is used. |
-| `jwks_refresh_interval` | string | `"1min"` | `FERROFED__AUTH__ISSUER__<NAME>__JWKS_REFRESH_INTERVAL` | The shortest time between two reads of the key set. |
+| `jwks_max_age` | string | `"10min"` | `FERROFED__AUTH__ISSUER__<NAME>__JWKS_MAX_AGE` | How long a held key set is used when the issuer's response gives no freshness, and the longest it is used whatever it gives. |
+| `jwks_refresh_interval` | string | `"1min"` | `FERROFED__AUTH__ISSUER__<NAME>__JWKS_REFRESH_INTERVAL` | The shortest time between two reads of the key set, and the shortest a fetched set is used. |
 | `jwks_file` | string | `""` | `FERROFED__AUTH__ISSUER__<NAME>__JWKS_FILE` | A key set file handed over out of band, in place of the issuer's `jwks_uri`; empty for none. |
 | `timeout` | string | `"10s"` | `FERROFED__AUTH__ISSUER__<NAME>__TIMEOUT` | How long one call to the authorization server may take. |
 | `mode` | `"jwt"` or `"introspection"` | `"jwt"` | `FERROFED__AUTH__ISSUER__<NAME>__MODE` | How the issuer's tokens are checked. |

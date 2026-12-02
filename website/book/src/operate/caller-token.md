@@ -54,7 +54,7 @@ registration or update it makes on the caller's behalf, which Regulation (EU)
 table of an issuer whose tokens state the agency that issued the identifier.
 
 The token never carries the caller's own token, its `client_id`, or a
-patient identifier: an IUA `person_id` is never read (N33). The outbound
+patient identifier: an IUA `person_id` never enters it (N33). The outbound
 gate reads every caller claim as it reads the rest of a request, and a
 request whose caller claims would carry the identifier its query was
 resolved on is refused with nothing sent, logged as a security event and
