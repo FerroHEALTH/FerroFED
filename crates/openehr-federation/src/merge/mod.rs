@@ -109,16 +109,16 @@
 mod aggregate;
 mod cell;
 mod compare;
+mod decode;
 mod dedup;
 mod distinct;
+mod rows;
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
-use openehr_base::v1_3::base_types::identification::lexical::composite_id_key;
-use openehr_base::v1_3::base_types::identification::object_version_id::ObjectVersionId;
 use openehr_its::rest::generated::query::ResultSetRow;
 
 use crate::aggregate::Recombination;
@@ -126,9 +126,11 @@ use crate::dedup::DedupMode;
 use crate::error::WireError;
 use crate::id::EndpointId;
 use crate::meta::DedupRecord;
-use crate::order::{Direction, ResultOrder, SortColumn};
-use cell::{Cell, canonical, decode};
+use crate::order::{Direction, ResultOrder};
+use cell::Cell;
 use compare::{cmp_cell, rank_classes};
+use decode::{Decoded, DecodedRow, Placed, decode_node};
+use rows::{Contributors, Shaped, cut};
 
 /// The rows one endpoint answered.
 #[derive(Debug, Clone)]
@@ -369,24 +371,6 @@ impl Unrepresentable {
     }
 }
 
-/// One row as the comparator reads it.
-#[derive(Debug)]
-struct Decoded {
-    keys: Vec<Cell>,
-    tie: Vec<Cell>,
-    distinct: Vec<Cell>,
-    version: Option<ObjectVersionId>,
-    cells: Vec<String>,
-    attributes: Vec<String>,
-    absorbed: Vec<Arc<str>>,
-}
-
-/// One row as decoded, beside the row itself.
-type DecodedRow = (Decoded, ResultSetRow);
-
-/// One accepted row: its endpoint, its decoded form, and the row itself.
-type Placed = (Arc<str>, Decoded, ResultSetRow);
-
 /// Merges the answers of the nodes under `order` (§11.6.1, N13, N39).
 ///
 /// With no `ORDER BY` key, the rows are the nodes' rows in endpoint id order,
@@ -507,72 +491,6 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
     Merged::shaped(rows, refused, suppressed)
 }
 
-/// One answered row: the row, its ENDPOINT attribute values, and the
-/// endpoints that contributed it.
-type Shaped = (ResultSetRow, Vec<String>, Contributors);
-
-/// The endpoints that contributed one row: the one it came from, and those a
-/// `DISTINCT` row or a recombined aggregate gathered besides (§9.5.1). Most
-/// rows have one, which this holds with no allocation of its own.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Contributors {
-    first: Arc<str>,
-    more: Vec<Arc<str>>,
-}
-
-impl Contributors {
-    /// The contributors of a row one endpoint alone produced.
-    fn one(endpoint: Arc<str>) -> Self {
-        Self {
-            first: endpoint,
-            more: Vec::new(),
-        }
-    }
-
-    /// The contributors in endpoint id order, each once.
-    fn normalised(mut self) -> Self {
-        if self.more.is_empty() {
-            return self;
-        }
-        self.more.sort();
-        self.more.dedup();
-        self.more.retain(|endpoint| *endpoint != self.first);
-        if let Some(least) = self.more.first_mut()
-            && *least < self.first
-        {
-            std::mem::swap(least, &mut self.first);
-            self.more.sort();
-        }
-        self
-    }
-
-    /// The endpoint ids, in endpoint id order.
-    fn names(&self) -> impl Iterator<Item = &str> {
-        std::iter::once(&*self.first).chain(self.more.iter().map(|endpoint| &**endpoint))
-    }
-}
-
-impl Merged {
-    /// The answer of the rows `rows`, already cut, with `refused` and
-    /// `suppressed`.
-    fn shaped(rows: Vec<Shaped>, refused: Vec<Refused>, suppressed: Suppressed) -> Self {
-        let mut merged = Self {
-            refused,
-            suppressed,
-            ..Self::default()
-        };
-        merged.rows.reserve(rows.len());
-        merged.attributes.reserve(rows.len());
-        merged.row_endpoints.reserve(rows.len());
-        for (row, attributes, contributors) in rows {
-            merged.rows.push(row);
-            merged.attributes.push(attributes);
-            merged.row_endpoints.push(contributors.normalised());
-        }
-        merged
-    }
-}
-
 /// Recombines the one-row answers of an aggregate query into the
 /// federation's row (§11.6.3, N14, N39).
 ///
@@ -652,90 +570,6 @@ pub fn combine(
     Ok(Merged::shaped(rows, refused, Suppressed::default()))
 }
 
-/// Decodes the cells the order reads from every row of one node.
-///
-/// Under `DISTINCT` the endpoint's ENDPOINT attribute values `attributes`
-/// close every row's tuple, since the client selected them too. A key on an
-/// ENDPOINT attribute reads its value from `attributes`, as the string cell
-/// the client receives (§9.3), and an endpoint that carries no value for it
-/// is refused as a row that lacks a column the order reads.
-fn decode_node(
-    rows: Vec<ResultSetRow>,
-    attributes: &[String],
-    order: &ResultOrder,
-) -> Result<Vec<(Decoded, ResultSetRow)>, Disagreement> {
-    rows.into_iter()
-        .map(|raw| {
-            let keys = order
-                .keys()
-                .iter()
-                .map(|key| match key.column() {
-                    SortColumn::Node(column) => ordered(&raw, column, order),
-                    SortColumn::Endpoint(index) => attributes.get(index).map(|v| cell::text(v)),
-                })
-                .collect::<Option<Vec<Cell>>>()
-                .ok_or(Disagreement::ShortRow)?;
-            let tie = order
-                .tie_break()
-                .iter()
-                .map(|column| ordered(&raw, *column, order))
-                .collect::<Option<Vec<Cell>>>()
-                .ok_or(Disagreement::ShortRow)?;
-            let mut distinct = order
-                .distinct()
-                .unwrap_or_default()
-                .iter()
-                .map(|column| ordered(&raw, *column, order))
-                .collect::<Option<Vec<Cell>>>()
-                .ok_or(Disagreement::ShortRow)?;
-            if order.distinct().is_some() {
-                distinct.extend(attributes.iter().map(|value| cell::text(value)));
-            }
-            // NOTE: our own design; the node's malformed value is not carried, since the
-            // refusal names the defect and a node-error never quotes the node's data.
-            let version = match order.version_key() {
-                Some(column) => cell::version(raw.get(column).ok_or(Disagreement::ShortRow)?)
-                    .map_err(|_not_a_version| Disagreement::VersionId)?,
-                None => None,
-            };
-            let cells = raw.iter().map(canonical).collect();
-            Ok((
-                Decoded {
-                    keys,
-                    tie,
-                    distinct,
-                    version,
-                    cells,
-                    attributes: attributes.to_vec(),
-                    absorbed: Vec::new(),
-                },
-                raw,
-            ))
-        })
-        .collect()
-}
-
-/// The cell of `raw` at `column` as the Tier order reads it, or `None` when
-/// the row is too short.
-///
-/// Under version-identity dedup the version uid is read by its BASE
-/// comparison key, so the copies of one version whose ids differ only in case
-/// rank as one, in the Tier order and in the check of a node's order, and are
-/// one value under `DISTINCT` (AQL master03-syntax §DISTINCT: "the same value
-/// for each corresponding column expression"). The row itself keeps its text as
-/// the node sent it.
-// NOTE: BASE master05 §"Composite Identifiers and Case", §11.6.1: outside dedup the uid orders as
-// sent, since a node that changes a uid's case is outside the containment argument of §11.6.1.
-fn ordered(raw: &ResultSetRow, column: usize, order: &ResultOrder) -> Option<Cell> {
-    let cell = decode(raw.get(column)?);
-    Some(match cell {
-        Cell::Text(uid) if order.version_key() == Some(column) => {
-            Cell::Text(composite_id_key(&uid))
-        }
-        other => other,
-    })
-}
-
 /// The check of one node's visible order, and under `DISTINCT` of its
 /// visible duplicates (FerroFED's own, within §11.6.1 and N13).
 fn check(rows: &[(Decoded, ResultSetRow)], order: &ResultOrder) -> Result<(), Disagreement> {
@@ -811,17 +645,4 @@ fn tie(a: &Decoded, b: &Decoded) -> Ordering {
         .map(|(x, y)| cmp_cell(x, y))
         .find(|ordering| *ordering != Ordering::Equal)
         .unwrap_or(Ordering::Equal)
-}
-
-/// Keeps the rows `[offset, limit)` of the ordered rows (§11.6.1, §11.6.2).
-fn cut<T>(rows: &mut Vec<T>, order: &ResultOrder) {
-    if let Some(limit) = order.limit() {
-        // NOTE: no specification governs this: our own design; a limit past
-        // usize::MAX keeps every row.
-        rows.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
-    }
-    // NOTE: no specification governs this: our own design; an offset past
-    // usize::MAX skips every row, as an offset past the row count does.
-    let skip = usize::try_from(order.offset()).unwrap_or(usize::MAX);
-    rows.drain(..skip.min(rows.len()));
 }
