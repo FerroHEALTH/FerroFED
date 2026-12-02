@@ -57,8 +57,11 @@ HL7 Europe Imaging Report `1.0.0-ballot`
 ([#2134](https://github.com/FerroHEALTH/FerroFED/issues/2134)) and types the
 Study Instance UID with another code
 ([#2221](https://github.com/FerroHEALTH/FerroFED/issues/2221)). The imaging
-report carries both forms of each, so it is valid against the guide and
-against `1.0.0-ballot`.
+report carries both forms of each, so it meets `1.0.0-ballot` and the
+alpha. It is still invalid against the guide: the guide's
+`diagnosticreport-myhealtheu-img` slices one extension twice, so no imaging
+report conforms to it
+([#2246](https://github.com/FerroHEALTH/FerroFED/issues/2246)).
 
 ## What the catalogue binds
 
@@ -109,7 +112,7 @@ decisions it rests on (#1425).
 <!-- myhealth-eu:begin -->
 <!-- Rendered from conformance/myhealth-eu.tsv by scripts/conformance/myhealth-eu.sh --write. Do not edit between the markers. -->
 
-Of the 73 rows, 54 bind the gateway: 46 met, 8 partly met, 0 waiting on the Art 15(1) act, 0 not met and 0 not assessed. The other 19 do not apply to the gateway.
+Of the 73 rows, 54 bind the gateway: 45 met, 9 partly met, 0 waiting on the Art 15(1) act, 0 not met and 0 not assessed. The other 19 do not apply to the gateway.
 
 | Id | Section | Status | FerroFED's conclusion | Evidence | Issue |
 |---|---|---|---|---|---|
@@ -178,7 +181,7 @@ Of the 73 rows, 54 bind the gateway: 46 met, 8 partly met, 0 waiting on the Art 
 | 14.02 | §1.22.2 | met | Under myhealth-eu the discharge report's codes are translated through the terminology server to its own guide's bindings, Core's on the elements it writes, so a diagnosis gains its ICD-10 coding; added codings carry designations in the asked language; the exchange is the contact points'. | `website/book/src/integrate/terminology.md::Transcoding for MyHealth@EU`<br>`app/ferrofed-eehrxf/tests/it/discharge.rs::under_myhealth_eu_transcoding_a_snomed_diagnosis_gains_its_icd_10_category`<br>`app/ferrofed-eehrxf/tests/it/discharge.rs::a_diagnosis_no_translation_reaches_is_kept_as_recorded_and_listed_unbound`<br>`app/ferrofed-server/src/config/eehrxf.rs::each_report_is_transcoded_to_its_own_guides_bindings`<br>`app/ferrofed-eehrxf/tests/it/discharge.rs::a_coding_a_translation_adds_carries_the_designation_in_the_requested_language` | - |
 | 14.03 | §1.22.3 | not-applicable | Display to the professional is the country of treatment's, through its health professional access services (Regulation (EU) 2025/327 Art 12). | `website/book/src/integrate/national-contact-point.md::What stays with the contact point` | - |
 | 15 | §1.23 | met | The gateway lists and serves each member's imaging reports and images to the authorised caller, written from the openEHR composition or passed through from the member, and receives one into the declared member; the cross-border exchange is the contact points'. | `website/book/src/integrate/imaging-reports.md::Imaging reports the gateway writes`<br>`website/book/src/integrate/national-contact-point.md::What stays with the contact point`<br>`app/ferrofed-server/tests/it/fhir/receive/imaging.rs::a_members_imaging_composition_is_listed_and_read_as_an_imaging_report`<br>`app/ferrofed-server/tests/it/fhir/receive/imaging_received.rs::an_imaging_report_is_written_to_its_member_by_its_ehr_id_alone` | - |
-| 15.01 | §1.23.1 | met | The written report's type carries the catalogue's imaging report type beside its own code, and its category and study identifier carry both the HL7 Europe 1.0.0-ballot form and the form the MyHealth@EU imaging guide fixes, so it meets that guide (#2134, #2221). | `website/book/src/integrate/imaging-reports.md::Imaging reports the gateway writes`<br>`app/ferrofed-eehrxf/tests/it/imaging.rs::a_written_imaging_report_conforms_to_bundle_report_eu_imaging`<br>`app/ferrofed-eehrxf/tests/it/imaging.rs::a_written_imaging_report_carries_the_catalogue_type_and_meets_the_myhealth_eu_guide` | - |
+| 15.01 | §1.23.1 | partly-met | The report's type carries the catalogue's imaging type beside its own code, and its category and study identifier carry the HL7 Europe and MyHealth@EU forms; the guide still refuses it, its DiagnosticReport profile slicing one extension twice so no report conforms (#2246). | `website/book/src/integrate/imaging-reports.md::Imaging reports the gateway writes`<br>`app/ferrofed-eehrxf/tests/it/imaging.rs::a_written_imaging_report_conforms_to_bundle_report_eu_imaging`<br>`app/ferrofed-eehrxf/tests/it/imaging.rs::a_written_imaging_report_carries_the_catalogue_type_and_passes_the_components_check_of_the_myhealth_eu_guide` | #2246 |
 | 15.02 | §1.23.2 | met | Under myhealth-eu the imaging report is translated through the terminology server to its own guide's bindings, Core's on the elements it writes, which its codes already meet; added codings carry designations in the asked language; the exchange is the contact points'. | `website/book/src/integrate/terminology.md::Transcoding for MyHealth@EU`<br>`app/ferrofed-eehrxf/tests/it/imaging.rs::transcoding_for_myhealth_eu_leaves_an_imaging_report_as_recorded`<br>`app/ferrofed-server/src/config/eehrxf.rs::each_report_is_transcoded_to_its_own_guides_bindings`<br>`app/ferrofed-eehrxf/tests/it/discharge.rs::a_coding_a_translation_adds_carries_the_designation_in_the_requested_language` | - |
 | 15.03 | §1.23.3 | not-applicable | Display to the professional is the country of treatment's, through its health professional access services (Regulation (EU) 2025/327 Art 12). | `website/book/src/integrate/national-contact-point.md::What stays with the contact point` | - |
 | 16 | §1.24 | met | The face lists and serves the vaccination history of the country of affiliation's members, one per attested immunisation list per member, legally authenticated by the person who attested the record, and HL7's FHIR Validator finds it valid against MyHealth@EU Vaccination 10.0.0-preview. | `website/book/src/integrate/vaccination-history.md::One history per attested immunisation list`<br>`app/ferrofed-server/tests/it/fhir/receive/vaccination.rs::an_attested_immunisation_list_is_listed_and_read_as_a_vaccination_history`<br>`app/ferrofed-eehrxf/tests/it/vaccination.rs::an_attested_immunisation_list_is_written_as_a_legally_authenticated_history` | - |

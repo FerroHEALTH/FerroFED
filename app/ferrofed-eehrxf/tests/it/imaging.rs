@@ -307,7 +307,7 @@ fn myhealth_eu_profile(url: &str) -> Result<ResourceProfile, Box<dyn Error>> {
 // NOTE: MyHealth@EU Medical Imaging Report 9.1.1 binds composition-img-myhealtheu Composition.type
 // required to eHDSIDocumentTypes, whose eHDSIMedicalImagingReportType holds LOINC 18748-4 alone.
 #[tokio::test]
-async fn a_written_imaging_report_carries_the_catalogue_type_and_meets_the_myhealth_eu_guide()
+async fn a_written_imaging_report_carries_the_catalogue_type_and_passes_the_components_check_of_the_myhealth_eu_guide()
 -> TestResult {
     let report = written().await?;
     let [composition] = of_type(&report, "Composition")[..] else {
@@ -336,7 +336,8 @@ async fn a_written_imaging_report_carries_the_catalogue_type_and_meets_the_myhea
         )?,
     );
     // NOTE: composition-img-myhealtheu fixes its imaging category in .../fhir/eu-health-data-api/...,
-    // which eehrxf 0.58.0 writes beside Health Data API 1.0.0-ballot's .../fhir/health-data-api/.
+    // which eehrxf 0.58.0 writes beside Health Data API 1.0.0-ballot's .../fhir/health-data-api/;
+    // the component leaves the duplicate extension slice of #2246 unevaluated.
     if let Err(error) = checked {
         return Err(format!("the MyHealth@EU imaging guide refuses the report: {error:?}").into());
     }

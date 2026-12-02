@@ -87,8 +87,12 @@ the URL MyHealth@EU Medical Imaging Report 9.1.1 fixes
 Study Instance UID identifier carries DICOM `110180` with the 1.0.0-alpha
 type code beside it
 ([#2221](https://github.com/FerroHEALTH/FerroFED/issues/2221)). The report
-therefore meets HL7 Europe Imaging Report 1.0.0-ballot and MyHealth@EU's
-`bundle-img-myhealtheu`, which builds on the 1.0.0-alpha.
+therefore meets HL7 Europe Imaging Report 1.0.0-ballot and the 1.0.0-alpha
+that MyHealth@EU's `bundle-img-myhealtheu` builds on. HL7's FHIR Validator
+still holds it invalid against that guide, whose
+`diagnosticreport-myhealtheu-img` slices one extension twice so that no
+report conforms
+([#2246](https://github.com/FerroHEALTH/FerroFED/issues/2246)).
 
 ## Imaging reports the gateway receives
 
