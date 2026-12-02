@@ -47,9 +47,8 @@ These are the ones to know before you deploy FerroFED; the
   and reports `spec_version` `"1.1"` in `OPTIONS {base}/`, since a minor
   release moves the wire contract (§7a.2). Upstream has not tagged 1.1.0,
   so the vendored text is its untagged release commit
-  ([#2217](https://github.com/FerroHEALTH/FerroFED/issues/2217)). The
-  list-less `FROM ENDPOINT p` is refused `400` until the AQL parser the
-  gateway uses accepts it (CP-41, #2217). Releases up to v0.0.23 implement
+  ([#2217](https://github.com/FerroHEALTH/FerroFED/issues/2217)).
+  Releases up to v0.0.23 implement
   1.0.1 and report `"1.0"`, releases up to v0.0.15 implement 1.0.0, and releases up to v0.0.9 the
   0.9.0 release candidate, which report `"0.9"`; v0.0.10 re-pinned it
   ([#17](https://github.com/FerroHEALTH/FerroFED/issues/17)).

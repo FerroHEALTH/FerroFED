@@ -19,9 +19,9 @@ report behind its status.
 
 | Status | Statements | Gateway statements | Meaning |
 |---|---|---|---|
-| tested | 377 | 372 | a test asserts it |
+| tested | 378 | 373 | a test asserts it |
 | built-untested | 0 | 0 | the code does it and no test asserts it yet |
-| planned | 1 | 1 | not built yet; an open issue holds the work |
+| planned | 0 | 0 | not built yet; an open issue holds the work |
 | missing | 0 | 0 | not built, found missing by the audit; an issue holds the work |
 | deferred | 1 | 1 | not built, or a recommendation not taken, by a recorded decision |
 | not-taken | 5 | 5 | a permission (MAY) the gateway does not take, which breaks no obligation (RFC 2119 §5); not counted |
@@ -69,9 +69,7 @@ None.
 
 ### Planned
 
-| Statement | Actor | Keyword | Requirement | Point | Statement text | Evidence |
-|---|---|---|---|---|---|---|
-| [requirements#n10.2](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/requirements.html#n10) | Gateway | MAY | N10 | CP-41 | An undirected query MAY carry the list-less FROM ENDPOINT &lt;alias&gt; directive to bind the ENDPOINT alias for provenance projections, and remains undirected | [#2217](https://github.com/FerroHEALTH/FerroFED/issues/2217): openehr-query 0.6.0 parses no list-less directive, FerroHEALTH/FerroEHR#6990; until then the list-less FROM ENDPOINT p is refused 400 as AQL it cannot parse |
+None.
 
 ### Deferred
 

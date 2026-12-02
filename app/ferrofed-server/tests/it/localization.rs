@@ -265,6 +265,64 @@ async fn asked_counts(servers: &[Server; 3]) -> Result<[usize; 3], Box<dyn Error
     ])
 }
 
+// conformance: CP-41 track-3
+#[tokio::test]
+async fn a_listless_directive_labels_the_localized_rows_and_leaves_the_rest_not_localized()
+-> TestResult {
+    let servers = members().await;
+    let dir = tempfile::tempdir()?;
+    let [a, b, c] = urls(&servers);
+    let (localizer, _) = stub(Stub::Names(&["node-a", "node-b"]));
+    let app = config(dir.path(), [&a, &b, &c], "", &crossref(&MEMBERS))
+        .gateway(Some((localizer, OnFailure::Closed)))?;
+    let query = format!(
+        "SELECT p/id AS endpoint_id, c/uid/value FROM ENDPOINT p \
+         CONTAINS EHR e CONTAINS COMPOSITION c \
+         WHERE e/ehr_status/subject/external_ref/id/value = '{PATIENT}' \
+         AND e/ehr_status/subject/external_ref/namespace = '{NAMESPACE}'"
+    );
+
+    let (status, text_body) = call(app, post(body(&query)?)?).await?;
+    assert_eq!(StatusCode::OK, status, "{text_body}");
+    schema::validate(&text_body)?;
+    let answer: Answer = serde_json::from_str(&text_body)?;
+    assert_eq!(
+        vec![
+            ("node-a-pub", "active"),
+            ("node-b-pub", "active"),
+            ("node-c-pub", "not-localized"),
+        ],
+        statuses(&answer),
+        "§8.1 listless-directive: localization selects the nodes, and an unnamed member is \
+         not-localized, never excluded"
+    );
+    assert!(
+        answer.meta.federation.complete,
+        "§11.4: a not-localized member does not clear complete"
+    );
+    assert_eq!(
+        answer.rows,
+        [
+            vec!["node-a-pub", "a-uid::node-a.example.org::1"],
+            vec!["node-b-pub", "b-uid::node-b.example.org::1"],
+        ],
+        "§8.3, §9.3: the undirected rows, each labelled with the endpoint that produced it"
+    );
+    assert_eq!(
+        [1, 1, 0],
+        asked_counts(&servers).await?,
+        "§8.1: the list-less directive pins no node"
+    );
+    for server in &servers {
+        let wire = wire(server).await?;
+        assert!(
+            !wire.contains("FROM ENDPOINT"),
+            "§8.1: no node receives the directive"
+        );
+    }
+    Ok(())
+}
+
 // conformance: CP-5
 #[tokio::test]
 async fn a_member_the_localizer_does_not_name_is_not_localized_and_never_asked() -> TestResult {

@@ -417,8 +417,7 @@ deployment in the EU must plan for are:
 - **The Federation Tier specification is release 1.1.0** of 2026-11-27,
   which adds `meta.federation.row_endpoints[]` and the list-less
   `FROM ENDPOINT` directive to the 1.0.0 release the openEHR SEC approved
-  on 2026-10-12. The list-less directive is refused `400` until the AQL
-  parser accepts it
+  on 2026-10-12
   ([#2217](https://github.com/FerroHEALTH/FerroFED/issues/2217)). Builds
   up to v0.0.23 implement 1.0.1, up to v0.0.15 1.0.0, and up to v0.0.9 the
   0.9.0 release candidate.

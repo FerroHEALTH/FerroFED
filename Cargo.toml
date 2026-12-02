@@ -53,18 +53,20 @@ publish = false
 # token with a proof from a prover (FerroEHR #3558). 0.2.0 is the line
 # eehrxf 0.14, fhirconnect 0.4 and openehr-mapping-core 0.3 require (#1891).
 # 0.6.0 hands every ITS-REST client body over as bytes::Bytes, the line eehrxf
-# 0.56, fhirconnect 0.19 and openehr-mapping-core 0.11 require (#2209).
-openehr-base = "0.6.0"
-openehr-rm = "0.6.0"
-openehr-query = { version = "0.6.0", features = ["federation"] }
-openehr-its = { version = "0.6.0", default-features = false }
+# 0.56, fhirconnect 0.19 and openehr-mapping-core 0.11 require (#2209). 0.6.1
+# parses the list-less FROM ENDPOINT of Federation Tier 1.1.0 (FerroEHR #6990,
+# #2217), with `Directive::ids` an Option.
+openehr-base = "0.6.1"
+openehr-rm = "0.6.1"
+openehr-query = { version = "0.6.1", features = ["federation"] }
+openehr-its = { version = "0.6.1", default-features = false }
 # The ADL parser and the OPT2 builder of the family, at its version: a map-mode
 # member's ADL 2 template is built into its operational template with them
 # (#1560). Verified against crates.io on 2026-12-01.
-openehr-adl = "0.6.0"
+openehr-adl = "0.6.1"
 # The archetype model the OPT2 builder writes, which a test hands the ADL 2
 # printer (#1581). Verified against crates.io on 2026-12-01.
-openehr-am = "0.6.0"
+openehr-am = "0.6.1"
 # Internal crates. A crates/* member another member depends on takes a path for
 # the workspace and a version for its packaged manifest, moved with the member
 # (the Cargo reference, Specifying Dependencies, multiple locations); an app/*

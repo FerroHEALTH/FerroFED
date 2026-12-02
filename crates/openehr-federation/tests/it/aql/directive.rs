@@ -51,7 +51,10 @@ fn the_directive_is_lifted_out_with_its_kind_and_identifiers_in_order() {
     .expect("the directive parses");
     let directive = endpoint.directive().expect("the query carries a directive");
     assert_eq!(DirectiveKind::Endpoint, directive.kind);
-    assert_eq!(["node_2", "node_1"], directive.ids.as_slice());
+    assert_eq!(
+        Some(vec!["node_2".to_owned(), "node_1".to_owned()]),
+        directive.ids
+    );
     assert_eq!(Some("p"), directive.variable.as_deref());
 
     let organisation = FacadeQuery::parse(
@@ -62,7 +65,44 @@ fn the_directive_is_lifted_out_with_its_kind_and_identifiers_in_order() {
         .directive()
         .expect("the query carries a directive");
     assert_eq!(DirectiveKind::Organisation, directive.kind);
-    assert_eq!(["org-a"], directive.ids.as_slice());
+    assert_eq!(Some(vec!["org-a".to_owned()]), directive.ids);
+}
+
+// conformance: CP-41
+#[test]
+fn a_listless_endpoint_directive_binds_its_variable_and_lists_no_endpoint() {
+    let query = FacadeQuery::parse(&format!(
+        "SELECT p/id AS endpoint_id, c/uid/value FROM ENDPOINT p CONTAINS EHR e \
+         CONTAINS COMPOSITION c WHERE {SUBJECT}"
+    ))
+    .expect("§8.1 directive-form: the list is optional");
+    let directive = query.directive().expect("the query carries a directive");
+    assert_eq!(DirectiveKind::Endpoint, directive.kind);
+    assert_eq!(
+        None, directive.ids,
+        "§8.1 listless-directive: it names no node"
+    );
+    assert_eq!(Some("p"), directive.variable.as_deref());
+    let analysis = query
+        .analyse(&Parameters::default(), Paging::default(), &ask_all())
+        .expect("the undirected query with its projection is served");
+    assert_eq!(
+        vec![EndpointAttribute::EndpointId],
+        analysis.attributes(),
+        "§9.3 endpoint-projections-either-form: p/id is an ENDPOINT attribute"
+    );
+}
+
+// conformance: CP-41
+#[test]
+fn a_listless_organisation_directive_is_refused_with_its_reason() {
+    let refused = FacadeQuery::parse(
+        "SELECT c/uid/value FROM ORGANISATION o CONTAINS EHR e CONTAINS COMPOSITION c",
+    );
+    assert!(
+        matches!(refused, Err(Refusal::ListlessOrganisation { at: Some(_) })),
+        "§8.1, N10: {refused:?}"
+    );
 }
 
 #[test]

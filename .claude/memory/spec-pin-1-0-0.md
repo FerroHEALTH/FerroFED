@@ -50,8 +50,10 @@ declares `spec-version: 1.1.0`, still with no tag. It adds
 `meta.federation.row_endpoints[]` (§9.5.1, N45, CP-42) and the list-less
 `FROM ENDPOINT` (§8.1, N10, CP-41), makes the system-id header a MUST on a
 routed read (N31), and widens the stored-query fan-out refusal (N44).
-`spec_version` moves to `"1.1"` (§7a.2). The list-less directive needs
-`openehr-query` to parse it (FerroHEALTH/FerroEHR#6990).
+`spec_version` moves to `"1.1"` (§7a.2). `openehr-query` 0.6.1 parses the
+list-less directive (FerroHEALTH/FerroEHR#6990). The reference
+implementation moved to `486a9b0631ca8fd1494cd7e79337bd3e6908e889`, which
+tracks 1.1.0 (#2228).
 
 **Why:** a pin on a released, approved text keeps every citation checkable
 and the `spec_version` the gateway reports true.

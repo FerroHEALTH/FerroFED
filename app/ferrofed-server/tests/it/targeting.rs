@@ -209,6 +209,32 @@ async fn a_header_and_a_directive_that_select_the_same_set_proceed() -> TestResu
     Ok(())
 }
 
+// conformance: CP-41
+#[tokio::test]
+async fn a_listless_directive_beside_the_header_takes_the_headers_set_with_no_conflict()
+-> TestResult {
+    let nodes = Nodes::start().await;
+    let fields = [(ENDPOINT, "node-a-pub, node-c-pub")];
+    let (status, answer) =
+        answered(&nodes, &EVERYWHERE, with(&directed("ENDPOINT p"), &fields)?).await?;
+    assert_eq!(
+        StatusCode::OK,
+        status,
+        "§8.4.1 listless-with-header: a list-less directive names no set, so nothing conflicts"
+    );
+    assert_eq!(
+        vec![
+            ("node-a-pub", "active"),
+            ("node-b-pub", "excluded"),
+            ("node-c-pub", "active"),
+        ],
+        statuses(&answer),
+        "N35: the header's node set applies"
+    );
+    assert_eq!([1, 0, 1], nodes.asked().await?);
+    Ok(())
+}
+
 // conformance: CP-28 CP-6
 #[tokio::test]
 async fn a_header_and_a_directive_that_differ_are_refused_400_naming_both_sets() -> TestResult {

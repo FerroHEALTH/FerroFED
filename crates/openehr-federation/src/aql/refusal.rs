@@ -330,6 +330,18 @@ pub enum Refusal {
         /// Where the `ORDER BY` key was written.
         at: Option<Range<usize>>,
     },
+    /// The `ORGANISATION` directive carries no list. Only `FROM ENDPOINT` may
+    /// be written without one: a list-less `ORGANISATION` selects nothing the
+    /// list-less `ENDPOINT` form does not, and `p/organisation` already
+    /// projects the organisation (§8.1, N10).
+    #[error(
+        "the ORGANISATION directive needs a list of organisations; to label rows without choosing nodes write FROM ENDPOINT p and select p/organisation (§8.1, N10){}",
+        At(.at)
+    )]
+    ListlessOrganisation {
+        /// Where the directive was written.
+        at: Option<Range<usize>>,
+    },
 }
 
 impl Refusal {
@@ -372,6 +384,7 @@ impl Refusal {
         "incomparable-distinct-key",
         "incomparable-order-key",
         "endpoint-order-dedup",
+        "listless-organisation",
     ];
 
     /// The names a gateway once answered that no refusal raises any more.
@@ -423,6 +436,7 @@ impl Refusal {
             Self::IncomparableDistinctKey { .. } => "incomparable-distinct-key",
             Self::IncomparableOrderKey { .. } => "incomparable-order-key",
             Self::EndpointOrderDedup { .. } => "endpoint-order-dedup",
+            Self::ListlessOrganisation { .. } => "listless-organisation",
         }
     }
 
@@ -452,7 +466,8 @@ impl Refusal {
             | Self::EndpointNameCollision { at }
             | Self::IncomparableDistinctKey { at }
             | Self::IncomparableOrderKey { at }
-            | Self::EndpointOrderDedup { at } => at.as_ref(),
+            | Self::EndpointOrderDedup { at }
+            | Self::ListlessOrganisation { at } => at.as_ref(),
             Self::Parameters(_)
             | Self::NoNamespace
             | Self::PartialAggregate
@@ -637,6 +652,7 @@ mod tests {
             Refusal::IncomparableDistinctKey { at: None },
             Refusal::IncomparableOrderKey { at: None },
             Refusal::EndpointOrderDedup { at: None },
+            Refusal::ListlessOrganisation { at: None },
         ]
     }
 
@@ -675,6 +691,7 @@ mod tests {
             Refusal::IncomparableDistinctKey { .. } => 29,
             Refusal::IncomparableOrderKey { .. } => 30,
             Refusal::EndpointOrderDedup { .. } => 31,
+            Refusal::ListlessOrganisation { .. } => 32,
         }
     }
 

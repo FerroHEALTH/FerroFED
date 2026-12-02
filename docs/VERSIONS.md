@@ -42,9 +42,9 @@ stored-query fan-out refusal cover `ORGANISATION` and the list-less form
 (N44); `federation.spec_version` moves from `"1.0"` to `"1.1"`, because a
 minor release moves the wire contract (§7a.2). The 1.0.1 erratum it keeps
 corrected the routing of EHR-scoped version requests (§12.3, §12.4,
-§12.5.1, N22, N23, N36, N41). The reference implementation row below stays
-at commit `9cb8606`, which tracks 1.0.1; it has no release tag after
-`0.9.0`.
+§12.5.1, N22, N23, N36, N41). The reference implementation row below moves
+with it to commit `486a9b0`, which tracks 1.1.0 (#2228); it has no release
+tag after `0.9.0`.
 
 The federation specification binds ITS-REST by name, Release-1.1.0, so the
 ITS-REST row follows it rather than the latest ITS-REST development line.
@@ -118,7 +118,7 @@ reason no reader is needed; its self-test fails on a row with neither.
 | Item | Pin | Repeated in |
 |---|---|---|
 | Federation Tier with AQL specification | `syntaric/openehr-federation-spec` commit `b40a29adb57f9c1631f19e9002f038f412a27f57`, untagged (declares 1.1.0), newest tag `1.0.0` | `scripts/vendor/federation-spec.sh`, `docs/specs/federation-spec/PROVENANCE.md` |
-| Federation Tier reference implementation | `syntaric/openehr-federation-ref` commit `9cb8606d1fce457b6b7f3a42f703d7069686a413` | `scripts/vendor/federation-ref.sh`, `docs/specs/federation-ref/PROVENANCE.md` |
+| Federation Tier reference implementation | `syntaric/openehr-federation-ref` commit `486a9b0631ca8fd1494cd7e79337bd3e6908e889` | `scripts/vendor/federation-ref.sh`, `docs/specs/federation-ref/PROVENANCE.md` |
 | FerroPULSE report envelope v2 | `FerroHEALTH/FerroPULSE` commit `f83df34cc968f5e0f916834508336c8eeb4c9e41` path `schemas/report-envelope.v2.json` sha256 `e609f17a5bfa78c6c08bdd3a28025889e20e0fde5c72fa881e7ed47b6abc8bc7`, with `docs/report-v2.md` and the examples under `schemas/examples/report-envelope.v2/` | `scripts/vendor/ferropulse.sh`, `docs/specs/ferropulse/PROVENANCE.md` |
 | openEHR ITS-REST OpenAPI | `openEHR/specifications-ITS-REST` tag `Release-1.1.0`, all seven API modules, the Query validation document and the SMART on openEHR source (`docs/smart_app_launch/`, DEVELOPMENT status in this release) | `scripts/vendor/its-rest.sh`, `docs/specs/its-rest/PROVENANCE.md` |
 | openEHR AQL specification source | `openEHR/specifications-QUERY` tag `Release-1.1.0`, the AQL and AQL examples documents and the grammar | `scripts/vendor/aql.sh`, `docs/specs/aql/PROVENANCE.md` |
@@ -346,7 +346,8 @@ version like any other dependency (`docs/architecture.md` §2). FerroEHR
 releases them as one lockstep family, so the four rows below are one group:
 they move together, and `scripts/checks/versions.sh` fails when one member
 moves alone, here or in the root `Cargo.toml` `[workspace.dependencies]`. The
-pin is 0.6.0 since 2026-12-01, on the 0.6 line the published `eehrxf` 0.56,
+pin is 0.6.1 since 2026-12-02, whose `openehr-query` parses the list-less
+`FROM ENDPOINT` of Federation Tier 1.1.0 (FerroEHR #6990, #2217), on the 0.6 line the published `eehrxf` 0.56,
 `fhirconnect` 0.19 and `openehr-mapping-core` 0.11 require by a caret range, so
 the lock holds one copy of each member (#1181, #813, #1891, #1899, #1915, #2173, #2183, #2209).
 `openehr-sdt` left the group with 0.0.116, which no longer carries the
@@ -357,10 +358,10 @@ module client authentication (#80) already read every caller's scopes with
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `openehr-query` | 0.6.0 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
-| `openehr-its` | 0.6.0 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
-| `openehr-base` | 0.6.0 | the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
-| `openehr-rm` | 0.6.0 | the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
+| `openehr-query` | 0.6.1 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
+| `openehr-its` | 0.6.1 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
+| `openehr-base` | 0.6.1 | the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
+| `openehr-rm` | 0.6.1 | the root `Cargo.toml` `[workspace.dependencies]`, the `OPENEHR_FAMILY` constant of `ferrofed-server` |
 
 **0.0.74 is the lockstep release of the whole `openehr-*` family that carries
 the federation gaps FerroFED raised, FerroEHR #3505 to #3514 (the AST visitor,

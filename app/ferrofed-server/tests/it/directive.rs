@@ -294,12 +294,17 @@ async fn an_endpoint_the_registry_does_not_know_is_refused_400_before_any_node_i
     Ok(())
 }
 
+// conformance: CP-41
 #[tokio::test]
 async fn an_empty_list_and_a_listless_organisation_are_refused_400_before_any_node_is_asked()
 -> TestResult {
     let nodes = Nodes::start().await;
     let dir = tempfile::tempdir()?;
-    for directive in ["ENDPOINT p [ ]", "ORGANISATION o [ ]", "ORGANISATION o"] {
+    for (directive, code) in [
+        ("ENDPOINT p [ ]", "not-aql"),
+        ("ORGANISATION o [ ]", "not-aql"),
+        ("ORGANISATION o", "listless-organisation"),
+    ] {
         let app = nodes.gateway(dir.path(), &[("node-a", EHR_A), ("node-b", EHR_B)])?;
         let (status, text) = call(app, post(body(&directed(directive))?)?).await?;
         assert_eq!(
@@ -307,6 +312,7 @@ async fn an_empty_list_and_a_listless_organisation_are_refused_400_before_any_no
             status,
             "§8.1, N10: {directive} is rejected 400: {text}"
         );
+        assert_eq!(code, error_body(&text)?.code, "{directive}");
         assert!(!text.contains(PATIENT_TAIL), "§5.4.3: {text}");
     }
     assert_eq!([0, 0, 0], nodes.asked().await?, "nothing is dispatched");
