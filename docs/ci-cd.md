@@ -285,7 +285,9 @@ default features, each as
 `cargo nextest run --package ferrofed-server --no-default-features
 --features <build>`. A test that needs a binding is gated on it, or its
 fixture names no section of a binding it does not test, so it fails here
-when it is neither (#881). It builds the tests first, then runs them with
+when it is neither (#881).
+
+The `test` job and these legs build their tests first, then run them with
 `TMPDIR` on the runner's `/dev/shm`, a tmpfs, so a test's spool and store
 writes never wait on the runner's disk: a disk stall of 3.7 s on the runner
 once timed out a localization (#2237).
