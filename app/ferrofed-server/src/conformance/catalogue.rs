@@ -141,7 +141,7 @@ const fn harness(
 pub const CATALOGUE: &[Entry] = &[
     live(
         "track 1: one single-CDR-shaped result set by POST and GET",
-        &["CP-1", "CP-35", "track-1"],
+        &["CP-1", "CP-35", "CP-42", "track-1"],
         Scenario::SingleCdrShaped,
     ),
     harness(

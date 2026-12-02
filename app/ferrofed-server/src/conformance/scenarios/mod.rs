@@ -22,10 +22,12 @@ pub mod track6;
 pub mod track7;
 pub mod track9;
 
+use std::collections::BTreeMap;
+
 use crate::conformance::aql::ClientQuery;
 use crate::conformance::client::Federated;
 use crate::conformance::fixture::Fixture;
-use crate::conformance::{Failure, ensure};
+use crate::conformance::{Failure, ensure, ensure_eq};
 
 /// What a scenario expects of one endpoint's §11.1 status.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,6 +89,69 @@ pub fn statuses(
         })?;
     }
     Ok(())
+}
+
+/// Holds `meta.federation.row_endpoints[]` of `answer` to §9.5.1 (N45, CP-42).
+///
+/// The member is present, with one non-empty entry per row, every value an
+/// id of `meta.federation.endpoints[]`, each listed once in that order.
+/// Returns how many rows each endpoint is named on.
+///
+/// # Errors
+///
+/// Returns [`Failure::Check`] naming `what` and the first rule that does not
+/// hold.
+pub fn attributed<'a>(
+    answer: &'a Federated,
+    what: &str,
+) -> Result<BTreeMap<&'a str, usize>, Failure> {
+    let federation = &answer.meta.federation;
+    let entries = federation.row_endpoints.as_ref().ok_or_else(|| {
+        Failure::Check(format!("{what}: meta.federation.row_endpoints[] is absent"))
+    })?;
+    ensure_eq(
+        &answer.rows.len(),
+        &entries.len(),
+        &format!("{what}: one entry per row"),
+    )?;
+    let order: Vec<&str> = federation
+        .endpoints
+        .iter()
+        .map(|record| record.id.as_str())
+        .collect();
+    let mut named = BTreeMap::new();
+    for (row, entry) in entries.iter().enumerate() {
+        ensure(!entry.is_empty(), || {
+            format!("{what}: row {row} names no endpoint")
+        })?;
+        let positions = entry
+            .iter()
+            .map(|id| {
+                order
+                    .iter()
+                    .position(|reported| reported == id)
+                    .ok_or_else(|| {
+                        Failure::Check(format!(
+                            "{what}: row {row} names {id}, which endpoints[] does not report"
+                        ))
+                    })
+            })
+            .collect::<Result<Vec<usize>, Failure>>()?;
+        ensure(
+            positions
+                .windows(2)
+                .all(|pair| matches!(pair, [a, b] if a < b)),
+            || {
+                format!(
+                    "{what}: row {row} does not list its endpoints once each in the order of endpoints[]"
+                )
+            },
+        )?;
+        for id in entry {
+            *named.entry(id.as_str()).or_insert(0) += 1;
+        }
+    }
+    Ok(named)
 }
 
 /// Holds the statuses of an undirected patient query: every holding member
