@@ -13,6 +13,7 @@
 //! the page again. No specification governs the page: our own design.
 
 use std::error::Error;
+#[cfg(all(feature = "binding-ihe", feature = "binding-nl"))]
 use std::path::PathBuf;
 
 mod model;
@@ -20,10 +21,14 @@ mod render;
 
 type TestResult = Result<(), Box<dyn Error>>;
 
+// NOTE: no specification governs this: our own design; the page documents
+// the shipped build with both bindings, the only build held to it.
 /// The page, relative to the workspace root.
+#[cfg(all(feature = "binding-ihe", feature = "binding-nl"))]
 const PAGE: &str = "website/book/src/reference/configuration.md";
 
 /// Returns the page's path.
+#[cfg(all(feature = "binding-ihe", feature = "binding-nl"))]
 fn page_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -46,10 +51,12 @@ fn sections() -> Result<Vec<model::Section>, Box<dyn Error>> {
 }
 
 /// Returns the page the configuration types render.
+#[cfg(all(feature = "binding-ihe", feature = "binding-nl"))]
 fn render() -> Result<String, Box<dyn Error>> {
     Ok(render::page(&sections()?)?)
 }
 
+#[cfg(all(feature = "binding-ihe", feature = "binding-nl"))]
 #[test]
 fn the_book_holds_the_current_configuration_reference() -> TestResult {
     let committed = std::fs::read_to_string(page_path())?;
@@ -63,6 +70,7 @@ fn the_book_holds_the_current_configuration_reference() -> TestResult {
     Ok(())
 }
 
+#[cfg(all(feature = "binding-ihe", feature = "binding-nl"))]
 #[test]
 #[ignore = "writes the book page; run on purpose after changing the configuration"]
 fn write_the_configuration_reference() -> TestResult {
