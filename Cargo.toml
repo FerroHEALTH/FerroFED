@@ -354,7 +354,7 @@ ferrohealth-ui = "=0.6.11"
 # and service credentials. It checks tokens and never issues them. Required by
 # a caret range, as the IHE crates; 0.39.0 is the release on jiff 1.0
 # (#2183). Verified against crates.io on 2026-11-30.
-ferrohealth-smart = { version = "0.39.1", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
+ferrohealth-smart = { version = "0.40.0", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
 # The secret and redaction types of FerroHEALTH/FerroSYS (#1397): `Secret`,
 # `WriteOnly` and `SecretUrl`, which never render a credential, and the
 # key-or-file rule every `<key>_file` sibling is read by. Pinned exactly, as
@@ -367,7 +367,7 @@ ferrohealth-secret = "=0.2.2"
 # session store, the four sign-in routes and the middleware every page sits
 # behind, over ferrohealth-smart's relying party. Pinned exactly, as a product
 # pins every family crate, at the release on ferrohealth-smart 0.39 (#2183).
-ferrohealth-session = { version = "=0.37.1", default-features = false }
+ferrohealth-session = { version = "=0.38.0", default-features = false }
 # The configuration loader of FerroHEALTH/FerroSYS (#1397, #1408): the
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
@@ -386,7 +386,7 @@ ferrohealth-health = { version = "=0.1.1", default-features = false }
 # of a `trust_roots_file` endpoint (feature `platform-verifier`), and the
 # revocation check of an eHDSI link. Pinned exactly, as a product pins every
 # family crate, at the release on jiff 1.0 (#2183).
-ferrohealth-server = { version = "=0.14.1", default-features = false }
+ferrohealth-server = { version = "=0.15.0", default-features = false }
 # The telemetry of FerroHEALTH/FerroSYS (#1397): the `[telemetry]` section,
 # the console, the panic line, the request log with the HTTP server metrics,
 # and the one OpenTelemetry provider read by Prometheus and pushed over OTLP.
