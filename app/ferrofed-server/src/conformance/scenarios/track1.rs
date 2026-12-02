@@ -15,7 +15,7 @@ use crate::conformance::client::{
     Federated, Gateway, answered, percent_encoded, post_aql, request,
 };
 use crate::conformance::fixture::Fixture;
-use crate::conformance::scenarios::{as_count, undirected};
+use crate::conformance::scenarios::{as_count, attributed, undirected};
 use crate::conformance::{Failure, ensure, ensure_eq};
 
 /// The plain patient query a client sends, its one column aliased.
@@ -79,12 +79,18 @@ pub async fn single_cdr_shaped<G: Gateway>(
         fixture,
         "CP-35: the additions nested under meta.federation",
     )?;
+    let named = attributed(&answer, "CP-42: meta.federation.row_endpoints[]")?;
     for (member, holding) in fixture.holding() {
         let expected = Some(as_count(holding.compositions)?);
         ensure_eq(
             &expected,
             &answer.endpoint(&member.endpoint)?.row_count,
             "N16: each endpoint's row count",
+        )?;
+        ensure_eq(
+            &holding.compositions,
+            &named.get(member.endpoint.as_str()).copied().unwrap_or(0),
+            "CP-42: each holding endpoint attributed the rows it contributed",
         )?;
     }
     let encoded = percent_encoded(&aql);
@@ -104,5 +110,6 @@ pub async fn single_cdr_shaped<G: Gateway>(
         &fetched.sorted_rows(),
         "CP-1: the ITS-REST GET form answers as the POST form does",
     )?;
+    attributed(&fetched, "CP-42: row_endpoints[] of the ITS-REST GET form")?;
     Ok(answer)
 }

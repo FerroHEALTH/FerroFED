@@ -346,6 +346,9 @@ pub struct FederationMeta {
     pub complete: bool,
     /// One record per member endpoint.
     pub endpoints: Vec<EndpointRecord>,
+    /// The endpoints that contributed each row (§9.5.1, N45), read as
+    /// optional so a gateway that omits it fails CP-42 and not the parse.
+    pub row_endpoints: Option<Vec<Vec<String>>>,
 }
 
 /// One `meta.federation.endpoints[]` record.
