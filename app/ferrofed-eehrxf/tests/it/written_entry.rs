@@ -88,11 +88,10 @@ fn composition() -> String {
 fn breaks(
     reference: &DocumentReference,
     profile: &str,
-    packages: Vec<PathBuf>,
+    set: &PackageSet,
 ) -> Result<Vec<String>, Box<dyn Error>> {
-    let set: PackageSet = PackageSet::load(packages)?;
     let report =
-        Validator::new(&set).validate_against(&Value::Object(reference.to_json()?), profile)?;
+        Validator::new(set).validate_against(&Value::Object(reference.to_json()?), profile)?;
     Ok(report
         .issues()
         .iter()
@@ -171,11 +170,15 @@ fn each_written_entry_is_the_components_description_of_its_composition()
 
 #[test]
 fn a_written_entry_validates_against_both_guides() -> Result<(), Box<dyn Error>> {
+    // Each guide's package set is read once for the three entries: reading one
+    // inflates and parses about thirty packages and three reads per guide outran the test timeout.
+    let health_data: PackageSet = PackageSet::load(health_data_api()?)?;
+    let ncp: PackageSet = PackageSet::load(ncp_api()?)?;
     for written in [Written::Laboratory, Written::Discharge, Written::Imaging] {
         let reference = entry(written, &composition())?;
-        let mhd = breaks(&reference, EEHRXF_MHD, health_data_api()?)?;
+        let mhd = breaks(&reference, EEHRXF_MHD, &health_data)?;
         assert!(mhd.is_empty(), "{written:?}: {mhd:#?}");
-        let minimal = breaks(&reference, MINIMAL, ncp_api()?)?;
+        let minimal = breaks(&reference, MINIMAL, &ncp)?;
         assert!(minimal.is_empty(), "{written:?}: {minimal:#?}");
     }
     Ok(())
