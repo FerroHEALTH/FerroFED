@@ -121,6 +121,7 @@ docs/specs/ehdsi-imaging/myhealth.eu.fhir.imaging-9.1.1.tgz
 docs/specs/ehdsi-mvc/myhealth.eu.fhir.mvc-package-9.1.0.tgz
 docs/specs/eu-hl7-mpd/hl7.fhir.eu.mpd-1.0.0.tgz
 docs/specs/eu-hl7-imaging/hl7.fhir.eu.imaging-1.0.0-alpha.tgz
+docs/specs/eu-hl7-base/hl7.fhir.eu.base-2.0.0-gamma.tgz
 docs/specs/eu-hl7-imaging/hl7.fhir.eu.imaging-1.0.0-ballot.tgz
 docs/specs/eu-hl7-health-data-api/hl7.fhir.eu.health-data-api-1.0.0-ballot.tgz
 docs/specs/eu-hl7-laboratory/hl7.fhir.eu.laboratory-2.1.0.tgz

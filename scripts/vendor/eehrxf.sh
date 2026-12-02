@@ -73,10 +73,16 @@ of the source repository (https://xt-ehr.github.io/xt-ehr-common/) serves
 pin commit hl7.fhir.eu.base-2.0.1.tgz "2.0.1 (FHIR 4.0.1, 2026-09-13)" \
   "$registry/hl7.fhir.eu.base/2.0.1" \
   3fb23b64d70656ea809e1ad66d84d5d008400e18424266debf176cb46fba0b4a "$cc0" "$whole"
+pin commit hl7.fhir.eu.base-2.0.0-gamma.tgz "2.0.0-gamma (FHIR 4.0.1, 2026-02-25)" \
+  "https://hl7.eu/fhir/base/xtehr/package.tgz" \
+  5abec3cdb489d0943b17853311af1f47f1b8edcf0b23683580dbe4bc8303d3a3 "$cc0" \
+  "The tarball HL7 Europe serves at https://hl7.eu/fhir/base/xtehr/, which the FHIR package registry does not list; the version hl7.fhir.eu.imaging 1.0.0-alpha depends on, so MyHealth@EU Medical Imaging Report 9.1.1 resolves (#2163)."
 pinned_corpus eu-hl7-base "HL7 Europe Base and Core" \
   "the HL7 Europe Base and Core FHIR IG hl7.fhir.eu.base" \
   "The European base and core profiles the other HL7 Europe guides build on,
-canonical \`http://hl7.eu/fhir/base\`, committed under CC0-1.0." "" "$read_by"
+canonical \`http://hl7.eu/fhir/base\`, at the release and at the
+2.0.0-gamma preview HL7 Europe Imaging Report 1.0.0-alpha depends on,
+committed under CC0-1.0." "" "$read_by"
 
 pin commit hl7.fhir.eu.eps-1.0.0-ballot.tgz "1.0.0-ballot (FHIR 4.0.1, 2026-06-06)" \
   "$registry/hl7.fhir.eu.eps/1.0.0-ballot" \
