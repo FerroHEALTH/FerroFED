@@ -31,7 +31,7 @@ fn plain_query() -> Result<String, Box<dyn Error>> {
     Ok(track1::plain_query(&fixture(Some(1), Some(1))?)?)
 }
 
-// conformance: CP-1 CP-2 CP-35 track-1
+// conformance: CP-1 CP-2 CP-35 CP-42 track-1
 #[tokio::test]
 async fn an_unmodified_client_gets_one_single_cdr_shaped_result_set() -> TestResult {
     if !containers::e2e_enabled() {
