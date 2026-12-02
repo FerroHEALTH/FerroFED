@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 
 /// How a section is written in TOML.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Shape {
+pub(super) enum Shape {
     /// `[path]`: one table.
     Table,
     /// `[[path]]`: an array of tables.
@@ -26,32 +26,32 @@ pub(crate) enum Shape {
 
 /// One table of the configuration tree.
 #[derive(Debug, Clone)]
-pub(crate) struct Section {
+pub(super) struct Section {
     /// The dotted path, `<name>` standing for an operator-chosen key.
-    pub(crate) path: String,
+    pub(super) path: String,
     /// How the section is written.
-    pub(crate) shape: Shape,
+    pub(super) shape: Shape,
     /// The first paragraph of the table's description.
-    pub(crate) description: String,
+    pub(super) description: String,
     /// The leaf keys, in declaration order.
-    pub(crate) keys: Vec<Key>,
+    pub(super) keys: Vec<Key>,
 }
 
 /// One leaf key.
 #[derive(Debug, Clone)]
-pub(crate) struct Key {
+pub(super) struct Key {
     /// The key as written.
-    pub(crate) name: String,
+    pub(super) name: String,
     /// The type, in words.
-    pub(crate) kind: String,
+    pub(super) kind: String,
     /// The default as TOML, `None` when the key has none.
-    pub(crate) default: Option<String>,
+    pub(super) default: Option<String>,
     /// Whether every table of its kind must name the key.
-    pub(crate) required: bool,
+    pub(super) required: bool,
     /// The environment variable that sets the key.
-    pub(crate) env: String,
+    pub(super) env: String,
     /// The first paragraph of the key's description.
-    pub(crate) description: String,
+    pub(super) description: String,
 }
 
 /// The sections of the tree `root` describes, every table before the tables
@@ -59,7 +59,7 @@ pub(crate) struct Key {
 ///
 /// # Errors
 /// A message naming the `$ref` the schema does not define.
-pub(crate) fn sections(root: &Value, prefix: &str) -> Result<Vec<Section>, String> {
+pub(super) fn sections(root: &Value, prefix: &str) -> Result<Vec<Section>, String> {
     let defs = root
         .get("$defs")
         .and_then(Value::as_object)
@@ -444,7 +444,7 @@ fn unlink(text: &str) -> String {
 
 /// `value` as a TOML value: a JSON string is a valid TOML basic string, since
 /// every JSON escape is a TOML one (TOML 1.0.0 §String).
-pub(crate) fn toml_value(value: &Value) -> String {
+pub(super) fn toml_value(value: &Value) -> String {
     match value {
         Value::Null => String::new(),
         Value::Bool(b) => b.to_string(),

@@ -1008,11 +1008,6 @@ jobs:
       # nextest does not run doctests, so they get their own compile.
       - if: github.event_name != 'merge_group'
         run: cargo test --doc --workspace --locked --all-features
-      # The book's configuration reference is generated from the
-      # configuration types (#2057), and fails here when it is stale.
-      - name: The configuration reference is current
-        if: github.event_name != 'merge_group'
-        run: cargo run --locked -p config-reference -- --check
 
   # The server's tests in a build without its default features and in each
   # regional binding alone (#881; no specification governs it: our own

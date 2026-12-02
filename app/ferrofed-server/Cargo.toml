@@ -52,8 +52,8 @@ binding-nl = [
 # shipped build carries: a production build exposes no injection point and keeps no
 # patient index (#1377).
 test-seam = []
-# The JSON Schema of the configuration tree, read by tools/config-reference
-# (#2057).
+# The JSON Schema of the configuration tree, read by the configuration
+# reference test (#2057).
 schema = [
   "dep:schemars",
   "ehds-logging/schema",
@@ -227,7 +227,10 @@ ferrofed-testkit.workspace = true
 # support injects the test kit's fixed cross-reference through (#1377). A
 # path of its own, without the default features: the workspace entry turns
 # them on, which would build every feature leg's tests with both bindings.
-ferrofed-server = { path = ".", default-features = false, features = ["test-seam"] }
+# `schema` gives the configuration reference test the configuration tree's
+# JSON Schema (#2057).
+ferrofed-server = { path = ".", default-features = false, features = ["test-seam", "schema"] }
+schemars.workspace = true
 jsonschema.workspace = true
 # The JWK Set the gateway publishes, read as the onward tests verify it (#81).
 jsonwebtoken.workspace = true

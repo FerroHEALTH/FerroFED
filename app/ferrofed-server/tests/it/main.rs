@@ -25,6 +25,7 @@ mod client_address;
 mod collision_clear;
 mod completeness;
 mod config;
+mod config_reference;
 mod conformance_run;
 mod consent;
 mod consent_everywhere;
