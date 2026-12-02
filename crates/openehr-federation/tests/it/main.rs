@@ -42,4 +42,6 @@ mod pins;
 #[cfg(test)]
 mod properties;
 #[cfg(test)]
+mod row_endpoints;
+#[cfg(test)]
 mod support;

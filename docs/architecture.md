@@ -56,27 +56,32 @@ non-federated AQL scoped to its `ehr_id` (§4, §7). The patient identifier used
 for resolution is consumed at the gateway and never reaches a node, in any
 carrier (§5.4, N33).
 
-The specification is pinned at its 1.0.1 release of 2026-11-01, the
-erratum to the 1.0.0 release the openEHR SEC approved on 2026-10-12. 1.0.1
-locates every EHR-scoped version request by its path `ehr_id`, with the
-version's `creating_system_id` as step 4 of §12.5.1, and refuses a write
-located at a copy's holder `409` without redirecting it (§12.3, §12.4,
-N22, N23, N36, N41). Upstream has not tagged 1.0.1, so the pin is its
-untagged commit, by the owner's exception of 2026-11-02 to the tag-only pin
-(#1478). No N, CP or section number moved, and `federation.spec_version`
-stays `"1.0"` (§7a.2).
+The specification is pinned at its 1.1.0 release of 2026-11-27. It keeps
+the 1.0.1 erratum to the 1.0.0 release the openEHR SEC approved on
+2026-10-12, which locates every EHR-scoped version request by its path
+`ehr_id`, with the version's `creating_system_id` as step 4 of §12.5.1, and
+refuses a write located at a copy's holder `409` without redirecting it
+(§12.3, §12.4, N22, N23, N36, N41). 1.1.0 adds per-row provenance,
+`meta.federation.row_endpoints[]` on every AQL answer (§9.5.1, N45), and the
+list-less `FROM ENDPOINT` directive (§8.1, N10), makes
+`openEHR-federation-system-id` a MUST on a routed read (N31), and moves
+`federation.spec_version` to `"1.1"` (§7a.2). Upstream has tagged neither
+1.0.1 nor 1.1.0, so the pin is its untagged commit, under the owner's
+exception of 2026-11-02 to the tag-only pin (#1478), moved to 1.1.0 by
+#2217. `openehr-query` 0.6.1 parses the list-less directive (FerroEHR
+#6990).
 
 **Pinned versions.** The pins live in `docs/VERSIONS.md`; this table records
 the ground for each, and `scripts/checks/versions.sh` holds the two in step.
 
 | Component | Pin | Ground |
 |---|---|---|
-| Federation Tier with AQL | 1.0.1 (`syntaric/openehr-federation-spec` commit `b4242c291b08990df718bbfaa1188e4865478e5a`, untagged, 2026-11-01, CC0 1.0) | the specification FerroFED implements, as approved by the openEHR SEC, with the 1.0.1 erratum to the routing of EHR-scoped version requests; pinned at its untagged commit by the owner's exception of 2026-11-02 (#1478), and moved to the `1.0.1` tag when upstream cuts it. It carries the SEC review amendments (the `meta.federation` nesting, the all-or-nothing default, the `node-error` status), and its `spec_version` `"1.0"` is the first value that names that contract unambiguously (§7a.2) |
-| Federation Tier reference implementation | `syntaric/openehr-federation-ref` at `9cb8606d1fce457b6b7f3a42f703d7069686a413` (Apache-2.0) | the commit that tracks 1.0.1 and reports `spec_version` `"1.0"`; it has no release tag after `0.9.0`, so it is pinned by commit and moves with the specification. Evidence and a test corpus (the 17 AQL golden cases, the schemas, the demo data); never the bar, its code never copied. Its copy of `federated-result-set.schema.json` lacks `node-error` |
+| Federation Tier with AQL | 1.1.0 (`syntaric/openehr-federation-spec` commit `b40a29adb57f9c1631f19e9002f038f412a27f57`, untagged, 2026-11-27, CC0 1.0) | the specification FerroFED implements, as approved by the openEHR SEC, with the 1.0.1 erratum to the routing of EHR-scoped version requests and the 1.1.0 per-row provenance; pinned at its untagged commit under the owner's exception of 2026-11-02 (#1478, moved by #2217), and moved to a release tag when upstream cuts one (#1970). It carries the SEC review amendments (the `meta.federation` nesting, the all-or-nothing default, the `node-error` status), and `spec_version` `"1.0"` was the first value that named that contract unambiguously; 1.1.0 reports `"1.1"` (§7a.2) |
+| Federation Tier reference implementation | `syntaric/openehr-federation-ref` at `486a9b0631ca8fd1494cd7e79337bd3e6908e889` (Apache-2.0) | the commit that tracks 1.1.0, with `meta.federation.row_endpoints[]` and the list-less directive (#2228); it has no release tag after `0.9.0`, so it is pinned by commit and moves with the specification. Evidence and a test corpus (the 17 AQL golden cases, the schemas, the demo data); never the bar, its code never copied. Its copy of `federated-result-set.schema.json` lacks `node-error` |
 | openEHR ITS-REST | 1.1.0 (`openEHR/specifications-ITS-REST` tag `Release-1.1.0`, commit `24058992`) | the federation specification binds ITS-REST by name at `Release-1.1.0`; the façade serves all 96 operations of its seven modules |
 | openEHR AQL | 1.1.0 (`openEHR/specifications-QUERY` tag `Release-1.1.0`, commit `b03c4800`) | the query language. AQL 1.1.0 leaves the default order, the order of nulls and string collation undefined and has no `GROUP BY` clause, which sections 4 and 9 build on |
-| `openehr-query` | 0.6.0 | the AQL 1.1 lexer, parser, typed AST and canonical printer. 0.0.74 added the visitor, spans, parameter binding and the federation directive (FerroEHR #3505 to #3508, #3513); 0.0.77 classifies every function call as an AQL built-in or another name (FerroEHR #3529); 0.0.87 renders a column path with its AQL variable (FerroEHR #3782) |
-| `openehr-its` | 0.6.0 | the ITS-REST 1.1.0 contract: DTOs, server traits, route tables, clients, canonical JSON. 0.0.74 added the router builder, the operation matcher with `forward`, the credentials provider and per-call options (FerroEHR #3509 to #3512); 0.0.76 keeps the extra members of an open schema, `Error` among them (FerroEHR #3526); 0.0.77 builds every client with redirects off (FerroEHR #3531); 0.0.78 makes the `Authorization` value of a credential public, checked against RFC 7617 and RFC 6750 (FerroEHR #3535); 0.0.80 adds the identifier class of each path parameter, a public request decoder per operation, a Simplified Formats CONTRIBUTION reader and every request-body media type (FerroEHR #3539 to #3541, #3543); 0.0.82 adds the DPoP credential (FerroEHR #3558); 0.0.83 says whether a send went out before a deadline passed (FerroEHR #3560); 0.0.84 says the same of a DPoP proof that could not be made (FerroEHR #3565); 0.0.87 bounds the bytes the client reads of one answer and unquotes a quoted GET query parameter (FerroEHR #3600, #3781) |
+| `openehr-query` | 0.6.1 | the AQL 1.1 lexer, parser, typed AST and canonical printer. 0.0.74 added the visitor, spans, parameter binding and the federation directive (FerroEHR #3505 to #3508, #3513); 0.0.77 classifies every function call as an AQL built-in or another name (FerroEHR #3529); 0.0.87 renders a column path with its AQL variable (FerroEHR #3782) |
+| `openehr-its` | 0.6.1 | the ITS-REST 1.1.0 contract: DTOs, server traits, route tables, clients, canonical JSON. 0.0.74 added the router builder, the operation matcher with `forward`, the credentials provider and per-call options (FerroEHR #3509 to #3512); 0.0.76 keeps the extra members of an open schema, `Error` among them (FerroEHR #3526); 0.0.77 builds every client with redirects off (FerroEHR #3531); 0.0.78 makes the `Authorization` value of a credential public, checked against RFC 7617 and RFC 6750 (FerroEHR #3535); 0.0.80 adds the identifier class of each path parameter, a public request decoder per operation, a Simplified Formats CONTRIBUTION reader and every request-body media type (FerroEHR #3539 to #3541, #3543); 0.0.82 adds the DPoP credential (FerroEHR #3558); 0.0.83 says whether a send went out before a deadline passed (FerroEHR #3560); 0.0.84 says the same of a DPoP proof that could not be made (FerroEHR #3565); 0.0.87 bounds the bytes the client reads of one answer and unquotes a quoted GET query parameter (FerroEHR #3600, #3781) |
 | `openehr-base`, `openehr-rm` | the same lockstep line | typed identifiers (`ObjectVersionId`, `HierObjectId`, ISO 8601 ordering), the RM with `DV_ORDERED` comparison and, from 0.0.79, the attribute model with the BASE primitives, the `Ordered` marker and the `OBJECT_REF` targets (FerroEHR #3537) |
 | IHE PIXm, mCSD, PMIR | 3.1.0, 4.0.0, 1.6.0 (FHIR 4.0.1, CC-BY-4.0) | the proposed IHE binding (Annex A). Each is vendored and pinned with the issue that first reads it (decision A18) |
 | Netherlands Generic Functions | `fhir.nl.gf` 0.3.0 (EUPL-1.2) | the regional binding Annex B names; vendored with #87 |
@@ -89,7 +94,8 @@ the ground for each, and `scripts/checks/versions.sh` holds the two in step.
 | `jsonschema` | 0.63.2 (draft 2020-12, `if`/`then`) | test-side validation of every envelope and `OPTIONS` body against the vendored schemas |
 | PostgreSQL | 19 | only behind the optional high-availability backend of the stored-query store (section 8); a single gateway needs no database |
 
-The `openehr-*` rows are the lockstep 0.6.0, on the line the published
+The `openehr-*` rows are the lockstep 0.6.1, whose `openehr-query` parses the
+list-less `FROM ENDPOINT` of Federation Tier 1.1.0 (#2217), on the line the published
 `eehrxf` 0.56.0 and `fhirconnect` 0.19.0 require (#813, #1581, #1722, #1742, #1754, #1799, #1805, #1785, #1891, #1895, #1899, #1915, #1946, #2173, #2183, #2209). The
 gaps FerroEHR #3505 to #3514 closed in 0.0.74, which v0.0.2 coded against,
 0.0.76 closes FerroEHR #3526, the open ITS-REST `Error`, 0.0.77 closes

@@ -48,12 +48,13 @@ is read from, the AQL function classification the rewrite reads, the
 model's primitives, `Ordered` marker and reference targets the rewrite orders
 keys by.
 
-The specification is pinned at its 1.0.1 release, the erratum of
-2026-11-01 to the 1.0.0 release the openEHR SEC approved on 2026-10-12, at
-upstream's untagged commit `b4242c2` by the owner's exception of 2026-11-02
-(#1478, retired by #1970 when upstream tags it;
-`.claude/memory/spec-pin-1-0-0.md`). Every requirement (`N#`) and
-conformance point (`CP-#`) cited here is cited against that text.
+The specification is pinned at its 1.1.0 release of 2026-11-27, the minor
+release after the 1.0.1 erratum to the 1.0.0 release the openEHR SEC
+approved on 2026-10-12, at upstream's untagged commit `b40a29a` under the
+owner's exception of 2026-11-02 (#1478, moved to 1.1.0 by #2217, retired by
+#1970 when upstream tags it; `.claude/memory/spec-pin-1-0-0.md`). Every
+requirement (`N#`) and conformance point (`CP-#`) cited here is cited
+against that text.
 
 ## The two layers
 

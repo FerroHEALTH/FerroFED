@@ -40,14 +40,16 @@ security features of the EHR system in relation to its intended purpose".
 These are the ones to know before you deploy FerroFED; the
 [claims review](claims-review.md) records how this list is kept.
 
-- **The specification is release 1.0.1.** FerroFED implements the 1.0.1
-  release of the Federation Tier with AQL, the erratum of 2026-11-01 to
-  the 1.0.0 release the openEHR SEC approved on 2026-10-12, and reports
-  `spec_version` `"1.0"` in `OPTIONS {base}/`, since a patch release keeps
-  the wire contract (§7a.2). Upstream has not tagged 1.0.1, so the
-  vendored text is its untagged release commit
-  ([#1478](https://github.com/FerroHEALTH/FerroFED/issues/1478)).
-  Releases up to v0.0.15 implement 1.0.0, and releases up to v0.0.9 the
+- **The specification is release 1.1.0.** FerroFED implements the 1.1.0
+  release of the Federation Tier with AQL of 2026-11-27, which adds
+  `meta.federation.row_endpoints[]` and the list-less `FROM ENDPOINT`
+  directive to the 1.0.0 release the openEHR SEC approved on 2026-10-12,
+  and reports `spec_version` `"1.1"` in `OPTIONS {base}/`, since a minor
+  release moves the wire contract (§7a.2). Upstream has not tagged 1.1.0,
+  so the vendored text is its untagged release commit
+  ([#2217](https://github.com/FerroHEALTH/FerroFED/issues/2217)).
+  Releases up to v0.0.23 implement
+  1.0.1 and report `"1.0"`, releases up to v0.0.15 implement 1.0.0, and releases up to v0.0.9 the
   0.9.0 release candidate, which report `"0.9"`; v0.0.10 re-pinned it
   ([#17](https://github.com/FerroHEALTH/FerroFED/issues/17)).
 - **No EHDS harmonised component is complete.** The gateway records every
@@ -152,8 +154,9 @@ runs it. The [conformance statement](conformance-statement.md) is that claim
 for the Federation-Gateway profile, with every deferral and its reason. The
 [conformance matrix](conformance.md) records where each point
 stands, and the [obligations checklist](obligations.md) does the same for
-every normative statement of the specification. Both are held to the 1.0.1
-release, to which the vendored text was re-pinned from 1.0.0
-([#1478](https://github.com/FerroHEALTH/FerroFED/issues/1478)), itself
-re-pinned from the 0.9.0 release candidate
+every normative statement of the specification. Both are held to the 1.1.0
+release ([#2217](https://github.com/FerroHEALTH/FerroFED/issues/2217)). The
+vendored text moved there from 1.0.1, which it reached from 1.0.0
+([#1478](https://github.com/FerroHEALTH/FerroFED/issues/1478)) and, before
+that, from the 0.9.0 release candidate
 ([#17](https://github.com/FerroHEALTH/FerroFED/issues/17)).

@@ -159,12 +159,16 @@ pub fn requested(
     headers: &HeaderMap,
 ) -> Result<Option<BTreeSet<EndpointId>>, TargetError> {
     let mut named = Vec::new();
-    if let Some(directive) = directive {
+    // NOTE: §8.1 listless-directive, §8.4.1 listless-with-header: a directive with no list names
+    // no node set, so localization or the header selects the nodes and no conflict arises.
+    if let Some(directive) = directive
+        && let Some(listed) = &directive.ids
+    {
         let by = match directive.kind {
             DirectiveKind::Endpoint => Mechanism::EndpointDirective,
             DirectiveKind::Organisation => Mechanism::OrganisationDirective,
         };
-        let ids: Vec<Option<&str>> = directive.ids.iter().map(|id| Some(id.as_str())).collect();
+        let ids: Vec<Option<&str>> = listed.iter().map(|id| Some(id.as_str())).collect();
         named.push(Selected {
             by,
             endpoints: expanded(snapshot, by, &ids, directive.span.bytes().as_ref())?,

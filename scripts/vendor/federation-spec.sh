@@ -58,7 +58,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 if [ -n "$untagged" ]; then
-  # TODO(#1970): move the pin to the 1.0.1 tag once upstream cuts it, and drop this branch.
+  # TODO(#1970): move the pin to the release tag once upstream cuts it, and drop this branch.
   commit="$want"
   pinned_as="commit \`$commit\`, which upstream has not tagged, by the owner's exception to the tag-only pin of this specification that docs/VERSIONS.md records"
   version_pin="the untagged commit \`$commit\`"
@@ -125,7 +125,7 @@ the script.
 - Files: $files, of which $pages are \`modules/ROOT/pages/*.adoc\`
 - Tree digest (sha256 over the sorted per-file \`sha256  path\` listing,
   \`PROVENANCE.md\` excluded): \`$digest\`
-- Read by: #25 (the CP and N traceability of the conformance instrument), #33 (the wire types validated against both schemas) and #17 (the re-pin to 1.0) and #1478 (the re-pin to 1.0.1)
+- Read by: #25 (the CP and N traceability of the conformance instrument), #33 (the wire types validated against both schemas) and #17 (the re-pin to 1.0) and #1478 (the re-pin to 1.0.1) and #2217 (the re-pin to 1.1.0)
 
 ## What is here
 

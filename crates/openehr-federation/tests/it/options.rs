@@ -120,11 +120,18 @@ fn spec_version_is_major_minor() {
         "§7a.2: a patch release still reports 1.0"
     );
     assert_eq!(
+        SpecVersion::of_release("1.1.0")
+            .expect("a release")
+            .as_str(),
+        "1.1",
+        "§7a.2: a gateway implementing 1.1.0 reports 1.1"
+    );
+    assert_eq!(
         SpecVersion::of_release(openehr_federation::FEDERATION_SPEC)
             .expect("the pinned release")
             .as_str(),
-        "1.0",
-        "§7a.2: a gateway implementing 1.0.1 reports 1.0"
+        "1.1",
+        "§7a.2: 1.1.0 added row_endpoints and moved the value to 1.1"
     );
     assert!(SpecVersion::new("1.0").is_ok(), "major.minor");
     for refused in ["1.0.0", "0.9.0", "0", "0.", ".9", "v0.9", "0.9-rc", ""] {

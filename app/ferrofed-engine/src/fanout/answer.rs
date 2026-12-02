@@ -125,10 +125,10 @@ pub(super) fn answer(
     };
     let suppressed = merged.suppressed().clone();
     let mut attributed = merged.attributes().to_vec();
-    let (mut rows, refused) = merged.into_parts();
     let mut endpoints = Vec::with_capacity(statuses.len());
     for (endpoint, outcome, row_count) in statuses {
-        let refusal = refused
+        let refusal = merged
+            .refused()
             .iter()
             .find(|refusal| refusal.endpoint() == endpoint.as_str());
         let record = match refusal {
@@ -150,15 +150,22 @@ pub(super) fn answer(
             .record(shaping.dedup)
             .map_err(FanOutError::Envelope)?
     };
-    let federation = FederationMeta::new(endpoints)
+    let mut federation = FederationMeta::new(endpoints)
         .map_err(FanOutError::Envelope)?
         .with_timeout(budget.record())
         .with_dedup(dedup);
     if verdict.failed() {
-        rows.clear();
         attributed.clear();
     } else if let Some(error) = unrepresentable {
         return Err(FanOutError::Unrepresentable(error));
+    } else {
+        federation = federation
+            .with_row_endpoints(merged.row_endpoints())
+            .map_err(FanOutError::Envelope)?;
+    }
+    let (mut rows, _refused) = merged.into_parts();
+    if verdict.failed() {
+        rows.clear();
     }
     span.record("rows", rows.len());
     Ok(FederatedAnswer {
@@ -328,6 +335,15 @@ impl FederatedAnswer {
         &self.attributes
     }
 
+    /// Withholds the rows of an answer that settles on another status than its
+    /// own, so it returns none (§11.4), with no per-row attribution left
+    /// (§9.5.1: `[]` when no rows are returned).
+    pub fn withhold(&mut self) {
+        self.rows.clear();
+        self.attributes.clear();
+        self.federation.clear_row_endpoints();
+    }
+
     /// The versions the rows of each answering endpoint show it holding, one
     /// per endpoint and `creating_system_id`, in endpoint id order: what the
     /// follow-up routing table learns from (§12.2, N21).
@@ -366,7 +382,9 @@ impl FederatedAnswer {
     ///
     /// # Errors
     ///
-    /// Returns [`WireError`] when the envelope cannot be encoded.
+    /// Returns [`WireError`] when the envelope cannot be encoded, and
+    /// [`WireError::RowEndpointsMisaligned`] when `meta.federation`
+    /// attributes another number of rows than the answer holds (§9.5.1).
     pub fn into_result_set(
         self,
         q: Option<String>,
@@ -381,6 +399,7 @@ impl FederatedAnswer {
             _executed_aql: None,
             additional_properties: BTreeMap::new(),
         };
+        envelope::aligned(&self.federation, self.rows.len())?;
         envelope::attach(&self.federation, &mut meta)?;
         Ok(ResultSet {
             meta: Some(meta),

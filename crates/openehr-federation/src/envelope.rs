@@ -7,7 +7,7 @@
 //! and `openehr-its` carries its undeclared members as JSON values in
 //! [`ResultSetMetadata::additional_properties`]. The federation uses that
 //! extension point once, for the single member `federation` (§9.1). A gateway
-//! MUST NOT emit `complete`, `endpoints`, `timeout` or `dedup` directly on
+//! MUST NOT emit `complete`, `endpoints`, `row_endpoints`, `timeout` or `dedup` directly on
 //! `meta`, nor `_complete`, `_endpoints` or `_federation`, and a client MUST
 //! NOT read them there (§9.1, N17, CP-35); both directions refuse them here.
 
@@ -21,9 +21,10 @@ pub const MEMBER: &str = "federation";
 
 /// The `meta` members §9.1 forbids: the federation members flat on `meta`, and
 /// the `_`-prefixed names reserved to openEHR.
-pub const FORBIDDEN_ON_META: [&str; 7] = [
+pub const FORBIDDEN_ON_META: [&str; 8] = [
     "complete",
     "endpoints",
+    "row_endpoints",
     "timeout",
     "dedup",
     "_complete",
@@ -76,6 +77,21 @@ pub fn read(metadata: &ResultSetMetadata) -> Result<FederationMeta, WireError> {
         })?;
     let text = serde_json::to_string(encoded).map_err(WireError::Envelope)?;
     serde_json::from_str(&text).map_err(WireError::Envelope)
+}
+
+/// Checks that `federation` attributes exactly the `rows` rows of its result
+/// set: one `row_endpoints[]` entry per row (§9.5.1, N45).
+///
+/// # Errors
+///
+/// Returns [`WireError::RowEndpointsMisaligned`] when the counts differ.
+pub fn aligned(federation: &FederationMeta, rows: usize) -> Result<(), WireError> {
+    let entries = federation.attributed_rows();
+    if entries == rows {
+        Ok(())
+    } else {
+        Err(WireError::RowEndpointsMisaligned { rows, entries })
+    }
 }
 
 fn refuse_flat_members(metadata: &ResultSetMetadata) -> Result<(), WireError> {

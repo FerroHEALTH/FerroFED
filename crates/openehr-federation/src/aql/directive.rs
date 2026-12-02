@@ -19,7 +19,7 @@ use openehr_query::ast::{
     ClassExprOperand, ColumnExpr, ContainsExpr, IdentifiedPath, SelectClause, SelectQuery,
 };
 use openehr_query::bind::Parameters;
-use openehr_query::federation::{Directive, Federated, parse_federated};
+use openehr_query::federation::{Directive, DirectiveKind, Federated, parse_federated};
 use openehr_query::visit::{Visit, walk_identified_path};
 
 use super::refusal::Refusal;
@@ -40,21 +40,33 @@ pub struct FacadeQuery {
 }
 
 impl FacadeQuery {
-    /// Parses a façade query, with or without the directive.
+    /// Parses a façade query, with or without the directive, which may carry
+    /// a node list or, for `FROM ENDPOINT`, none (§8.1).
     ///
     /// # Errors
     /// [`Refusal::NotAql`] when the query is not AQL 1.1.0, or carries a
     /// malformed directive: an empty or unterminated list, an identifier that
-    /// is not a string, or no `CONTAINS` after it.
+    /// is not a string, or no `CONTAINS` after it; and
+    /// [`Refusal::ListlessOrganisation`] for an `ORGANISATION` directive with
+    /// no list (§8.1, N10).
     pub fn parse(aql: &str) -> Result<Self, Refusal> {
-        parse_federated(aql)
-            .map(|federated| Self { federated })
-            .map_err(|error| Refusal::NotAql {
-                at: super::first_fault(&error),
-            })
+        let federated = parse_federated(aql).map_err(|error| Refusal::NotAql {
+            at: super::first_fault(&error),
+        })?;
+        if let Some(directive) = &federated.directive
+            && directive.kind == DirectiveKind::Organisation
+            && directive.ids.is_none()
+        {
+            return Err(Refusal::ListlessOrganisation {
+                at: directive.span.bytes(),
+            });
+        }
+        Ok(Self { federated })
     }
 
-    /// The directive, or `None` for an undirected query (§8.1).
+    /// The directive, or `None` for a query without one. A `FROM ENDPOINT`
+    /// directive with no list binds its variable and selects no node, so the
+    /// query stays undirected (§8.1 `listless-directive`, N10).
     #[must_use]
     pub fn directive(&self) -> Option<&Directive> {
         self.federated.directive.as_ref()

@@ -30,7 +30,7 @@
 
 <!-- conformance:begin -->
 <sub>Self-tested and self-assessed; none is a certification.</sub><br>
-**Federation Tier 1.0.1**<br>
+**Federation Tier 1.1.0**<br>
 [![gateway points](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFerroHEALTH%2FFerroFED%2Fmain%2Fconformance%2Fbadges%2Ffederation-gateway.json)](https://ferrofed.eu/docs/evaluate/conformance.html#the-readme-badges)
 [![node points](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFerroHEALTH%2FFerroFED%2Fmain%2Fconformance%2Fbadges%2Ffederation-node.json)](https://ferrofed.eu/docs/evaluate/conformance.html#the-readme-badges)
 [![operator points](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFerroHEALTH%2FFerroFED%2Fmain%2Fconformance%2Fbadges%2Ffederation-operator.json)](https://ferrofed.eu/docs/evaluate/conformance.html#the-readme-badges)
@@ -103,7 +103,7 @@ the records of several organisations.
 
 FerroFED implements the openEHR Federation Working Group's
 [Federation Tier with AQL](https://syntaric.github.io/openehr-federation-spec/)
-specification, release 1.0.1, and reaches every node over openEHR ITS-REST
+specification, release 1.1.0, and reaches every node over openEHR ITS-REST
 1.1.0. The
 [conformance statement](https://ferrofed.eu/docs/evaluate/conformance-statement.html)
 claims the specification point by point and names the test that holds each

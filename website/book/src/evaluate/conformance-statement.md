@@ -7,9 +7,9 @@ FerroFED claims the Federation-Gateway profile of the Federation Tier with
 AQL specification, at the version and commit the claim table names. This page
 is that claim. It names the specification text the claim is made against,
 the node products the tests ran against, every conformance point of
-[§17](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/conformance.html)
+[§17](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/conformance.html)
 and every test track of
-[§16.3](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/testing.html#_16_3_test_tracks)
+[§16.3](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/testing.html#_16_3_test_tracks)
 with how each is scored, and every deferral with its reason.
 
 The part between the statement markers is rendered by
@@ -32,8 +32,8 @@ statement of the text.
   is not a CDR, so it makes no Federation-Node claim. A point whose actor is
   Node or Operator is scored against that actor, and a gateway is not marked
   down for it
-  ([§17](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/conformance.html),
-  [§16.2](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/testing.html#_16_2_two_conformance_profiles)).
+  ([§17](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/conformance.html),
+  [§16.2](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/testing.html#_16_2_two_conformance_profiles)).
   FerroFED assists those actors with the node profile checks and the
   admission check, and the last section of the generated part records what
   each found.
@@ -72,26 +72,26 @@ Some obligations cannot be observed from outside the node that holds them.
   the harness arranges no consent refusal and the point reads
   `node-not-observable` for both. The gateway's own part of consent is CP-36
   and track 7, both scored by tests
-  ([N27](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/requirements.html#n27),
-  [N27a](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/requirements.html#n27a)).
+  ([N27](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/requirements.html#n27),
+  [N27a](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/requirements.html#n27a)).
 - **Track 10 in a deployment run.** The run reports it `not-run`, because only
   node-side wire capture shows what reached a node
-  ([§16.3](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/testing.html#_16_3_test_tracks)).
+  ([§16.3](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/testing.html#_16_3_test_tracks)).
   The harness scores it with a capturing proxy in front of each node.
 
 ## Where the specification disagrees with itself
 
-[CP-14](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/conformance.html#cp-14)
+[CP-14](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/conformance.html#cp-14)
 scores
-[N22](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/requirements.html#n22):
+[N22](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/requirements.html#n22):
 a follow-up read of a version is routed on its `creating_system_id` first.
 The EHR-scoped rule of
-[§12a.1](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/identifiers.html#route-ehr)
+[§12a.1](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/identifiers.html#route-ehr)
 routes every request under `{base}/v1/ehr/{ehr_id}/…` on the `ehr_id`
 binding, "not on `creating_system_id`", and
-[N41](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/requirements.html#n41)
+[N41](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/requirements.html#n41)
 orders the steps for every path `ehr_id`
-([§12.5.1](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.0/follow-up-routing.html#ehr-id-routing)).
+([§12.5.1](https://syntaric.github.io/openehr-federation-spec/federation-aql/1.1/follow-up-routing.html#ehr-id-routing)).
 Every ITS-REST version read sits under a path `ehr_id`, so the two rules
 disagree for every such read. FerroFED routes by N41, scored under CP-13 and
 CP-33, and defers CP-14 until the text settles it. The other half of N22,

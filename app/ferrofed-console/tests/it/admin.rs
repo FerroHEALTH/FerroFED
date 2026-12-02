@@ -54,7 +54,7 @@ const PARTIAL_DISTRIBUTION: &str = r#"{"name":"org.example::compositions","type"
     "saved":"2026-10-05T08:00:00Z","q":"SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c",
     "meta":{"federation":{"complete":false,"endpoints":[
       {"id":"node-a-pub","status":"active","latency_ms":12},
-      {"id":"node-b-pub","status":"time-out","error":"no answer within the per-node budget","latency_ms":2000}]},
+      {"id":"node-b-pub","status":"time-out","error":"no answer within the per-node budget","latency_ms":2000}],"row_endpoints":[]},
     "registry":"held"}}"#;
 
 /// Mounts on `listener` an answer of `status` with `body` to a `POST` of
@@ -465,7 +465,7 @@ async fn hostile_values_in_a_drift_repair_answer_render_escaped() -> Result<(), 
     let body = r#"{"name":"<script>alert(1)</script>","type":"AQL","version":"1.0.0",
         "saved":"2026-10-05T08:00:00Z","q":"SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c",
         "meta":{"federation":{"complete":false,"endpoints":[
-          {"id":"node-a-pub","status":"node-error","error":"<img src=x onerror=alert(2)>","latency_ms":5}]},
+          {"id":"node-a-pub","status":"node-error","error":"<img src=x onerror=alert(2)>","latency_ms":5}],"row_endpoints":[]},
         "registry":"<b onmouseover=alert(3)>held</b>"}}"#;
     answers(&listener, DISTRIBUTE, 207, String::from(body)).await;
     let replicas = [("gateway-0", listener.uri())];
