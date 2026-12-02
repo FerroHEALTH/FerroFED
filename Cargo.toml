@@ -517,3 +517,26 @@ deref_by_slicing = "warn"
 panic = "unwind"
 overflow-checks = true
 debug = "line-tables-only"
+
+# The tests that hold a document to its FHIR profiles read their package set
+# from `.tgz` files: about thirty packages, nine of them versions of
+# hl7.terminology, inflated and parsed as JSON on every read. Unoptimised,
+# that read took 10 s of a 21 s test on an idle machine and passed the
+# 60 s test timeout under a parallel workspace run (#2235); with the inflate
+# and JSON crates optimised it takes under 4 s. A profile override applies to
+# a dependency alone (the Cargo book, Profiles, Overrides), so the workspace's
+# own crates keep their debug build.
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.zlib-rs]
+opt-level = 3
+
+[profile.dev.package.flate2]
+opt-level = 3
+
+[profile.dev.package.tar]
+opt-level = 3
+
+[profile.dev.package.serde_json]
+opt-level = 3
