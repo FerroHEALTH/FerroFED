@@ -28,15 +28,13 @@
 //! the rest are pinned by URL and sha256 in `scripts/vendor/fhir-packages.sh`
 //! and kept in the ignored `.vendor-cache/fhir-packages/`. [`dependencies`]
 //! reads those pins from `docs/specs/fhir-packages/PROVENANCE.md`, which the
-//! script writes, and fetches a package the cache lacks with `curl`, held to
-//! its sha256 before it takes its place, so a test never reads a package
-//! other than the pinned one. A test process that finds every package in the
-//! cache fetches nothing. No specification governs the harness: our own
-//! design.
+//! script writes, and holds each cached package to its sha256, so a test
+//! never reads a package other than the pinned one. A test fetches nothing:
+//! a package the cache lacks fails it, naming the command that fills the
+//! cache (#2240). No specification governs the harness: our own design.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use aws_lc_rs::digest::{SHA256, digest};
 
@@ -46,7 +44,7 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 /// The provenance that pins the cached packages.
 const PROVENANCE: &str = "docs/specs/fhir-packages/PROVENANCE.md";
 
-/// The cache directory the packages are fetched into.
+/// The cache directory the vendor script fetches the packages into.
 const CACHE: &str = ".vendor-cache/fhir-packages";
 
 /// The provenance that pins the cached packages of the MyHealth@EU closure,
@@ -87,29 +85,6 @@ const DISCHARGE_COMMITTED: [&str; 2] = [
     "docs/specs/eu-xtehr-models/xtehr.eu.ehds.models-1.0.0.tgz",
 ];
 
-/// How long a test process waits for another's fetch before it takes the
-/// lock over.
-const STALE: std::time::Duration = std::time::Duration::from_secs(600);
-
-/// The `curl` options of a fetch. `--retry` alone retries a timeout and an
-/// HTTP 408, 429 or 5xx, never a failed name lookup (curl(1), `--retry`);
-/// `--retry-all-errors` retries that too, eight times ten seconds apart, so
-/// a resolver gap on a runner of over a minute passes, and the pinned sha256
-/// still holds the bytes (curl(1), `--retry-all-errors`, `--retry-delay`).
-const CURL: [&str; 11] = [
-    "--proto",
-    "=https",
-    "--tlsv1.2",
-    "-fsSL",
-    "--retry",
-    "8",
-    "--retry-all-errors",
-    "--retry-delay",
-    "10",
-    "-m",
-    "300",
-];
-
 /// The committed packages of the closure besides the Patient Summary
 /// itself: the versions its manifest and its dependencies' manifests name,
 /// and the MyHealth@EU value sets its profiles bind.
@@ -143,30 +118,30 @@ pub enum FhirPackagesError {
         /// The artefact.
         file: String,
     },
-    /// `curl` could not fetch a package.
-    #[error(
-        "{url} could not be fetched; run scripts/vendor/fhir-packages.sh where the network is reachable"
-    )]
-    Fetch {
-        /// The source.
-        url: String,
+    /// A pinned package is not in the cache.
+    #[error("{} is not in the cache; run `{FILL}` to fetch it", path.display())]
+    Missing {
+        /// The package's place in the cache.
+        path: PathBuf,
     },
-    /// A fetched package does not carry its pinned sha256.
-    #[error("{url} has sha256 {got}, pinned {want}")]
+    /// A cached package does not carry its pinned sha256.
+    #[error("{} has sha256 {got}, pinned {want}; run `{FILL}` again", path.display())]
     Digest {
-        /// The source.
-        url: String,
-        /// The sha256 of the bytes fetched.
+        /// The package's place in the cache.
+        path: PathBuf,
+        /// The sha256 of the bytes cached.
         got: String,
         /// The pinned sha256.
         want: String,
     },
 }
 
+/// The command that fills the cache with every pinned package it lacks.
+const FILL: &str = "PINNED_CACHE_ONLY=1 scripts/vendor/fhir-packages.sh";
+
 /// One pinned package of the cache.
 struct Pinned {
     file: String,
-    url: String,
     sha256: String,
 }
 
@@ -189,13 +164,12 @@ pub fn patient_summary() -> PathBuf {
 /// holds the Laboratory Report's too.
 ///
 /// The closure holds the MyHealth@EU value sets its profiles bind, the
-/// committed packages, and the cached ones, each fetched first when the
-/// cache lacks it.
+/// committed packages, and the cached ones, each held to its sha256.
 ///
 /// # Errors
 ///
 /// A [`FhirPackagesError`] for a provenance that does not read, a package
-/// that cannot be fetched, and one whose bytes are not the pinned ones.
+/// the cache lacks, and one whose bytes are not the pinned ones.
 pub fn dependencies() -> Result<Vec<PathBuf>, FhirPackagesError> {
     let root = Path::new(ROOT);
     let mut paths: Vec<PathBuf> = COMMITTED.iter().map(|path| root.join(path)).collect();
@@ -261,59 +235,48 @@ pub fn ncp_api_dependencies() -> Result<Vec<PathBuf>, FhirPackagesError> {
 }
 
 /// Returns the path of every package `provenance` pins in `cache`, under
-/// the repository root, each fetched first when the cache lacks it.
+/// the repository root, each held to its sha256.
 fn cached(provenance: &str, cache: &str) -> Result<Vec<PathBuf>, FhirPackagesError> {
     let root = Path::new(ROOT);
-    let cache = root.join(cache);
-    let pins = pins(&root.join(provenance))?;
-    if pins
-        .iter()
-        .any(|pinned| !cache.join(&pinned.file).is_file())
-    {
-        fetch_missing(&pins, &cache)?;
-    }
-    Ok(pins.iter().map(|pinned| cache.join(&pinned.file)).collect())
+    held(&root.join(provenance), &root.join(cache))
 }
 
-/// Fetches every one of `pins` that `cache` lacks, one test process at a
-/// time: the others wait for the lock directory to go, so a run of many
-/// test processes downloads each package once.
-#[expect(
-    clippy::create_dir,
-    reason = "the lock is a directory whose creation fails when another process holds it, which create_dir_all would not report"
-)]
-fn fetch_missing(pins: &[Pinned], cache: &Path) -> Result<(), FhirPackagesError> {
-    let io = |path: &Path| {
-        let path = path.to_owned();
-        move |source| FhirPackagesError::Io { path, source }
-    };
-    std::fs::create_dir_all(cache).map_err(io(cache))?;
-    let lock = cache.join(".fetching");
-    let started = std::time::Instant::now();
-    loop {
-        match std::fs::create_dir(&lock) {
-            Ok(()) => break,
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                // NOTE: no specification governs this: our own design; a lock older than
-                // the longest fetch is left by a process that died, and is taken over.
-                if started.elapsed() > STALE {
-                    let _removed = std::fs::remove_dir(&lock);
+/// Returns the path of every package `provenance` pins in `cache`, each held
+/// to its sha256.
+fn held(provenance: &Path, cache: &Path) -> Result<Vec<PathBuf>, FhirPackagesError> {
+    pins(provenance)?
+        .iter()
+        .map(|pinned| {
+            let path = cache.join(&pinned.file);
+            let bytes = match std::fs::read(&path) {
+                Ok(bytes) => bytes,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    return Err(FhirPackagesError::Missing { path });
                 }
-                std::thread::sleep(std::time::Duration::from_millis(500));
+                Err(source) => return Err(FhirPackagesError::Io { path, source }),
+            };
+            let got = sha256_hex(&bytes);
+            if got == pinned.sha256 {
+                Ok(path)
+            } else {
+                Err(FhirPackagesError::Digest {
+                    path,
+                    got,
+                    want: pinned.sha256.clone(),
+                })
             }
-            Err(error) => return Err(io(&lock)(error)),
-        }
-    }
-    let fetched = pins.iter().try_for_each(|pinned| {
-        let path = cache.join(&pinned.file);
-        if path.is_file() {
-            Ok(())
-        } else {
-            fetch(pinned, cache, &path)
-        }
-    });
-    let _released = std::fs::remove_dir(&lock);
-    fetched
+        })
+        .collect()
+}
+
+/// The lower-case hexadecimal sha256 of `bytes`.
+fn sha256_hex(bytes: &[u8]) -> String {
+    digest(&SHA256, bytes)
+        .as_ref()
+        .iter()
+        .flat_map(|byte| [byte >> 4, byte & 0x0f])
+        .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
+        .collect()
 }
 
 /// The cached packages `provenance` pins, in its order.
@@ -326,8 +289,8 @@ fn pins(provenance: &Path) -> Result<Vec<Pinned>, FhirPackagesError> {
     let mut current: Option<(String, Option<String>, Option<String>)> = None;
     let mut finish = |entry: Option<(String, Option<String>, Option<String>)>| match entry {
         None => Ok(()),
-        Some((file, Some(url), Some(sha256))) => {
-            pins.push(Pinned { file, url, sha256 });
+        Some((file, Some(_url), Some(sha256))) => {
+            pins.push(Pinned { file, sha256 });
             Ok(())
         }
         Some((file, _, _)) => Err(FhirPackagesError::Provenance {
@@ -355,57 +318,53 @@ fn pins(provenance: &Path) -> Result<Vec<Pinned>, FhirPackagesError> {
     Ok(pins)
 }
 
-/// Fetches `pinned` into `cache` as `path`, held to its sha256 before it
-/// takes its place, so a concurrent reader never sees a partial file.
-fn fetch(pinned: &Pinned, cache: &Path, path: &Path) -> Result<(), FhirPackagesError> {
-    let io = |path: &Path| {
-        let path = path.to_owned();
-        move |source| FhirPackagesError::Io { path, source }
-    };
-    std::fs::create_dir_all(cache).map_err(io(cache))?;
-    let partial = cache.join(format!("{}.{}.part", pinned.file, std::process::id()));
-    let status = Command::new("curl")
-        .args(CURL)
-        .args(["-A", "ferrofed-testkit", "-o"])
-        .arg(&partial)
-        .arg(&pinned.url)
-        .status()
-        .map_err(io(&partial))?;
-    if !status.success() {
-        let _removed = std::fs::remove_file(&partial);
-        return Err(FhirPackagesError::Fetch {
-            url: pinned.url.clone(),
-        });
-    }
-    let bytes = std::fs::read(&partial).map_err(io(&partial))?;
-    let got: String = digest(&SHA256, &bytes)
-        .as_ref()
-        .iter()
-        .flat_map(|byte| [byte >> 4, byte & 0x0f])
-        .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
-        .collect();
-    if got != pinned.sha256 {
-        let _removed = std::fs::remove_file(&partial);
-        return Err(FhirPackagesError::Digest {
-            url: pinned.url.clone(),
-            got,
-            want: pinned.sha256.clone(),
-        });
-    }
-    std::fs::rename(&partial, path).map_err(io(path))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::CURL;
+    use super::{FhirPackagesError, held, sha256_hex};
+
+    /// A provenance pinning `file` at `sha256`, in the form the vendor
+    /// script writes.
+    fn provenance(file: &str, sha256: &str) -> String {
+        format!(
+            "### `{file}`\n\n- Source: <https://packages.example.org/{file}>\n- sha256: `{sha256}`\n"
+        )
+    }
 
     #[test]
-    fn a_failed_name_lookup_is_retried() {
-        assert!(CURL.contains(&"--retry-all-errors"), "{CURL:?}");
+    fn a_package_the_cache_lacks_fails_naming_the_command_that_fetches_it() {
+        let dir = tempfile::tempdir().expect("a temporary directory");
+        let pins = dir.path().join("PROVENANCE.md");
+        std::fs::write(&pins, provenance("a-1.0.0.tgz", &sha256_hex(b"a"))).expect("written");
+        let error = held(&pins, &dir.path().join("cache")).expect_err("the package is missing");
         assert!(
-            CURL.windows(2)
-                .any(|pair| pair[0] == "--retry" && pair[1].parse::<u8>().is_ok_and(|n| n > 0)),
-            "{CURL:?}"
+            matches!(error, FhirPackagesError::Missing { .. }),
+            "{error:?}"
+        );
+        assert!(
+            error
+                .to_string()
+                .contains("PINNED_CACHE_ONLY=1 scripts/vendor/fhir-packages.sh"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_cached_package_is_held_to_its_pinned_sha256() {
+        let dir = tempfile::tempdir().expect("a temporary directory");
+        let pins = dir.path().join("PROVENANCE.md");
+        let cache = dir.path().join("cache");
+        std::fs::create_dir_all(&cache).expect("created");
+        std::fs::write(&pins, provenance("a-1.0.0.tgz", &sha256_hex(b"a"))).expect("written");
+        std::fs::write(cache.join("a-1.0.0.tgz"), b"a").expect("written");
+        assert_eq!(
+            vec![cache.join("a-1.0.0.tgz")],
+            held(&pins, &cache).expect("the pinned bytes")
+        );
+        std::fs::write(cache.join("a-1.0.0.tgz"), b"b").expect("written");
+        let error = held(&pins, &cache).expect_err("other bytes");
+        assert!(
+            matches!(error, FhirPackagesError::Digest { .. }),
+            "{error:?}"
         );
     }
 }
