@@ -1,6 +1,6 @@
 ---
 name: spec-pin-1-0-0
-description: "The Federation Tier specification is vendored at its 1.0.1 erratum (untagged commit b4242c2, the owner's exception of 2026-11-02 to the tag-only pin, #1478, retired by #1970 when upstream tags it), after 1.0.0 (tag 1.0.0, commit 7dcf0f4, approved by the openEHR SEC 2026-10-12, #17); the reference implementation moves with it, now 9cb8606"
+description: "The Federation Tier specification is vendored at its 1.1.0 release (untagged commit b40a29a, #2217), under the owner's exception of 2026-11-02 to the tag-only pin that first pinned the untagged 1.0.1 erratum (b4242c2, #1478), retired by #1970 when upstream tags it, after 1.0.0 (tag 1.0.0, commit 7dcf0f4, approved by the openEHR SEC 2026-10-12, #17); the reference implementation moves with it, now 9cb8606"
 metadata:
   type: project
 ---
@@ -43,6 +43,15 @@ reference implementation moved to `9cb8606d1fce457b6b7f3a42f703d7069686a413`,
 which tracks 1.0.1. The `docs/VERSIONS.md` row names the newest tag, `1.0.0`,
 so `scripts/checks/pin-freshness.sh` reports it stale when upstream tags
 again; #1970 then moves the pin to the tag and drops the exception.
+
+**1.1.0 (2026-12-02, #2217).** Upstream's `main` commit
+`b40a29adb57f9c1631f19e9002f038f412a27f57` ("publish 1.1.0", 2026-11-27)
+declares `spec-version: 1.1.0`, still with no tag. It adds
+`meta.federation.row_endpoints[]` (§9.5.1, N45, CP-42) and the list-less
+`FROM ENDPOINT` (§8.1, N10, CP-41), makes the system-id header a MUST on a
+routed read (N31), and widens the stored-query fan-out refusal (N44).
+`spec_version` moves to `"1.1"` (§7a.2). The list-less directive needs
+`openehr-query` to parse it (FerroHEALTH/FerroEHR#6990).
 
 **Why:** a pin on a released, approved text keeps every citation checkable
 and the `spec_version` the gateway reports true.

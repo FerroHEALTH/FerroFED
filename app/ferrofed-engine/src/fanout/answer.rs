@@ -125,6 +125,7 @@ pub(super) fn answer(
     };
     let suppressed = merged.suppressed().clone();
     let mut attributed = merged.attributes().to_vec();
+    let contributed = merged.row_endpoints().to_vec();
     let (mut rows, refused) = merged.into_parts();
     let mut endpoints = Vec::with_capacity(statuses.len());
     for (endpoint, outcome, row_count) in statuses {
@@ -150,7 +151,7 @@ pub(super) fn answer(
             .record(shaping.dedup)
             .map_err(FanOutError::Envelope)?
     };
-    let federation = FederationMeta::new(endpoints)
+    let mut federation = FederationMeta::new(endpoints)
         .map_err(FanOutError::Envelope)?
         .with_timeout(budget.record())
         .with_dedup(dedup);
@@ -159,6 +160,8 @@ pub(super) fn answer(
         attributed.clear();
     } else if let Some(error) = unrepresentable {
         return Err(FanOutError::Unrepresentable(error));
+    } else {
+        federation = attributed_rows(federation, contributed)?;
     }
     span.record("rows", rows.len());
     Ok(FederatedAnswer {
@@ -173,6 +176,27 @@ pub(super) fn answer(
         contacts: BTreeMap::new(),
         observed: BTreeMap::new(),
     })
+}
+
+/// `federation` with each row attributed to the endpoints that contributed it,
+/// `contributed` holding one entry per row (§9.5.1, N45).
+fn attributed_rows(
+    federation: FederationMeta,
+    contributed: Vec<Vec<String>>,
+) -> Result<FederationMeta, FanOutError> {
+    let rows = contributed
+        .into_iter()
+        .map(|entry| {
+            entry
+                .iter()
+                .map(|endpoint| openehr_federation::id::EndpointId::new(endpoint.as_str()))
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(FanOutError::Envelope)?;
+    federation
+        .with_row_endpoints(rows)
+        .map_err(FanOutError::Envelope)
 }
 
 /// The values of `selected` for `endpoint`, from its registry entry (§9.3,
@@ -328,6 +352,15 @@ impl FederatedAnswer {
         &self.attributes
     }
 
+    /// Withholds the rows of an answer that settles on another status than its
+    /// own, so it returns none (§11.4), with no per-row attribution left
+    /// (§9.5.1: `[]` when no rows are returned).
+    pub fn withhold(&mut self) {
+        self.rows.clear();
+        self.attributes.clear();
+        self.federation.clear_row_endpoints();
+    }
+
     /// The versions the rows of each answering endpoint show it holding, one
     /// per endpoint and `creating_system_id`, in endpoint id order: what the
     /// follow-up routing table learns from (§12.2, N21).
@@ -366,7 +399,9 @@ impl FederatedAnswer {
     ///
     /// # Errors
     ///
-    /// Returns [`WireError`] when the envelope cannot be encoded.
+    /// Returns [`WireError`] when the envelope cannot be encoded, and
+    /// [`WireError::RowEndpointsMisaligned`] when `meta.federation`
+    /// attributes another number of rows than the answer holds (§9.5.1).
     pub fn into_result_set(
         self,
         q: Option<String>,
@@ -381,6 +416,7 @@ impl FederatedAnswer {
             _executed_aql: None,
             additional_properties: BTreeMap::new(),
         };
+        envelope::aligned(&self.federation, self.rows.len())?;
         envelope::attach(&self.federation, &mut meta)?;
         Ok(ResultSet {
             meta: Some(meta),

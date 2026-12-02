@@ -353,7 +353,12 @@ fn meta(observed: &mut Observed, body: &Value) {
     observed.note("meta.federation members", keys(federation));
     let unknown: Vec<String> = federation
         .keys()
-        .filter(|key| !matches!(key.as_str(), "complete" | "endpoints" | "timeout" | "dedup"))
+        .filter(|key| {
+            !matches!(
+                key.as_str(),
+                "complete" | "endpoints" | "row_endpoints" | "timeout" | "dedup"
+            )
+        })
         .cloned()
         .collect();
     observed.set("meta.federation unknown members", list(&unknown));

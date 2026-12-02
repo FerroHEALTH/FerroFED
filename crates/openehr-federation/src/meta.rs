@@ -57,7 +57,14 @@ plain_record!(DedupRecord, "dedup", {
     suppressed_endpoints: optional,
 });
 
-/// The `meta.federation` object (§9.1, §9.5, §11.4).
+/// The `meta.federation` object (§9.1, §9.5, §9.5.1, §11.4).
+///
+/// `row_endpoints` attributes each row to the endpoints that contributed it
+/// (§9.5.1, N45). It starts empty, the value of an answer with no rows, and
+/// [`FederationMeta::with_row_endpoints`] sets it; every value is an endpoint
+/// the record reports, and each entry lists its endpoints once, in the order
+/// of `endpoints`. Its alignment with `rows` is checked where the two meet
+/// ([`crate::envelope::aligned`]).
 ///
 /// `complete` is never set by hand: it is true exactly when every in-scope
 /// endpoint reached `active` (§11.4, N37), so it is derived from the
@@ -67,6 +74,7 @@ plain_record!(DedupRecord, "dedup", {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FederationMeta {
     endpoints: Vec<EndpointOutcome>,
+    row_endpoints: Vec<Vec<EndpointId>>,
     timeout: Option<TimeoutBudget>,
     dedup: Option<DedupRecord>,
     extra: Extra,
@@ -74,7 +82,7 @@ pub struct FederationMeta {
 
 impl FederationMeta {
     /// The member names this type models, as the schema spells them.
-    pub const MEMBERS: &[&str] = &["complete", "endpoints", "timeout", "dedup"];
+    pub const MEMBERS: &[&str] = &["complete", "endpoints", "row_endpoints", "timeout", "dedup"];
 
     /// The federation record of a query whose endpoints ended as `endpoints`.
     ///
@@ -93,10 +101,62 @@ impl FederationMeta {
         }
         Ok(Self {
             endpoints,
+            row_endpoints: Vec::new(),
             timeout: None,
             dedup: None,
             extra: Extra::default(),
         })
+    }
+
+    /// Attributes each row of the answer to the endpoints in `rows`, one entry
+    /// per row in row order (§9.5.1, N45).
+    ///
+    /// An entry may list its endpoints in any order and more than once: each
+    /// is kept once, in the order of [`FederationMeta::endpoints`], which is
+    /// the order §9.5.1 gives a row several endpoints contributed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`WireError::RowWithoutEndpoint`] for an entry that lists no
+    /// endpoint, and [`WireError::RowEndpointUnreported`] for one that names
+    /// an endpoint the record does not report.
+    pub fn with_row_endpoints(mut self, rows: Vec<Vec<EndpointId>>) -> Result<Self, WireError> {
+        let mut attributed = Vec::with_capacity(rows.len());
+        for (row, entry) in rows.into_iter().enumerate() {
+            let mut positions = BTreeSet::new();
+            for id in entry {
+                positions.insert(self.position(row, &id)?);
+            }
+            if positions.is_empty() {
+                return Err(WireError::RowWithoutEndpoint { row });
+            }
+            attributed.push(
+                positions
+                    .into_iter()
+                    .filter_map(|position| self.endpoints.get(position))
+                    .map(|outcome| outcome.id().clone())
+                    .collect(),
+            );
+        }
+        self.row_endpoints = attributed;
+        Ok(self)
+    }
+
+    /// Drops the per-row attribution, for an answer that returns no rows
+    /// after all (§9.5.1: `[]` when no rows are returned).
+    pub fn clear_row_endpoints(&mut self) {
+        self.row_endpoints.clear();
+    }
+
+    /// The position of `id` in `endpoints`, for the entry of row `row`.
+    fn position(&self, row: usize, id: &EndpointId) -> Result<usize, WireError> {
+        self.endpoints
+            .iter()
+            .position(|outcome| outcome.id() == id)
+            .ok_or_else(|| WireError::RowEndpointUnreported {
+                row,
+                id: id.as_str().to_owned(),
+            })
     }
 
     /// Sets the effective timeout budget, which the envelope SHOULD carry
@@ -130,6 +190,13 @@ impl FederationMeta {
         &self.endpoints
     }
 
+    /// The endpoints that contributed each row, one entry per row in row
+    /// order (§9.5.1, N45); empty for an answer with no rows.
+    #[must_use]
+    pub fn row_endpoints(&self) -> &[Vec<EndpointId>] {
+        &self.row_endpoints
+    }
+
     /// The effective timeout budget, if reported.
     #[must_use]
     pub fn timeout(&self) -> Option<&TimeoutBudget> {
@@ -160,6 +227,7 @@ impl Serialize for FederationMeta {
         let mut map = serializer.serialize_map(None)?;
         map.serialize_entry("complete", &self.complete())?;
         map.serialize_entry("endpoints", &self.endpoints)?;
+        map.serialize_entry("row_endpoints", &self.row_endpoints)?;
         optional_entry(&mut map, "timeout", self.timeout.as_ref())?;
         optional_entry(&mut map, "dedup", self.dedup.as_ref())?;
         self.extra.write(&mut map, "federation", Self::MEMBERS)?;
@@ -182,6 +250,18 @@ impl<'de> Deserialize<'de> for FederationMeta {
 fn read_meta(members: &mut Members) -> Result<FederationMeta, WireError> {
     let declared: bool = members.required("complete")?;
     let mut meta = FederationMeta::new(members.required("endpoints")?)?;
+    let rows: Vec<Vec<EndpointId>> = members.required("row_endpoints")?;
+    let normalised = meta.clone().with_row_endpoints(rows.clone())?;
+    // NOTE: §9.5.1, every contributor once in the order of `endpoints[]`; a reader refuses
+    // another spelling, since the normalising constructor would otherwise hide it.
+    if let Some(row) = rows
+        .iter()
+        .zip(normalised.row_endpoints())
+        .position(|(sent, kept)| sent != kept)
+    {
+        return Err(WireError::RowEndpointOrder { row });
+    }
+    meta.row_endpoints = normalised.row_endpoints;
     meta.timeout = members.optional("timeout")?;
     meta.dedup = members.optional("dedup")?;
     let derived = meta.complete();

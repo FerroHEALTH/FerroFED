@@ -9,17 +9,17 @@ below. Never edit a file here: change the pin in docs/VERSIONS.md and re-run
 the script.
 
 - Source: <https://github.com/syntaric/openehr-federation-spec>
-- Pin: commit `b4242c291b08990df718bbfaa1188e4865478e5a`, which upstream has not tagged, by the owner's exception to the tag-only pin of this specification that docs/VERSIONS.md records
-- Declared version: `spec-version: '1.0.1'`, status
+- Pin: commit `b40a29adb57f9c1631f19e9002f038f412a27f57`, which upstream has not tagged, by the owner's exception to the tag-only pin of this specification that docs/VERSIONS.md records
+- Declared version: `spec-version: '1.1.0'`, status
   `Approved by the openEHR SEC`, dated `2026-11-01` (`antora.yml`)
-- Fetched: 2026-11-02
+- Fetched: 2026-12-02
 - Upstream licence: Creative Commons Zero v1.0 Universal (CC0 1.0), the
   repository's `LICENSE` file, vendored beside this file
 - Layout: the upstream paths, unchanged
 - Files: 49, of which 25 are `modules/ROOT/pages/*.adoc`
 - Tree digest (sha256 over the sorted per-file `sha256  path` listing,
-  `PROVENANCE.md` excluded): `1650f5b2b3091fd3376889f6761f57204d5c1679dca1126c198246351a92e2d5`
-- Read by: #25 (the CP and N traceability of the conformance instrument), #33 (the wire types validated against both schemas) and #17 (the re-pin to 1.0) and #1478 (the re-pin to 1.0.1)
+  `PROVENANCE.md` excluded): `6396b6e6a6465f4253b51618e4a53879acaa07a3b69da2e2c41fce6b96f29f12`
+- Read by: #25 (the CP and N traceability of the conformance instrument), #33 (the wire types validated against both schemas) and #17 (the re-pin to 1.0) and #1478 (the re-pin to 1.0.1) and #2217 (the re-pin to 1.1.0)
 
 ## What is here
 
@@ -38,8 +38,8 @@ the script.
 
 | Schema | sha256 |
 |---|---|
-| `modules/ROOT/attachments/options-root.schema.json` | `6df70649d0fd0b4795715130ec91559ab065107e8698bc60c0fc20b1e8092bed` |
-| `modules/ROOT/attachments/federated-result-set.schema.json` | `e16464c2d97248d0edeac4c48f6c694fd924bec307de60b0458be08e9774dd48` |
+| `modules/ROOT/attachments/options-root.schema.json` | `54f2bc4d8439d9e5b38086737b49a9280b5b0c8fe118765b9d2b7e6b32383af1` |
+| `modules/ROOT/attachments/federated-result-set.schema.json` | `e3620714d8480898e7c2fa3ea073eba1cf56e46366457e116b5676641599143f` |
 
 ## What is left out
 
@@ -49,10 +49,10 @@ dependency graph claim an npm toolchain it does not use.
 
 | File | sha256 |
 |---|---|
-| `package-lock.json` | `f2becf243409f223a6bd267af2d1f5a7ad011bc9626bccbf104cdb00f9bd9721` |
-| `package.json` | `066f9a3d177b45b015faa21adc91f837d1a79df84c27ca075a2a9a21331991f3` |
+| `package-lock.json` | `4b49f2f3cc514de5e7c594a3f53b3c81ccfe9cb48be4b295baae371c2197611c` |
+| `package.json` | `3351f9ebaf58ab949f19f3a7936a7ba8c0656da113baae7244e42ec0aeb5bde0` |
 
 ## The version
 
-The pin is the untagged commit `b4242c291b08990df718bbfaa1188e4865478e5a`, and the document at it declares
-`spec-version: '1.0.1'` with status `Approved by the openEHR SEC`.
+The pin is the untagged commit `b40a29adb57f9c1631f19e9002f038f412a27f57`, and the document at it declares
+`spec-version: '1.1.0'` with status `Approved by the openEHR SEC`.

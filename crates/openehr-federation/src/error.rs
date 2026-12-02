@@ -106,6 +106,45 @@ pub enum WireError {
         /// The value the statuses imply.
         derived: bool,
     },
+    /// An entry of `meta.federation.row_endpoints[]` lists no endpoint
+    /// (§9.5.1, N45: every entry is a non-empty array).
+    #[error("`meta.federation.row_endpoints[{row}]` lists no endpoint (§9.5.1, N45)")]
+    RowWithoutEndpoint {
+        /// The position of the entry, which is the position of its row.
+        row: usize,
+    },
+    /// An entry of `meta.federation.row_endpoints[]` names an endpoint that
+    /// `meta.federation.endpoints[]` does not report (§9.5.1, N45).
+    #[error(
+        "`meta.federation.row_endpoints[{row}]` names endpoint `{id}`, which `endpoints[]` does not report (§9.5.1, N45)"
+    )]
+    RowEndpointUnreported {
+        /// The position of the entry.
+        row: usize,
+        /// The endpoint id, a registry identifier.
+        id: String,
+    },
+    /// An entry of `meta.federation.row_endpoints[]` lists an endpoint twice
+    /// or out of the order of `meta.federation.endpoints[]` (§9.5.1: every
+    /// contributor once, in that order).
+    #[error(
+        "`meta.federation.row_endpoints[{row}]` does not list its endpoints once each in the order of `endpoints[]` (§9.5.1)"
+    )]
+    RowEndpointOrder {
+        /// The position of the entry.
+        row: usize,
+    },
+    /// `meta.federation.row_endpoints[]` has another number of entries than
+    /// the result set has rows (§9.5.1, N45).
+    #[error(
+        "`meta.federation.row_endpoints[]` has {entries} entries for {rows} rows, and must have one per row (§9.5.1, N45)"
+    )]
+    RowEndpointsMisaligned {
+        /// The number of rows.
+        rows: usize,
+        /// The number of entries.
+        entries: usize,
+    },
     /// A federation member sits flat on `meta` or under a reserved
     /// `_`-prefixed name (§9.1, N17, CP-35).
     #[error(

@@ -670,6 +670,7 @@ const HOSTILE: &str = r#"{
         { "id": "node_1", "status": "active", "latency_ms": 5, "organisation": "<b>Org</b> & co" },
         { "id": "node_2", "status": "time-out", "latency_ms": 9, "error": "<b>late</b> & gone" }
       ],
+      "row_endpoints": [ ["node_1"], ["node_1"] ],
       "dedup": { "mode": "<i>mode</i>" }
     }
   }

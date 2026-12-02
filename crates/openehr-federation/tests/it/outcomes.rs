@@ -333,7 +333,7 @@ fn complete_is_true_only_when_every_in_scope_endpoint_is_active() {
 
 #[test]
 fn a_declared_complete_that_disagrees_is_refused() {
-    let text = r#"{"complete":true,"endpoints":[{"id":"node_1","status":"time-out","latency_ms":5000,"error":"late"}]}"#;
+    let text = r#"{"complete":true,"endpoints":[{"id":"node_1","status":"time-out","latency_ms":5000,"error":"late"}],"row_endpoints":[]}"#;
     let refused = serde_json::from_str::<FederationMeta>(text).expect_err("§11.4, N37");
     assert!(refused.to_string().contains("complete"), "{refused}");
 }

@@ -363,7 +363,7 @@ async fn federate(
     let (plan, reached) = accessed::reading(federation, plan, &analysis);
     let routed_to = routed.map(|owner| owner.endpoint.id().as_str().to_owned());
     let dispatch = Dispatch::of(routed, &plan);
-    let answer = fan_out::dispatched(
+    let mut answer = fan_out::dispatched(
         federation,
         plan,
         budget,
@@ -374,6 +374,9 @@ async fn federate(
     let status = fan_out::settled(answer.status(), targets.resolution_failed, completion);
     let acting = dispatch.provenance(federation.snapshot(), answer.federation(), status);
     let meta = accessed::kept(federation, &answer);
+    if status != StatusCode::OK {
+        answer.withhold();
+    }
     let provenance = answer.attributes().to_vec();
     let mut result_set = answer
         .into_result_set(Some(request.q.clone()), Some(analysis.columns().to_vec()))

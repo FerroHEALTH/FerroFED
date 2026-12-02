@@ -176,6 +176,7 @@ impl NodeAnswer {
 pub struct Merged {
     rows: Vec<ResultSetRow>,
     attributes: Vec<Vec<String>>,
+    row_endpoints: Vec<Vec<String>>,
     refused: Vec<Refused>,
     suppressed: Suppressed,
 }
@@ -244,6 +245,18 @@ impl Merged {
     #[must_use]
     pub fn attributes(&self) -> &[Vec<String>] {
         &self.attributes
+    }
+
+    /// The endpoints that contributed each merged row, one entry per row in
+    /// [`Merged::rows`] order, each in endpoint id order and never empty
+    /// (§9.5.1, N45): the endpoint the row came from; under `DISTINCT`,
+    /// every endpoint that returned the row's value; for the one row of a
+    /// recombined aggregate, every endpoint whose answer it recombines. A
+    /// copy version-identity dedup suppressed contributes nothing, so a
+    /// deduplicated row names the endpoint of the copy kept.
+    #[must_use]
+    pub fn row_endpoints(&self) -> &[Vec<String>] {
+        &self.row_endpoints
     }
 
     /// The endpoints whose answer the merge refused, in endpoint id order;
@@ -365,6 +378,7 @@ struct Decoded {
     version: Option<ObjectVersionId>,
     cells: Vec<String>,
     attributes: Vec<String>,
+    contributors: Vec<String>,
 }
 
 /// One accepted row: its endpoint, its decoded form, and the row itself.
@@ -400,22 +414,18 @@ type Placed = (String, Decoded, ResultSetRow);
 pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
     nodes.sort_by(|a, b| a.endpoint.cmp(&b.endpoint));
     if order.keys().is_empty() && order.distinct().is_none() && order.version_key().is_none() {
-        let mut rows: Vec<(ResultSetRow, Vec<String>)> = nodes
+        let mut rows: Vec<Shaped> = nodes
             .into_iter()
             .flat_map(|node| {
                 let attributes = node.attributes;
+                let endpoint = node.endpoint;
                 node.rows
                     .into_iter()
-                    .map(move |row| (row, attributes.clone()))
+                    .map(move |row| (row, attributes.clone(), vec![endpoint.clone()]))
             })
             .collect();
         cut(&mut rows, order);
-        let (rows, attributes) = rows.into_iter().unzip();
-        return Merged {
-            rows,
-            attributes,
-            ..Merged::default()
-        };
+        return Merged::shaped(rows, Vec::new(), Suppressed::default());
     }
     let systems: BTreeMap<String, String> = nodes
         .iter()
@@ -447,10 +457,10 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
     let mut accepted: Vec<Placed> = Vec::new();
     for (endpoint, rows) in decoded {
         match check(&rows, order) {
-            Ok(()) => accepted.extend(
-                rows.into_iter()
-                    .map(|(row, raw)| (endpoint.clone(), row, raw)),
-            ),
+            Ok(()) => accepted.extend(rows.into_iter().map(|(mut row, raw)| {
+                row.contributors = vec![endpoint.clone()];
+                (endpoint.clone(), row, raw)
+            })),
             Err(reason) => refused.push(Refused { endpoint, reason }),
         }
     }
@@ -467,19 +477,42 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
     // NOTE: §11.6.1, AQL 1.1.0 §LIMIT: a value of the global distinct top `n` has fewer
     // than `n` values ahead of its kept copy at that copy's node, so that node returned it.
     if order.distinct().is_some() {
-        accepted = distinct::collapse(accepted, |(_, row, _)| row.distinct.as_slice());
+        accepted = distinct::collapse(
+            accepted,
+            |(_, row, _)| row.distinct.as_slice(),
+            |(_, kept, _), (endpoint, _, _)| kept.contributors.push(endpoint),
+        );
     }
-    let mut rows: Vec<(ResultSetRow, Vec<String>)> = accepted
+    let mut rows: Vec<Shaped> = accepted
         .into_iter()
-        .map(|(_, row, raw)| (raw, row.attributes))
+        .map(|(_, row, raw)| (raw, row.attributes, row.contributors))
         .collect();
     cut(&mut rows, order);
-    let (rows, attributes) = rows.into_iter().unzip();
-    Merged {
-        rows,
-        attributes,
-        refused,
-        suppressed,
+    Merged::shaped(rows, refused, suppressed)
+}
+
+/// One answered row: the row, its ENDPOINT attribute values, and the
+/// endpoints that contributed it.
+type Shaped = (ResultSetRow, Vec<String>, Vec<String>);
+
+impl Merged {
+    /// The answer of the rows `rows`, already cut, with `refused` and
+    /// `suppressed`; each row's contributors are put in endpoint id order,
+    /// each once.
+    fn shaped(rows: Vec<Shaped>, refused: Vec<Refused>, suppressed: Suppressed) -> Self {
+        let mut merged = Self {
+            refused,
+            suppressed,
+            ..Self::default()
+        };
+        for (row, attributes, mut contributors) in rows {
+            contributors.sort();
+            contributors.dedup();
+            merged.rows.push(row);
+            merged.attributes.push(attributes);
+            merged.row_endpoints.push(contributors);
+        }
+        merged
     }
 }
 
@@ -537,15 +570,19 @@ pub fn combine(
             ..Merged::default()
         });
     }
-    let mut rows = vec![aggregate::recombine(&answers, recombination)?];
+    // NOTE: §9.5.1, a decomposed aggregate lists every contributor: each endpoint whose answer
+    // the row recombines, a count of zero included, since that answer is part of the value.
+    let contributors: Vec<String> = answers
+        .iter()
+        .map(|answer| answer.endpoint().to_owned())
+        .collect();
+    let mut rows = vec![(
+        aggregate::recombine(&answers, recombination)?,
+        Vec::new(),
+        contributors,
+    )];
     cut(&mut rows, order);
-    let attributes = vec![Vec::new(); rows.len()];
-    Ok(Merged {
-        rows,
-        attributes,
-        refused,
-        ..Merged::default()
-    })
+    Ok(Merged::shaped(rows, refused, Suppressed::default()))
 }
 
 /// Decodes the cells the order reads from every row of one node.
@@ -603,6 +640,7 @@ fn decode_node(
                     version,
                     cells,
                     attributes: attributes.to_vec(),
+                    contributors: Vec::new(),
                 },
                 raw,
             ))

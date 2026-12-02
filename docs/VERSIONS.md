@@ -20,28 +20,30 @@ same row there.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| Federation Tier with AQL | 1.0.1 | `docs/architecture.md`, the `FEDERATION_SPEC` constant of `openehr-federation`, the source of the `spec_version` an `OPTIONS {base}/` body carries |
+| Federation Tier with AQL | 1.1.0 | `docs/architecture.md`, the `FEDERATION_SPEC` constant of `openehr-federation`, the source of the `spec_version` an `OPTIONS {base}/` body carries |
 | openEHR ITS-REST | 1.1.0 | `docs/architecture.md`, the `ITS_REST` constant of `ferrofed-engine` |
 | openEHR AQL | 1.1.0 | `docs/architecture.md`, the `AQL` constant of `openehr-federation` |
 
-The federation specification is pinned at its 1.0.1 release, the erratum
-to the 1.0.0 release the openEHR SEC approved on 2026-10-12. Upstream
-declares 1.0.1 in `antora.yml` on its `main` commit `b4242c2` ("release
-1.0.1", 2026-11-01) and has not tagged it; its newest tag is `1.0.0`. The
-pin on that untagged commit is the owner's exception of 2026-11-02 to the
-rule that this specification is pinned only at a release tag (#1478): 1.0.1
-corrects the routing of EHR-scoped version requests (§12.3, §12.4, §12.5.1,
-N22, N23, N36, N41), and the gateway follows the corrected text now rather
-than the 1.0.0 text it supersedes. The corpus row below names the commit
-and the newest tag, so the vendor script checks the commit's declared
-version and `scripts/checks/pin-freshness.sh` reports the row stale the day
-upstream tags a release after `1.0.0`; the pin then moves to the `1.0.1`
-tag and the exception is retired. Against `1.0.0`, the release changes the
-declared version and date, the routing rules above and the wording of the
-title; no N, CP or section number moved, and `federation.spec_version`
-stays `"1.0"`, because §7a.2 reports `major.minor` and a patch release
-keeps the wire contract. The reference implementation row below moves with
-it, to commit `9cb8606`, which tracks 1.0.1; it has no release tag after
+The federation specification is pinned at its 1.1.0 release. Upstream
+published it on its `main` commit `b40a29a` ("publish 1.1.0", 2026-11-27),
+which declares 1.1.0 in `antora.yml`, and has not tagged it; its newest tag
+is `1.0.0`. The pin on an untagged commit continues the owner's exception of
+2026-11-02 to the rule that this specification is pinned only at a release
+tag (#1478), which first pinned the untagged 1.0.1 erratum; #2217 moved the
+pin to 1.1.0. The corpus row below names the commit and the newest tag, so
+the vendor script checks the commit's declared version and
+`scripts/checks/pin-freshness.sh` reports the row stale the day upstream
+tags a release after `1.0.0`; the pin then moves to that tag and the
+exception is retired (#1970). Against 1.0.1, the release adds
+`meta.federation.row_endpoints[]` (§9.5.1, N45, CP-42) and the list-less
+`FROM ENDPOINT` directive (§8.1, N10, CP-41), makes
+`openEHR-federation-system-id` a MUST on a routed read (N31) and the
+stored-query fan-out refusal cover `ORGANISATION` and the list-less form
+(N44); `federation.spec_version` moves from `"1.0"` to `"1.1"`, because a
+minor release moves the wire contract (§7a.2). The 1.0.1 erratum it keeps
+corrected the routing of EHR-scoped version requests (§12.3, §12.4,
+§12.5.1, N22, N23, N36, N41). The reference implementation row below stays
+at commit `9cb8606`, which tracks 1.0.1; it has no release tag after
 `0.9.0`.
 
 The federation specification binds ITS-REST by name, Release-1.1.0, so the
@@ -115,7 +117,7 @@ reason no reader is needed; its self-test fails on a row with neither.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| Federation Tier with AQL specification | `syntaric/openehr-federation-spec` commit `b4242c291b08990df718bbfaa1188e4865478e5a`, untagged (declares 1.0.1; the owner's exception of 2026-11-02, #1478), newest tag `1.0.0` | `scripts/vendor/federation-spec.sh`, `docs/specs/federation-spec/PROVENANCE.md` |
+| Federation Tier with AQL specification | `syntaric/openehr-federation-spec` commit `b40a29adb57f9c1631f19e9002f038f412a27f57`, untagged (declares 1.1.0), newest tag `1.0.0` | `scripts/vendor/federation-spec.sh`, `docs/specs/federation-spec/PROVENANCE.md` |
 | Federation Tier reference implementation | `syntaric/openehr-federation-ref` commit `9cb8606d1fce457b6b7f3a42f703d7069686a413` | `scripts/vendor/federation-ref.sh`, `docs/specs/federation-ref/PROVENANCE.md` |
 | FerroPULSE report envelope v2 | `FerroHEALTH/FerroPULSE` commit `f83df34cc968f5e0f916834508336c8eeb4c9e41` path `schemas/report-envelope.v2.json` sha256 `e609f17a5bfa78c6c08bdd3a28025889e20e0fde5c72fa881e7ed47b6abc8bc7`, with `docs/report-v2.md` and the examples under `schemas/examples/report-envelope.v2/` | `scripts/vendor/ferropulse.sh`, `docs/specs/ferropulse/PROVENANCE.md` |
 | openEHR ITS-REST OpenAPI | `openEHR/specifications-ITS-REST` tag `Release-1.1.0`, all seven API modules, the Query validation document and the SMART on openEHR source (`docs/smart_app_launch/`, DEVELOPMENT status in this release) | `scripts/vendor/its-rest.sh`, `docs/specs/its-rest/PROVENANCE.md` |

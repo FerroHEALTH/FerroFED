@@ -118,7 +118,7 @@ ferrofed 0.0.23
   Maintainer       Ruben Talstra · https://github.com/FerroHEALTH/FerroFED
   Manufacturer     Cadasto B.V. · info@cadasto.com
   Address          Comeniusstraat 2d, 1817 MS Alkmaar, The Netherlands
-  Federation Tier  1.0.1
+  Federation Tier  1.1.0
   ITS-REST         1.1.0
   AQL              1.1.0
   openehr-*        0.6.0

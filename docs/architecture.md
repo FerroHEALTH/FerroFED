@@ -56,22 +56,27 @@ non-federated AQL scoped to its `ehr_id` (§4, §7). The patient identifier used
 for resolution is consumed at the gateway and never reaches a node, in any
 carrier (§5.4, N33).
 
-The specification is pinned at its 1.0.1 release of 2026-11-01, the
-erratum to the 1.0.0 release the openEHR SEC approved on 2026-10-12. 1.0.1
-locates every EHR-scoped version request by its path `ehr_id`, with the
-version's `creating_system_id` as step 4 of §12.5.1, and refuses a write
-located at a copy's holder `409` without redirecting it (§12.3, §12.4,
-N22, N23, N36, N41). Upstream has not tagged 1.0.1, so the pin is its
-untagged commit, by the owner's exception of 2026-11-02 to the tag-only pin
-(#1478). No N, CP or section number moved, and `federation.spec_version`
-stays `"1.0"` (§7a.2).
+The specification is pinned at its 1.1.0 release of 2026-11-27. It keeps
+the 1.0.1 erratum to the 1.0.0 release the openEHR SEC approved on
+2026-10-12, which locates every EHR-scoped version request by its path
+`ehr_id`, with the version's `creating_system_id` as step 4 of §12.5.1, and
+refuses a write located at a copy's holder `409` without redirecting it
+(§12.3, §12.4, N22, N23, N36, N41). 1.1.0 adds per-row provenance,
+`meta.federation.row_endpoints[]` on every AQL answer (§9.5.1, N45), and the
+list-less `FROM ENDPOINT` directive (§8.1, N10), makes
+`openEHR-federation-system-id` a MUST on a routed read (N31), and moves
+`federation.spec_version` to `"1.1"` (§7a.2). Upstream has tagged neither
+1.0.1 nor 1.1.0, so the pin is its untagged commit, under the owner's
+exception of 2026-11-02 to the tag-only pin (#1478), moved to 1.1.0 by
+#2217. The list-less directive waits on `openehr-query` parsing it
+(FerroHEALTH/FerroEHR#6990).
 
 **Pinned versions.** The pins live in `docs/VERSIONS.md`; this table records
 the ground for each, and `scripts/checks/versions.sh` holds the two in step.
 
 | Component | Pin | Ground |
 |---|---|---|
-| Federation Tier with AQL | 1.0.1 (`syntaric/openehr-federation-spec` commit `b4242c291b08990df718bbfaa1188e4865478e5a`, untagged, 2026-11-01, CC0 1.0) | the specification FerroFED implements, as approved by the openEHR SEC, with the 1.0.1 erratum to the routing of EHR-scoped version requests; pinned at its untagged commit by the owner's exception of 2026-11-02 (#1478), and moved to the `1.0.1` tag when upstream cuts it. It carries the SEC review amendments (the `meta.federation` nesting, the all-or-nothing default, the `node-error` status), and its `spec_version` `"1.0"` is the first value that names that contract unambiguously (§7a.2) |
+| Federation Tier with AQL | 1.1.0 (`syntaric/openehr-federation-spec` commit `b40a29adb57f9c1631f19e9002f038f412a27f57`, untagged, 2026-11-27, CC0 1.0) | the specification FerroFED implements, as approved by the openEHR SEC, with the 1.0.1 erratum to the routing of EHR-scoped version requests and the 1.1.0 per-row provenance; pinned at its untagged commit under the owner's exception of 2026-11-02 (#1478, moved by #2217), and moved to a release tag when upstream cuts one (#1970). It carries the SEC review amendments (the `meta.federation` nesting, the all-or-nothing default, the `node-error` status), and `spec_version` `"1.0"` was the first value that named that contract unambiguously; 1.1.0 reports `"1.1"` (§7a.2) |
 | Federation Tier reference implementation | `syntaric/openehr-federation-ref` at `9cb8606d1fce457b6b7f3a42f703d7069686a413` (Apache-2.0) | the commit that tracks 1.0.1 and reports `spec_version` `"1.0"`; it has no release tag after `0.9.0`, so it is pinned by commit and moves with the specification. Evidence and a test corpus (the 17 AQL golden cases, the schemas, the demo data); never the bar, its code never copied. Its copy of `federated-result-set.schema.json` lacks `node-error` |
 | openEHR ITS-REST | 1.1.0 (`openEHR/specifications-ITS-REST` tag `Release-1.1.0`, commit `24058992`) | the federation specification binds ITS-REST by name at `Release-1.1.0`; the façade serves all 96 operations of its seven modules |
 | openEHR AQL | 1.1.0 (`openEHR/specifications-QUERY` tag `Release-1.1.0`, commit `b03c4800`) | the query language. AQL 1.1.0 leaves the default order, the order of nulls and string collation undefined and has no `GROUP BY` clause, which sections 4 and 9 build on |
