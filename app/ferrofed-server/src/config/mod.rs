@@ -15,7 +15,7 @@ use ferrohealth_config::tls::TlsClientSection;
 use ferrohealth_config::units;
 use ferrohealth_smart::config::credentials::CredentialsSection;
 use openehr_federation::aggregate::AggregateFunction;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -82,6 +82,7 @@ pub const COMBINING_MARGIN_MS: u64 = 1_000;
 /// unknown keys. The IHE binding's sections are resolved here
 /// (`config::ihe::resolve`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     /// The deployment profile: `production`, or `development`.
@@ -223,6 +224,7 @@ impl Default for Config {
 
 /// The federated query.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Federation {
     /// The federation's own identifier, `federation.id` of the
@@ -320,6 +322,7 @@ pub struct Federation {
 /// How a member the Step-1 consent pre-filter excludes is reported,
 /// `[federation.consent]` (N27a, §11.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct ConsentReporting {
     /// Whether the answer names the exclusion: `true`, the default, reports
@@ -348,7 +351,8 @@ impl Default for ConsentReporting {
 /// What the Step-1 consent pre-filter does for a request whose verified
 /// token declares an emergency purpose of use, `[federation.consent]
 /// emergency` (N27a, Regulation (EU) 2025/327 Art 11(5)).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum EmergencyConsent {
     /// The pre-filter applies as to any request: a member it denies is not
@@ -374,7 +378,8 @@ impl EmergencyConsent {
 
 /// An aggregate function the gateway recombines across a fan-out
 /// (§11.6.3), by the name `OPTIONS {base}/` declares it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "UPPERCASE")]
 #[non_exhaustive]
 pub enum DecomposableAggregate {
@@ -404,7 +409,8 @@ impl From<DecomposableAggregate> for AggregateFunction {
 
 /// How `LIMIT n OFFSET k` with `k > 0` is answered across a fan-out
 /// (§11.6.2, N39).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 #[non_exhaustive]
 pub enum OffsetPaging {
@@ -418,6 +424,7 @@ pub enum OffsetPaging {
 /// How the node set of an undirected patient query is chosen (§4.3, N4,
 /// N10).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 #[non_exhaustive]
 pub enum NodeSelection {
@@ -435,6 +442,7 @@ pub enum NodeSelection {
 /// The localizer's failure policy and budget, `[federation.localization]`
 /// (§14.1).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Localization {
     /// What the gateway does when the localizer does not answer: `closed`,
@@ -506,6 +514,7 @@ impl Default for Federation {
 /// is a boot error, and so is naming two schemes. A section may name its TLS
 /// material alone, when the transport authenticates the gateway.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct NodeCredentials {
     /// The node's credentials table of `ferrohealth-smart`
@@ -553,6 +562,7 @@ pub struct NodeCredentials {
 /// `{base}/.well-known/jwks.json`, and `jwks_uri` is the absolute URL the
 /// `OPTIONS {base}/` body declares for it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Signing {
     /// The file holding the current key.
@@ -597,6 +607,7 @@ impl Default for Signing {
 /// The algorithm a signing key signs with, which its curve decides (RFC 7518
 /// §3.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum SigningAlgorithm {
     /// ECDSA over P-256 with SHA-256.

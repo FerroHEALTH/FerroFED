@@ -28,6 +28,7 @@ use crate::config::error::federation::FederationFault;
 
 /// The backend of the stored-query registry.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Backend {
     /// The embedded `redb` store file, for one gateway process.
@@ -59,6 +60,7 @@ impl fmt::Display for Backend {
 
 /// The federated stored-query registry, as written.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct StoredQueries {
     /// The backend; `redb` when the table sets none.

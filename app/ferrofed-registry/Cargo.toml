@@ -15,7 +15,13 @@ readme = "README.md"
 # (no specification governs this: our own design).
 publish = false
 
+[features]
+# `schemars::JsonSchema` on the types the server's configuration holds, for
+# its configuration reference (#2057).
+schema = ["dep:schemars"]
+
 [dependencies]
+schemars = { workspace = true, optional = true }
 ferrohealth-secret.workspace = true
 jiff.workspace = true
 openehr-base.workspace = true

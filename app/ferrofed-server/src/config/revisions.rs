@@ -32,7 +32,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use ferrohealth_secret::secret_url::SecretUrl;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
 use crate::config::error::Error;
@@ -40,7 +40,8 @@ use crate::config::revision_policy::Policy;
 use ferrohealth_secret::file::read_secret;
 
 /// Whether the configuration is managed as revisions, `config.ui`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Ui {
     /// The file and the environment alone configure the gateway, as they
@@ -64,6 +65,7 @@ impl Ui {
 
 /// The backend the revisions are kept in.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Backend {
     /// The embedded `redb` store file, for one gateway process.
@@ -94,6 +96,7 @@ impl fmt::Display for Backend {
 ///
 /// `Debug` shows the connection string as [`SecretUrl`] redacts it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Revisions {
     /// Whether the configuration is managed as revisions: `off`, the

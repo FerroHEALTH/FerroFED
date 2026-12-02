@@ -58,6 +58,7 @@ pub fn resolve_base_path(section: &ServerSection) -> Result<BasePath, Error> {
 ///
 /// It is off by default. No specification governs metrics: our own design.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Metrics {
     /// The socket address the admin listener binds to serve `GET /metrics`.

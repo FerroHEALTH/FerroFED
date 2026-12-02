@@ -181,6 +181,10 @@ tempfile = "3.27.0"
 async-trait = "0.1.92"
 # Endpoint base URLs in the registry (#36).
 url = "2.5.8"
+# The JSON Schema of the configuration tree (#2057), behind each crate's
+# `schema` feature, the line the family crates' `schema` features build on.
+# Verified against crates.io on 2026-12-01.
+schemars = { version = "1.2.3", default-features = false, features = ["std", "derive"] }
 # The console's decoding of a route parameter from the address path (#1397),
 # the release url itself reads with. Verified against crates.io on 2026-10-29.
 percent-encoding = "2.3.2"

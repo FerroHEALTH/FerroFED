@@ -27,6 +27,7 @@ use crate::config::error::Error;
 
 /// One `[[federation.contact_point]]` as written.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct ContactPointTable {
     /// The `[auth.issuer.<name>]` the table describes, a `federation` issuer

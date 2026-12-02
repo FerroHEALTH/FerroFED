@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+[package]
+name = "config-reference"
+description = "Generates the book's configuration reference from the JSON Schema of FerroFED's configuration tree; never shipped"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+# A tool crate is never published, whatever the workspace switch says.
+publish = false
+
+[dependencies]
+ferrofed-server = { workspace = true, features = ["schema"] }
+schemars.workspace = true
+# NOTE: preserve_order keeps the schema's properties in declaration order, the
+# order the reference lists the keys in; the server already builds with it.
+serde_json = { workspace = true, features = ["preserve_order"] }
+
+[lints]
+workspace = true

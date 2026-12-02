@@ -17,7 +17,7 @@ use ferrohealth_config::units;
 use ferrohealth_smart::config::endpoint::EndpointSection;
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use url::Url;
 
 use crate::config::error::Error;
@@ -27,6 +27,7 @@ use crate::config::transport;
 
 /// The PIXm resolver: the identity binding of N3 over ITI-83 (Annex A.1).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Pixm {
     /// The PIX Managers, one `[[pixm.manager]]` each; every registry member is
@@ -40,6 +41,7 @@ pub struct Pixm {
 
 /// One PIX Manager.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct PixManager {
     /// The Manager's FHIR base and how it is reached: `https`, `http` under
@@ -64,7 +66,8 @@ impl Default for PixManager {
 }
 
 /// How the gateway invokes ITI-83 at a PIX Manager (`method`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum PixmMethod {
     /// `GET [base]/Patient/$ihe-pix?sourceIdentifier=…`: the patient identifier

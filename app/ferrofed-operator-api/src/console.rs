@@ -25,6 +25,7 @@ use ferrohealth_secret::secret_url::SecretUrl;
 /// One member the operator console manages: an organisation, the node it
 /// operates and that node's endpoints, each managed by the organisation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ConsoleMember {
     /// The organisation that operates the node and manages its endpoints.
@@ -37,6 +38,7 @@ pub struct ConsoleMember {
 
 /// The organisation of a [`ConsoleMember`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ConsoleOrganisation {
     /// The organisation's id.
@@ -48,6 +50,7 @@ pub struct ConsoleOrganisation {
 
 /// The node of a [`ConsoleMember`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ConsoleNode {
     /// The node's `node_id`.
@@ -68,6 +71,7 @@ pub struct ConsoleNode {
 ///
 /// `Debug` shows the URL as [`SecretUrl`] redacts it.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ConsoleEndpoint {
     /// The endpoint's stable `endpoint_id` (N19).

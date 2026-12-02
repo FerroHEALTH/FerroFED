@@ -47,7 +47,7 @@ use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE, MYHEALTH_EU_LA
 use ferrobridge_term::error::Error as TermError;
 use ferrofed_eehrxf::report::Written;
 use ferrofed_eehrxf::terminology::BridgeTerminology;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
 use crate::config::error::Error;
@@ -58,6 +58,7 @@ const ENDPOINT: &str = "eehrxf.terminology.endpoint";
 
 /// The `[eehrxf]` table as written.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Eehrxf {
     /// The FHIR terminology server, when one is configured.
@@ -66,6 +67,7 @@ pub struct Eehrxf {
 
 /// The `[eehrxf.terminology]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct TerminologyServer {
     /// The server's FHIR base and how it is reached: `https`, `http` under
@@ -81,7 +83,8 @@ pub struct TerminologyServer {
 
 /// The codings a summary or a report gains through the terminology
 /// server, as `[eehrxf.terminology] transcode` names them.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Transcode {
     /// Only the eHealth Network's preferred systems for a code recorded in

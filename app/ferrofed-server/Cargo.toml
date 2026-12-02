@@ -52,8 +52,23 @@ binding-nl = [
 # shipped build carries: a production build exposes no injection point and keeps no
 # patient index (#1377).
 test-seam = []
+# The JSON Schema of the configuration tree, read by tools/config-reference
+# (#2057).
+schema = [
+  "dep:schemars",
+  "ehds-logging/schema",
+  "ferrofed-identity/schema",
+  "ferrofed-operator-api/schema",
+  "ferrohealth-config/schema",
+  "ferrohealth-secret/schema",
+  "ferrohealth-server/schema",
+  "ferrohealth-smart/schema",
+  "ferrohealth-telemetry/schema",
+  "ferrohealth-usage-report/schema",
+]
 
 [dependencies]
+schemars = { workspace = true, optional = true }
 ferrohealth-config.workspace = true
 ferrohealth-secret.workspace = true
 # The health family (#1397): the indicator registry, the lifecycle and the

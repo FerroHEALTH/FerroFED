@@ -16,6 +16,9 @@ readme = "README.md"
 publish = false
 
 [features]
+# `schemars::JsonSchema` on the types the server's configuration holds, for
+# its configuration reference (#2057).
+schema = ["dep:schemars"]
 # The adapters of the IHE binding (Annex A): PIXm, PDQm, XCPD, the mCSD
 # directory and the registry document in FHIR form it reads, PMIR, and the
 # ITI-55 audit recorder. The server's binding-ihe turns it on.
@@ -38,6 +41,7 @@ balp = ["dep:ihe-atna"]
 nl = ["dep:nl-generic-functions"]
 
 [dependencies]
+schemars = { workspace = true, optional = true }
 # The table type the gated TLS of a MyHealth@EU route builds for (#1815).
 ferrohealth-config.workspace = true
 ferrohealth-secret.workspace = true

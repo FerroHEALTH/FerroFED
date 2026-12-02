@@ -88,6 +88,7 @@ fn validate_registry_id(kind: IdKind, value: &str) -> Result<(), IdError> {
 /// The form is 1 to 64 ASCII letters, digits, `.`, `-` and `_`, starting with
 /// a letter or digit, because the value travels in headers and directives.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(try_from = "String")]
 pub struct NodeId(String);
 
@@ -98,6 +99,7 @@ pub struct NodeId(String);
 /// and the `endpoint_id` row attribute (§8, §9.3), and re-addressing a node
 /// never changes it. The form is the one [`NodeId`] has.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(try_from = "String")]
 pub struct EndpointId(String);
 
@@ -106,6 +108,7 @@ pub struct EndpointId(String);
 ///
 /// The form is the one [`NodeId`] has.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(try_from = "String")]
 pub struct OrganisationId(String);
 
@@ -168,6 +171,7 @@ registry_id!(OrganisationId, IdKind::Organisation);
 /// The value is stored as written, and two values that differ only in ASCII case
 /// are the same identifier (master05 §"Composite Identifiers and Case").
 #[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(try_from = "String")]
 pub struct SystemId {
     value: String,

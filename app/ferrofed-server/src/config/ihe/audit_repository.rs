@@ -51,6 +51,7 @@ use crate::config::transport;
 
 /// The repository, as the configuration writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct AuditRepository {
     /// `tls://host[:port]`, the port 6514 by default; `tcp://host:port`

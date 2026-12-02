@@ -44,7 +44,7 @@ use ihe_iti::pdqm::input::MatchInput;
 use ihe_iti::pdqm::matches::{MatchGrade, MatchResult, MatchedPatient, SearchResult};
 use ihe_iti::pdqm::query::PatientQuery;
 use secrecy::SecretString;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use url::Url;
 
@@ -61,7 +61,8 @@ use crate::role::person::Person;
 mod person;
 
 /// The PDQm transaction the gateway asks the Supplier with.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Transaction {
     /// ITI-78, Mobile Patient Demographics Query: a search by identifier.

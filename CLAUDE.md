@@ -298,6 +298,10 @@ The Cargo workspace (#28), the crate map of `docs/architecture.md` §11:
 - `tools/module-cycles`: the module-cycle guard's detector; never published.
   It parses a crate with `syn` and lists the pairs of top-level modules that
   import each other outside tests, for `scripts/checks/module-cycles.sh`.
+- `tools/config-reference`: the configuration reference's generator; never
+  published. It reads the JSON Schema of `ferrofed-server`'s configuration
+  tree (its `schema` feature) and writes
+  `website/book/src/reference/configuration.md`; `--check` fails on drift.
 - The root `Cargo.toml` carries the lint set, the release profile, the
   `openehr-*` family as one pin group and the `publish` switch; `deny.toml`,
   `clippy.toml`, `rustfmt.toml` and `rust-toolchain.toml` sit beside it.

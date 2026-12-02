@@ -40,6 +40,7 @@ pub const MAX_WINDOW_S: u64 = 24 * 60 * 60;
 
 /// `[emergency]` as written.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Emergency {
     /// How many emergency accesses one professional is granted in one

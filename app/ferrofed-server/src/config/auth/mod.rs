@@ -46,6 +46,7 @@ pub const DEFAULT_REALM: &str = "ferrofed";
 ///
 /// Two sections compare equal when they render alike.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(transparent)]
 pub struct Auth(pub AuthSection);
 

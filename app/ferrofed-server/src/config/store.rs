@@ -54,6 +54,7 @@ const URL_FILE: &str = "store.url_file";
 ///
 /// `Debug` shows the connection string as [`SecretUrl`] redacts it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct Store {
     /// The PostgreSQL connection string, a URL or libpq key/value pairs; a

@@ -26,6 +26,7 @@ use super::{Fhir, FhirError, FhirSettings};
 
 /// One `[[fhir.report]]` entry.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct ReportEntry {
     /// The category, by its HL7 Europe priority category code:
@@ -46,6 +47,7 @@ pub struct ReportEntry {
 
 /// The `[fhir.vaccination]` table.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default, deny_unknown_fields)]
 pub struct VaccinationEntry {
     /// The operational template of the members' compositions that hold the
