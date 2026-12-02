@@ -53,7 +53,7 @@ publish = false
 # token with a proof from a prover (FerroEHR #3558). 0.2.0 is the line
 # eehrxf 0.14, fhirconnect 0.4 and openehr-mapping-core 0.3 require (#1891).
 # 0.6.0 hands every ITS-REST client body over as bytes::Bytes, the line eehrxf
-# 0.56 and 0.57, fhirconnect 0.19 and 0.20 and openehr-mapping-core 0.11
+# 0.56 to 0.58, fhirconnect 0.19 and 0.20 and openehr-mapping-core 0.11
 # require (#2209, #2057). 0.6.1 parses the list-less FROM ENDPOINT of
 # Federation Tier 1.1.0 (FerroEHR #6990, #2217), with `Directive::ids` an
 # Option.
@@ -85,9 +85,10 @@ ehds-logging = { version = "0.38.1", default-features = false }
 # owner decision of 2026-10-28 (#813). Like every FerroBRIDGE crate here it
 # is required by a caret range: FerroBRIDGE's published crates follow Cargo
 # SemVer, a breaking change moving the minor while a crate is 0.x, judged by
-# cargo-semver-checks (FerroHEALTH/FerroBRIDGE#1745; #1772). 0.57.0 is the
-# release on fhir-types 0.7 (#2057). Verified against crates.io on 2026-12-02.
-eehrxf = { version = "0.57.0", default-features = false }
+# cargo-semver-checks (FerroHEALTH/FerroBRIDGE#1745; #1772). 0.58.0 writes
+# the imaging report for both HL7 Europe Imaging versions (#2221). Verified
+# against crates.io on 2026-12-02.
+eehrxf = { version = "0.58.0", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
@@ -237,7 +238,7 @@ fhir-search = "0.2.1"
 # runs in process (#684), and the template index and mapping-file loader it
 # takes, both from FerroBRIDGE on the workspace openehr-* line, so the build
 # carries one copy of that family (#1028). Required by a caret range, as
-# eehrxf above (#1772), at the release eehrxf 0.57.0 requires (#2057).
+# eehrxf above (#1772), at the release eehrxf 0.58.0 requires (#2057).
 # Verified against crates.io on 2026-12-02.
 fhirconnect = "0.20.0"
 # The FHIR terminology client the European interoperability component asks

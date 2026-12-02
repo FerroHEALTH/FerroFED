@@ -1100,9 +1100,9 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "eehrxf"
-version = "0.57.0"
+version = "0.58.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5f75c684d62976962a3e87f1a314989f257986fe1d309f9a4384d089abb2091"
+checksum = "4c0f0e55d3d4f08b4fac4a567dbf4d6633ffbba1bd4a564f3e5fb134a40ee73e"
 dependencies = [
  "async-trait",
  "base64 0.23.1",

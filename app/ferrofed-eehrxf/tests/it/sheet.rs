@@ -76,7 +76,8 @@ fn the_sheet_calls_received_exactly_the_categories_this_build_receives() -> Test
         // `Composition.type` or, for an imaging report, its `Composition.category` slice.
         let receivable = Category::of_code(code).is_some_and(|category| {
             category.profiles().is_some()
-                && (category.document_type().is_some() || category.document_category().is_some())
+                && (category.document_type().is_some()
+                    || !category.document_categories().is_empty())
         });
         assert_eq!(
             *received, receivable,

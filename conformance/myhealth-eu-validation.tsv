@@ -16,10 +16,12 @@
 # a run's verdicts differ from the first three columns, so a change is
 # recorded on purpose, and scripts/conformance/myhealth-eu.sh counts them on
 # the README badges. The cause of an invalid verdict is the issue that holds
-# it: upstream reports #2134 and #2221 for the imaging guide, whose
-# hl7.fhir.eu.imaging 1.0.0-alpha base names the priority category code
-# system by another URL and types the Study Instance UID with another code
-# than the 1.0.0-ballot the gateway writes to. The guide's closure resolves
+# it. The imaging report carries its priority category under both code
+# system URLs and both Study Instance UID type codings (eehrxf 0.58.0), so
+# it meets the guide's hl7.fhir.eu.imaging 1.0.0-alpha base beside the
+# 1.0.0-ballot the gateway writes to (#2134, #2221); the guide's own
+# diagnosticreport-myhealtheu-img slices one extension twice, so no imaging
+# report conforms to it (upstream report #2246). The guide's closure resolves
 # offline with hl7.fhir.eu.base 2.0.0-gamma, which HL7 Europe serves outside
 # the registry (#2163).
 # FerroFED's own test run, no MyHealth@EU result.
@@ -43,6 +45,6 @@ discharge	ferrofed-eehrxf-discharge-report.json	valid	-
 epd	ferrofed-eehrxf-mapped-prescription.json	valid	-
 eps	ferrofed-eehrxf-summary-myhealth-eu.json	valid	-
 eps	ferrofed-server-summary-myhealth-eu.json	valid	-
-imaging	ferrofed-eehrxf-imaging-report.json	invalid	#2134 #2221
+imaging	ferrofed-eehrxf-imaging-report.json	invalid	#2246
 laboratory	ferrofed-eehrxf-laboratory-report.json	valid	-
 vaccination	ferrofed-eehrxf-vaccination-history.json	valid	-
