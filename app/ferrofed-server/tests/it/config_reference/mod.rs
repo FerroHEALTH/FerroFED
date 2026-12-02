@@ -71,6 +71,10 @@ fn write_the_configuration_reference() -> TestResult {
 }
 
 #[test]
+#[expect(
+    clippy::panic_in_result_fn,
+    reason = "a test asserts, and returns its setup errors"
+)]
 fn every_section_of_the_configuration_is_in_the_reference() -> TestResult {
     let sections = sections()?;
     let paths: Vec<&str> = sections.iter().map(|s| s.path.as_str()).collect();
