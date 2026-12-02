@@ -62,13 +62,20 @@ fn plan(endpoints: &[&str], mode: DedupMode) -> Result<Plan, Box<dyn Error>> {
     Ok(plan)
 }
 
-/// The `meta.federation.dedup` member of the validated body.
-fn dedup_member(answer: FederatedAnswer) -> Result<String, Box<dyn Error>> {
+/// The `meta.federation.dedup` member of the validated body, as a JSON
+/// value: the members of a JSON object are unordered (RFC 8259 §4), so the
+/// test compares what they hold and not the order a serializer wrote them in.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test seam: the recorded dedup member is compared as a JSON value, in tests only"
+)]
+fn dedup_member(answer: FederatedAnswer) -> Result<serde_json::Value, Box<dyn Error>> {
     let text = validated_body(answer)?;
-    let start = text.find(r#""dedup":"#).ok_or("dedup is present")?;
-    let rest = text.get(start..).ok_or("in bounds")?;
-    let end = rest.find('}').ok_or("a closed object")?;
-    Ok(rest.get(..=end).ok_or("in bounds")?.to_owned())
+    let body: serde_json::Value = serde_json::from_str(&text)?;
+    Ok(body
+        .pointer("/meta/federation/dedup")
+        .ok_or("dedup is present")?
+        .clone())
 }
 
 async fn scenario() -> Result<(Server, Server), Box<dyn Error>> {
@@ -92,7 +99,7 @@ async fn by_default_the_imported_composition_comes_back_twice() -> TestResult {
     assert_eq!(answer.rows().len(), 3, "§10.1, N15: pass-through");
     assert_eq!(
         dedup_member(answer)?,
-        r#""dedup":{"mode":"none"}"#,
+        serde_json::json!({"mode": "none"}),
         "§10.2: the mode applied is recorded, none included"
     );
     Ok(())
@@ -127,7 +134,11 @@ async fn under_version_identity_the_originating_copy_is_kept_and_the_copy_named(
     assert_eq!(counts, [Some(2), Some(1)], "§9.5: counted before dedup");
     assert_eq!(
         dedup_member(answer)?,
-        r#""dedup":{"mode":"version-identity","suppressed_rows":1,"suppressed_endpoints":["node-a-pub"]}"#,
+        serde_json::json!({
+            "mode": "version-identity",
+            "suppressed_rows": 1,
+            "suppressed_endpoints": ["node-a-pub"],
+        }),
         "§10.3, N36: the suppressed endpoint stays visible"
     );
     Ok(())
@@ -152,7 +163,7 @@ async fn a_failing_424_envelope_records_the_mode() -> TestResult {
     );
     assert_eq!(
         dedup_member(answer)?,
-        r#""dedup":{"mode":"version-identity"}"#,
+        serde_json::json!({"mode": "version-identity"}),
         "§10.2: the mode, and no suppression over rows the answer does not carry"
     );
     Ok(())
@@ -179,7 +190,7 @@ async fn a_failing_504_envelope_records_the_mode() -> TestResult {
         "§11.1"
     );
     assert_eq!(answer.status(), StatusCode::GATEWAY_TIMEOUT, "N37, N38");
-    assert_eq!(dedup_member(answer)?, r#""dedup":{"mode":"none"}"#);
+    assert_eq!(dedup_member(answer)?, serde_json::json!({"mode": "none"}));
     Ok(())
 }
 

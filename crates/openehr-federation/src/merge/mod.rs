@@ -109,15 +109,16 @@
 mod aggregate;
 mod cell;
 mod compare;
+mod decode;
 mod dedup;
 mod distinct;
+mod rows;
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt;
+use std::sync::Arc;
 
-use openehr_base::v1_3::base_types::identification::lexical::composite_id_key;
-use openehr_base::v1_3::base_types::identification::object_version_id::ObjectVersionId;
 use openehr_its::rest::generated::query::ResultSetRow;
 
 use crate::aggregate::Recombination;
@@ -125,9 +126,11 @@ use crate::dedup::DedupMode;
 use crate::error::WireError;
 use crate::id::EndpointId;
 use crate::meta::DedupRecord;
-use crate::order::{Direction, ResultOrder, SortColumn};
-use cell::{Cell, canonical, decode};
+use crate::order::{Direction, ResultOrder};
+use cell::Cell;
 use compare::{cmp_cell, rank_classes};
+use decode::{Decoded, DecodedRow, Placed, decode_node};
+use rows::{Contributors, Shaped, cut};
 
 /// The rows one endpoint answered.
 #[derive(Debug, Clone)]
@@ -176,6 +179,7 @@ impl NodeAnswer {
 pub struct Merged {
     rows: Vec<ResultSetRow>,
     attributes: Vec<Vec<String>>,
+    row_endpoints: Vec<Contributors>,
     refused: Vec<Refused>,
     suppressed: Suppressed,
 }
@@ -244,6 +248,17 @@ impl Merged {
     #[must_use]
     pub fn attributes(&self) -> &[Vec<String>] {
         &self.attributes
+    }
+
+    /// The endpoints that contributed each merged row, one entry per row in
+    /// [`Merged::rows`] order, each in endpoint id order and never empty
+    /// (§9.5.1, N45): the endpoint the row came from; under `DISTINCT`,
+    /// every endpoint that returned the row's value; for the one row of a
+    /// recombined aggregate, every endpoint whose answer it recombines. A
+    /// copy version-identity dedup suppressed contributes nothing, so a
+    /// deduplicated row names the endpoint of the copy kept.
+    pub fn row_endpoints(&self) -> impl ExactSizeIterator<Item = impl Iterator<Item = &str>> {
+        self.row_endpoints.iter().map(Contributors::names)
     }
 
     /// The endpoints whose answer the merge refused, in endpoint id order;
@@ -356,20 +371,6 @@ impl Unrepresentable {
     }
 }
 
-/// One row as the comparator reads it.
-#[derive(Debug)]
-struct Decoded {
-    keys: Vec<Cell>,
-    tie: Vec<Cell>,
-    distinct: Vec<Cell>,
-    version: Option<ObjectVersionId>,
-    cells: Vec<String>,
-    attributes: Vec<String>,
-}
-
-/// One accepted row: its endpoint, its decoded form, and the row itself.
-type Placed = (String, Decoded, ResultSetRow);
-
 /// Merges the answers of the nodes under `order` (§11.6.1, N13, N39).
 ///
 /// With no `ORDER BY` key, the rows are the nodes' rows in endpoint id order,
@@ -400,32 +401,32 @@ type Placed = (String, Decoded, ResultSetRow);
 pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
     nodes.sort_by(|a, b| a.endpoint.cmp(&b.endpoint));
     if order.keys().is_empty() && order.distinct().is_none() && order.version_key().is_none() {
-        let mut rows: Vec<(ResultSetRow, Vec<String>)> = nodes
+        let mut rows: Vec<Shaped> = nodes
             .into_iter()
             .flat_map(|node| {
                 let attributes = node.attributes;
-                node.rows
-                    .into_iter()
-                    .map(move |row| (row, attributes.clone()))
+                let endpoint: Arc<str> = Arc::from(node.endpoint);
+                node.rows.into_iter().map(move |row| {
+                    (
+                        row,
+                        attributes.clone(),
+                        Contributors::one(Arc::clone(&endpoint)),
+                    )
+                })
             })
             .collect();
         cut(&mut rows, order);
-        let (rows, attributes) = rows.into_iter().unzip();
-        return Merged {
-            rows,
-            attributes,
-            ..Merged::default()
-        };
+        return Merged::shaped(rows, Vec::new(), Suppressed::default());
     }
     let systems: BTreeMap<String, String> = nodes
         .iter()
         .filter_map(|node| Some((node.endpoint.clone(), node.system_id.clone()?)))
         .collect();
     let mut refused = Vec::new();
-    let mut decoded: Vec<(String, Vec<(Decoded, ResultSetRow)>)> = Vec::new();
+    let mut decoded: Vec<(Arc<str>, Vec<DecodedRow>)> = Vec::new();
     for node in nodes {
         match decode_node(node.rows, &node.attributes, order) {
-            Ok(rows) => decoded.push((node.endpoint, rows)),
+            Ok(rows) => decoded.push((Arc::from(node.endpoint), rows)),
             Err(reason) => refused.push(Refused {
                 endpoint: node.endpoint,
                 reason,
@@ -449,9 +450,12 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
         match check(&rows, order) {
             Ok(()) => accepted.extend(
                 rows.into_iter()
-                    .map(|(row, raw)| (endpoint.clone(), row, raw)),
+                    .map(|(row, raw)| (Arc::clone(&endpoint), row, raw)),
             ),
-            Err(reason) => refused.push(Refused { endpoint, reason }),
+            Err(reason) => refused.push(Refused {
+                endpoint: endpoint.to_string(),
+                reason,
+            }),
         }
     }
     refused.sort_by(|a, b| a.endpoint.cmp(&b.endpoint));
@@ -467,20 +471,24 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
     // NOTE: §11.6.1, AQL 1.1.0 §LIMIT: a value of the global distinct top `n` has fewer
     // than `n` values ahead of its kept copy at that copy's node, so that node returned it.
     if order.distinct().is_some() {
-        accepted = distinct::collapse(accepted, |(_, row, _)| row.distinct.as_slice());
+        accepted = distinct::collapse(
+            accepted,
+            |(_, row, _)| row.distinct.as_slice(),
+            |(_, kept, _), (endpoint, _, _)| kept.absorbed.push(endpoint),
+        );
     }
-    let mut rows: Vec<(ResultSetRow, Vec<String>)> = accepted
+    let mut rows: Vec<Shaped> = accepted
         .into_iter()
-        .map(|(_, row, raw)| (raw, row.attributes))
+        .map(|(endpoint, row, raw)| {
+            let contributors = Contributors {
+                first: endpoint,
+                more: row.absorbed,
+            };
+            (raw, row.attributes, contributors)
+        })
         .collect();
     cut(&mut rows, order);
-    let (rows, attributes) = rows.into_iter().unzip();
-    Merged {
-        rows,
-        attributes,
-        refused,
-        suppressed,
-    }
+    Merged::shaped(rows, refused, suppressed)
 }
 
 /// Recombines the one-row answers of an aggregate query into the
@@ -531,104 +539,35 @@ pub fn combine(
     }
     refused.extend(aggregate::incomparable(&answers, recombination));
     refused.sort_by(|a, b| a.endpoint.cmp(&b.endpoint));
-    if !refused.is_empty() || answers.is_empty() {
+    if !refused.is_empty() {
         return Ok(Merged {
             refused,
             ..Merged::default()
         });
     }
-    let mut rows = vec![aggregate::recombine(&answers, recombination)?];
+    // NOTE: §9.5.1, a decomposed aggregate lists every contributor: each endpoint whose answer
+    // the row recombines, a count of zero included, since that answer is part of the value.
+    let Some((head, rest)) = answers.split_first() else {
+        // NOTE: §11.3, with no answer to recombine there is no row, as when no node answered.
+        return Ok(Merged {
+            refused,
+            ..Merged::default()
+        });
+    };
+    let contributors = Contributors {
+        first: Arc::from(head.endpoint()),
+        more: rest
+            .iter()
+            .map(|answer| Arc::from(answer.endpoint()))
+            .collect(),
+    };
+    let mut rows = vec![(
+        aggregate::recombine(&answers, recombination)?,
+        Vec::new(),
+        contributors,
+    )];
     cut(&mut rows, order);
-    let attributes = vec![Vec::new(); rows.len()];
-    Ok(Merged {
-        rows,
-        attributes,
-        refused,
-        ..Merged::default()
-    })
-}
-
-/// Decodes the cells the order reads from every row of one node.
-///
-/// Under `DISTINCT` the endpoint's ENDPOINT attribute values `attributes`
-/// close every row's tuple, since the client selected them too. A key on an
-/// ENDPOINT attribute reads its value from `attributes`, as the string cell
-/// the client receives (§9.3), and an endpoint that carries no value for it
-/// is refused as a row that lacks a column the order reads.
-fn decode_node(
-    rows: Vec<ResultSetRow>,
-    attributes: &[String],
-    order: &ResultOrder,
-) -> Result<Vec<(Decoded, ResultSetRow)>, Disagreement> {
-    rows.into_iter()
-        .map(|raw| {
-            let keys = order
-                .keys()
-                .iter()
-                .map(|key| match key.column() {
-                    SortColumn::Node(column) => ordered(&raw, column, order),
-                    SortColumn::Endpoint(index) => attributes.get(index).map(|v| cell::text(v)),
-                })
-                .collect::<Option<Vec<Cell>>>()
-                .ok_or(Disagreement::ShortRow)?;
-            let tie = order
-                .tie_break()
-                .iter()
-                .map(|column| ordered(&raw, *column, order))
-                .collect::<Option<Vec<Cell>>>()
-                .ok_or(Disagreement::ShortRow)?;
-            let mut distinct = order
-                .distinct()
-                .unwrap_or_default()
-                .iter()
-                .map(|column| ordered(&raw, *column, order))
-                .collect::<Option<Vec<Cell>>>()
-                .ok_or(Disagreement::ShortRow)?;
-            if order.distinct().is_some() {
-                distinct.extend(attributes.iter().map(|value| cell::text(value)));
-            }
-            // NOTE: our own design; the node's malformed value is not carried, since the
-            // refusal names the defect and a node-error never quotes the node's data.
-            let version = match order.version_key() {
-                Some(column) => cell::version(raw.get(column).ok_or(Disagreement::ShortRow)?)
-                    .map_err(|_not_a_version| Disagreement::VersionId)?,
-                None => None,
-            };
-            let cells = raw.iter().map(canonical).collect();
-            Ok((
-                Decoded {
-                    keys,
-                    tie,
-                    distinct,
-                    version,
-                    cells,
-                    attributes: attributes.to_vec(),
-                },
-                raw,
-            ))
-        })
-        .collect()
-}
-
-/// The cell of `raw` at `column` as the Tier order reads it, or `None` when
-/// the row is too short.
-///
-/// Under version-identity dedup the version uid is read by its BASE
-/// comparison key, so the copies of one version whose ids differ only in case
-/// rank as one, in the Tier order and in the check of a node's order, and are
-/// one value under `DISTINCT` (AQL master03-syntax §DISTINCT: "the same value
-/// for each corresponding column expression"). The row itself keeps its text as
-/// the node sent it.
-// NOTE: BASE master05 §"Composite Identifiers and Case", §11.6.1: outside dedup the uid orders as
-// sent, since a node that changes a uid's case is outside the containment argument of §11.6.1.
-fn ordered(raw: &ResultSetRow, column: usize, order: &ResultOrder) -> Option<Cell> {
-    let cell = decode(raw.get(column)?);
-    Some(match cell {
-        Cell::Text(uid) if order.version_key() == Some(column) => {
-            Cell::Text(composite_id_key(&uid))
-        }
-        other => other,
-    })
+    Ok(Merged::shaped(rows, refused, Suppressed::default()))
 }
 
 /// The check of one node's visible order, and under `DISTINCT` of its
@@ -706,17 +645,4 @@ fn tie(a: &Decoded, b: &Decoded) -> Ordering {
         .map(|(x, y)| cmp_cell(x, y))
         .find(|ordering| *ordering != Ordering::Equal)
         .unwrap_or(Ordering::Equal)
-}
-
-/// Keeps the rows `[offset, limit)` of the ordered rows (§11.6.1, §11.6.2).
-fn cut<T>(rows: &mut Vec<T>, order: &ResultOrder) {
-    if let Some(limit) = order.limit() {
-        // NOTE: no specification governs this: our own design; a limit past
-        // usize::MAX keeps every row.
-        rows.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
-    }
-    // NOTE: no specification governs this: our own design; an offset past
-    // usize::MAX skips every row, as an offset past the row count does.
-    let skip = usize::try_from(order.offset()).unwrap_or(usize::MAX);
-    rows.drain(..skip.min(rows.len()));
 }

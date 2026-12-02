@@ -44,6 +44,13 @@ pub(super) struct Answer {
     parts: Vec<Part>,
 }
 
+impl Answer {
+    /// The endpoint that sent the answer.
+    pub(super) fn endpoint(&self) -> &str {
+        &self.endpoint
+    }
+}
+
 /// Validates one node's answer against the recombination: `expected` rows
 /// (one, or none under `LIMIT 0`), each value of the kind its function takes.
 pub(super) fn validate(

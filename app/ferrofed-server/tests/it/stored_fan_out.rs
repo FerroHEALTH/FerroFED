@@ -491,7 +491,12 @@ async fn a_targeted_definition_is_refused_for_distribution_and_stays_executable(
     let (a, b, c) = (storing(200).await, storing(200).await, storing(200).await);
     let dir = tempfile::tempdir()?;
     let app = offered(dir.path(), [&a, &b, &c])?;
-    for directive in [r#"ENDPOINT p ["node-a-pub"]"#, r#"ORGANISATION ["org-a"]"#] {
+    // NOTE: §12.7 fanout-endpoint-targeted-refused (1.1.0): with or without a node list.
+    for directive in [
+        r#"ENDPOINT p ["node-a-pub"]"#,
+        r#"ORGANISATION ["org-a"]"#,
+        "ENDPOINT p",
+    ] {
         let targeted = definition().replacen("FROM ", &format!("FROM {directive} CONTAINS "), 1);
         let (status, text) = call(app.clone(), put(&targeted, Some("*"))?).await?;
         assert_eq!(

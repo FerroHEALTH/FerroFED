@@ -35,7 +35,7 @@ set -eu
 
 patients="$1"
 token_url="${QUICKSTART_TOKEN_URL:-http://localhost:8190/quickstart/token}"
-readonly DEMO=https://raw.githubusercontent.com/syntaric/openehr-federation-ref/9cb8606d1fce457b6b7f3a42f703d7069686a413/docker/demo-data
+readonly DEMO=https://raw.githubusercontent.com/syntaric/openehr-federation-ref/486a9b0631ca8fd1494cd7e79337bd3e6908e889/docker/demo-data
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

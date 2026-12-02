@@ -142,7 +142,7 @@ impl ClientQuery {
         self.query.directive = Some(Directive {
             kind,
             variable: variable.map(str::to_owned),
-            ids: ids.iter().map(|&id| id.to_owned()).collect(),
+            ids: Some(ids.iter().map(|&id| id.to_owned()).collect()),
             span: Span::default(),
         });
         self

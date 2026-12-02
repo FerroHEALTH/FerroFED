@@ -56,11 +56,11 @@ use crate::containers::images::{MAVEN, TEMURIN_JRE};
 use crate::containers::{self, HarnessError, retry};
 
 /// The upstream commit the vendored reference implementation is.
-pub const REFERENCE_COMMIT: &str = "9cb8606d1fce457b6b7f3a42f703d7069686a413";
+pub const REFERENCE_COMMIT: &str = "486a9b0631ca8fd1494cd7e79337bd3e6908e889";
 
 /// The sha256 of the Maven manifest at [`REFERENCE_COMMIT`], as the
 /// vendored provenance records it.
-pub const POM_SHA256: &str = "470aa82a47d477e926e10303622f3938cd066bb7141e421ed35cee0125b10a62";
+pub const POM_SHA256: &str = "7714bea729d0887417bcffdb686e8eb4789c5b727cd0cad998182a1dfa297ad1";
 
 /// The host name a container reaches the Docker host by.
 pub const CONTAINER_HOST: &str = "host.docker.internal";

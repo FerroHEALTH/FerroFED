@@ -46,7 +46,7 @@ pub(super) fn suppress(
                 .entry(composite_id_key(version.value()))
                 .or_insert_with(|| (version.creating_system_id_str(), BTreeSet::new()))
                 .1
-                .insert(endpoint.as_str());
+                .insert(&**endpoint);
         }
     }
     // NOTE: §10.3 and BASE §"Composite Identifiers and Case": the write goes to the system whose
@@ -73,10 +73,10 @@ pub(super) fn suppress(
                 .version
                 .as_ref()
                 .and_then(|version| keepers.get(&composite_id_key(version.value())))
-                .is_some_and(|keeper| keeper != endpoint);
+                .is_some_and(|keeper| keeper.as_str() != &**endpoint);
             if copy {
                 suppressed.rows = suppressed.rows.saturating_add(1);
-                dropped.insert(endpoint.clone());
+                dropped.insert(endpoint.to_string());
             }
             !copy
         })

@@ -382,6 +382,7 @@ pub(crate) struct Meta {
 pub(crate) struct FederationMeta {
     pub(crate) complete: bool,
     pub(crate) endpoints: Vec<Endpoint>,
+    pub(crate) row_endpoints: Vec<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]

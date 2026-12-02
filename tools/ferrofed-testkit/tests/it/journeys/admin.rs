@@ -46,7 +46,7 @@ fn distributed() -> String {
         "q":"SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c",
         "meta":{{"federation":{{"complete":true,"endpoints":[
           {{"id":"node-a-pub","status":"active","latency_ms":12}},
-          {{"id":"node-b-pub","status":"active","latency_ms":14}}]}},
+          {{"id":"node-b-pub","status":"active","latency_ms":14}}],"row_endpoints":[]}},
         "registry":"held"}}}}"#
     )
 }

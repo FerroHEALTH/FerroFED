@@ -197,7 +197,11 @@ fn deployment(case: &Case, facade: &FacadeQuery) -> Context {
         .expect("a directed case names its endpoints");
     let listed: Vec<&str> = named.split(',').map(str::trim).collect();
     assert_eq!(
-        listed, directive.ids,
+        Some(listed.clone()),
+        directive
+            .ids
+            .as_ref()
+            .map(|ids| ids.iter().map(String::as_str).collect::<Vec<_>>()),
         "the directive names the case's node set"
     );
     let endpoints = NonZeroUsize::new(listed.len()).expect("a directive names an endpoint");

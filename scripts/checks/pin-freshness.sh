@@ -70,7 +70,7 @@ readonly MAX_TAG_PAGES=200
 # is pinned at the commit that tracks another pin (the hold says which), so a
 # newer commit is printed and is not a stale pin.
 readonly WATCHED_COMMITS="\
-Federation Tier reference implementation	syntaric/openehr-federation-ref	main	the commit that tracks the pinned Federation Tier specification 1.0.1, since later commits track the 1.1.0 draft
+Federation Tier reference implementation	syntaric/openehr-federation-ref	main	the commit that tracks the pinned Federation Tier specification 1.1.0, the branch head
 Nuts specifications	nuts-foundation/nuts-specification	master	-
 did:web Method Specification	w3c-ccg/did-method-web	main	-
 DIF Presentation Exchange 2.0.0	decentralized-identity/presentation-exchange	main	-

@@ -124,6 +124,7 @@ mod revisions;
 mod route_log;
 mod routing;
 mod routing_log;
+mod row_endpoints;
 mod run;
 mod running;
 mod seed_data;

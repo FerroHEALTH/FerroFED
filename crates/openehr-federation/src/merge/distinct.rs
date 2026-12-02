@@ -56,31 +56,54 @@ pub(super) fn has_duplicates(tuples: &[&[Cell]]) -> bool {
 }
 
 /// Keeps the first row of every set of duplicates, `rows` being in the Tier
-/// order, and returns the kept rows in that order.
+/// order, and returns the kept rows in that order, each having absorbed its
+/// duplicates through `absorb`.
 ///
 /// The result is what DISTINCT and then `ORDER BY` give, because the copies
 /// of one value are ordered among themselves by the same Tier order that
-/// picks the kept one. Collapsing again changes nothing.
-pub(super) fn collapse<T>(rows: Vec<T>, tuple: impl Fn(&T) -> &[Cell]) -> Vec<T> {
+/// picks the kept one. Collapsing again changes nothing. `absorb` sees every
+/// duplicate once, after the row it collapses into, which is how a kept row
+/// learns every endpoint that contributed its value (§9.5.1).
+pub(super) fn collapse<T>(
+    rows: Vec<T>,
+    tuple: impl Fn(&T) -> &[Cell],
+    mut absorb: impl FnMut(&mut T, T),
+) -> Vec<T> {
     let tuples: Vec<&[Cell]> = rows.iter().map(&tuple).collect();
-    let mut keep = vec![false; rows.len()];
-    let mut kept: Option<&[Cell]> = None;
+    let mut leader: Vec<usize> = (0..rows.len()).collect();
+    let mut kept: Option<(usize, &[Cell])> = None;
     for position in by_value(&tuples) {
         let Some(current) = tuples.get(position).copied() else {
             continue;
         };
-        if kept.is_some_and(|first| cmp_tuple(first, current) == Ordering::Equal) {
-            continue;
-        }
-        kept = Some(current);
-        if let Some(slot) = keep.get_mut(position) {
-            *slot = true;
+        match kept {
+            Some((first, value)) if cmp_tuple(value, current) == Ordering::Equal => {
+                if let Some(slot) = leader.get_mut(position) {
+                    *slot = first;
+                }
+            }
+            _ => kept = Some((position, current)),
         }
     }
-    rows.into_iter()
-        .zip(keep)
-        .filter_map(|(row, first)| first.then_some(row))
-        .collect()
+    let mut out: Vec<T> = Vec::new();
+    let mut placed: Vec<Option<usize>> = vec![None; leader.len()];
+    for (position, row) in rows.into_iter().enumerate() {
+        let first = leader.get(position).copied().unwrap_or(position);
+        match placed.get(first).copied().flatten() {
+            Some(index) if first != position => {
+                if let Some(into) = out.get_mut(index) {
+                    absorb(into, row);
+                }
+            }
+            _ => {
+                if let Some(slot) = placed.get_mut(position) {
+                    *slot = Some(out.len());
+                }
+                out.push(row);
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -96,7 +119,7 @@ mod tests {
             ("a", vec![decode(&json!(1))]),
             ("c", vec![decode(&json!(2.0))]),
         ];
-        let kept: Vec<&str> = collapse(rows, |(_, tuple)| tuple)
+        let kept: Vec<&str> = collapse(rows, |(_, tuple)| tuple, |_, _| {})
             .into_iter()
             .map(|(name, _)| name)
             .collect();
@@ -104,9 +127,28 @@ mod tests {
     }
 
     #[test]
+    fn a_kept_row_absorbs_each_of_its_duplicates_once() {
+        let rows = vec![
+            (vec!["b"], vec![decode(&json!(2))]),
+            (vec!["a"], vec![decode(&json!(1))]),
+            (vec!["c"], vec![decode(&json!(2.0))]),
+            (vec!["d"], vec![decode(&json!(2))]),
+        ];
+        let kept: Vec<Vec<&str>> = collapse(
+            rows,
+            |(_, tuple)| tuple,
+            |kept, (names, _)| kept.0.extend(names),
+        )
+        .into_iter()
+        .map(|(names, _)| names)
+        .collect();
+        assert_eq!(kept, [vec!["b", "c", "d"], vec!["a"]]);
+    }
+
+    #[test]
     fn an_empty_tuple_leaves_one_row() {
         let rows: Vec<Vec<Cell>> = vec![Vec::new(), Vec::new()];
-        assert_eq!(collapse(rows, Vec::as_slice).len(), 1);
+        assert_eq!(collapse(rows, Vec::as_slice, |_, _| {}).len(), 1);
     }
 
     #[test]
