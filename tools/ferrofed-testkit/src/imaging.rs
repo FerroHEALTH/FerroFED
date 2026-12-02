@@ -17,6 +17,7 @@
 use std::error::Error;
 use std::path::PathBuf;
 
+use eehrxf::category::XTEHR_PRIORITY_SYSTEM;
 use eehrxf::document::imaging::{IMAGING_REPORT_FORM, IMAGING_SLOTS};
 use eehrxf::document::section::{EmptyReason, Section};
 use eehrxf::mapping::Mapping;
@@ -208,8 +209,24 @@ const STUDY: &str = "imagingstudy";
 const REQUIRED: usize = 4;
 
 /// The displays the sender writes for the codes the component writes with
-/// none, each `(system, code, display)`.
-const DISPLAYS: [(&str, &str, &str); 1] = [("http://loinc.org", EXAMINATION, "MR Knee")];
+/// none, each `(system, code, display)`: the examination; the
+/// `Medical-Imaging` category under the 1.0.0-alpha URL, with the display
+/// HL7 Europe Health Data API 1.0.0-ballot's `EEHRxFDocumentPriorityCategoryCS`
+/// gives the code; and the 1.0.0-alpha Study Instance UID type, the DICOM
+/// tag (0020,000D), named as DICOM PS3.6 §6 names it.
+const DISPLAYS: [(&str, &str, &str); 3] = [
+    ("http://loinc.org", EXAMINATION, "MR Knee"),
+    (
+        XTEHR_PRIORITY_SYSTEM,
+        "Medical-Imaging",
+        "medical imaging studies and related imaging reports",
+    ),
+    (
+        "http://hl7.eu/fhir/imaging/CodeSystem/codesystem-missing-dicom-terminology",
+        "0020000D",
+        "Study Instance UID",
+    ),
+];
 
 /// A synthetic imaging report of the patient `identifiers`, as another
 /// system sends it.

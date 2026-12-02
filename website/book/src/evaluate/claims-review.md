@@ -791,11 +791,7 @@ Against Art 28(b), no limitation was left out:
   Annex II checklist say its residual risk awaits the owner's acceptance.
 - The MyHealth@EU self-assessment names each row still partly met, eight
   of them pending a reading of the catalogue
-  ([#2161](https://github.com/FerroHEALTH/FerroFED/issues/2161)) and row
-  15.01 on an upstream report
-  ([#2134](https://github.com/FerroHEALTH/FerroFED/issues/2134)), and the
-  imaging report the MyHealth@EU imaging guide cannot validate
-  ([#2163](https://github.com/FerroHEALTH/FerroFED/issues/2163)).
+  ([#2161](https://github.com/FerroHEALTH/FerroFED/issues/2161)).
 - The laboratory reports page says a member's `KDS_Laborbericht` composition
   is read only with that template named as a parent.
 

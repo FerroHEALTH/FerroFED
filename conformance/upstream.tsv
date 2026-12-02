@@ -26,4 +26,3 @@ issue	report
 #212	Federation Tier specification defects, contradictions and silences
 #2134	MyHealth@EU imaging and HL7 Europe Health Data API name the priority category code system by different URLs
 #2163	MyHealth@EU Medical Imaging Report 9.1.1 depends on hl7.fhir.eu.base 2.0.0-gamma, which no registry publishes
-#2221	HL7 Europe Imaging Report 1.0.0-alpha and 1.0.0-ballot type the Study Instance UID with different codes

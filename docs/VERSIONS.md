@@ -347,7 +347,7 @@ releases them as one lockstep family, so the four rows below are one group:
 they move together, and `scripts/checks/versions.sh` fails when one member
 moves alone, here or in the root `Cargo.toml` `[workspace.dependencies]`. The
 pin is 0.6.1 since 2026-12-02, whose `openehr-query` parses the list-less
-`FROM ENDPOINT` of Federation Tier 1.1.0 (FerroEHR #6990, #2217), on the 0.6 line the published `eehrxf` 0.57,
+`FROM ENDPOINT` of Federation Tier 1.1.0 (FerroEHR #6990, #2217), on the 0.6 line the published `eehrxf` 0.58,
 `fhirconnect` 0.20 and `openehr-mapping-core` 0.11 require by a caret range, so
 the lock holds one copy of each member (#1181, #813, #1891, #1899, #1915, #2173, #2183, #2209, #2057).
 `openehr-sdt` left the group with 0.0.116, which no longer carries the
@@ -504,7 +504,7 @@ received document is validated in full by FerroBRIDGE's `ferrobridge-validator`
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `eehrxf` | 0.57.0 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
+| `eehrxf` | 0.58.0 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
 | `fhirconnect` | 0.20.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `openehr-mapping-core` | 0.11.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `ferrobridge-term` | 0.29.0 | the root `Cargo.toml` `[workspace.dependencies]` |

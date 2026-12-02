@@ -18,7 +18,6 @@ use eehrxf::crosswalk::imaging::{IMAGING_COMPOSITION, IMAGING_DIAGNOSTIC_REPORT,
 use eehrxf::dataset::ResourceProfile;
 use eehrxf::document::imaging::{IMAGING_BUNDLE, MYHEALTHEU_IMAGING_TYPE};
 use eehrxf::receive::ReceivedDocument;
-use eehrxf::receive::conform::CheckError;
 use eehrxf::terminology::Terminology;
 use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
 use ferrofed_eehrxf::imaging::VERSION;
@@ -308,7 +307,7 @@ fn myhealth_eu_profile(url: &str) -> Result<ResourceProfile, Box<dyn Error>> {
 // NOTE: MyHealth@EU Medical Imaging Report 9.1.1 binds composition-img-myhealtheu Composition.type
 // required to eHDSIDocumentTypes, whose eHDSIMedicalImagingReportType holds LOINC 18748-4 alone.
 #[tokio::test]
-async fn a_written_imaging_report_carries_the_catalogue_type_and_one_category_myhealth_eu_refuses()
+async fn a_written_imaging_report_carries_the_catalogue_type_and_meets_the_myhealth_eu_guide()
 -> TestResult {
     let report = written().await?;
     let [composition] = of_type(&report, "Composition")[..] else {
@@ -337,18 +336,9 @@ async fn a_written_imaging_report_carries_the_catalogue_type_and_one_category_my
         )?,
     );
     // NOTE: composition-img-myhealtheu fixes its imaging category in .../fhir/eu-health-data-api/...,
-    // and Health Data API 1.0.0-ballot, which BundleReportEuImaging's closure holds, names .../fhir/health-data-api/.
-    let Err(CheckError::NonConformant { findings }) = checked else {
-        return Err(format!("the one refusal the guide still holds: {checked:?}").into());
-    };
-    let refused: Vec<&str> = findings
-        .iter()
-        .map(|finding| finding.element.as_str())
-        .collect();
-    assert_eq!(
-        vec!["Composition.category:imaging"],
-        refused,
-        "{findings:?}"
-    );
+    // which eehrxf 0.58.0 writes beside Health Data API 1.0.0-ballot's .../fhir/health-data-api/.
+    if let Err(error) = checked {
+        return Err(format!("the MyHealth@EU imaging guide refuses the report: {error:?}").into());
+    }
     Ok(())
 }
