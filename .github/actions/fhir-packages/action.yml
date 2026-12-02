@@ -9,14 +9,15 @@ description: >-
   ferrofed_testkit::fhir_packages reads them, and save the directories
   after the job when the key missed. The key is the four PROVENANCE.md files
   that pin each package by URL and sha256, so a re-pin starts a new cache.
-  With the cache restored the tests fetch nothing from packages.fhir.org, so
-  a resolver gap on the runner fails no test (#1381). The testkit still
-  holds a fetched package to its pinned sha256. This is a test lane's cache:
-  no release reads it. The calling job checks out the repository first.
+  On a miss, scripts/vendor/fhir-packages.sh fills the cache here, before
+  any test runs, each package held to its pinned sha256; no test fetches
+  anything (#1381, #2240). This is a test lane's cache: no release reads it.
+  The calling job checks out the repository first.
 runs:
   using: composite
   steps:
     - name: Restore the FHIR package closure
+      id: restore
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
@@ -25,3 +26,9 @@ runs:
           .vendor-cache/fhir-packages-imaging
           .vendor-cache/fhir-packages-ncp-api
         key: fhir-packages-${{ hashFiles('docs/specs/fhir-packages/PROVENANCE.md', 'docs/specs/fhir-packages-myhealth-eu/PROVENANCE.md', 'docs/specs/fhir-packages-imaging/PROVENANCE.md', 'docs/specs/fhir-packages-ncp-api/PROVENANCE.md') }}
+    - name: Fetch the pinned packages the cache lacks
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        PINNED_CACHE_ONLY: "1"
+      run: bash scripts/vendor/fhir-packages.sh

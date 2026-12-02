@@ -15,9 +15,9 @@
 # tarball at the exact version a dependency names, pinned by URL and sha256
 # (scripts/vendor/lib/pinned.sh). They come to 58 MB, so each is kept in
 # the git-ignored cache and never committed; PROVENANCE.md under
-# docs/specs/fhir-packages/ records them, and the testkit
-# (ferrofed_testkit::fhir_packages) fetches a missing one from the same
-# pin. A second corpus, docs/specs/fhir-packages-myhealth-eu/, pins the
+# docs/specs/fhir-packages/ records them. The testkit
+# (ferrofed_testkit::fhir_packages) fetches nothing; PINNED_CACHE_ONLY=1
+# fills the caches alone, writing nothing under docs/specs/ (#2240). A second corpus, docs/specs/fhir-packages-myhealth-eu/, pins the
 # packages the MyHealth@EU guides and the HL7 Europe re-pins name beside
 # that closure (#1306). scripts/checks/pin-freshness.sh lists this script as unwatched: each
 # pin is the version a vendored manifest names, so a newer release never
@@ -25,6 +25,7 @@
 #
 # Usage:
 #   scripts/vendor/fhir-packages.sh
+#   PINNED_CACHE_ONLY=1 scripts/vendor/fhir-packages.sh   # fill the caches only
 #
 # Requires: curl, shasum, awk.
 

@@ -209,8 +209,9 @@ live under `docs/specs/`, one directory per corpus, each fetched by its own
   `scripts/vendor/fhir-packages.sh` and fetched into the ignored
   `.vendor-cache/fhir-packages/` for their size (58 MB), which FerroBRIDGE's
   validator holds a received document to beside the committed packages
-  (#808); `ferrofed_testkit::fhir_packages` fetches a missing one from the
-  same pins.
+  (#808); `ferrofed_testkit::fhir_packages` holds each to its sha256 and
+  fetches nothing: `PINNED_CACHE_ONLY=1 scripts/vendor/fhir-packages.sh`
+  fills the cache, as the CI package action does on a cache miss (#2240).
 - `docs/specs/fhir-packages-myhealth-eu/`: the provenance alone of the three
   FHIR packages the manifests of the MyHealth@EU guides, of Laboratory
   Report 2.1.0 and of Hospital Discharge Report 1.0.0 name beside the

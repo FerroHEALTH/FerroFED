@@ -42,6 +42,12 @@
 # corpus's pins against docs/VERSIONS.md and each committed file against its
 # sha256, and fails on a file the pins do not name or a withheld file present.
 #
+# With PINNED_CACHE_ONLY=1 a script checks each corpus's pins against
+# docs/VERSIONS.md and fetches each `cache` artefact its cache directory
+# lacks, held to its sha256, and writes nothing under docs/specs/: how a CI
+# lane fills the cache before its tests run, so no test fetches (#2240). A
+# cached file that does not carry its sha256 fails the run.
+#
 # With PINNED_ONLY set to a space-separated list of corpus directories, a
 # script checks every corpus's pins against docs/VERSIONS.md and fetches and
 # writes only the listed ones, so one corpus can be re-pinned while another
@@ -118,6 +124,33 @@ pinned_md() {
 # non-browser User-Agent, `none` for a corpus whose every row is supplied
 # by the owner or withheld (empty otherwise), and READ_BY the issue and code
 # that read the corpus, the #488 country research when it is not given.
+# pinned_fill_cache DIR PINS UA
+#
+# Fetches every `cache` row of PINS that .vendor-cache/DIR lacks, held to its
+# sha256 before it takes its place, and checks the sha256 of every one
+# already there. The fetch retries a failed name lookup too (curl(1),
+# `--retry-all-errors`), eight times ten seconds apart.
+pinned_fill_cache() {
+  local dir="$1" pins="$2" ua="$3" cache="$pinned_cache_root/$1"
+  local mode file version url sha licence note got
+  mkdir -p "$cache"
+  while IFS=$'\t' read -r mode file version url sha licence note; do
+    [ "$mode" = "cache" ] || continue
+    if [ ! -f "$cache/$file" ]; then
+      say "$dir: fetching $file"
+      curl --proto '=https' --tlsv1.2 -fsSL --retry 8 --retry-all-errors --retry-delay 10 \
+        -m 300 -A "$ua" -o "$pinned_scratch/$file" "$url" \
+        || die "$dir: the download of $file from $url failed"
+      got="$(corpus_sha256 "$pinned_scratch/$file")"
+      [ "$got" = "$sha" ] \
+        || die "$dir: $file from $url has sha256 $got, the pin records $sha"
+      mv "$pinned_scratch/$file" "$cache/$file"
+    fi
+    got="$(corpus_sha256 "$cache/$file")"
+    [ "$got" = "$sha" ] || die "$dir: the cached $file has sha256 $got, the pin records $sha"
+  done <<< "$pins"
+}
+
 pinned_corpus() {
   local dir="$1" item="$2" title="$3" about="$4" agent="${5:-}"
   local read_by=$'#488 (the country research into identity resolution,\n  localization, consent, addressing and authentication to nodes)'
@@ -149,6 +182,10 @@ pinned_corpus() {
     || die "$dir: the pins have pin-set digest $digest, $corpus_matrix records $want"
   if [ "${PINNED_CHECK:-}" = "1" ]; then
     pinned_check_tree "$dir" "$pins"
+    return 0
+  fi
+  if [ "${PINNED_CACHE_ONLY:-}" = "1" ]; then
+    pinned_fill_cache "$dir" "$pins" "$ua"
     return 0
   fi
   if [ -n "${PINNED_ONLY:-}" ] && ! grep -qxF "$dir" <<< "${PINNED_ONLY// /$'\n'}"; then
