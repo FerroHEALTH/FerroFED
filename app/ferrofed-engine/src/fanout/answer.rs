@@ -125,11 +125,10 @@ pub(super) fn answer(
     };
     let suppressed = merged.suppressed().clone();
     let mut attributed = merged.attributes().to_vec();
-    let contributed = merged.row_endpoints().to_vec();
-    let (mut rows, refused) = merged.into_parts();
     let mut endpoints = Vec::with_capacity(statuses.len());
     for (endpoint, outcome, row_count) in statuses {
-        let refusal = refused
+        let refusal = merged
+            .refused()
             .iter()
             .find(|refusal| refusal.endpoint() == endpoint.as_str());
         let record = match refusal {
@@ -156,12 +155,17 @@ pub(super) fn answer(
         .with_timeout(budget.record())
         .with_dedup(dedup);
     if verdict.failed() {
-        rows.clear();
         attributed.clear();
     } else if let Some(error) = unrepresentable {
         return Err(FanOutError::Unrepresentable(error));
     } else {
-        federation = attributed_rows(federation, contributed)?;
+        federation = federation
+            .with_row_endpoints(merged.row_endpoints())
+            .map_err(FanOutError::Envelope)?;
+    }
+    let (mut rows, _refused) = merged.into_parts();
+    if verdict.failed() {
+        rows.clear();
     }
     span.record("rows", rows.len());
     Ok(FederatedAnswer {
@@ -176,27 +180,6 @@ pub(super) fn answer(
         contacts: BTreeMap::new(),
         observed: BTreeMap::new(),
     })
-}
-
-/// `federation` with each row attributed to the endpoints that contributed it,
-/// `contributed` holding one entry per row (§9.5.1, N45).
-fn attributed_rows(
-    federation: FederationMeta,
-    contributed: Vec<Vec<String>>,
-) -> Result<FederationMeta, FanOutError> {
-    let rows = contributed
-        .into_iter()
-        .map(|entry| {
-            entry
-                .iter()
-                .map(|endpoint| openehr_federation::id::EndpointId::new(endpoint.as_str()))
-                .collect::<Result<Vec<_>, _>>()
-        })
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(FanOutError::Envelope)?;
-    federation
-        .with_row_endpoints(rows)
-        .map_err(FanOutError::Envelope)
 }
 
 /// The values of `selected` for `endpoint`, from its registry entry (§9.3,

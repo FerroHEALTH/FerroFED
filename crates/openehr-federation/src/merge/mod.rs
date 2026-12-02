@@ -115,6 +115,7 @@ mod distinct;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt;
+use std::sync::Arc;
 
 use openehr_base::v1_3::base_types::identification::lexical::composite_id_key;
 use openehr_base::v1_3::base_types::identification::object_version_id::ObjectVersionId;
@@ -176,7 +177,7 @@ impl NodeAnswer {
 pub struct Merged {
     rows: Vec<ResultSetRow>,
     attributes: Vec<Vec<String>>,
-    row_endpoints: Vec<Vec<String>>,
+    row_endpoints: Vec<Contributors>,
     refused: Vec<Refused>,
     suppressed: Suppressed,
 }
@@ -254,9 +255,8 @@ impl Merged {
     /// recombined aggregate, every endpoint whose answer it recombines. A
     /// copy version-identity dedup suppressed contributes nothing, so a
     /// deduplicated row names the endpoint of the copy kept.
-    #[must_use]
-    pub fn row_endpoints(&self) -> &[Vec<String>] {
-        &self.row_endpoints
+    pub fn row_endpoints(&self) -> impl ExactSizeIterator<Item = impl Iterator<Item = &str>> {
+        self.row_endpoints.iter().map(Contributors::names)
     }
 
     /// The endpoints whose answer the merge refused, in endpoint id order;
@@ -378,11 +378,14 @@ struct Decoded {
     version: Option<ObjectVersionId>,
     cells: Vec<String>,
     attributes: Vec<String>,
-    contributors: Vec<String>,
+    absorbed: Vec<Arc<str>>,
 }
 
+/// One row as decoded, beside the row itself.
+type DecodedRow = (Decoded, ResultSetRow);
+
 /// One accepted row: its endpoint, its decoded form, and the row itself.
-type Placed = (String, Decoded, ResultSetRow);
+type Placed = (Arc<str>, Decoded, ResultSetRow);
 
 /// Merges the answers of the nodes under `order` (§11.6.1, N13, N39).
 ///
@@ -418,10 +421,14 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
             .into_iter()
             .flat_map(|node| {
                 let attributes = node.attributes;
-                let endpoint = node.endpoint;
-                node.rows
-                    .into_iter()
-                    .map(move |row| (row, attributes.clone(), vec![endpoint.clone()]))
+                let endpoint: Arc<str> = Arc::from(node.endpoint);
+                node.rows.into_iter().map(move |row| {
+                    (
+                        row,
+                        attributes.clone(),
+                        Contributors::one(Arc::clone(&endpoint)),
+                    )
+                })
             })
             .collect();
         cut(&mut rows, order);
@@ -432,10 +439,10 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
         .filter_map(|node| Some((node.endpoint.clone(), node.system_id.clone()?)))
         .collect();
     let mut refused = Vec::new();
-    let mut decoded: Vec<(String, Vec<(Decoded, ResultSetRow)>)> = Vec::new();
+    let mut decoded: Vec<(Arc<str>, Vec<DecodedRow>)> = Vec::new();
     for node in nodes {
         match decode_node(node.rows, &node.attributes, order) {
-            Ok(rows) => decoded.push((node.endpoint, rows)),
+            Ok(rows) => decoded.push((Arc::from(node.endpoint), rows)),
             Err(reason) => refused.push(Refused {
                 endpoint: node.endpoint,
                 reason,
@@ -457,11 +464,14 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
     let mut accepted: Vec<Placed> = Vec::new();
     for (endpoint, rows) in decoded {
         match check(&rows, order) {
-            Ok(()) => accepted.extend(rows.into_iter().map(|(mut row, raw)| {
-                row.contributors = vec![endpoint.clone()];
-                (endpoint.clone(), row, raw)
-            })),
-            Err(reason) => refused.push(Refused { endpoint, reason }),
+            Ok(()) => accepted.extend(
+                rows.into_iter()
+                    .map(|(row, raw)| (Arc::clone(&endpoint), row, raw)),
+            ),
+            Err(reason) => refused.push(Refused {
+                endpoint: endpoint.to_string(),
+                reason,
+            }),
         }
     }
     refused.sort_by(|a, b| a.endpoint.cmp(&b.endpoint));
@@ -480,12 +490,18 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
         accepted = distinct::collapse(
             accepted,
             |(_, row, _)| row.distinct.as_slice(),
-            |(_, kept, _), (endpoint, _, _)| kept.contributors.push(endpoint),
+            |(_, kept, _), (endpoint, _, _)| kept.absorbed.push(endpoint),
         );
     }
     let mut rows: Vec<Shaped> = accepted
         .into_iter()
-        .map(|(_, row, raw)| (raw, row.attributes, row.contributors))
+        .map(|(endpoint, row, raw)| {
+            let contributors = Contributors {
+                first: endpoint,
+                more: row.absorbed,
+            };
+            (raw, row.attributes, contributors)
+        })
         .collect();
     cut(&mut rows, order);
     Merged::shaped(rows, refused, suppressed)
@@ -493,24 +509,65 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
 
 /// One answered row: the row, its ENDPOINT attribute values, and the
 /// endpoints that contributed it.
-type Shaped = (ResultSetRow, Vec<String>, Vec<String>);
+type Shaped = (ResultSetRow, Vec<String>, Contributors);
+
+/// The endpoints that contributed one row: the one it came from, and those a
+/// `DISTINCT` row or a recombined aggregate gathered besides (§9.5.1). Most
+/// rows have one, which this holds with no allocation of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Contributors {
+    first: Arc<str>,
+    more: Vec<Arc<str>>,
+}
+
+impl Contributors {
+    /// The contributors of a row one endpoint alone produced.
+    fn one(endpoint: Arc<str>) -> Self {
+        Self {
+            first: endpoint,
+            more: Vec::new(),
+        }
+    }
+
+    /// The contributors in endpoint id order, each once.
+    fn normalised(mut self) -> Self {
+        if self.more.is_empty() {
+            return self;
+        }
+        self.more.sort();
+        self.more.dedup();
+        self.more.retain(|endpoint| *endpoint != self.first);
+        if let Some(least) = self.more.first_mut()
+            && *least < self.first
+        {
+            std::mem::swap(least, &mut self.first);
+            self.more.sort();
+        }
+        self
+    }
+
+    /// The endpoint ids, in endpoint id order.
+    fn names(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(&*self.first).chain(self.more.iter().map(|endpoint| &**endpoint))
+    }
+}
 
 impl Merged {
     /// The answer of the rows `rows`, already cut, with `refused` and
-    /// `suppressed`; each row's contributors are put in endpoint id order,
-    /// each once.
+    /// `suppressed`.
     fn shaped(rows: Vec<Shaped>, refused: Vec<Refused>, suppressed: Suppressed) -> Self {
         let mut merged = Self {
             refused,
             suppressed,
             ..Self::default()
         };
-        for (row, attributes, mut contributors) in rows {
-            contributors.sort();
-            contributors.dedup();
+        merged.rows.reserve(rows.len());
+        merged.attributes.reserve(rows.len());
+        merged.row_endpoints.reserve(rows.len());
+        for (row, attributes, contributors) in rows {
             merged.rows.push(row);
             merged.attributes.push(attributes);
-            merged.row_endpoints.push(contributors);
+            merged.row_endpoints.push(contributors.normalised());
         }
         merged
     }
@@ -564,7 +621,7 @@ pub fn combine(
     }
     refused.extend(aggregate::incomparable(&answers, recombination));
     refused.sort_by(|a, b| a.endpoint.cmp(&b.endpoint));
-    if !refused.is_empty() || answers.is_empty() {
+    if !refused.is_empty() {
         return Ok(Merged {
             refused,
             ..Merged::default()
@@ -572,10 +629,20 @@ pub fn combine(
     }
     // NOTE: §9.5.1, a decomposed aggregate lists every contributor: each endpoint whose answer
     // the row recombines, a count of zero included, since that answer is part of the value.
-    let contributors: Vec<String> = answers
-        .iter()
-        .map(|answer| answer.endpoint().to_owned())
-        .collect();
+    let Some((head, rest)) = answers.split_first() else {
+        // NOTE: §11.3, with no answer to recombine there is no row, as when no node answered.
+        return Ok(Merged {
+            refused,
+            ..Merged::default()
+        });
+    };
+    let contributors = Contributors {
+        first: Arc::from(head.endpoint()),
+        more: rest
+            .iter()
+            .map(|answer| Arc::from(answer.endpoint()))
+            .collect(),
+    };
     let mut rows = vec![(
         aggregate::recombine(&answers, recombination)?,
         Vec::new(),
@@ -640,7 +707,7 @@ fn decode_node(
                     version,
                     cells,
                     attributes: attributes.to_vec(),
-                    contributors: Vec::new(),
+                    absorbed: Vec::new(),
                 },
                 raw,
             ))

@@ -162,11 +162,7 @@ mod merged {
     use serde_json::json;
 
     fn attribution(merged: &Merged) -> Vec<Vec<&str>> {
-        merged
-            .row_endpoints()
-            .iter()
-            .map(|entry| entry.iter().map(String::as_str).collect())
-            .collect()
+        merged.row_endpoints().map(Iterator::collect).collect()
     }
 
     #[test]

@@ -74,7 +74,7 @@ plain_record!(DedupRecord, "dedup", {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FederationMeta {
     endpoints: Vec<EndpointOutcome>,
-    row_endpoints: Vec<Vec<EndpointId>>,
+    row_endpoints: RowEndpoints,
     timeout: Option<TimeoutBudget>,
     dedup: Option<DedupRecord>,
     extra: Extra,
@@ -101,7 +101,7 @@ impl FederationMeta {
         }
         Ok(Self {
             endpoints,
-            row_endpoints: Vec::new(),
+            row_endpoints: RowEndpoints::default(),
             timeout: None,
             dedup: None,
             extra: Extra::default(),
@@ -120,23 +120,40 @@ impl FederationMeta {
     /// Returns [`WireError::RowWithoutEndpoint`] for an entry that lists no
     /// endpoint, and [`WireError::RowEndpointUnreported`] for one that names
     /// an endpoint the record does not report.
-    pub fn with_row_endpoints(mut self, rows: Vec<Vec<EndpointId>>) -> Result<Self, WireError> {
-        let mut attributed = Vec::with_capacity(rows.len());
-        for (row, entry) in rows.into_iter().enumerate() {
-            let mut positions = BTreeSet::new();
+    pub fn with_row_endpoints<R, I, S>(mut self, rows: R) -> Result<Self, WireError>
+    where
+        R: IntoIterator<Item = I>,
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        let rows = rows.into_iter();
+        let (expected, _) = rows.size_hint();
+        let mut attributed = RowEndpoints {
+            positions: Vec::with_capacity(expected),
+            ends: Vec::with_capacity(expected),
+        };
+        for (row, entry) in rows.enumerate() {
+            let start = attributed.positions.len();
+            let mut ordered = true;
+            let mut previous = None;
             for id in entry {
-                positions.insert(self.position(row, &id)?);
+                let position = self.position(row, id.as_ref())?;
+                if previous.is_some_and(|before| before >= position) {
+                    ordered = false;
+                }
+                previous = Some(position);
+                attributed.positions.push(position);
             }
-            if positions.is_empty() {
+            if attributed.positions.len() == start {
                 return Err(WireError::RowWithoutEndpoint { row });
             }
-            attributed.push(
-                positions
-                    .into_iter()
-                    .filter_map(|position| self.endpoints.get(position))
-                    .map(|outcome| outcome.id().clone())
-                    .collect(),
-            );
+            if !ordered {
+                let mut entry = attributed.positions.split_off(start);
+                entry.sort_unstable();
+                entry.dedup();
+                attributed.positions.extend(entry);
+            }
+            attributed.ends.push(attributed.positions.len());
         }
         self.row_endpoints = attributed;
         Ok(self)
@@ -145,17 +162,17 @@ impl FederationMeta {
     /// Drops the per-row attribution, for an answer that returns no rows
     /// after all (§9.5.1: `[]` when no rows are returned).
     pub fn clear_row_endpoints(&mut self) {
-        self.row_endpoints.clear();
+        self.row_endpoints = RowEndpoints::default();
     }
 
     /// The position of `id` in `endpoints`, for the entry of row `row`.
-    fn position(&self, row: usize, id: &EndpointId) -> Result<usize, WireError> {
+    fn position(&self, row: usize, id: &str) -> Result<usize, WireError> {
         self.endpoints
             .iter()
-            .position(|outcome| outcome.id() == id)
+            .position(|outcome| outcome.id().as_str() == id)
             .ok_or_else(|| WireError::RowEndpointUnreported {
                 row,
-                id: id.as_str().to_owned(),
+                id: id.to_owned(),
             })
     }
 
@@ -193,8 +210,23 @@ impl FederationMeta {
     /// The endpoints that contributed each row, one entry per row in row
     /// order (§9.5.1, N45); empty for an answer with no rows.
     #[must_use]
-    pub fn row_endpoints(&self) -> &[Vec<EndpointId>] {
-        &self.row_endpoints
+    pub fn row_endpoints(&self) -> Vec<Vec<EndpointId>> {
+        self.row_endpoints
+            .rows()
+            .map(|positions| {
+                positions
+                    .iter()
+                    .filter_map(|position| self.endpoints.get(*position))
+                    .map(|outcome| outcome.id().clone())
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// How many rows `row_endpoints` attributes.
+    #[must_use]
+    pub fn attributed_rows(&self) -> usize {
+        self.row_endpoints.ends.len()
     }
 
     /// The effective timeout budget, if reported.
@@ -227,7 +259,13 @@ impl Serialize for FederationMeta {
         let mut map = serializer.serialize_map(None)?;
         map.serialize_entry("complete", &self.complete())?;
         map.serialize_entry("endpoints", &self.endpoints)?;
-        map.serialize_entry("row_endpoints", &self.row_endpoints)?;
+        map.serialize_entry(
+            "row_endpoints",
+            &Attribution {
+                rows: &self.row_endpoints,
+                endpoints: &self.endpoints,
+            },
+        )?;
         optional_entry(&mut map, "timeout", self.timeout.as_ref())?;
         optional_entry(&mut map, "dedup", self.dedup.as_ref())?;
         self.extra.write(&mut map, "federation", Self::MEMBERS)?;
@@ -247,17 +285,75 @@ impl<'de> Deserialize<'de> for FederationMeta {
     }
 }
 
+/// The per-row attribution of `meta.federation.row_endpoints[]`, flat: the
+/// positions in `endpoints` of every row's contributors in row order, and
+/// where each row's run ends, so an answer of any size takes two buffers
+/// (no specification governs the layout: our own design).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct RowEndpoints {
+    positions: Vec<usize>,
+    ends: Vec<usize>,
+}
+
+impl RowEndpoints {
+    /// Each row's positions in `endpoints`, in row order.
+    #[expect(
+        clippy::expect_used,
+        reason = "with_row_endpoints pushes each end as positions.len() after the row's positions, so the ends rise and none passes the buffer"
+    )]
+    fn rows(&self) -> impl Iterator<Item = &[usize]> {
+        let starts = std::iter::once(0).chain(self.ends.iter().copied());
+        starts.zip(self.ends.iter().copied()).map(|(start, end)| {
+            self.positions
+                .get(start..end)
+                .expect("each run should lie inside the positions it was cut from")
+        })
+    }
+}
+
+/// `row_endpoints` as the wire spells it: an array per row of endpoint ids.
+struct Attribution<'a> {
+    rows: &'a RowEndpoints,
+    endpoints: &'a [EndpointOutcome],
+}
+
+impl Serialize for Attribution<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.rows.rows().map(|positions| Row {
+            positions,
+            endpoints: self.endpoints,
+        }))
+    }
+}
+
+/// One row's entry of `row_endpoints`.
+struct Row<'a> {
+    positions: &'a [usize],
+    endpoints: &'a [EndpointOutcome],
+}
+
+impl Serialize for Row<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(
+            self.positions
+                .iter()
+                .filter_map(|position| self.endpoints.get(*position))
+                .map(EndpointOutcome::id),
+        )
+    }
+}
+
 fn read_meta(members: &mut Members) -> Result<FederationMeta, WireError> {
     let declared: bool = members.required("complete")?;
     let mut meta = FederationMeta::new(members.required("endpoints")?)?;
     let rows: Vec<Vec<EndpointId>> = members.required("row_endpoints")?;
-    let normalised = meta.clone().with_row_endpoints(rows.clone())?;
+    let normalised = meta.clone().with_row_endpoints(&rows)?;
     // NOTE: §9.5.1, every contributor once in the order of `endpoints[]`; a reader refuses
     // another spelling, since the normalising constructor would otherwise hide it.
     if let Some(row) = rows
         .iter()
         .zip(normalised.row_endpoints())
-        .position(|(sent, kept)| sent != kept)
+        .position(|(sent, kept)| *sent != kept)
     {
         return Err(WireError::RowEndpointOrder { row });
     }

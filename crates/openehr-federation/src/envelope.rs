@@ -86,7 +86,7 @@ pub fn read(metadata: &ResultSetMetadata) -> Result<FederationMeta, WireError> {
 ///
 /// Returns [`WireError::RowEndpointsMisaligned`] when the counts differ.
 pub fn aligned(federation: &FederationMeta, rows: usize) -> Result<(), WireError> {
-    let entries = federation.row_endpoints().len();
+    let entries = federation.attributed_rows();
     if entries == rows {
         Ok(())
     } else {
