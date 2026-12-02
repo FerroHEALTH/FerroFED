@@ -346,6 +346,24 @@ systems". FerroFED has not run it yet;
 [#675](https://github.com/FerroHEALTH/FerroFED/issues/675) plans the run,
 and its results are referenced here when it is done.
 
+The Art 40(4) implementing act that lays down the environment is not
+adopted. The Commission published its draft for feedback on 2026-11-19
+(Have your say initiative 17513, Ares(2026)10805685, vendored under
+`docs/specs/ehds-testing-draft/`). Under the draft:
+
+- Each Member State runs an environment on the Commission's open-source
+  reference software, and a manufacturer may use the environment of any
+  Member State (its Art 4 and recitals 2 and 3).
+- The test suites are common to every environment and read the Art 15(1)
+  exchange format act and the Art 36(1) common specifications (Annex I
+  GEN-050, GEN-060 and TST-080). The Art 36(1) act has no published draft.
+- Every test session ends in a conformity report (REP-020). When every
+  required test case has the status `SUCCESS`, the environment issues on
+  request a conformity certificate, sealed with the operator's qualified
+  electronic seal and published at a URI (REP-030, REP-040, SIT-010). That
+  certificate is the result item 4 of the EU declaration of conformity
+  names.
+
 ## Language and translation on request
 
 Art 37(3): the technical documentation "shall be drawn up in an official
