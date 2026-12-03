@@ -8,7 +8,7 @@
 //! fourth records the schema version of the layout. A save reads the newest number and writes the next in one write
 //! transaction, and a move of the current mark reads the mark and writes it
 //! in one, so neither races; `redb` is an ACID embedded store
-//! (<https://docs.rs/redb/4.3.0/redb/>). The file holds configuration text
+//! (<https://docs.rs/redb/5.0.1/redb/>). The file holds configuration text
 //! with every secret only as a `_file` reference, and never a patient
 //! identifier. No specification governs the storage: our own design.
 

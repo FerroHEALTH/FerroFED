@@ -111,6 +111,7 @@ mod public_url;
 mod query_get;
 mod query_media;
 mod readiness;
+mod redb4;
 #[cfg(feature = "binding-ihe")]
 mod registry_fhir;
 #[cfg(feature = "binding-ihe")]
