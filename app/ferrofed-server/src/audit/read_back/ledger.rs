@@ -6,7 +6,7 @@
 //!
 //! Each entry is keyed by when the record was recorded and the gateway's id
 //! of its request, and holds the record's period and security labels
-//! ([`Mark`]); it holds no patient, no caller and no other part of the
+//! (`Mark`); it holds no patient, no caller and no other part of the
 //! record. An entry is dropped once every record under its key has passed
 //! the first date it may be deleted on, so the ledger never outlives what it
 //! checks. The faults the read-back found are kept beside the entries until

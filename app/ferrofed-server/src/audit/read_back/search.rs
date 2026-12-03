@@ -52,7 +52,7 @@ pub enum SearchError {
     /// A `next` link leads away from the repository.
     #[error("the audit repository's next page is at another origin")]
     ForeignPage,
-    /// The answer runs past [`PAGES`] pages.
+    /// The answer runs past the most pages one search reads.
     #[error("the audit repository's answer runs past {PAGES} pages")]
     TooLong,
 }
