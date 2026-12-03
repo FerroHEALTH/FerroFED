@@ -829,7 +829,7 @@ versions the vendored manifests name.
 | `actionlint` | 1.7.12 | `.github/workflows/ci.yml` |
 | `shellcheck` | 0.11.0 | `.github/workflows/ci.yml` |
 | `hadolint` | 2.15.1 | `.github/workflows/ci.yml` |
-| `cargo-deny` | 0.22.1 | `.github/workflows/ci.yml` (the `cargo-deny` job) |
+| `cargo-deny` | 0.22.1 | `.github/workflows/ci.yml` (the `cargo-deny` job; the newest version the manifest of its pinned `taiki-e/install-action` lists, installed with `fallback: none`) |
 | `kubeconform` | 0.8.0 | `.github/workflows/ci.yml` |
 | `kubeconform schema version` | 1.34.0 | `.github/workflows/ci.yml` |
 | `kubernetes-json-schema` | `8df8a883b68a24a104b4a9e43c1288090ae60b3b` | `.github/workflows/ci.yml` |
