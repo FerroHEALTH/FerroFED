@@ -2293,6 +2293,9 @@ The Audit Record Repository, under `destination = "repository"`.
 | `spool_max_size` | string | `"64MiB"` | `FERROFED__AUDIT__REPOSITORY__SPOOL_MAX_SIZE` | The most bytes the spool holds. |
 | `spool_max_events` | integer | `100000` | `FERROFED__AUDIT__REPOSITORY__SPOOL_MAX_EVENTS` | The most records the spool holds. |
 | `spool_write_timeout` | string | `"10s"` | `FERROFED__AUDIT__REPOSITORY__SPOOL_WRITE_TIMEOUT` | The longest storing one record in the spool may take, 10 s by default; a record not stored by then, or by the end of its exchange's time if that comes first, is an audit failure. |
+| `ledger_file` | string | unset | `FERROFED__AUDIT__REPOSITORY__LEDGER_FILE` | The file of the read-back ledger, which holds the request id, the retention period and the security labels of each access record delivered, and nothing else; required outside development, and kept in memory without one. |
+| `read_back_every` | string | `"1h"` | `FERROFED__AUDIT__REPOSITORY__READ_BACK_EVERY` | How often the gateway reads its access records back from the repository with ITI-81, 1 h by default. |
+| `read_back_settle` | string | `"15min"` | `FERROFED__AUDIT__REPOSITORY__READ_BACK_SETTLE` | How long after it was written an access record is first read back, 15 min by default. |
 
 ## `[audit.repository.endpoint]`
 

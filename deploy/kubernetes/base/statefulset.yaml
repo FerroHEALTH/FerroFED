@@ -179,7 +179,8 @@ spec:
             # The ITI-20 audit spool of [xcpd] audit = "repository", with
             # xcpd.audit_repository.spool_dir = "/var/lib/ferrofed/audit-spool",
             # and of [audit] destination = "repository", with
-            # audit.repository.spool_dir = "/var/lib/ferrofed/audit-feed-spool",
+            # audit.repository.spool_dir = "/var/lib/ferrofed/audit-feed-spool"
+            # and its read-back ledger_file = "/var/lib/ferrofed/audit-read-back.redb",
             # and the usage report's instance id under usage-report/: the one
             # directory the gateway writes. fsGroup above lets the
             # gateway write the volume, and it creates each spool under it

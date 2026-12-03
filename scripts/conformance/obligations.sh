@@ -135,7 +135,7 @@ render_page() {
     }
     BEGIN {
       nst = split("tested built-untested planned missing deferred not-taken conditional new-gap contradiction node operator n/a", order, " ")
-      meaning["tested"] = "a test asserts it"
+      meaning["tested"] = "a test asserts it; where the text is defective, FerroFED meets every reading and the evidence keeps the #212 report"
       meaning["built-untested"] = "the code does it and no test asserts it yet"
       meaning["planned"] = "not built yet; an open issue holds the work"
       meaning["missing"] = "not built, found missing by the audit; an issue holds the work"

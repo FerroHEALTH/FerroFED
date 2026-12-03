@@ -133,7 +133,13 @@ delivery succeeded and nothing waits, `degraded` while the gateway retries a
 failed delivery, while audit messages wait in the spool and while any sits in
 its quarantine, and `unknown` before the first message. It is absent when the audit messages go elsewhere. The
 FHIR Feed repository of `[audit]` shows as `audit_feed` in the same states,
-absent unless `destination = "repository"` ([The audit trail](audit.md)). The
+absent unless `destination = "repository"` ([The audit trail](audit.md)).
+With it, `audit_read_back` shows the read-back of the access records from
+that repository: `up` after a read-back that found every record whole,
+`degraded` while a record is missing, relabelled or kept for another
+period, or when the last read-back failed, and `unknown` before the first;
+`audit_read_back_fault` names why
+([Reading the records back](audit.md#reading-the-records-back)). The
 PMIR Patient Identity Registry shows as `identity_registry`, from the
 identity feed's last check: `up` while the gateway holds a subscription in
 `requested` or `active`, `failing` after a refusal, an answer that breaks

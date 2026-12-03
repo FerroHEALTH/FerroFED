@@ -375,6 +375,14 @@ deployment in the EU must plan for are:
   label per category and per origin, and the access rights by origin and
   category hold only once you configure your repository to apply them
   ([Labelling the access records](access-labels.md)).
+- **The gateway cannot see who reads an access record at the repository.**
+  It reads its access records back from the Audit Record Repository and
+  pages when one is missing, relabelled or kept for another period
+  ([Reading the records back](audit.md#reading-the-records-back)). Whether
+  the repository lets only the readers a record's labels allow read it is
+  the repository's to enforce and cannot be read back: set its access
+  rules by the labels when you set it up, and check them at each change
+  (Regulation (EU) 2025/327 Annex II 3.4; hazard L-07).
 - **The access record names the professional only as the token does.** It
   records the professional's identifier and the assurance level when your
   issuer's tokens state them, and an assurance level only for an issuer

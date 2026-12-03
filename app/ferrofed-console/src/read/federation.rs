@@ -329,6 +329,7 @@ impl Service {
             "directory" => Msg::RoleDirectory,
             "audit_repository" => Msg::RoleAuditRepository,
             "audit_feed" => Msg::RoleAuditFeed,
+            "audit_read_back" => Msg::RoleAuditReadBack,
             _ => Msg::RoleOther,
         })
     }
@@ -353,6 +354,7 @@ pub fn service_name(key: &str) -> String {
         "directory" => Msg::ServiceDirectory,
         "audit_repository" => Msg::ServiceAuditRepository,
         "audit_feed" => Msg::ServiceAuditFeed,
+        "audit_read_back" => Msg::ServiceAuditReadBack,
         _ => return key.to_owned(),
     };
     tr(msg)
@@ -364,7 +366,7 @@ fn group_of(key: &str) -> ServiceGroup {
         "localizer" => ServiceGroup::Localization,
         "consent" => ServiceGroup::Consent,
         "directory" => ServiceGroup::Directory,
-        "audit_repository" | "audit_feed" => ServiceGroup::Audit,
+        "audit_repository" | "audit_feed" | "audit_read_back" => ServiceGroup::Audit,
         _ => ServiceGroup::Identity,
     }
 }
