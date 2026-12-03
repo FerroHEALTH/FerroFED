@@ -104,6 +104,11 @@ impl Ledger {
     /// of a newer layout, which is left as it was.
     pub fn open(path: Option<&Path>) -> Result<Self, LedgerError> {
         let database = if let Some(path) = path {
+            if let Some(directory) = path.parent().filter(|it| !it.as_os_str().is_empty()) {
+                directory_builder()
+                    .create(directory)
+                    .map_err(|error| LedgerError::Backend(Box::new(error)))?;
+            }
             open_prepared(path, LAYOUT, prepare, LedgerError::backend)?
         } else {
             let database = Database::builder()
@@ -119,6 +124,32 @@ impl Ledger {
             buffered: Mutex::new(Vec::new()),
             unnoted: AtomicU64::new(0),
         })
+    }
+
+    /// Checks that a ledger can be opened at `path`, creating and writing
+    /// nothing: the nearest part of it that exists is a directory, or the
+    /// file itself.
+    ///
+    /// # Errors
+    ///
+    /// [`LedgerError::Backend`] when a part of the path is a file, or the
+    /// path names a directory.
+    pub fn inspect(path: &Path) -> Result<(), LedgerError> {
+        let refused = |why: &'static str| {
+            Err(LedgerError::Backend(Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                why,
+            ))))
+        };
+        if path.is_dir() {
+            return refused("the ledger file is a directory");
+        }
+        match path.ancestors().skip(1).find(|it| it.exists()) {
+            Some(existing) if !existing.is_dir() => {
+                refused("a part of the ledger file's path is no directory")
+            }
+            _ => Ok(()),
+        }
     }
 
     /// Holds `written` until the next [`Ledger::flush`], or counts it
@@ -331,6 +362,16 @@ pub(crate) struct Settled<'a> {
     /// Today, as a record writes the first date it may be deleted on: an
     /// entry whose every date is on or before it is dropped.
     pub(crate) today: &'a str,
+}
+
+/// The builder of the ledger's missing directories, each readable by the
+/// gateway's user alone, as the spool's are.
+fn directory_builder() -> std::fs::DirBuilder {
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder
 }
 
 /// Creates the tables over the layout at version `found`, refusing a newer

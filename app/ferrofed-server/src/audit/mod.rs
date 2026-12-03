@@ -486,7 +486,8 @@ pub fn feed_trail(
 }
 
 /// The read-back ledger at `file`, or in memory without one: opened, or,
-/// while a check runs, its directory checked and the ledger held in memory.
+/// while a check runs, its path checked in place and the ledger held in
+/// memory.
 ///
 /// # Errors
 ///
@@ -498,15 +499,7 @@ fn ledger(file: Option<&Path>) -> Result<Ledger, AuditTrailError> {
     };
     match file {
         Some(file) if checking() => {
-            let directory = file.parent().filter(|it| !it.as_os_str().is_empty());
-            if directory.is_some_and(|directory| !directory.is_dir()) {
-                return Err(refused(LedgerError::Backend(Box::new(
-                    std::io::Error::new(
-                        std::io::ErrorKind::NotFound,
-                        "the ledger file's directory does not exist",
-                    ),
-                ))));
-            }
+            Ledger::inspect(file).map_err(refused)?;
             Ledger::open(None).map_err(refused)
         }
         file => Ledger::open(file).map_err(refused),

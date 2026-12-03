@@ -354,9 +354,29 @@ fn the_read_back_runs_hourly_fifteen_minutes_after_a_record_and_is_never_zero() 
 }
 
 #[test]
-fn config_check_refuses_a_ledger_whose_directory_is_missing_and_creates_none() -> TestResult {
+fn config_check_refuses_a_ledger_serve_could_not_open_and_creates_none() -> TestResult {
     let dir = tempfile::tempdir()?;
-    let ledger = dir.path().join("missing").join("audit-read-back.redb");
+    let file = dir.path().join("a-file");
+    std::fs::write(&file, b"no directory")?;
+    for ledger in [file.join("audit-read-back.redb"), dir.path().to_owned()] {
+        let settings = resolve(&text(
+            dir.path(),
+            "production",
+            &ledgered_in(&dir.path().join("spool"), &ledger),
+        )?)?
+        .map_err(|error| error.to_string())?;
+        let before = tree(dir.path())?;
+        let refused = ferrofed_server::state::AppState::check(&settings)
+            .err()
+            .ok_or("a ledger serve cannot open is refused")?;
+        let message = chain(&refused);
+        assert!(
+            message.contains("audit.repository.ledger_file"),
+            "{message}"
+        );
+        assert_eq!(before, tree(dir.path())?);
+    }
+    let ledger = dir.path().join("lib").join("audit-read-back.redb");
     let settings = resolve(&text(
         dir.path(),
         "production",
@@ -364,24 +384,13 @@ fn config_check_refuses_a_ledger_whose_directory_is_missing_and_creates_none() -
     )?)?
     .map_err(|error| error.to_string())?;
     let before = tree(dir.path())?;
-    let refused = ferrofed_server::state::AppState::check(&settings)
-        .err()
-        .ok_or("a ledger serve cannot create is refused")?;
-    let message = chain(&refused);
-    assert!(
-        message.contains("audit.repository.ledger_file"),
-        "{message}"
-    );
-    assert_eq!(before, tree(dir.path())?);
-    let present = dir.path().join("audit-read-back.redb");
-    let settings = resolve(&text(
-        dir.path(),
-        "production",
-        &ledgered_in(&dir.path().join("spool"), &present),
-    )?)?
-    .map_err(|error| error.to_string())?;
     ferrofed_server::state::AppState::check(&settings).map_err(|error| chain(&error))?;
-    assert!(!present.exists(), "config check created the ledger");
+    assert_eq!(before, tree(dir.path())?, "config check created the ledger");
+    drop(ferrofed_server::state::AppState::build(&settings).map_err(|error| chain(&error))?);
+    assert!(
+        ledger.is_file(),
+        "serving creates the ledger and its directory"
+    );
     Ok(())
 }
 

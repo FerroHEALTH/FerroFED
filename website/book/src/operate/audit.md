@@ -216,8 +216,9 @@ say.
 
 Outside `profile = "development"`, `ledger_file` is required: `config
 check`, `serve` and a reload refuse the configuration without it, naming
-`audit.repository.ledger_file`, and `config check` refuses a ledger whose
-directory does not exist. Under development the ledger is held in memory
+`audit.repository.ledger_file`, and `config check` refuses a path under a
+file. The gateway creates the ledger's missing directories readable by its
+own user alone. Under development the ledger is held in memory
 without it. Keep the ledger on the volume that holds the spool: one
 gateway replica has one ledger, as it has one spool.
 
