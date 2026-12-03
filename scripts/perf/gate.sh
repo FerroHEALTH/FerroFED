@@ -137,9 +137,8 @@ readonly NCP_JWKS=$WORK/ncp-jwks.json
 readonly NCP_CLIENT=synthetic-national-connector
 # The TRC patient (eHDSI SAML Profile 10.0.0 §4.3), as the gateway reads it.
 readonly NCP_PATIENT='urn:oid:2.999.1.1|ffd-test-0001'
-# The eHDSI PurposeOfUse system (SAML Profile 10.0.0 §2.3) and HL7 ActReason.
+# The eHDSI PurposeOfUse system (SAML Profile 10.0.0 §2.3).
 readonly EHDSI_PURPOSE=urn:uuid:3bc18518-d305-46c2-a8d6-94bd59856e9e
-readonly ACT_REASON=http://terminology.hl7.org/CodeSystem/v3-ActReason
 # The plan's emergency access group, and the attempts the store's emergency
 # count has written in a database: one insert or update of
 # ferrofed.emergency_access per attempt (app/ferrofed-server/src/store/
@@ -261,18 +260,23 @@ contact_point_keys() {
 # DIR/signing-key.pem and bound to DIR/dpop-key.pem by cnf.jkt (RFC 9449
 # §6.1), relaying a professional for the eHDSI purpose of use PURPOSE with
 # what a conforming identity assertion and TRC provide (eHDSI SAML Profile
-# 10.0.0 §2.1, §2.3, §4), as national_connector::asserted lists it.
+# 10.0.0 §2.1, §2.3, §4), as national_connector::asserted lists it: each
+# attribute IHE ITI TF-2 3.71.4.2.2.1.1 has a claim for under
+# extensions.ihe_iua, the rest under ehdsi, as the testkit's Claims places
+# them (ferrohealth_smart::federation::EHDSI_IUA_CLAIMS).
 ncp_token() {
-  local dir="$1" purpose="$2" now jti x y jkt header ehdsi payload signature
+  local dir="$1" purpose="$2" now jti x y jkt header iua ehdsi payload signature
   now="$(date +%s)"
   jti="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
   read -r x y <<< "$(ec_xy "$dir/dpop-key.pem")"
   jkt="$(thumbprint "$x" "$y")"
   header="$(printf '{"alg":"RS256","typ":"at+jwt","kid":"%s"}' "$(kid "$dir/signing-key.pem")" | b64url)"
-  ehdsi="$(printf '{"professional":{"hp_identifier":"urn:oid:2.999.9.71","name":"Qz9-ncp-subject-name","hp_professional_role":[{"system":"urn:oid:2.999.9","code":"Qz9-ncp-role"}],"authentication_method":"urn:oasis:names:tc:SAML:2.0:ac:classes:X509"},"provider":{"healthcare_provider_identifier":"urn:oid:2.999.9.72","healthcare_provider_name":"Qz9-ncp-hcp-name","facility_type":"Hospital","home_community_id":"urn:oid:2.999.9.73"},"point_of_care":"Qz9-ncp-point-of-care","purpose_of_use":[{"system":"%s","code":"%s"}],"assertion":{"issuer":"https://ncp-idp.example.test","id":"_Qz9-ncp-ida-1","name_id_format":"urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified","not_before":%s,"not_on_or_after":%s},"trc":{"id":"_Qz9-ncp-trc-1","not_before":%s,"not_on_or_after":%s},"patient":{"id":"%s"}}' \
-    "$EHDSI_PURPOSE" "$purpose" "$((now - 60))" "$((now + 3600))" "$((now - 60))" "$((now + 3600))" "$NCP_PATIENT")"
-  payload="$(printf '{"iss":"%s","sub":"%s","aud":"%s","client_id":"%s","iat":%s,"exp":%s,"jti":"%s","scope":"user/aql-*.cruds user/composition-*.cruds user/template-*.cruds","extensions":{"ihe_iua":{"subject_organization_id":"urn:oid:2.999.7","purpose_of_use":[{"system":"%s","code":"TREAT"}]}},"cnf":{"jkt":"%s"},"ehdsi":%s}' \
-    "$NCP_ISSUER" "$NCP_CLIENT" "$NCP_AUDIENCE" "$NCP_CLIENT" "$now" "$((now + 3600))" "$jti" "$ACT_REASON" "$jkt" "$ehdsi" | b64url)"
+  iua="$(printf '{"subject_name":"Qz9-ncp-subject-name","subject_organization":"Qz9-ncp-hcp-name","subject_organization_id":"urn:oid:2.999.9.72","subject_role":[{"system":"urn:oid:2.999.9","code":"Qz9-ncp-role"}],"purpose_of_use":[{"system":"%s","code":"%s"}],"home_community_id":"urn:oid:2.999.9.73","person_id":"%s"}' \
+    "$EHDSI_PURPOSE" "$purpose" "$NCP_PATIENT")"
+  ehdsi="$(printf '{"professional":{"hp_identifier":"urn:oid:2.999.9.71","authentication_method":"urn:oasis:names:tc:SAML:2.0:ac:classes:X509"},"provider":{"facility_type":"Hospital"},"point_of_care":"Qz9-ncp-point-of-care","assertion":{"issuer":"https://ncp-idp.example.test","id":"_Qz9-ncp-ida-1","name_id_format":"urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified","not_before":%s,"not_on_or_after":%s},"trc":{"id":"_Qz9-ncp-trc-1","not_before":%s,"not_on_or_after":%s}}' \
+    "$((now - 60))" "$((now + 3600))" "$((now - 60))" "$((now + 3600))")"
+  payload="$(printf '{"iss":"%s","sub":"%s","aud":"%s","client_id":"%s","iat":%s,"exp":%s,"jti":"%s","scope":"user/aql-*.cruds user/composition-*.cruds user/template-*.cruds","extensions":{"ihe_iua":%s},"cnf":{"jkt":"%s"},"ehdsi":%s}' \
+    "$NCP_ISSUER" "$NCP_CLIENT" "$NCP_AUDIENCE" "$NCP_CLIENT" "$now" "$((now + 3600))" "$jti" "$iua" "$jkt" "$ehdsi" | b64url)"
   signature="$(printf '%s.%s' "$header" "$payload" |
     openssl dgst -sha256 -sign "$dir/signing-key.pem" -binary | b64url)" || return 1
   printf '%s.%s.%s\n' "$header" "$payload" "$signature"
@@ -1346,12 +1350,12 @@ GATE
   check "the token is bound to the DPoP key" 1 "$(grep -cF "$bound" <<< "$payload")"
   check "the token is the contact point's" 1 \
     "$(grep -cF "\"iss\":\"$NCP_ISSUER\",\"sub\":\"$NCP_CLIENT\",\"aud\":\"$NCP_AUDIENCE\"" <<< "$payload")"
-  check "the token names the TRC patient" 1 "$(grep -cF "\"patient\":{\"id\":\"$NCP_PATIENT\"}" <<< "$payload")"
+  check "the token names the TRC patient as the IUA person_id" 1 "$(grep -cF "\"person_id\":\"$NCP_PATIENT\"" <<< "$payload")"
   local treatment="\"purpose_of_use\":[{\"system\":\"$EHDSI_PURPOSE\",\"code\":\"TREATMENT\"}]"
   check "the token declares treatment" 1 "$(grep -cF "$treatment" <<< "$payload")"
   local field missing=""
-  for field in hp_identifier '"name"' hp_professional_role authentication_method \
-    healthcare_provider_identifier healthcare_provider_name facility_type home_community_id \
+  for field in hp_identifier '"subject_name"' '"subject_role"' authentication_method \
+    '"subject_organization_id"' '"subject_organization"' facility_type home_community_id \
     point_of_care '"issuer":"https://ncp-idp' '"id":"_Qz9-ncp-ida-1"' name_id_format \
     '"id":"_Qz9-ncp-trc-1"' not_before not_on_or_after; do
     grep -qF "$field" <<< "$payload" || missing="$missing $field"
