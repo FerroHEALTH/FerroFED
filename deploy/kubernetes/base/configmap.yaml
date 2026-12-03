@@ -170,6 +170,7 @@ data:
     # EDIT: the gateway's network address each record names.
     hostname = "gateway.example.org"
     spool_dir = "/var/lib/ferrofed/audit-feed-spool"
+    ledger_file = "/var/lib/ferrofed/audit-read-back.redb"
 
     [audit.repository.endpoint]
     # EDIT: your Audit Record Repository's FHIR base.

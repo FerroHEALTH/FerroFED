@@ -170,8 +170,10 @@ release `compose.yaml` mounts one, `audit-spool`, with no step on the host.
 With `[audit] destination = "repository"`, the PIXm, mCSD and PMIR audit
 records wait in a spool of their own until the repository takes them
 ([The audit trail](audit.md)). Set
-`audit.repository.spool_dir = "/var/lib/ferrofed/audit-feed-spool"` on the
-same volume.
+`audit.repository.spool_dir = "/var/lib/ferrofed/audit-feed-spool"` and
+`audit.repository.ledger_file = "/var/lib/ferrofed/audit-read-back.redb"`,
+the ledger the gateway reads its access records back against, on the same
+volume.
 
 The spool holds audit records that name patients: each message carries the
 query parameters, the patient identifier among them. Keep the volume on an

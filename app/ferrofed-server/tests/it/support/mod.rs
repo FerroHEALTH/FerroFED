@@ -627,17 +627,22 @@ pub(crate) fn signing_only(text: &str) -> String {
     }
 }
 
-/// The spool directory of [`audit_toml`]: one per test process, in a
-/// directory that lives as long as the process, so every gateway of a test
-/// shares one forwarder.
+/// The spool directory and the read-back ledger of [`audit_toml`]: one per
+/// test process, in a directory that lives as long as the process, so every
+/// gateway of a test shares one forwarder.
 #[expect(
     clippy::expect_used,
     reason = "a test process that cannot make a temporary directory cannot test anything"
 )]
-static AUDIT_SPOOL: LazyLock<(tempfile::TempDir, String)> = LazyLock::new(|| {
+static AUDIT_SPOOL: LazyLock<(tempfile::TempDir, String, String)> = LazyLock::new(|| {
     let dir = tempfile::tempdir().expect("a temporary directory should be made");
     let spool = dir.path().join("audit-feed-spool").display().to_string();
-    (dir, spool)
+    let ledger = dir
+        .path()
+        .join("audit-read-back.redb")
+        .display()
+        .to_string();
+    (dir, spool, ledger)
 });
 
 /// The `[audit]` tables a test gateway that federates carries unless it
@@ -650,9 +655,10 @@ static AUDIT_SPOOL: LazyLock<(tempfile::TempDir, String)> = LazyLock::new(|| {
 /// repository receives names its own `[audit]` over the harness.
 pub(crate) fn audit_toml() -> String {
     format!(
-        "\n[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://{}/arr/\"\nhostname = \"gateway.example.org\"\nspool_dir = {}\n",
+        "\n[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://{}/arr/\"\nhostname = \"gateway.example.org\"\nspool_dir = {}\nledger_file = {}\n",
         ferrofed_testkit::unreachable::ADDRESS,
-        toml::Value::String(AUDIT_SPOOL.1.clone())
+        toml::Value::String(AUDIT_SPOOL.1.clone()),
+        toml::Value::String(AUDIT_SPOOL.2.clone())
     )
 }
 

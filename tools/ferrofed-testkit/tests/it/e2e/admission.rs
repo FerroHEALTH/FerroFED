@@ -103,7 +103,8 @@ managing_organisation = "org-c"
 /// The gateway runs under the production profile, where a registry needs an
 /// audit repository for its access records (Regulation (EU) 2025/327 Annex
 /// II 3.2). The repository is an `https` base no connection reaches: each
-/// record is kept in the spool under `dir`, and nothing here reads it.
+/// record is kept in the spool under `dir`, with its read-back ledger, and
+/// nothing here reads it.
 fn federation(dir: &Path, registry: &str) -> Result<Option<Federation>, Box<dyn Error>> {
     let document = dir.join("registry.toml");
     std::fs::write(&document, registry)?;
@@ -111,11 +112,12 @@ fn federation(dir: &Path, registry: &str) -> Result<Option<Federation>, Box<dyn 
     std::fs::write(&key, oauth::Curve::P384.pem()?)?;
     let quoted = |path: &Path| toml::Value::String(path.display().to_string());
     let text = format!(
-        "[registry]\ndocument = {}\n\n[federation]\nper_node_timeout = '20s'\noverall_timeout = '25s'\nnode_selection = \"ask-all\"\nid = \"example-federation\"\n\n[signing]\nkey_file = {}\njwks_uri = \"https://gw.example.org/.well-known/jwks.json\"\n\n[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://{}/arr/\"\nhostname = \"gateway.example.org\"\nspool_dir = {}\n",
+        "[registry]\ndocument = {}\n\n[federation]\nper_node_timeout = '20s'\noverall_timeout = '25s'\nnode_selection = \"ask-all\"\nid = \"example-federation\"\n\n[signing]\nkey_file = {}\njwks_uri = \"https://gw.example.org/.well-known/jwks.json\"\n\n[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://{}/arr/\"\nhostname = \"gateway.example.org\"\nspool_dir = {}\nledger_file = {}\n",
         quoted(&document),
         quoted(&key),
         unreachable::ADDRESS,
-        quoted(&dir.join("audit-feed-spool"))
+        quoted(&dir.join("audit-feed-spool")),
+        quoted(&dir.join("audit-read-back.redb"))
     );
     let settings = Config::from_sources(Some(&text), &BTreeMap::new())?.resolve()?;
     Ok(Federation::load(&settings)?)

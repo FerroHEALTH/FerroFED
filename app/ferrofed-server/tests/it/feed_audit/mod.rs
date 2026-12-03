@@ -48,13 +48,15 @@ pub(crate) fn audit_tables(repository: &FeedRepository, extra: &str) -> String {
     )
 }
 
-/// The `spool_dir` key of a spool in `dir`, with the path it names.
+/// The `spool_dir` key of a spool in `dir`, with the path it names, and the
+/// `ledger_file` key of the read-back ledger beside it.
 pub(crate) fn spool_key(dir: &Path) -> (String, std::path::PathBuf) {
     let spool = dir.join("audit-feed-spool");
     (
         format!(
-            "spool_dir = {}",
-            toml::Value::String(spool.display().to_string())
+            "spool_dir = {}\nledger_file = {}",
+            toml::Value::String(spool.display().to_string()),
+            toml::Value::String(dir.join("audit-read-back.redb").display().to_string())
         ),
         spool,
     )

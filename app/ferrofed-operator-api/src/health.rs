@@ -109,6 +109,13 @@ pub struct DependencyReport {
     /// `unmanageable` or `audit-failed`); `audit_repository`, the ATNA
     /// repository the ITI-55 audit messages go to; and `audit_feed`, the
     /// repository the PIXm, PDQm, mCSD and PMIR records are posted to.
+    /// `[audit.repository]` adds `audit_read_back`, the read-back of the
+    /// access records from that repository (`up` after a read-back that
+    /// found every record whole, `degraded` while a record is missing,
+    /// relabelled or of another period, or the last read-back failed), with
+    /// `audit_read_back_fault` (`record-missing`, `record-relabelled`,
+    /// `record-period-changed`, `read-back-unreached`, `read-back-refused`,
+    /// `read-back-unreadable` or `read-back-ledger`).
     #[serde(flatten)]
     pub bindings: BTreeMap<String, Indication>,
 }

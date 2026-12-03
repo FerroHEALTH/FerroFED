@@ -105,17 +105,29 @@ fn the_repository_table_and_the_destination_go_together() -> TestResult {
 fn outside_development_the_repository_is_https_with_a_spool_on_disk() -> TestResult {
     let dir = tempfile::tempdir()?;
     let spool = toml::Value::String(dir.path().join("spool").display().to_string());
+    let ledger = toml::Value::String(dir.path().join("ledger.redb").display().to_string());
     let message = refusal(&text(
         dir.path(),
         "production",
         "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\n",
     )?)?;
     assert!(message.contains("audit.repository.spool_dir"), "{message}");
+    let message = refusal(&text(
+        dir.path(),
+        "production",
+        &format!(
+            "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {spool}\n"
+        ),
+    )?)?;
+    assert!(
+        message.contains("audit.repository.ledger_file"),
+        "outside development the read-back ledger is on disk: {message}"
+    );
     let cleartext = text(
         dir.path(),
         "production",
         &format!(
-            "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"http://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {spool}\n"
+            "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"http://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {spool}\nledger_file = {ledger}\n"
         ),
     )?;
     let settings = resolve(&cleartext)?.map_err(|error| error.to_string())?;
@@ -127,7 +139,7 @@ fn outside_development_the_repository_is_https_with_a_spool_on_disk() -> TestRes
         dir.path(),
         "production",
         &format!(
-            "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {spool}\n"
+            "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {spool}\nledger_file = {ledger}\n"
         ),
     )?;
     let settings = resolve(&https)?.map_err(|error| error.to_string())?;
@@ -141,9 +153,10 @@ fn outside_development_the_repository_is_https_with_a_spool_on_disk() -> TestRes
 fn the_spool_write_timeout_bounds_each_record_and_is_never_zero() -> TestResult {
     let dir = tempfile::tempdir()?;
     let spool = toml::Value::String(dir.path().join("spool").display().to_string());
+    let ledger = toml::Value::String(dir.path().join("ledger.redb").display().to_string());
     let table = |extra: &str| {
         format!(
-            "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {spool}\n{extra}"
+            "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {spool}\nledger_file = {ledger}\n{extra}"
         )
     };
     let settings = resolve(&text(dir.path(), "production", &table(""))?)?
@@ -166,11 +179,19 @@ fn the_spool_write_timeout_bounds_each_record_and_is_never_zero() -> TestResult 
     Ok(())
 }
 
-/// The `[audit]` tables of a repository spooling in `spool`.
-fn spooled_in(spool: &Path) -> String {
+/// The `[audit]` tables of a repository spooling in `spool`, its read-back
+/// ledger in `dir`.
+fn spooled_in(dir: &Path, spool: &Path) -> String {
+    ledgered_in(spool, &dir.join("audit-read-back.redb"))
+}
+
+/// The `[audit]` tables of a repository spooling in `spool`, its read-back
+/// ledger at `ledger`.
+fn ledgered_in(spool: &Path, ledger: &Path) -> String {
     format!(
-        "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {}\n",
-        toml::Value::String(spool.display().to_string())
+        "[audit]\ndestination = \"repository\"\n\n[audit.repository]\nendpoint.url = \"https://arr.example.org/fhir\"\nhostname = \"gateway.example.org\"\nspool_dir = {}\nledger_file = {}\n",
+        toml::Value::String(spool.display().to_string()),
+        toml::Value::String(ledger.display().to_string())
     )
 }
 
@@ -207,8 +228,12 @@ fn chain(error: &dyn Error) -> String {
 fn config_check_creates_no_spool_directory() -> TestResult {
     let dir = tempfile::tempdir()?;
     let spool = dir.path().join("lib").join("audit-feed-spool");
-    let settings = resolve(&text(dir.path(), "production", &spooled_in(&spool))?)?
-        .map_err(|error| error.to_string())?;
+    let settings = resolve(&text(
+        dir.path(),
+        "production",
+        &spooled_in(dir.path(), &spool),
+    )?)?
+    .map_err(|error| error.to_string())?;
     let before = tree(dir.path())?;
     ferrofed_server::state::AppState::check(&settings).map_err(|error| chain(&error))?;
     assert!(!spool.exists(), "config check created {}", spool.display());
@@ -228,8 +253,12 @@ fn config_check_leaves_a_spool_in_use_as_it_found_it() -> TestResult {
     let spool = dir.path().join("audit-feed-spool");
     std::fs::DirBuilder::new().mode(0o700).create(&spool)?;
     std::fs::write(spool.join("00000000000000000003.partial"), b"torn")?;
-    let settings = resolve(&text(dir.path(), "production", &spooled_in(&spool))?)?
-        .map_err(|error| error.to_string())?;
+    let settings = resolve(&text(
+        dir.path(),
+        "production",
+        &spooled_in(dir.path(), &spool),
+    )?)?
+    .map_err(|error| error.to_string())?;
     let before = tree(dir.path())?;
     ferrofed_server::state::AppState::check(&settings).map_err(|error| chain(&error))?;
     assert_eq!(
@@ -282,8 +311,12 @@ fn config_check_refuses_a_spool_serve_could_not_open_naming_its_key() -> TestRes
     let file = dir.path().join("a-file");
     std::fs::write(&file, b"no directory")?;
     for spool in [file.clone(), file.join("audit-feed-spool")] {
-        let settings = resolve(&text(dir.path(), "production", &spooled_in(&spool))?)?
-            .map_err(|error| error.to_string())?;
+        let settings = resolve(&text(
+            dir.path(),
+            "production",
+            &spooled_in(dir.path(), &spool),
+        )?)?
+        .map_err(|error| error.to_string())?;
         let before = tree(dir.path())?;
         let refused = ferrofed_server::state::AppState::check(&settings)
             .err()
@@ -293,6 +326,62 @@ fn config_check_refuses_a_spool_serve_could_not_open_naming_its_key() -> TestRes
         assert!(message.contains("is no directory"), "{message}");
         assert_eq!(before, tree(dir.path())?);
     }
+    Ok(())
+}
+
+#[test]
+fn the_read_back_runs_hourly_fifteen_minutes_after_a_record_and_is_never_zero() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let spool = dir.path().join("spool");
+    let table = ledgered_in(&spool, &dir.path().join("ledger.redb"));
+    let settings =
+        resolve(&text(dir.path(), "production", &table)?)?.map_err(|error| error.to_string())?;
+    let read_back = settings.audit.repository.ok_or("a repository")?.read_back;
+    assert_eq!(std::time::Duration::from_hours(1), read_back.every);
+    assert_eq!(std::time::Duration::from_mins(15), read_back.settle);
+    for key in ["read_back_every", "read_back_settle"] {
+        let message = refusal(&text(
+            dir.path(),
+            "production",
+            &format!("{table}{key} = '0ms'\n"),
+        )?)?;
+        assert!(
+            message.contains(&format!("audit.repository.{key}")),
+            "{message}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn config_check_refuses_a_ledger_whose_directory_is_missing_and_creates_none() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let ledger = dir.path().join("missing").join("audit-read-back.redb");
+    let settings = resolve(&text(
+        dir.path(),
+        "production",
+        &ledgered_in(&dir.path().join("spool"), &ledger),
+    )?)?
+    .map_err(|error| error.to_string())?;
+    let before = tree(dir.path())?;
+    let refused = ferrofed_server::state::AppState::check(&settings)
+        .err()
+        .ok_or("a ledger serve cannot create is refused")?;
+    let message = chain(&refused);
+    assert!(
+        message.contains("audit.repository.ledger_file"),
+        "{message}"
+    );
+    assert_eq!(before, tree(dir.path())?);
+    let present = dir.path().join("audit-read-back.redb");
+    let settings = resolve(&text(
+        dir.path(),
+        "production",
+        &ledgered_in(&dir.path().join("spool"), &present),
+    )?)?
+    .map_err(|error| error.to_string())?;
+    ferrofed_server::state::AppState::check(&settings).map_err(|error| chain(&error))?;
+    assert!(!present.exists(), "config check created the ledger");
     Ok(())
 }
 

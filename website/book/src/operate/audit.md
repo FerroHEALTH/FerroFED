@@ -116,11 +116,14 @@ destination = "repository"             # "log" or "off" under development, or wi
 [audit.repository]
 hostname = "gateway.example.org"       # the gateway's network address in each record
 spool_dir = "/var/lib/ferrofed/audit-feed-spool"
+ledger_file = "/var/lib/ferrofed/audit-read-back.redb"   # the read-back ledger
 # source_id = "gateway.example.org"    # source.observer, the hostname by default
 # enterprise_site = "2.999.40"         # source.site
 # spool_max_size = "64MiB"
 # spool_max_events = 100000
 # spool_write_timeout = "10s"          # storing one record in the spool, within the request's own time
+# read_back_every = "1h"               # how often the access records are read back
+# read_back_settle = "15min"           # how old a record is when it is first read back
 
 [audit.repository.endpoint]
 url = "https://arr.example.org/fhir"   # the repository's FHIR base
@@ -166,6 +169,57 @@ table's tries, and a failed round waits `retry.max_backoff` before the next.
   held in memory, which a restart loses.
 - A change to `[audit]` takes a restart, as `[xcpd.audit_repository]` does:
   one forwarder drains each spool.
+
+## Reading the records back
+
+The repository keeps each access record for the period the record states
+and limits who reads it by the labels the record carries (Regulation (EU)
+2025/327 Art 9(2), Annex II 3.4). The gateway checks the first two. It
+notes each access record it stores in the spool in the ledger at
+`ledger_file`: the gateway's id of the request, the first date the record
+may be deleted on, and its security labels, and nothing else. No patient,
+no caller and no query reaches the ledger. Every `read_back_every` it
+searches the repository with ITI-81 (IHE RESTful ATNA §3.81) for the
+records it wrote since the last read-back, once they are
+`read_back_settle` old, and for one day of the older ones. It walks the
+ledger from its oldest entry, so every record is read again while it is
+kept. An entry leaves the ledger once its record may be deleted.
+
+A record the repository no longer holds, or holds with another period or
+other labels, is a fault:
+
+- `GET {base}/operator/dependencies` reports `audit_read_back` as
+  `degraded`, with `audit_read_back_fault` naming `record-missing`,
+  `record-relabelled` or `record-period-changed`;
+- `ferrofed_audit_read_back_faulted` counts the records at fault, and the
+  `FerroFEDAuditRecordNotKept` alert of
+  [Metrics](metrics.md) pages on it;
+- the fault stays until a read-back finds the record whole again.
+
+A read-back that fails reports `audit_read_back` `degraded` with
+`read-back-unreached`, `read-back-refused`, `read-back-unreadable` or
+`read-back-ledger`, and counts in
+`ferrofed_audit_read_back_failures_total`. A read-back waits while the
+spool holds records the repository has not taken, so a record on its way
+is never counted lost. The searches go through
+`[audit.repository.endpoint]`, so its credential must also let the gateway
+search the repository with ITI-81. The repository records each search as
+the `Audit Log Used` event of §3.81.5.1.
+
+A fault refuses no access. Each record was stored when its access was
+answered, and a repository that loses or changes it later is a fault in
+the repository, which you correct from its backup and its rules. Whether
+the repository lets only the readers a label allows read a record is not
+something the gateway can read back: check it when you set the repository
+up, as the [instructions for use](instructions-for-use.md#limitations)
+say.
+
+Outside `profile = "development"`, `ledger_file` is required: `config
+check`, `serve` and a reload refuse the configuration without it, naming
+`audit.repository.ledger_file`, and `config check` refuses a ledger whose
+directory does not exist. Under development the ledger is held in memory
+without it. Keep the ledger on the volume that holds the spool: one
+gateway replica has one ledger, as it has one spool.
 
 ## The spool and the failure policy
 

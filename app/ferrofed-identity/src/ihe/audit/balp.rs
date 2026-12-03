@@ -24,8 +24,13 @@
 //! that routes its log to its audit repository, without a patient identifier
 //! or the request that carries one.
 //!
-//! A record names the patient, so it leaves this module only for the spool
-//! and the repository connection; no log line and no error carries it. A
+//! A [`Noted`] hook given with [`FeedAudit::noting`] sees each record once
+//! the spool has stored it, so the gateway can read back from the repository
+//! what it delivered.
+//!
+//! A record names the patient, so it leaves this module only for the spool,
+//! the repository connection and the [`Noted`] hook; no log line and no
+//! error carries it. A
 //! record made for a verified caller names them as its user agent (PIXm
 //! §2:3.83.5.2.1), and that identity takes the same path alone:
 //! [`LogFeedAudit`] says whose behalf a record was made on, never who.
@@ -39,6 +44,7 @@ use ihe_atna::atna::spool::reserve::Reservation;
 use ihe_atna::balp::{AuditError, AuditRecorder, Direction, Entity, Exchange, Observer, Reserved};
 #[cfg(feature = "ihe")]
 use ihe_atna::user::{PurposeOfUse, User};
+use secrecy::ExposeSecret as _;
 
 use crate::ihe::audit::AUDIT_TARGET;
 use crate::ihe::audit::delivery::Delivery;
@@ -84,10 +90,26 @@ pub(crate) fn logged_as(on_behalf: &ihe_atna::user::OnBehalfOf) -> &'static str 
     }
 }
 
+/// What sees each record a [`FeedAudit`] stores in its spool.
+///
+/// [`Noted::noted`] reads the record before it is stored and returns what to
+/// do once it is, so a record the spool refuses is never noted. No
+/// specification governs this: our own design.
+pub trait Noted: Send + Sync {
+    /// Reads `record`, the BALP `AuditEvent` as FHIR JSON bytes, and returns
+    /// the step to take once the spool stored it, or `None` when this record
+    /// is of no interest.
+    fn noted(&self, record: &[u8]) -> Option<Kept>;
+}
+
+/// The step a [`Noted`] hook takes once the spool stored its record.
+pub type Kept = Box<dyn FnOnce() + Send>;
+
 /// The recorder over one FHIR Feed repository and its spool.
 pub struct FeedAudit {
     delivery: Delivery,
     observer: Observer,
+    noted: Option<Arc<dyn Noted>>,
 }
 
 impl fmt::Debug for FeedAudit {
@@ -95,6 +117,7 @@ impl fmt::Debug for FeedAudit {
         f.debug_struct("FeedAudit")
             .field("observer", &self.observer)
             .field("delivery", &self.delivery)
+            .field("noted", &self.noted.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -107,6 +130,16 @@ impl FeedAudit {
         Self {
             delivery: Delivery::new(forwarder),
             observer,
+            noted: None,
+        }
+    }
+
+    /// This recorder, with `noted` seeing each record it stores.
+    #[must_use]
+    pub fn noting(self, noted: Arc<dyn Noted>) -> Self {
+        Self {
+            noted: Some(noted),
+            ..self
         }
     }
 
@@ -124,11 +157,20 @@ impl AuditRecorder for FeedAudit {
         let record = exchange
             .audit_event(&self.observer)
             .map_err(|error| AuditError(Box::new(error)))?;
+        let record = record.into_bytes();
+        let kept = self
+            .noted
+            .as_ref()
+            .and_then(|noted| noted.noted(record.expose_secret()));
         self.delivery
             .forwarder()
-            .submit(record.into_bytes())
+            .submit(record)
             .await
-            .map_err(|error| AuditError(Box::new(error)))
+            .map_err(|error| AuditError(Box::new(error)))?;
+        if let Some(kept) = kept {
+            kept();
+        }
+        Ok(())
     }
 
     async fn reserve(&self) -> Result<Option<Box<dyn Reserved>>, AuditError> {
@@ -141,6 +183,7 @@ impl AuditRecorder for FeedAudit {
         Ok(Some(Box::new(FeedPlace {
             reservation,
             observer: self.observer.clone(),
+            noted: self.noted.clone(),
         })))
     }
 }
@@ -155,6 +198,7 @@ const RESERVED_BYTES: u64 = 64 * 1024;
 struct FeedPlace {
     reservation: Reservation,
     observer: Observer,
+    noted: Option<Arc<dyn Noted>>,
 }
 
 impl fmt::Debug for FeedPlace {
@@ -171,10 +215,19 @@ impl Reserved for FeedPlace {
         let record = exchange
             .audit_event(&self.observer)
             .map_err(|error| AuditError(Box::new(error)))?;
+        let record = record.into_bytes();
+        let kept = self
+            .noted
+            .as_ref()
+            .and_then(|noted| noted.noted(record.expose_secret()));
         self.reservation
-            .push(record.into_bytes())
+            .push(record)
             .await
-            .map_err(|error| AuditError(Box::new(error)))
+            .map_err(|error| AuditError(Box::new(error)))?;
+        if let Some(kept) = kept {
+            kept();
+        }
+        Ok(())
     }
 }
 
