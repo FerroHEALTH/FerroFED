@@ -18,10 +18,12 @@
 //! §3.20.4.1.1). A registry reload builds a new federation over the same
 //! repositories, and a change to either takes a restart, so one forwarder
 //! drains each spool, in order, whatever the reloads. The trails are kept
-//! here, keyed by their spool, and the metrics read their depth. No
+//! here, keyed by their spool, and the metrics read their depth. The FHIR
+//! Feed trail runs with the [`read_back`] of what it delivered. No
 //! specification governs where the code lives: our own design.
 
 pub mod metrics;
+pub mod read_back;
 
 use std::any::Any;
 use std::cell::RefCell;
@@ -51,6 +53,9 @@ use ihe_atna::balp::{AuditRecorder, NetworkAddress};
 use crate::config::audit::{AuditDestination, AuditSettings, FeedRepositorySettings};
 use crate::config::settings::Settings;
 use crate::health::dependencies::Indicator;
+
+use read_back::ledger::{Ledger, LedgerError, Noting};
+use read_back::{ReadBack, ReadBackIndicator};
 
 /// Returns what an audit forwarder's `status` says of its repository.
 ///
@@ -82,6 +87,12 @@ pub trait Forwarding: Send + Sync + 'static {
     /// Stops delivering, closing the repository connection, and returns
     /// once the delivery has ended.
     fn stop(&self) -> Stopping<'_>;
+
+    /// How the read-back of what it delivered went, for a trail that reads
+    /// back.
+    fn read_back(&self) -> Option<read_back::Status> {
+        None
+    }
 }
 
 /// The stop of one trail, which completes once its delivery has ended.
@@ -98,6 +109,38 @@ impl Forwarding for FeedAudit {
 
     fn status(&self) -> Status {
         self.delivery().status()
+    }
+}
+
+/// The FHIR Feed trail of `[audit.repository]` and the read-back of the
+/// access records it delivers.
+#[derive(Debug)]
+pub struct RepositoryTrail {
+    /// The FHIR Feed recorder.
+    pub feed: Arc<FeedAudit>,
+    /// The read-back of what it delivers.
+    pub read_back: Arc<ReadBack>,
+}
+
+impl Forwarding for RepositoryTrail {
+    fn start(&self) {
+        self.feed.delivery().start();
+        self.read_back.start();
+    }
+
+    fn stop(&self) -> Stopping<'_> {
+        Box::pin(async {
+            self.read_back.stop().await;
+            self.feed.delivery().stop().await;
+        })
+    }
+
+    fn status(&self) -> Status {
+        self.feed.delivery().status()
+    }
+
+    fn read_back(&self) -> Option<read_back::Status> {
+        Some(self.read_back.status())
     }
 }
 
@@ -125,6 +168,9 @@ trait Running: Send {
     /// The trail, to read back as the kind it was started as.
     fn as_any(&self) -> &dyn Any;
 
+    /// How its read-back went ([`Forwarding::read_back`]).
+    fn read_back(&self) -> Option<read_back::Status>;
+
     /// Stops its delivery ([`Forwarding::stop`]).
     fn stop(&self) -> Stopping<'_>;
 }
@@ -140,6 +186,10 @@ impl<S: Send + 'static, R: Forwarding> Running for Started<S, R> {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn read_back(&self) -> Option<read_back::Status> {
+        self.recorder.read_back()
     }
 }
 
@@ -321,6 +371,15 @@ pub enum AuditTrailError {
     /// `destination = "repository"` names no `[audit.repository]`.
     #[error("audit.destination = \"repository\" needs [audit.repository]")]
     NoRepository,
+    /// The read-back ledger could not be opened.
+    #[error("{key} names an audit read-back ledger that cannot be used")]
+    Ledger {
+        /// The key that names the ledger file.
+        key: &'static str,
+        /// Why the ledger cannot be used.
+        #[source]
+        source: LedgerError,
+    },
     /// Another configuration already sends through this spool.
     #[error(
         "the audit spool {spool} is in use by another audit repository configuration; a change to it takes a restart"
@@ -372,14 +431,17 @@ impl FeedClient for Feed {
     }
 }
 
-/// The FHIR Feed trail `settings` describe: the one already running over
-/// the same spool, or a new one, started when a Tokio runtime is running.
+/// The FHIR Feed trail `settings` describe, with its read-back: the one
+/// already running over the same spool, or a new one, started when a Tokio
+/// runtime is running.
 ///
 /// # Errors
 ///
-/// An [`AuditTrailError`] for a repository or spool that cannot be used,
-/// and for a spool another configuration already sends through.
-pub fn feed_trail(settings: &FeedRepositorySettings) -> Result<Arc<FeedAudit>, AuditTrailError> {
+/// An [`AuditTrailError`] for a repository, spool or ledger that cannot be
+/// used, and for a spool another configuration already sends through.
+pub fn feed_trail(
+    settings: &FeedRepositorySettings,
+) -> Result<Arc<RepositoryTrail>, AuditTrailError> {
     let key = settings.spool_dir.as_ref().map_or_else(
         || format!("memory:{}", settings.url),
         |directory| directory.display().to_string(),
@@ -390,6 +452,7 @@ pub fn feed_trail(settings: &FeedRepositorySettings) -> Result<Arc<FeedAudit>, A
                 .map_err(AuditTrailError::Outbound)?;
         let base = client.url().clone();
         let between_rounds = std::time::Duration::from(client.retry().max_backoff);
+        let searching = client.clone();
         let client: Arc<dyn FeedClient> = Arc::new(Feed(client));
         let repository = if settings.cleartext {
             FeedRepository::cleartext(&base, client, between_rounds)
@@ -403,11 +466,44 @@ pub fn feed_trail(settings: &FeedRepositorySettings) -> Result<Arc<FeedAudit>, A
             settings.bounds,
             Content::AuditEvents,
         )?;
-        Ok(FeedAudit::new(
-            Forwarder::fhir_feed(spool, repository),
-            settings.observer.clone(),
-        ))
+        let ledger = Arc::new(ledger(settings.read_back.ledger_file.as_deref())?);
+        let feed = Arc::new(
+            FeedAudit::new(
+                Forwarder::fhir_feed(spool, repository),
+                settings.observer.clone(),
+            )
+            .noting(Arc::new(Noting(Arc::clone(&ledger)))),
+        );
+        let read_back = Arc::new(ReadBack::new(
+            ledger,
+            Arc::clone(&feed),
+            searching,
+            base,
+            settings.read_back.clone(),
+        ));
+        Ok(RepositoryTrail { feed, read_back })
     })
+}
+
+/// The read-back ledger at `file`, or in memory without one: opened, or,
+/// while a check runs, its path checked in place and the ledger held in
+/// memory.
+///
+/// # Errors
+///
+/// [`AuditTrailError::Ledger`] for a file that cannot be used.
+fn ledger(file: Option<&Path>) -> Result<Ledger, AuditTrailError> {
+    let refused = |source| AuditTrailError::Ledger {
+        key: "audit.repository.ledger_file",
+        source,
+    };
+    match file {
+        Some(file) if checking() => {
+            Ledger::inspect(file).map_err(refused)?;
+            Ledger::open(None).map_err(refused)
+        }
+        file => Ledger::open(file).map_err(refused),
+    }
 }
 
 /// The recorder of the BALP records `settings` describe, the access records
@@ -422,7 +518,8 @@ pub fn recorder(
 ) -> Result<Option<Arc<dyn AuditRecorder>>, AuditTrailError> {
     Ok(match (settings.destination, &settings.repository) {
         (AuditDestination::Repository, Some(repository)) => {
-            let trail: Arc<dyn AuditRecorder> = feed_trail(repository)?;
+            let feed: Arc<FeedAudit> = Arc::clone(&feed_trail(repository)?.feed);
+            let trail: Arc<dyn AuditRecorder> = feed;
             Some(trail)
         }
         (AuditDestination::Log, _) => Some(Arc::new(LogFeedAudit)),
@@ -458,8 +555,11 @@ pub fn access_sink(settings: &Settings) -> Result<Option<Arc<dyn AccessSink>>, A
 pub fn indicators(settings: &AuditSettings) -> Result<Vec<Arc<dyn Indicator>>, AuditTrailError> {
     Ok(match (settings.destination, &settings.repository) {
         (AuditDestination::Repository, Some(repository)) => {
-            let trail: Arc<dyn Indicator> = Arc::new(FeedTrail(feed_trail(repository)?));
-            vec![trail]
+            let trail = feed_trail(repository)?;
+            let feed: Arc<dyn Indicator> = Arc::new(FeedTrail(Arc::clone(&trail.feed)));
+            let read_back: Arc<dyn Indicator> =
+                Arc::new(ReadBackIndicator(Arc::clone(&trail.read_back)));
+            vec![feed, read_back]
         }
         _ => Vec::new(),
     })
@@ -483,6 +583,17 @@ pub fn statuses() -> Vec<Status> {
         .unwrap_or_else(PoisonError::into_inner)
         .values()
         .map(|trail| trail.status())
+        .collect()
+}
+
+/// How the read-back of every trail that reads back went, in spool order.
+#[must_use]
+pub fn read_backs() -> Vec<read_back::Status> {
+    TRAILS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .values()
+        .filter_map(|trail| trail.read_back())
         .collect()
 }
 

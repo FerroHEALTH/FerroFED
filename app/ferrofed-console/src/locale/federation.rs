@@ -60,6 +60,8 @@ messages! {
     OrganisationsTitle = "organisations-title",
     /// `Receives the audit records of the identity transactions.`
     RoleAuditFeed = "role-audit-feed",
+    /// `Reads the access records back from the audit repository and checks …`
+    RoleAuditReadBack = "role-audit-read-back",
     /// `Receives the audit record of every transaction.`
     RoleAuditRepository = "role-audit-repository",
     /// `Asks whether a patient's records may be shared, before any node is …`
@@ -90,6 +92,8 @@ messages! {
     RoutesNone = "routes-none",
     /// `Audit feed`
     ServiceAuditFeed = "service-audit-feed",
+    /// `Audit read-back`
+    ServiceAuditReadBack = "service-audit-read-back",
     /// `Audit record repository`
     ServiceAuditRepository = "service-audit-repository",
     /// `Consent pre-filter`

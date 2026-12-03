@@ -208,6 +208,32 @@ impl FeedRepository {
             .clone()
     }
 
+    /// Drops every record `lost` picks, as a repository that deletes a
+    /// record before its time would, and returns how many it dropped.
+    pub fn lose(&self, lost: impl Fn(&str) -> bool) -> usize {
+        let mut records = self
+            .held
+            .records
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let before = records.len();
+        records.retain(|record| !lost(record));
+        before - records.len()
+    }
+
+    /// Replaces every record with what `change` makes of it, as a
+    /// repository that alters a stored record would.
+    pub fn alter(&self, change: impl Fn(&str) -> String) {
+        let mut records = self
+            .held
+            .records
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        for record in records.iter_mut() {
+            *record = change(record);
+        }
+    }
+
     /// How many records the repository answered `503` while it was down.
     #[must_use]
     pub fn refused(&self) -> usize {

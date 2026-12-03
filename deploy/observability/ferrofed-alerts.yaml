@@ -136,6 +136,24 @@ groups:
           severity: page
         annotations:
           summary: The audit spool is full, and exchanges fail as audit failures
+      - alert: FerroFEDAuditRecordNotKept
+        expr: ferrofed_audit_read_back_faulted > 0
+        labels:
+          severity: page
+        annotations:
+          summary: The audit repository lost an access record, or changed its period or labels
+          description: >-
+            The read-back found a record the gateway delivered missing, or
+            kept with another retention period or other security labels.
+            The health report names the fault as audit_read_back_fault.
+            Restore the record from the repository's backup and correct its
+            retention or access rules.
+      - alert: FerroFEDAuditReadBackFailing
+        expr: increase(ferrofed_audit_read_back_failures_total[3h]) >= 3
+        labels:
+          severity: ticket
+        annotations:
+          summary: The gateway cannot read its access records back from the audit repository
   - name: ferrofed-security
     rules:
       - alert: FerroFEDOutboundGateStopped

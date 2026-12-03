@@ -497,6 +497,7 @@ destination = "repository"
 [audit.repository]
 hostname = "gateway.example.org"
 spool_dir = "/var/lib/ferrofed/audit-feed-spool"
+ledger_file = "/var/lib/ferrofed/audit-read-back.redb"
 
 [audit.repository.endpoint]
 url = "https://arr.example.org/fhir"

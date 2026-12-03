@@ -18,6 +18,7 @@
 //! [audit.repository]
 //! hostname = "gateway.example.org"
 //! spool_dir = "/var/lib/ferrofed/audit-feed-spool"
+//! ledger_file = "/var/lib/ferrofed/audit-read-back.redb"
 //!
 //! [audit.repository.endpoint]
 //! url = "https://arr.example.org/fhir"
@@ -44,7 +45,12 @@
 //! development alone, through the protected-payload policy of
 //! [`transport`]: every record names the patient.
 //! A record is stored in the spool before it is delivered; outside
-//! development the spool is a directory, which survives a restart. No
+//! development the spool is a directory, which survives a restart.
+//!
+//! Every `read_back_every` the gateway searches the repository with ITI-81
+//! for the access records it delivered (IHE `RESTful` ATNA §3.81) and
+//! compares each with what it wrote, kept in the ledger at `ledger_file`,
+//! which outside development is required (`crate::audit::read_back`). No
 //! specification governs the shape of the table: our own design.
 
 use ferrohealth_config::units;
@@ -133,6 +139,17 @@ pub struct FeedRepository {
     /// default; a record not stored by then, or by the end of its exchange's
     /// time if that comes first, is an audit failure.
     pub spool_write_timeout: units::Duration,
+    /// The file of the read-back ledger, which holds the request id, the
+    /// retention period and the security labels of each access record
+    /// delivered, and nothing else; required outside development, and kept
+    /// in memory without one.
+    pub ledger_file: Option<PathBuf>,
+    /// How often the gateway reads its access records back from the
+    /// repository with ITI-81, 1 h by default.
+    pub read_back_every: units::Duration,
+    /// How long after it was written an access record is first read back,
+    /// 15 min by default.
+    pub read_back_settle: units::Duration,
 }
 
 impl Default for FeedRepository {
@@ -155,6 +172,11 @@ impl Default for FeedRepository {
             // NOTE: no specification governs this: our own design; a durable write waits out
             // other writers' syncs under load (#1812), so it may take a node's answer time.
             spool_write_timeout: units::Duration::from_secs(10),
+            // NOTE: no specification governs this: our own design; an hourly search finds a
+            // record a repository lost within the hour, at one paged search per round.
+            ledger_file: None,
+            read_back_every: units::Duration::from_mins(60),
+            read_back_settle: units::Duration::from_mins(15),
         }
     }
 }
@@ -193,6 +215,21 @@ pub struct FeedRepositorySettings {
     /// How the repository is reached, as `ferrohealth-smart`'s outbound
     /// client reads it.
     pub endpoint: EndpointSection,
+    /// How the gateway reads its access records back from the repository.
+    pub read_back: ReadBackSettings,
+}
+
+/// How the gateway reads its access records back from the repository,
+/// `ledger_file`, `read_back_every` and `read_back_settle` of
+/// `[audit.repository]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReadBackSettings {
+    /// The ledger file, or `None` for a ledger in memory.
+    pub ledger_file: Option<PathBuf>,
+    /// The time between two read-backs.
+    pub every: std::time::Duration,
+    /// How long after it was written a record is first read back.
+    pub settle: std::time::Duration,
 }
 
 /// The key of the table.
@@ -205,7 +242,7 @@ const KEY: &str = "audit";
 /// [`Error::Missing`] for no `destination` outside development while a
 /// registry or a binding section that records here is configured, for no `[audit.repository]`
 /// under `repository`, and for no `url`, `hostname` or, outside
-/// development, `spool_dir`; [`AccessLogFault::FeedAuditOff`] for `off` outside
+/// development, `spool_dir` or `ledger_file`; [`AccessLogFault::FeedAuditOff`] for `off` outside
 /// development; [`AccessLogFault::AccessAuditLog`] for `log` outside development
 /// while a registry is configured; [`AccessLogFault::FeedAuditRepositoryUnused`] for a repository under
 /// another destination; [`Error::Url`] for a `url` that does not parse;
@@ -274,12 +311,17 @@ fn resolve_repository(
         });
     }
     let url = crate::config::endpoint::checked(&key("endpoint"), &table.endpoint)?;
-    if table.spool_dir.is_none() && profile != Profile::Development {
-        return Err(Error::Missing {
-            key: key("spool_dir"),
-        });
+    for (field, unset) in [
+        ("spool_dir", table.spool_dir.is_none()),
+        ("ledger_file", table.ledger_file.is_none()),
+    ] {
+        if unset && profile != Profile::Development {
+            return Err(Error::Missing { key: key(field) });
+        }
     }
     for (field, zero) in [
+        ("read_back_every", table.read_back_every.is_zero()),
+        ("read_back_settle", table.read_back_settle.is_zero()),
         ("spool_max_size", table.spool_max_size.is_zero()),
         ("spool_max_events", table.spool_max_events == 0),
         ("spool_write_timeout", table.spool_write_timeout.is_zero()),
@@ -322,6 +364,11 @@ fn resolve_repository(
             write_timeout: table.spool_write_timeout.get(),
         },
         endpoint: table.endpoint.clone(),
+        read_back: ReadBackSettings {
+            ledger_file: table.ledger_file.clone(),
+            every: table.read_back_every.get(),
+            settle: table.read_back_settle.get(),
+        },
     })
 }
 

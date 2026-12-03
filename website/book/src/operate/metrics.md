@@ -228,6 +228,10 @@ the unit after a histogram.
 | `ferrofed_audit_delivered_total` | `ferrofed.audit.delivered` | counter | none | the ITI-20 audit messages delivered to the audit repository since the process started |
 | `ferrofed_audit_retries_total` | `ferrofed.audit.retries` | counter | none | the failed attempts to deliver, each followed by a backoff |
 | `ferrofed_audit_refused_total` | `ferrofed.audit.refused` | counter | none | the audit messages the spool refused for want of room under `spool_max_events` or `spool_max_size`, the messages queued for a write counted with those stored; each fails its exchange as an audit failure |
+| `ferrofed_audit_read_back_faulted` | `ferrofed.audit.read_back.faulted` | gauge | none | the access records the last read-back of the FHIR Feed repository found missing, relabelled or kept for another period ([Reading the records back](audit.md#reading-the-records-back)); present only with `destination = "repository"` |
+| `ferrofed_audit_read_back_rounds_total` | `ferrofed.audit.read_back.rounds` | counter | none | the read-backs that ran to the end |
+| `ferrofed_audit_read_back_failures_total` | `ferrofed.audit.read_back.failures` | counter | none | the read-backs that failed: the repository was not reached, refused the search or answered what does not read, or the ledger could not be used |
+| `ferrofed_audit_read_back_unnoted_total` | `ferrofed.audit.read_back.unnoted` | counter | none | the access records noted while the ledger's buffer of 100000 was full, which are never read back |
 | `target_info` | the resource | gauge | `service_name`, `service_version`, `telemetry_sdk_*` | always `1`: the gateway and its version |
 
 Every label value comes from a closed set or from your registry document,
@@ -345,6 +349,7 @@ Operator. Its alerts carry `severity: page` or `severity: ticket`:
 | `FerroFEDIntegrityIncident` | an integrity incident is raised |
 | `FerroFEDRegistryReloadRefused` | a registry reload is refused |
 | `FerroFEDAuditSpoolBacklog`, `FerroFEDAuditRefused` | the audit spool holds over 1000 records for 15 minutes, or refuses one |
+| `FerroFEDAuditRecordNotKept`, `FerroFEDAuditReadBackFailing` | a read-back found an access record missing, relabelled or kept for another period (page), or three read-backs failed in three hours (ticket) |
 | `FerroFEDOutboundGateStopped` | the outbound gate stops a request that would have carried a patient identifier |
 | `FerroFEDWriteUnrecorded` | the record of a write a member was asked to make could not be stored in the place reserved for it, so the write stands unrecorded |
 | `FerroFEDCallerRefusals` | callers are refused at authentication over once a second for 10 minutes, by reason |
