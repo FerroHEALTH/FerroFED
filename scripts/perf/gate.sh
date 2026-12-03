@@ -262,8 +262,10 @@ contact_point_keys() {
 # what a conforming identity assertion and TRC provide (eHDSI SAML Profile
 # 10.0.0 §2.1, §2.3, §4), as national_connector::asserted lists it: each
 # attribute IHE ITI TF-2 3.71.4.2.2.1.1 has a claim for under
-# extensions.ihe_iua, the rest under ehdsi, as the testkit's Claims places
-# them (ferrohealth_smart::federation::EHDSI_IUA_CLAIMS).
+# extensions.ihe_iua, where ferrohealth-smart 0.40 reads it
+# (ferrohealth_smart::federation::EHDSI_IUA_CLAIMS), and every attribute
+# under ehdsi, where 0.39 reads it, since both arms read one plan.
+# TODO(#2274): drop the ehdsi copies of the IUA attributes once the base is on 0.40.
 ncp_token() {
   local dir="$1" purpose="$2" now jti x y jkt header iua ehdsi payload signature
   now="$(date +%s)"
@@ -273,8 +275,8 @@ ncp_token() {
   header="$(printf '{"alg":"RS256","typ":"at+jwt","kid":"%s"}' "$(kid "$dir/signing-key.pem")" | b64url)"
   iua="$(printf '{"subject_name":"Qz9-ncp-subject-name","subject_organization":"Qz9-ncp-hcp-name","subject_organization_id":"urn:oid:2.999.9.72","subject_role":[{"system":"urn:oid:2.999.9","code":"Qz9-ncp-role"}],"purpose_of_use":[{"system":"%s","code":"%s"}],"home_community_id":"urn:oid:2.999.9.73","person_id":"%s"}' \
     "$EHDSI_PURPOSE" "$purpose" "$NCP_PATIENT")"
-  ehdsi="$(printf '{"professional":{"hp_identifier":"urn:oid:2.999.9.71","authentication_method":"urn:oasis:names:tc:SAML:2.0:ac:classes:X509"},"provider":{"facility_type":"Hospital"},"point_of_care":"Qz9-ncp-point-of-care","assertion":{"issuer":"https://ncp-idp.example.test","id":"_Qz9-ncp-ida-1","name_id_format":"urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified","not_before":%s,"not_on_or_after":%s},"trc":{"id":"_Qz9-ncp-trc-1","not_before":%s,"not_on_or_after":%s}}' \
-    "$((now - 60))" "$((now + 3600))" "$((now - 60))" "$((now + 3600))")"
+  ehdsi="$(printf '{"professional":{"hp_identifier":"urn:oid:2.999.9.71","name":"Qz9-ncp-subject-name","hp_professional_role":[{"system":"urn:oid:2.999.9","code":"Qz9-ncp-role"}],"authentication_method":"urn:oasis:names:tc:SAML:2.0:ac:classes:X509"},"provider":{"healthcare_provider_identifier":"urn:oid:2.999.9.72","healthcare_provider_name":"Qz9-ncp-hcp-name","facility_type":"Hospital","home_community_id":"urn:oid:2.999.9.73"},"point_of_care":"Qz9-ncp-point-of-care","purpose_of_use":[{"system":"%s","code":"%s"}],"assertion":{"issuer":"https://ncp-idp.example.test","id":"_Qz9-ncp-ida-1","name_id_format":"urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified","not_before":%s,"not_on_or_after":%s},"trc":{"id":"_Qz9-ncp-trc-1","not_before":%s,"not_on_or_after":%s},"patient":{"id":"%s"}}' \
+    "$EHDSI_PURPOSE" "$purpose" "$((now - 60))" "$((now + 3600))" "$((now - 60))" "$((now + 3600))" "$NCP_PATIENT")"
   payload="$(printf '{"iss":"%s","sub":"%s","aud":"%s","client_id":"%s","iat":%s,"exp":%s,"jti":"%s","scope":"user/aql-*.cruds user/composition-*.cruds user/template-*.cruds","extensions":{"ihe_iua":%s},"cnf":{"jkt":"%s"},"ehdsi":%s}' \
     "$NCP_ISSUER" "$NCP_CLIENT" "$NCP_AUDIENCE" "$NCP_CLIENT" "$now" "$((now + 3600))" "$jti" "$iua" "$jkt" "$ehdsi" | b64url)"
   signature="$(printf '%s.%s' "$header" "$payload" |
@@ -1351,11 +1353,13 @@ GATE
   check "the token is the contact point's" 1 \
     "$(grep -cF "\"iss\":\"$NCP_ISSUER\",\"sub\":\"$NCP_CLIENT\",\"aud\":\"$NCP_AUDIENCE\"" <<< "$payload")"
   check "the token names the TRC patient as the IUA person_id" 1 "$(grep -cF "\"person_id\":\"$NCP_PATIENT\"" <<< "$payload")"
+  check "the token names the TRC patient where 0.39 reads it" 1 "$(grep -cF "\"patient\":{\"id\":\"$NCP_PATIENT\"}" <<< "$payload")"
   local treatment="\"purpose_of_use\":[{\"system\":\"$EHDSI_PURPOSE\",\"code\":\"TREATMENT\"}]"
-  check "the token declares treatment" 1 "$(grep -cF "$treatment" <<< "$payload")"
+  check "the token declares treatment in both places" 2 "$(grep -oF "$treatment" <<< "$payload" | wc -l | tr -d ' ')"
   local field missing=""
   for field in hp_identifier '"subject_name"' '"subject_role"' authentication_method \
     '"subject_organization_id"' '"subject_organization"' facility_type home_community_id \
+    '"name"' hp_professional_role healthcare_provider_identifier healthcare_provider_name \
     point_of_care '"issuer":"https://ncp-idp' '"id":"_Qz9-ncp-ida-1"' name_id_format \
     '"id":"_Qz9-ncp-trc-1"' not_before not_on_or_after; do
     grep -qF "$field" <<< "$payload" || missing="$missing $field"
