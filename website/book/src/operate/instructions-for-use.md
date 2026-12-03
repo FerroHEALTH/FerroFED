@@ -316,6 +316,14 @@ system in relation to its intended purpose". The full list is
 [Limitations](../evaluate/what-ferrofed-claims.md#limitations); the ones a
 deployment in the EU must plan for are:
 
+- **The gateway cannot see who reads an access record at the repository.**
+  It reads its access records back from the Audit Record Repository and
+  pages when one is missing, relabelled or kept for another period
+  ([Reading the records back](audit.md#reading-the-records-back)). Whether
+  the repository lets only the readers a record's labels allow read it is
+  the repository's to enforce and cannot be read back: set its access
+  rules by the labels when you set it up, and check them at each change
+  (Regulation (EU) 2025/327 Annex II 3.4; hazard L-07).
 - **The European exchange format covers four of the six categories, and
   receives three.** The gateway serves the patient summary on its FHIR R4
   face and receives patient summaries there (Annex II, points 2.1 to 2.3).
