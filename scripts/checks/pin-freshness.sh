@@ -887,6 +887,7 @@ zizmor	zizmorcore/zizmor
 actionlint	rhysd/actionlint
 shellcheck	koalaman/shellcheck
 hadolint	hadolint/hadolint
+cargo-deny	EmbarkStudios/cargo-deny
 kubeconform	yannh/kubeconform
 lychee	lycheeverse/lychee
 promtool	prometheus/prometheus
