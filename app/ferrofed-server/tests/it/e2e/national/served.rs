@@ -123,12 +123,101 @@ fn told_the_relayed_caller(journal: &[Capture], at: &str) -> TestResult {
                 "GDPR Art 5(1)(c): {at} saw {name}"
             );
         }
-        let patient = PATIENT.value();
-        for value in [patient.as_bytes(), b"person_id".as_slice()] {
-            assert!(!capture.contains(value), "N33: {at} saw the IUA person_id");
-        }
+        assert!(
+            !capture.contains(b"person_id"),
+            "N33: {at} saw the IUA person_id claim in {} {}",
+            capture.method,
+            capture.path
+        );
+        assert!(
+            !carries_the_patient(capture, PATIENT.value().as_bytes()),
+            "N33: {at} saw the TRC patient's identifier in {} {}",
+            capture.method,
+            capture.path
+        );
     }
     Ok(())
+}
+
+/// Whether `capture` is the connector's own write: a `POST` of a
+/// `MedicationDispense` whose body is byte for byte the dispensation the
+/// connector sent.
+fn the_connectors_write(capture: &Capture) -> bool {
+    capture.method == "POST"
+        && capture.path.ends_with("/MedicationDispense")
+        && capture.body == dispensation().into_bytes()
+}
+
+/// Whether `value` occurs in `capture` where the gateway composes it: the
+/// path, the query and the headers of every request, and the body of every
+/// request but the connector's own write, whose payload names the patient it
+/// dispensed to and passes through as sent.
+// NOTE: Federation Tier §5.4 scope note and N33: a client-supplied write payload passes through
+// unmodified (N22); an electronic dispensation is of a natural person (EHDS Annex I point 3).
+fn carries_the_patient(capture: &Capture, value: &[u8]) -> bool {
+    if the_connectors_write(capture) {
+        Capture {
+            body: Vec::new(),
+            ..capture.clone()
+        }
+        .contains(value)
+    } else {
+        capture.contains(value)
+    }
+}
+
+#[test]
+fn the_patient_value_is_refused_everywhere_but_the_connectors_write_payload() {
+    let patient = PATIENT.value();
+    let value = patient.as_bytes();
+    let write = Capture {
+        method: "POST".to_owned(),
+        path: format!("/fhir/{EHR_A}/MedicationDispense"),
+        query: None,
+        headers: vec![("content-type".to_owned(), b"application/fhir+json".to_vec())],
+        body: dispensation().into_bytes(),
+    };
+    assert!(
+        write.contains(value),
+        "the connector's dispensation names its patient"
+    );
+    assert!(
+        !carries_the_patient(&write, value),
+        "the connector's write payload passes through as sent"
+    );
+    let mut header = write.clone();
+    header
+        .headers
+        .push(("x-patient".to_owned(), value.to_vec()));
+    assert!(
+        carries_the_patient(&header, value),
+        "a header the gateway composes"
+    );
+    let mut query = write.clone();
+    query.query = Some(format!("patient={patient}"));
+    assert!(carries_the_patient(&query, value), "the query");
+    let read = Capture {
+        method: "GET".to_owned(),
+        body: dispensation().into_bytes(),
+        ..write.clone()
+    };
+    assert!(carries_the_patient(&read, value), "a read's body");
+    let composed = Capture {
+        body: format!("{{\"subject\":\"{patient}\"}}").into_bytes(),
+        ..write.clone()
+    };
+    assert!(
+        carries_the_patient(&composed, value),
+        "a write body the connector did not send"
+    );
+    let elsewhere = Capture {
+        path: format!("/fhir/{EHR_A}/MedicationRequest"),
+        ..write
+    };
+    assert!(
+        carries_the_patient(&elsewhere, value),
+        "the same body posted anywhere else"
+    );
 }
 
 /// The connector's answers the access records are joined to.
