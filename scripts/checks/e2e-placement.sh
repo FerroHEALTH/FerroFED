@@ -120,6 +120,32 @@ check_workflow() {
     echo "::error file=$file::the conclusion job of $file no longer needs the e2e job, so a failed container test does not block a merge." >&2
     fail=1
   fi
+  # The differential tests the e2e job leaves out run in e2e-differential,
+  # held to the same gate, scope, condition and conclusion (#2279).
+  if grep -q -F 'not test(/^e2e::differential::/)' <<< "$(job_of "$file" e2e)"; then
+    job="$(job_of "$file" e2e-differential)"
+    if [[ -z "$job" ]]; then
+      echo "::error file=$file::the e2e job of $file leaves out e2e::differential:: and no e2e-differential job runs it." >&2
+      fail=1
+    else
+      if ! grep -q -E '^[[:space:]]*FERROFED_E2E: "1"' <<< "$job"; then
+        echo "::error file=$file::the e2e-differential job of $file no longer sets FERROFED_E2E to 1, so no differential test runs." >&2
+        fail=1
+      fi
+      if ! grep -q -F -e '--workspace' <<< "$job" || ! grep -q -F -e "-E 'test(/^e2e::differential::/)'" <<< "$job"; then
+        echo "::error file=$file::the e2e-differential job of $file no longer runs test(/^e2e::differential::/) across the workspace." >&2
+        fail=1
+      fi
+      if grep -E '^    if:' <<< "$job" | grep -q -v -x -F "    if: ${E2E_IF}"; then
+        echo "::error file=$file::the e2e-differential job of $file runs on a condition other than ${E2E_IF}." >&2
+        fail=1
+      fi
+    fi
+    if ! job_of "$file" conclusion | grep -q -x -E '      - e2e-differential'; then
+      echo "::error file=$file::the conclusion job of $file no longer needs the e2e-differential job, so a failed differential test does not block a merge." >&2
+      fail=1
+    fi
+  fi
   if trigger_of "$file" | grep -q -E '^[[:space:]]+paths(-ignore)?:'; then
     echo "::error file=$file::$file filters its triggers by path, so a change outside the filter runs no e2e job." >&2
     fail=1
@@ -267,6 +293,19 @@ self_test() {
   expect_workflow 1 "with a pull request trigger filtered by path"
   workflow "$e2e_on" "$e2e_ok" "$journeys_on" "$journeys_ok" "" "" '  pull_request:\n    paths-ignore:\n      - "docs/**"'
   expect_workflow 1 "with a pull request trigger that ignores a path"
+  local split="cargo nextest run --locked --workspace -E '(package(ferrofed-testkit) or test(/^e2e::/)) and not test(/^e2e::differential::/)'"
+  local differential="cargo nextest run --locked --workspace -E 'test(/^e2e::differential::/)'"
+  local both=$'e2e\n      - e2e-differential'
+  workflow "$e2e_on" "$split" "$journeys_on" "$journeys_ok" "" "$both"
+  expect_workflow 1 "leaving out e2e::differential:: with no e2e-differential job"
+  printf '  e2e-differential:\n    needs: detect\n    if: %s\n    env:\n      %s\n    steps:\n      - run: %s\n' "$E2E_IF" "$e2e_on" "$differential" >> "$job"
+  expect_workflow 0 "leaving out e2e::differential:: for the e2e-differential job"
+  workflow "$e2e_on" "$split" "$journeys_on" "$journeys_ok"
+  printf '  e2e-differential:\n    needs: detect\n    if: %s\n    env:\n      %s\n    steps:\n      - run: %s\n' "$E2E_IF" "$e2e_on" "$differential" >> "$job"
+  expect_workflow 1 "with a conclusion that does not need the e2e-differential job"
+  workflow "$e2e_on" "$split" "$journeys_on" "$journeys_ok" "" "$both"
+  printf '  e2e-differential:\n    needs: detect\n    if: %s\n    env:\n      %s\n    steps:\n      - run: %s\n' "$E2E_IF" 'FERROFED_E2E: "0"' "$differential" >> "$job"
+  expect_workflow 1 "with an e2e-differential job without the gate"
   printf 'jobs:\n  test:\n    env:\n      FERROFED_E2E: "1"\n    steps:\n      - run: cargo nextest run --workspace -E %s\n' "$filter" > "$job"
   expect_workflow 1 "with no e2e job"
   printf 'jobs:\n  e2e:\n    env:\n      FERROFED_E2E: "1"\n    steps:\n      - run: %s\n' "$e2e_ok" > "$job"

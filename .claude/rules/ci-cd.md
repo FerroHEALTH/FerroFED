@@ -212,7 +212,10 @@ request opened before the fragments, unless the `no-changelog` label is set);
 `dependency-review-action` on pull requests; the `e2e (containers)` job,
 which sets `FERROFED_E2E=1` and runs the container-backed tests against the
 digest-pinned node images (`.claude/memory/e2e-gate.md`), and uploads the
-gated JUnit report, the node profile findings and the differential report;
+gated JUnit report and the node profile findings; the `e2e (differential)`
+job, which runs the differential run on a runner of its own after building
+the reference implementation's image in a step of its own, and uploads the
+differential report;
 the `journeys (browser)` job, which sets `FERROFED_JOURNEYS=1` and runs the
 testkit's browser journeys in headless Chrome at the pinned Chrome for
 Testing release, with FerroUI's modules loaded and refused (`console-ui.md`

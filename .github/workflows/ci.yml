@@ -1098,50 +1098,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A shared key, so the e2e-differential job can read this build cache.
       - uses: ./.github/actions/setup-rust
+        with:
+          cache-shared-key: e2e
       - uses: ./.github/actions/fhir-packages
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-nextest
-      # The local Maven repository the reference implementation is built
-      # against (#1024), so the differential run needs no download from Maven
-      # Central once a run has saved it. The key is the provenance record,
-      # which holds the vendored commit and the manifest's sha256. This is a
-      # test lane: no release is built from this cache. It is saved below,
-      # only after the run passed and without Maven's failure markers (#2216).
-      - name: Restore the reference implementation's Maven repository
-        id: reference-maven
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/reference-maven
-          key: reference-maven-${{ hashFiles('docs/specs/federation-ref/PROVENANCE.md') }}
-          restore-keys: reference-maven-
       # The testkit's whole suite, and every other crate's container tests
       # alone, since the test job already runs the rest offline. Every
-      # feature is on, so the PostgreSQL store's tests run too.
-      - env:
-          FERROFED_E2E_MAVEN_REPOSITORY: ${{ runner.temp }}/reference-maven
-        run: >-
+      # feature is on, so the PostgreSQL store's tests run too. The
+      # differential run against the reference implementation runs in the
+      # e2e-differential job instead, on a runner of its own (#2279).
+      - run: >-
           cargo nextest run --profile ci --locked --workspace --all-features
-          -E 'package(ferrofed-testkit) or test(/^e2e::/)'
+          -E '(package(ferrofed-testkit) or test(/^e2e::/)) and not test(/^e2e::differential::/)'
           --no-tests=pass
-      # Maven records a download it could not make as a `*.lastUpdated` file
-      # and reads it back instead of asking again, so none is saved (#2216).
-      # The build container wrote the repository as root.
-      - name: Drop Maven's failure markers from the reference repository
-        if: ${{ steps.reference-maven.outputs.cache-hit != 'true' }}
-        env:
-          REFERENCE_MAVEN: ${{ runner.temp }}/reference-maven
-        run: |
-          if [[ -d "$REFERENCE_MAVEN" ]]; then
-            sudo find "$REFERENCE_MAVEN" -name '*.lastUpdated' -type f -delete
-          fi
-      - name: Save the reference implementation's Maven repository
-        if: ${{ steps.reference-maven.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/reference-maven
-          key: ${{ steps.reference-maven.outputs.cache-primary-key }}
       # The JUnit report of the gated run, for the conformance report.
       - name: Upload the gated JUnit report
         if: ${{ !cancelled() }}
@@ -1161,6 +1134,84 @@ jobs:
           path: target/conformance/node-profile/
           if-no-files-found: error
           retention-days: 30
+
+  # The differential run against the reference implementation (#94, #2279;
+  # no specification governs it: our own design), on a runner of its own.
+  # It compares answers under a four-second per-node timeout, so it does not
+  # share a runner with the e2e job's container suites: beside them, a node
+  # held a create past that timeout (run 47227888339), where an idle node
+  # answers in milliseconds. The reference implementation's image is built in
+  # a step of its own first, so a build that cannot get its dependencies fails
+  # that step as an infrastructure failure, never as a differential verdict.
+  e2e-differential:
+    name: e2e (differential)
+    needs: detect
+    if: github.event_name != 'merge_group' && needs.detect.outputs.cargo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      FERROFED_E2E: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The e2e job's build cache, read and never saved here: that job builds
+      # every crate's tests, this one a subset of them.
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-shared-key: e2e
+          cache-save-if: "false"
+      - uses: ./.github/actions/fhir-packages
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-nextest
+      # The local Maven repository the reference implementation is built
+      # against (#1024). The key is the provenance record, which holds the
+      # vendored commit and the manifest's sha256. Restored under that exact
+      # key, Maven runs offline and asks Maven Central nothing. This is a
+      # test lane: no release is built from this cache. It is saved once the
+      # image is built, without Maven's failure markers (#2216).
+      - name: Restore the reference implementation's Maven repository
+        id: reference-maven
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/reference-maven
+          key: reference-maven-${{ hashFiles('docs/specs/federation-ref/PROVENANCE.md') }}
+          restore-keys: reference-maven-
+      - name: Build the reference implementation's image (infrastructure)
+        env:
+          FERROFED_E2E_MAVEN_REPOSITORY: ${{ runner.temp }}/reference-maven
+          FERROFED_E2E_MAVEN_OFFLINE: ${{ steps.reference-maven.outputs.cache-hit == 'true' && '1' || '0' }}
+        run: >-
+          cargo nextest run --profile ci --locked --package ferrofed-testkit --all-features
+          -E 'test(=e2e::differential::the_pinned_reference_implementation_builds)'
+      # Maven records a download it could not make as a `*.lastUpdated` file
+      # and reads it back instead of asking again, so none is saved (#2216).
+      # The build container wrote the repository as root.
+      - name: Drop Maven's failure markers from the reference repository
+        if: ${{ steps.reference-maven.outputs.cache-hit != 'true' }}
+        env:
+          REFERENCE_MAVEN: ${{ runner.temp }}/reference-maven
+        run: |
+          if [[ -d "$REFERENCE_MAVEN" ]]; then
+            sudo find "$REFERENCE_MAVEN" -name '*.lastUpdated' -type f -delete
+          fi
+      - name: Save the reference implementation's Maven repository
+        if: ${{ steps.reference-maven.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/reference-maven
+          key: ${{ steps.reference-maven.outputs.cache-primary-key }}
+      # Every crate's differential tests, one at a time (the differential test
+      # group of .config/nextest.toml), against the image the step above built.
+      - name: The differential run
+        env:
+          FERROFED_E2E_MAVEN_REPOSITORY: ${{ runner.temp }}/reference-maven
+        run: >-
+          cargo nextest run --profile ci --locked --workspace --all-features
+          -E 'test(/^e2e::differential::/)'
       # The differential run against the reference implementation (#94)
       # writes one Markdown report and one TSV of differences per test, each
       # difference with its verdict; a run that never reached the report
@@ -1737,6 +1788,7 @@ jobs:
       - test
       - binding-tests
       - e2e
+      - e2e-differential
       - perf
       - instructions
       - conformance-report
