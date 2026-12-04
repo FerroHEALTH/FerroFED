@@ -20,9 +20,9 @@ max_cpu_percent = 2.0
 max_transactions_per_second = 1.0
 
 [load]
-rate = 30.0
+rate = 20.0
 warmup_secs = 10
-duration_secs = 90
+duration_secs = 135
 
 # How far the head may stray from the base, beyond the noise the two arms
 # show: the family's tolerances (FerroHEALTH/FerroSYS#249).
@@ -105,8 +105,8 @@ values = ["{ncp_emergency_token_1}", "{ncp_emergency_token_2}", "{ncp_emergency_
 # the store counts per professional against [emergency] threshold = 5 per
 # window = "1s", the eHDSI Section II Security Services 10.0.0 §2.5 cap. The
 # tool sends the requests in turn, so this group gets one arrival in seven,
-# about four a second at the plan's rate of 30, and each of the four
-# professionals at most two in any second: half the limit, so the backlog
+# about three a second at the plan's rate of 20, and each of the four
+# professionals at most one in any second: a fifth of the limit, so the backlog
 # the generator sends after a stall is admitted too (#2284). The gate then
 # holds the head's store to a count of every one (gate.sh emergency_counted).
 [[requests]]

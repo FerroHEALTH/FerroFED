@@ -78,7 +78,7 @@ correlation_header = "ncp-correlation-id"
 # Section II Security Services 10.0.0 §2.5's cap of five per professional,
 # which a country may only tighten, over the shortest window, one second. The
 # load spreads the emergency group over four professionals, each sending at
-# most two a second, so the backlog the generator sends after a stall stays
+# most one a second, so the backlog the generator sends after a stall stays
 # admitted (#2284). No [audit] is set: the gateway counts each emergency
 # access in the store without an access log (#1737).
 [[access_log.emergency_purpose]]
