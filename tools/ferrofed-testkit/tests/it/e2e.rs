@@ -26,6 +26,7 @@ use testcontainers::core::{CmdWaitFor, ExecCommand};
 use uuid::Uuid;
 
 mod admission;
+mod differential;
 mod node_profile;
 
 /// The fixed `ehr_id` the first patient has on node A.

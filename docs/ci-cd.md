@@ -157,14 +157,21 @@ whose `e2e (containers)` job failed or is still running has no green
 --workspace -E 'package(ferrofed-testkit) or test(/^e2e::/)'` with Docker
 running.
 
-The same job runs the differential run against the Federation Tier
-reference implementation (#94), which the testkit builds from the vendored
-source at its pinned commit on the digest-pinned Maven and Java images of
-`docs/VERSIONS.md`. Each of its two tests writes a Markdown report and a TSV
-of differences to `target/differential/`, and the job uploads the directory
-as the `differential-report` artifact whatever the tests concluded. A test
-fails when it finds a difference its register does not adjudicate, or no
-longer finds one the register holds.
+The `e2e (differential)` job runs the differential run against the
+Federation Tier reference implementation (#94), which the testkit builds from
+the vendored source at its pinned commit on the digest-pinned Maven and Java
+images of `docs/VERSIONS.md`. It runs on a runner of its own and its two
+tests one at a time (#2279): they compare answers under a four-second
+per-node timeout, and beside the `e2e (containers)` job's suites a node held
+a create past it, where an idle node answers in milliseconds. The job builds
+the image in a step of its own first, against the Maven repository its cache
+restores; restored under its exact key, Maven runs offline. A build that
+cannot get a dependency fails that step as `ReferenceError::Download`, an
+infrastructure failure, never a differential verdict. Each test writes a
+Markdown report and a TSV of differences to `target/differential/`, and the
+job uploads the directory as the `differential-report` artifact whatever the
+tests concluded. A test fails when it finds a difference its register does
+not adjudicate, or no longer finds one the register holds.
 
 `conformance report` writes the report of the specification's section 16.4
 (#92). The `ci` nextest profile writes a JUnit report and runs past a

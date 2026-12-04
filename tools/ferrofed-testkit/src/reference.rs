@@ -24,7 +24,12 @@
 //! [`MAVEN_REPOSITORY_VARIABLE`] names a host directory, that directory is
 //! the repository, so a run whose directory a CI cache restored needs no
 //! download, and Maven retries a download that fails
-//! ([`MAVEN_RETRIES`] times).
+//! ([`MAVEN_RETRIES`] times). When [`MAVEN_OFFLINE_VARIABLE`] is `1` as
+//! well, which the CI lane sets when it restored the repository under its
+//! exact key, Maven runs offline and asks no remote at all. A build that
+//! failed for a download it could not make, or for one the offline
+//! repository lacks, is [`ReferenceError::Download`]: an infrastructure
+//! failure of the harness, never a differential verdict.
 //!
 //! The image is built at most once per process, and under an advisory lock
 //! file, so two test processes never run Maven at once; a process that finds
@@ -97,6 +102,11 @@ const LOG_TAIL: usize = 6_000;
 /// repository in; unset, the repository lives and dies with the build
 /// container.
 pub const MAVEN_REPOSITORY_VARIABLE: &str = "FERROFED_E2E_MAVEN_REPOSITORY";
+
+/// The environment variable that, set to `1` beside
+/// [`MAVEN_REPOSITORY_VARIABLE`], runs Maven offline against that repository
+/// (<https://maven.apache.org/ref/current/maven-embedder/cli.html>, `-o`).
+pub const MAVEN_OFFLINE_VARIABLE: &str = "FERROFED_E2E_MAVEN_OFFLINE";
 
 /// How many times Maven retries a download that fails, the Maven Resolver
 /// setting `aether.transport.http.retryHandler.count`
@@ -179,6 +189,16 @@ pub enum ReferenceError {
     /// Docker could not say whether the image is already built.
     #[error("Docker could not be asked for the reference implementation's image")]
     Inspect(#[source] Error),
+    /// Maven could not download what the build needs, or ran offline
+    /// against a repository that lacks it: an infrastructure failure of the
+    /// harness, never a differential verdict.
+    #[error(
+        "the reference implementation's build could not get its dependencies (an infrastructure failure, not a differential verdict); Maven's output ends:\n{log}"
+    )]
+    Download {
+        /// The tail of Maven's standard output and error.
+        log: String,
+    },
     /// Maven ran and did not package the reference implementation.
     #[error(
         "the reference implementation's Maven build exited with {}; its output ends:\n{log}",
@@ -244,7 +264,8 @@ impl Reference {
     /// Returns [`ReferenceError::Fetch`] or [`ReferenceError::Digest`] when
     /// the manifest cannot be had at its pin, [`ReferenceError::Repository`]
     /// when Maven's repository directory cannot be created,
-    /// [`ReferenceError::Build`] when Maven fails,
+    /// [`ReferenceError::Download`] when Maven cannot get a dependency,
+    /// [`ReferenceError::Build`] when Maven fails otherwise,
     /// [`ReferenceError::Container`] when Docker refuses the build or the
     /// container,
     /// [`ReferenceError::Harness`] when the database cannot be started, and
@@ -327,6 +348,18 @@ impl Reference {
     }
 }
 
+/// Builds the reference implementation's image, or finds it in the local
+/// Docker daemon, without starting it, so a lane can build it in a step of
+/// its own before the differential run.
+///
+/// # Errors
+///
+/// Returns the errors [`Reference::start`] returns before it starts a
+/// container.
+pub async fn image() -> Result<(), ReferenceError> {
+    build().await.map(|_| ())
+}
+
 /// Returns the origin a container reaches a host listener on `port` at.
 #[must_use]
 pub fn container_origin(port: u16) -> String {
@@ -356,7 +389,12 @@ async fn build_once() -> Result<GenericImage, ReferenceError> {
     if exists(&tag).await? {
         return Ok(GenericImage::new(IMAGE.to_owned(), tag));
     }
-    let jar = package(manifest().await?, repository.as_deref()).await?;
+    let jar = package(
+        manifest().await?,
+        repository.as_deref(),
+        offline(repository.as_deref()),
+    )
+    .await?;
     retry::build(|| {
         GenericBuildableImage::new(IMAGE, tag.clone())
             .with_dockerfile_string(dockerfile.clone())
@@ -449,8 +487,13 @@ async fn lock(path: &Path, wait: Duration) -> Result<File, ReferenceError> {
 
 /// Runs Maven over the vendored source and the manifest `pom` in a
 /// container, with the host directory `repository` as its local repository
-/// when one is given, and returns the jar it packages.
-async fn package(pom: Vec<u8>, repository: Option<&str>) -> Result<Vec<u8>, ReferenceError> {
+/// when one is given, offline when `offline` is set, and returns the jar it
+/// packages.
+async fn package(
+    pom: Vec<u8>,
+    repository: Option<&str>,
+    offline: bool,
+) -> Result<Vec<u8>, ReferenceError> {
     let stage = "Maven build";
     let build = retry::start(|| {
         let request = MAVEN
@@ -459,7 +502,7 @@ async fn package(pom: Vec<u8>, repository: Option<&str>) -> Result<Vec<u8>, Refe
             .with_working_dir(BUILD_DIRECTORY)
             .with_copy_to(format!("{BUILD_DIRECTORY}/pom.xml"), pom.clone())
             .with_copy_to(format!("{BUILD_DIRECTORY}/src"), Path::new(SOURCE))
-            .with_cmd(maven_command())
+            .with_cmd(maven_command(offline))
             .with_startup_timeout(BUILD_BUDGET);
         match repository {
             Some(path) => request.with_mount(Mount::bind_mount(path, REPOSITORY_TARGET)),
@@ -473,9 +516,11 @@ async fn package(pom: Vec<u8>, repository: Option<&str>) -> Result<Vec<u8>, Refe
         .await
         .map_err(|source| ReferenceError::Container { stage, source })?;
     if code != Some(0) {
-        return Err(ReferenceError::Build {
-            code,
-            log: tail(&build).await,
+        let log = tail(&build).await;
+        return Err(if undownloaded(&log) {
+            ReferenceError::Download { log }
+        } else {
+            ReferenceError::Build { code, log }
         });
     }
     build
@@ -503,23 +548,48 @@ fn jar() -> Result<String, ReferenceError> {
 /// Returns the arguments Maven packages the reference implementation with.
 ///
 /// Maven runs in batch mode without its download progress, so a failure's
-/// tail shows Maven's own error. It asks the remote again for a release or
-/// a download the shared local repository records as missing or failed, so
-/// one miss of a run is never read back by every later build of it
-/// (<https://maven.apache.org/ref/current/maven-embedder/cli.html>, `-U` and
-/// `-UA`).
-fn maven_command() -> [String; 9] {
-    [
+/// tail shows Maven's own error. Online, it asks the remote again for a
+/// release or a download the shared local repository records as missing or
+/// failed, so one miss of a run is never read back by every later build of
+/// it; offline, it asks no remote
+/// (<https://maven.apache.org/ref/current/maven-embedder/cli.html>, `-U`,
+/// `-UA` and `-o`).
+fn maven_command(offline: bool) -> Vec<String> {
+    let mut command = vec![
         "mvn".to_owned(),
         "--batch-mode".to_owned(),
         "--no-transfer-progress".to_owned(),
-        "--update-snapshots".to_owned(),
-        "--update-artifacts".to_owned(),
+    ];
+    if offline {
+        command.push("--offline".to_owned());
+    } else {
+        command.extend([
+            "--update-snapshots".to_owned(),
+            "--update-artifacts".to_owned(),
+        ]);
+    }
+    command.extend([
         format!("-Dmaven.repo.local={REPOSITORY_TARGET}"),
         format!("-Daether.transport.http.retryHandler.count={MAVEN_RETRIES}"),
         "package".to_owned(),
         "-DskipTests".to_owned(),
-    ]
+    ]);
+    command
+}
+
+/// Whether the tail `log` of a failed Maven build shows a download it could
+/// not make (`Could not transfer`, the Maven Resolver's wording for a remote
+/// that refused or failed) or one an offline build could not make (`in
+/// offline mode`).
+fn undownloaded(log: &str) -> bool {
+    log.contains("Could not transfer") || log.contains("in offline mode")
+}
+
+/// Whether Maven runs offline: [`MAVEN_OFFLINE_VARIABLE`] is `1` and a
+/// repository was given to run offline against.
+fn offline(repository: Option<&str>) -> bool {
+    repository.is_some()
+        && std::env::var_os(MAVEN_OFFLINE_VARIABLE).is_some_and(|value| value == "1")
 }
 
 /// Returns the host directory [`MAVEN_REPOSITORY_VARIABLE`] names, created
@@ -617,6 +687,30 @@ mod tests {
             jar().expect("the declared version should name the jar"),
             format!("target/openehr-federation-ref-{declared}.jar")
         );
+    }
+
+    #[test]
+    fn a_refused_or_offline_download_is_told_from_a_failed_build() {
+        assert!(undownloaded(
+            "[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429"
+        ));
+        assert!(undownloaded(
+            "[ERROR] Cannot access central (https://repo.maven.apache.org/maven2) in offline mode and the artifact org.example:a:jar:1 has not been downloaded from it before."
+        ));
+        assert!(!undownloaded(
+            "[ERROR] COMPILATION ERROR : cannot find symbol"
+        ));
+    }
+
+    #[test]
+    fn offline_maven_asks_no_remote_and_online_maven_asks_again() {
+        let offline = maven_command(true);
+        assert!(offline.contains(&"--offline".to_owned()));
+        assert!(!offline.contains(&"--update-snapshots".to_owned()));
+        let online = maven_command(false);
+        assert!(!online.contains(&"--offline".to_owned()));
+        assert!(online.contains(&"--update-snapshots".to_owned()));
+        assert!(online.contains(&"--update-artifacts".to_owned()));
     }
 
     #[test]
