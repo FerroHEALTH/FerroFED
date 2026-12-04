@@ -98,32 +98,21 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
-### To v0.0.23, from v0.0.22
+### To v0.0.24, from v0.0.23
 
-- A map-mode member of `Electronic-Prescriptions` needs
-  `[eehrxf.terminology]`: the gateway writes a mapped prescription's language
-  only once that server answers that `eHDSILanguage` holds the composition's
-  language and territory, so without one the member's orders are unread and
-  it is named in `node-error`
-  ([The map mode](../integrate/prescription-members.md#the-map-mode), #2035).
-- A member that receives discharge reports needs FerroBRIDGE's discharge
-  report template v1.1.0
-  (`openEHR-EHR-COMPOSITION.ferrobridge_discharge_report.v1.1.0`) uploaded
-  beside v1.0.0: a received report is written under v1.1.0, whose context
-  holds the Comment that names what the composition does not carry.
-  Compositions written under v1.0.0 stay, and are still listed and read
-  ([Discharge reports the gateway receives](../integrate/discharge-reports.md#discharge-reports-the-gateway-receives)).
-- Point the laboratory `[[fhir.receive]]` table's `template` at
-  `ferrobridge_laborbericht.opt`, which `eehrxf` ships: the
-  `KDS_Laborbericht` template with the report composition's Comment added.
-  Upload it to the member that stores received laboratory reports before
-  you upgrade
-  ([A laboratory report](../evaluate/receiving-documents.md#a-laboratory-report)).
-- A root named in an outbound table's `trust_roots_file` must have a CRL or
-  an OCSP responder that answers, or every connection over it fails closed.
-  Move the roots of a private PKI that publishes no revocation service to
-  the table's `trust_roots_without_revocation_file`
-  ([The endpoint table of a service](service-endpoints.md#the-endpoint-table-of-a-service)).
+- Outside the development profile, `[audit.repository]` needs
+  `ledger_file`, the ledger the gateway reads its access records back
+  against. `config check` refuses a configuration without it. Put it on the
+  volume that holds `spool_dir`, for example
+  `ledger_file = "/var/lib/ferrofed/audit-read-back.redb"`. The credential
+  of `[audit.repository.endpoint]` must also let the gateway search the
+  repository with ITI-81
+  ([Reading the records back](audit.md#reading-the-records-back), #2252).
+- A client that names version `1.0.0` of
+  `eu.ferrofed.eehrxf::laboratory-report`, `discharge-report`,
+  `imaging-report` or `vaccination-history` now gets `404`: name `1.1.0`.
+  The medication and patient summary queries stay at `1.0.0`
+  ([Stored queries](../integrate/stored-queries.md), #2192).
 
 ### Earlier releases
 

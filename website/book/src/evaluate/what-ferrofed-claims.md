@@ -93,6 +93,14 @@ These are the ones to know before you deploy FerroFED; the
   no copy, so who reads the records is the repository's, and it keeps each
   for the period the record states from `[access_log.retention]`, at least
   three years ([How long a record is kept](../operate/access-log.md#how-long-a-record-is-kept)).
+  The gateway reads its records back from the repository and pages when
+  one is missing, relabelled or kept for another period
+  ([Reading the records back](../operate/audit.md#reading-the-records-back)),
+  which brings hazard L-07 of the
+  [clinical safety risk file](clinical-safety.md) to S3, P1
+  ([#2252](https://github.com/FerroHEALTH/FerroFED/issues/2252)). Whether
+  the repository lets only the readers a label allows read a record is the
+  repository's alone.
   FerroFED ships no category map: until you declare one in
   `[access_log]`, the categories of the data an access reached are recorded
   `ehds-unclassified`. The record names the professional the token names,
