@@ -75,6 +75,7 @@ as a broken command, is fixed in the same change.
 | v0.0.21 | 2026-11-25 | see below | 101 to 104, below | the v0.0.21 version bump |
 | v0.0.22 | 2026-11-26 | see below | 105 to 107, below | the v0.0.22 version bump |
 | v0.0.23 | 2026-11-30 | see below | 108 and 109, below | the v0.0.23 version bump |
+| v0.0.24 | 2026-12-04 | see below | 110 and 111, below | the v0.0.24 version bump |
 
 ### Findings of 2026-10-06
 
@@ -798,6 +799,43 @@ Against Art 28(b), no limitation was left out:
   ([#2246](https://github.com/FerroHEALTH/FerroFED/issues/2246)).
 - The laboratory reports page says a member's `KDS_Laborbericht` composition
   is read only with that template named as a parent.
+
+No text suggested a use outside the intended purpose, (c).
+
+### Findings of 2026-12-04
+
+The review at the v0.0.24 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet, the claims page, the instructions for use, the
+Upgrading page, the audit trail page and the assembled release notes.
+Every other page of the book, `SUPPORT.md`, `SECURITY.md`, `llms.txt` and
+`README.md` was searched for "v0.0.23", hazard L-07 next to "owner",
+"judgement" or "acceptance", the component pins of earlier releases
+(`eehrxf` 0.55 to 0.58, `ferrohealth-smart` 0.39, `openehr-*` 0.5),
+the Federation Tier release 1.0.1, "not yet offered", "stays open" and
+"still open".
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+110. The claims page said the access records are kept by your Audit Record
+     Repository and named no check of them. The release reads them back
+     and pages when one is missing, relabelled or kept for another period,
+     which brings hazard L-07 to S3, P1. The page now says so, and that
+     who may read a record by its labels stays the repository's alone
+     ([#2252](https://github.com/FerroHEALTH/FerroFED/issues/2252)).
+111. The Upgrading page had no notes for v0.0.24. It now gives the two
+     upgrade notes of the release: the read-back ledger
+     `[audit.repository] ledger_file` and the ITI-81 search its credential
+     must allow, and version `1.1.0` of the four report stored queries
+     ([#2252](https://github.com/FerroHEALTH/FerroFED/issues/2252), [#2192](https://github.com/FerroHEALTH/FerroFED/issues/2192)).
+
+Against Art 28(b), no limitation was left out:
+- The instructions for use say the gateway cannot read back whether the
+  repository lets only the readers a record's labels allow read it, and
+  that you set and check those rules (Annex II, point 3.4).
+- The Annex II checklist names points 1.4 and 3.4 as partial, with their
+  issues ([#675](https://github.com/FerroHEALTH/FerroFED/issues/675),
+  [#799](https://github.com/FerroHEALTH/FerroFED/issues/799)).
 
 No text suggested a use outside the intended purpose, (c).
 

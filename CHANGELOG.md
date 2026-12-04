@@ -25,6 +25,191 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.24] - 2026-12-04
+
+Security fixes until 2031-12-04, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Upgrade notes
+
+- A client that names version `1.0.0` of
+  `eu.ferrofed.eehrxf::laboratory-report`, `discharge-report`,
+  `imaging-report` or `vaccination-history` now gets `404`: name `1.1.0`.
+  The medication and patient summary queries stay at `1.0.0`.
+- Outside the development profile `[audit.repository]` needs `ledger_file`, the read-back ledger, which `config check` refuses to go without. Put it on the volume that holds `spool_dir`, for example `ledger_file = "/var/lib/ferrofed/audit-read-back.redb"`. The credential of `[audit.repository.endpoint]` must also let the gateway search the repository with ITI-81 ([#2252](https://github.com/FerroHEALTH/FerroFED/issues/2252)).
+
+### Added
+
+- The book's [configuration reference](https://ferrofed.eu/docs/reference/configuration.html)
+  lists every configuration key with its type, its default and its
+  `FERROFED__` environment variable, generated from the configuration types
+  and held to them by a test, so it cannot fall behind the keys the gateway
+  reads.
+- A query may write `FROM ENDPOINT p CONTAINS …` with no node list to
+  label its rows with ENDPOINT attributes (`p/id`, `p/organisation`,
+  `p/system_id`, `p/url`) while localization still chooses the nodes: the
+  query stays undirected, a member localization did not name is reported
+  `not-localized`, and beside the `openEHR-federation-endpoint` header the
+  header's node set applies with no conflict (Federation Tier 1.1.0 §8.1,
+  §8.4.1, N10, N35, CP-41). `FROM ORGANISATION o CONTAINS …` with no list
+  answers `400` with the new code `listless-organisation`, and an empty
+  list `[ ]` stays a `400`. A stored query carrying either directive form
+  is still refused for fan-out (§12.7, N44).
+- Every AQL answer attributes each row to the endpoints that contributed it
+  in `meta.federation.row_endpoints[]`, one entry per row after the Tier's
+  `ORDER BY` and `LIMIT`: a `DISTINCT` row or a recombined aggregate lists
+  every contributing endpoint in the order of `meta.federation.endpoints[]`,
+  a row kept by version-identity dedup names the surviving copy, and an
+  answer with no rows, a failing `504` or `424` included, carries `[]`
+  (Federation Tier 1.1.0 §9.5.1, N45, CP-42). The rows themselves are
+  unchanged (N17).
+- The gateway reads its access records back from the Audit Record Repository. Each record it delivers is noted in a ledger by its request id, with its retention period and security labels and nothing else. Every `read_back_every` (1 h by default) it searches the repository with ITI-81 for the records written since the last read-back and for one day of the older ones, so every record is read again while it is kept. A record the repository lost, relabelled or keeps for another period shows as `audit_read_back` `degraded` on `GET {base}/operator/dependencies`, with `audit_read_back_fault` naming why. It is counted in `ferrofed_audit_read_back_faulted` and paged by the new `FerroFEDAuditRecordNotKept` alert. A fault refuses no access ([#2252](https://github.com/FerroHEALTH/FerroFED/issues/2252)).
+
+### Changed
+
+- The Annex II checklist and the Chapter III conformity record are read against the clinical safety risk file after hazards I-16, I-21 and I-22 closed: point 1.1 stays partial on hazard L-07 alone, now tracked by the read-back of the access records ([#2252](https://github.com/FerroHEALTH/FerroFED/issues/2252)), and Art 25(1) stays open behind Annex II 1.1, 1.4 and 3.4 ([#2044](https://github.com/FerroHEALTH/FerroFED/issues/2044)).
+- The gateway obligations badge leaves out the five Federation Tier
+  permissions (MAY) FerroFED does not take, which break no obligation
+  (RFC 2119 §5), and the cursor handle rule 11.6.4.2, which binds only a
+  gateway that issues a cursor. The conformance page names all six as not
+  counted, and the badge reads 364/377 tested.
+- The post-quantum badge follows the family rule: a use leaves the
+  denominator only when no post-quantum standard exists for it (TLS 1.2), or
+  when a third party runs it and offers no post-quantum form (the Nuts
+  network, FHIR R4 `Attachment.hash`, GitHub's Trusted Publishing token and
+  Sigstore). The badge reads 17/25, and the eight uses where an operator or a
+  peer chooses among forms FerroFED offers stay counted.
+- Six obligation rows where the Federation Tier text is defective, and where
+  FerroFED meets every reading of it and a test asserts that, are scored
+  tested: the result-set schema's `timeout`, `dedup`,
+  `suppressed_endpoints` and `endpoints`, the options root's `auth`, and
+  requirement N19's code registration (n19.3). Each row keeps the #212
+  report in its evidence, so the defect in the text stays visible. The
+  gateway obligations badge reads 384/391 tested.
+- FerroFED moves to `fhir-types` 0.7.0 with the interoperability component
+  at `eehrxf` 0.57.0, `fhirconnect` 0.20.0, `ferrobridge-term` 0.29.0 and
+  `ferrobridge-validator` 0.30.0, the identity bindings at `ihe-iti` 0.33.0
+  and `nl-generic-functions` 0.33.0, and the logging component at
+  `ehds-logging` and `ihe-atna` 0.38.1. The access record codes the
+  professional's assurance level as its eIDAS URI
+  (`http://eidas.europa.eu/LoA/substantial`) in the system
+  `urn:ietf:rfc:3986`, where it wrote the bare level name, and the FHIR Feed
+  to the audit repository waits the `Retry-After` of a `503` or `429`.
+- The quickstart runs FerroPIX 0.0.52, whose configuration check accepts the quickstart's configuration unchanged. The end-to-end harness runs the same release and trusts its token issuer's TLS front as a root with no revocation check, the `[auth.tls] trust_roots_without_revocation_file` FerroPIX 0.0.50 adds for a CA that publishes no CRL or OCSP responder.
+- The document list's stored queries select of each composition only what
+  the list's entry reads, its uid, template id, context start and end time,
+  language and territory, in place of the whole composition, so a list no
+  longer carries every report a patient has in full or fails once they pass
+  the member answer ceiling. The entries are byte for byte the same; a read
+  still fetches the whole composition. The laboratory, discharge and imaging
+  report queries and the vaccination history's move to version `1.1.0`, and
+  each reserved query now carries a version of its own (§12.7, N44).
+- FerroFED takes the FerroHEALTH family's patch releases: `ihe-iti` 0.32.2,
+  `nl-generic-functions` 0.32.3, `ferrohealth-smart` 0.39.1,
+  `ferrohealth-session` 0.37.1 and `ferrohealth-telemetry` 0.6.1.
+- FerroFED takes the `openehr-*` family at 0.6.0 with the interoperability
+  component at `eehrxf` 0.56.0, `fhirconnect` 0.19.0,
+  `openehr-mapping-core` 0.11.0, `ferrobridge-term` 0.28.0 and
+  `ferrobridge-validator` 0.29.0, so the build holds one copy of each
+  `openehr-*` crate. A member's answer is relayed without copying its body.
+- The document list follows the draft Art 15(1) exchange format act
+  (Have your say 17512, published 2026-11-23, not adopted), now vendored
+  with the draft Art 40(4) testing environment act: the patient summary's
+  entry carries the LOINC `documentCategory` `60591-5` of its Annex III
+  Table 1 beside the priority category, and a `category` search for
+  `11502-2` or `70004-7`, the two codes its Annex VIII names, finds a
+  laboratory report carrying either, a member serving its own documents
+  being asked with both (#2215).
+- The gateway implements the Federation Tier with AQL specification 1.1.0
+  (upstream commit `b40a29a`, untagged) and reports `spec_version` `"1.1"`
+  in `OPTIONS {base}/` (§7a.2). A client that matched on `"1.0"` sees the
+  new value. The `openehr-*` crates move to 0.6.1.
+- FerroFED takes the interoperability component at `eehrxf` 0.58.0. A
+  written imaging report carries the `Medical-Imaging` category under both
+  code system URLs and its Study Instance UID both type codings, so it meets
+  HL7 Europe Imaging Report 1.0.0-ballot and the 1.0.0-alpha that
+  MyHealth@EU Medical Imaging Report 9.1.1 builds on, and a received imaging
+  report is recognised by either category URL.
+- The imaging report is now validated against MyHealth@EU Medical Imaging
+  Report 9.1.1: `hl7.fhir.eu.base` 2.0.0-gamma, which HL7 Europe serves
+  outside the FHIR package registry, is pinned by sha256 and seeds the
+  validator, so the guide resolves. The report stays invalid against it,
+  for the category code system URL (#2134) and the Study Instance UID type
+  (#2221) of the guide's HL7 Europe Imaging Report 1.0.0-alpha base (#2222).
+- The conformity record and the technical documentation describe the draft
+  Art 40(4) act on the European digital testing environment (Have your
+  say 17513, published 2026-11-19, not adopted): the environments Member
+  States run on the Commission's reference software, the conformity report
+  of each session, and the sealed conformity certificate that item 4 of
+  the EU declaration of conformity would name (#2224).
+- `ferrofed conformance run` scores CP-42 in its Track 1 scenario: by
+  `POST` and by `GET`, the answer must carry `meta.federation.row_endpoints[]`
+  with one non-empty entry per row, every value an id of
+  `meta.federation.endpoints[]` listed once in that order, and each holding
+  member attributed exactly the rows it contributed (Federation Tier 1.1.0
+  §9.5.1, N45). A gateway that omits the member fails CP-42 and Track 1.
+- FerroFED takes the FerroHEALTH family's releases on `ferrohealth-smart`
+  0.40.0: `ferrohealth-session` 0.38.0, `ferrohealth-server` 0.15.0,
+  `ihe-iti` 0.34.0, `nl-generic-functions` 0.34.0, `ferrobridge-term`
+  0.30.0, `ferrobridge-validator` 0.31.0 and `eehrxf` 0.59.0, whose imaging
+  report writes a display on its 1.0.0-alpha category and Study Instance UID
+  type codings.
+- A national contact point's token carries the eHDSI attributes IHE IUA
+  names as its `extensions.ihe_iua` claims (IHE ITI TF-2 3.71.4.2.2.1.1), the
+  TRC patient as `person_id`, and the rest under `ehdsi`; `mapping =
+  "ehdsi"` reads them there, so the contact point's authorization server
+  moves with the gateway.
+- A request whose handler runs past `server.request_timeout` is answered
+  `503 Service Unavailable` with an `about:blank` RFC 9457 problem, where it
+  was `408 Request Timeout` (RFC 9110 §15.6.4). `408` now answers only a
+  request whose body had not arrived in time (RFC 9110 §15.5.9), so a
+  client no longer reads a timed-out write as one it may repeat. The
+  timeout `503` carries no `overloaded` code and is not counted as an
+  overload refusal.
+- Hazard L-07 of the logging component is re-rated S3, P1 with the read-back of the access records from the Audit Record Repository, so the logging component's overall residual risk is acceptable and Annex II point 1.1 is met; the instructions for use name, as information for safety, that the gateway cannot read back whether the repository limits who reads a record by its labels ([#2252](https://github.com/FerroHEALTH/FerroFED/issues/2252)).
+- The embedded stores (the stored-query registry, the configuration
+  revisions and the audit read-back ledger under `redb`) move from `redb`
+  4.6.0 to 5.0.1. A `redb` file an earlier FerroFED wrote opens and serves
+  as it is, with no migration, since redb 5 keeps file format version 3 and
+  no table of these stores holds a type whose encoding it changed. redb 5
+  locks a file with byte-range locks only, so stop an older FerroFED before
+  this one opens the same file.
+- The quickstart's PostgreSQL 19.0 services and the end-to-end harness run
+  `postgres:19.0` at the index digest Docker Hub serves today,
+  `sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e`.
+- The quickstart and the end-to-end harness run FerroPIX 0.0.56, whose
+  configuration check accepts the quickstart's configuration unchanged. A
+  FerroPIX handler that runs past its `request_timeout` now answers `503`,
+  where it answered `408`.
+
+### Fixed
+
+- The README badges follow the family's colour rule for a miss an upstream
+  report holds: a badge whose every failing row an open `upstream-report`
+  issue holds reads yellowgreen. `conformance/upstream.tsv` lists those
+  reports, and CI fails when one of them closes. The MyHealth@EU Imaging
+  badge, `0/1 valid` on the unpublished `hl7.fhir.eu.base` 2.0.0-gamma
+  (#2163), changes from red to yellowgreen.
+- A call to FerroFED's own PostgreSQL store waits at most one `[store] timeout`
+  for a connection, and never runs once its caller has stopped waiting, so a
+  request answered with a timeout writes nothing afterwards. The queue of
+  calls is bounded at 64 per connection: a call past it is refused at once as
+  busy, and a blocking call waits no longer than its queue, a reconnect and
+  its statement allow.
+- A configuration reload no longer compiles the `[fhir]` face it keeps from
+  the start: while `[fhir]` and `[eehrxf.terminology]` are unchanged it keeps
+  the running face, so a template or package file of the face that is gone
+  no longer refuses a reload that changes only the registry. A managed
+  reload, a revision apply and a revision follow resolve each configuration
+  once.
+- A validator package set read again over changed package files replaces
+  the one read before from the same paths, so the process holds at most one
+  per path list and a reload over a replaced package frees the old set.
+- A received dispensation whose duplicate check the gateway could not run is
+  refused with the status of the failure, a server error or the request's own
+  refusal, in place of a fixed `503`, and the failure is logged with its
+  cause and the request id. A member that does not answer still refuses it
+  `503` or `504`, and nothing is written either way.
+
 ## [0.0.23] - 2026-11-30
 
 Security fixes until 2031-11-30, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -7887,7 +8072,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.23...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.24...HEAD
+[0.0.24]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.23...v0.0.24
 [0.0.23]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.22...v0.0.23
 [0.0.22]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.21...v0.0.22
 [0.0.21]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.20...v0.0.21
