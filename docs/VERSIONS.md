@@ -737,7 +737,7 @@ in, the head of a change judged against its base on the same runner (#1731),
 each gateway at the plan's rate, so a runner whose speed moves from one
 phase to the next no longer favours either side (FerroHEALTH/FerroSYS#287).
 0.9.0 bounds the generator's lag at half the interval between two arrivals,
-10 ms at the plan's 50 a second, judges a pair steady on the head's drift
+16 ms at the plan's 30 a second, judges a pair steady on the head's drift
 over the base's, and measures up to two more pairs in place of one that
 cannot be judged, so a runner whose speed moves under both arms no longer
 ends an attempt with exit 2 (FerroHEALTH/FerroSYS#357, #358).

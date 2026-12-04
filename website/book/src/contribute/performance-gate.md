@@ -75,7 +75,7 @@ The A/B run has two parts:
    with the store's sweep and every other background worker running. These
    limits are absolute and compared with nothing.
 2. **Load, in pairs.** Four pairs, each a load phase against both gateways
-   at once: 50 arrivals a second to each for 60 seconds after a 10-second
+   at once: 30 arrivals a second to each for 90 seconds after a 10-second
    warm-up, open loop, one gateway's arrivals half an interval after the
    other's, the gateway that leads alternating by pair. The first two pairs
    take each arm's first gateway and the next two its second, so each
@@ -95,7 +95,7 @@ tokens are bound to a `DPoP` key (RFC 9449), with the FHIR face for its
 patient summary and the emergency access limit `[emergency] threshold = 5`
 per `window = "1s"`: eHDSI Section II Security Services 10.0.0 §2.5 caps a
 professional at five, and one second is the shortest window. At the plan's
-rate the emergency group sends about seven a second, so `gate.sh` mints an
+rate the emergency group sends about four a second, so `gate.sh` mints an
 emergency token for each of four professionals and the plan takes them in
 turn (`[vars.emergency_token]`). Each professional sends at most two in any
 second, half the limit, so the backlog the generator sends after a stall is
@@ -252,9 +252,9 @@ interval lies wholly above the base's, scaled by the tolerance and the
 floor. A pair worse on the point estimate whose intervals overlap shows no
 breach. An interval whose upper rank lies past the slowest sample is open
 above: the report warns about it, and it decides no breach. A p99 interval
-closes from about 385 answers, so the plan sends 50 arrivals a second: each
-group gets about 428 answers an arm in a pair, and its p50, p95 and p99 are
-all judged (#2281, #2284).
+closes from about 385 answers, so the plan sends 30 arrivals a second for
+90 seconds: each group gets 385 or 386 answers an arm in a pair, and its
+p50, p95 and p99 are all judged (#2281, #2284).
 
 The job summary names the base commit, the head's idle limits, and per
 metric the base, the head, their ratio, the tolerance, the floor, the
