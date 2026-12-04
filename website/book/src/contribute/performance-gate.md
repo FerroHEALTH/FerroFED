@@ -92,13 +92,18 @@ The A/B run has two parts:
 
 `perf/ferrofed.toml` trusts a synthetic national contact point whose
 tokens are bound to a `DPoP` key (RFC 9449), with the FHIR face for its
-patient summary and the emergency access limit `[emergency] threshold = 16`
-per `window = "1s"`, twice the most the emergency group sends in any second
-at the plan's rate, so the backlog the generator sends after a stall is
-admitted too ([#2284](https://github.com/FerroHEALTH/FerroFED/issues/2284)). `gate.sh` makes the contact point's signing key, its
-key set and the P-256 `DPoP` key under `target/perf-run/`, and mints its
-tokens for the treatment and the emergency purposes, which the plan names
-as `{ncp_token}` and `{ncp_emergency_token}`. Two request groups use them
+patient summary and the emergency access limit `[emergency] threshold = 5`
+per `window = "1s"`: eHDSI Section II Security Services 10.0.0 §2.5 caps a
+professional at five, and one second is the shortest window. At the plan's
+rate the emergency group sends about seven a second, so `gate.sh` mints an
+emergency token for each of four professionals and the plan takes them in
+turn (`[vars.emergency_token]`). Each professional sends at most two in any
+second, half the limit, so the backlog the generator sends after a stall is
+admitted too ([#2284](https://github.com/FerroHEALTH/FerroFED/issues/2284)).
+`gate.sh` makes the contact point's signing key, its key set and the P-256
+`DPoP` key under `target/perf-run/`, and mints its tokens for the treatment
+and the emergency purposes, which the plan names as `{ncp_token}` and
+`{ncp_emergency_token_1}` to `{ncp_emergency_token_4}`. Two request groups use them
 ([#1744](https://github.com/FerroHEALTH/FerroFED/issues/1744)):
 
 | Group | Request | Token |
