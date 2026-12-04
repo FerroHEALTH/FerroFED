@@ -240,6 +240,15 @@ request 10 %. A metric fails only when the head also breaches against the
 base in most of the pairs, so a stall in one phase clears and a regression,
 which repeats in every pair, fails.
 
+A latency quantile breaches in a pair only when the head's 95 % rank
+interval lies wholly above the base's, scaled by the tolerance and the
+floor. A pair worse on the point estimate whose intervals overlap shows no
+breach. An interval whose upper rank lies past the slowest sample is open
+above: the report warns about it, and it decides no breach. Each group gets
+about 171 answers an arm in a pair, so its p99 is rank 170 of 171 and its
+interval is open above. The p50 and p95 are judged, and the p99 is reported
+(#2281).
+
 The job summary names the base commit, the head's idle limits, and per
 metric the base, the head, their ratio, the tolerance, the floor, the
 threshold and in how many pairs the head breached. Requests the head
@@ -328,7 +337,7 @@ The gate reads each gateway's CPU and memory from `/proc`, so it runs on
 Linux with Docker, Compose, `curl`, `git` and `openssl`:
 
 ```sh
-cargo install ferrohealth-perf --version =0.22.0 --locked
+cargo install ferrohealth-perf --version =0.26.0 --locked
 bash scripts/perf/gate.sh build origin/main
 bash scripts/perf/gate.sh run
 ```
