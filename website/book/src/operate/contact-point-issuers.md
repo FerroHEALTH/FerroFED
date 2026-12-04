@@ -76,8 +76,8 @@ as constants of the contact point. A token that falls short is refused
 asked anything; a token not bound to the connection's certificate is
 refused `401`. The contact point's connector acts for the professional the
 token names, which `ferrohealth-smart` classifies as an external person. The
-IUA `person_id`, a patient identifier, is never read (§5.4.1, N33): the
-patient is named in the request, as for every caller.
+IUA `person_id` is the TRC patient, which the gateway binds every
+patient-data request to and never sends to a node (§5.4.1, N33).
 
 **What a node is told.** A node is told the professional by their
 identifier and by no name or address (GDPR Art 5(1)(c)), and a node that

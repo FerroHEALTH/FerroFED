@@ -85,10 +85,11 @@ ehds-logging = { version = "0.38.1", default-features = false }
 # owner decision of 2026-10-28 (#813). Like every FerroBRIDGE crate here it
 # is required by a caret range: FerroBRIDGE's published crates follow Cargo
 # SemVer, a breaking change moving the minor while a crate is 0.x, judged by
-# cargo-semver-checks (FerroHEALTH/FerroBRIDGE#1745; #1772). 0.58.0 writes
-# the imaging report for both HL7 Europe Imaging versions (#2221). Verified
+# cargo-semver-checks (FerroHEALTH/FerroBRIDGE#1745; #1772). 0.59.0 writes
+# the imaging report for both HL7 Europe Imaging versions (#2221), each
+# coding with its display, on ferrobridge-term 0.30 (#2249). Verified
 # against crates.io on 2026-12-02.
-eehrxf = { version = "0.58.0", default-features = false }
+eehrxf = { version = "0.59.0", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
@@ -238,30 +239,30 @@ fhir-search = "0.2.1"
 # runs in process (#684), and the template index and mapping-file loader it
 # takes, both from FerroBRIDGE on the workspace openehr-* line, so the build
 # carries one copy of that family (#1028). Required by a caret range, as
-# eehrxf above (#1772), at the release eehrxf 0.58.0 requires (#2057).
+# eehrxf above (#1772), at the release eehrxf 0.59.0 requires (#2249).
 # Verified against crates.io on 2026-12-02.
 fhirconnect = "0.20.0"
 # The FHIR terminology client the European interoperability component asks
 # its terminology server through (#925), from FerroBRIDGE, with the `context`
 # form of `$validate-code`; required by a caret range, as eehrxf above (#1772),
 # at the release on fhir-types 0.7 (#2057).
-ferrobridge-term = "0.29.0"
+ferrobridge-term = "0.30.0"
 # The FHIR R4 profile validator a document received in the exchange format is
 # held to in full: every invariant, binding and entry profile (#808), from
 # FerroBRIDGE on the fhir-types and ferrobridge-term lines above. Required by
 # a caret range, as eehrxf above (#1772), at the release on ferrobridge-term
-# 0.29 (#2057). Verified against crates.io on 2026-12-02.
-ferrobridge-validator = "0.30.0"
+# 0.30 (#2249). Verified against crates.io on 2026-12-02.
+ferrobridge-validator = "0.31.0"
 openehr-mapping-core = "0.11.0"
 # The IHE identity profiles (PIXm, PDQm, mCSD, PMIR, XCPD, with their audit
 # records behind `balp` and `atna`), owned and published by FerroHEALTH/FerroPIX
-# since #367 and required by a caret range, at the release on fhir-types 0.7
-# (#2057).
-ihe-iti = "0.33.0"
+# since #367 and required by a caret range, at the release on
+# ferrohealth-smart 0.40 (#2249).
+ihe-iti = "0.34.0"
 # The Dutch Generic Functions (NVI, Mitz, LRZa and the Nuts grant), owned and
 # published by FerroHEALTH/FerroPIX since #367 and required by a caret range, at
-# the release on ihe-iti 0.33 (#2057).
-nl-generic-functions = "0.33.0"
+# the release on ihe-iti 0.34 (#2249).
+nl-generic-functions = "0.34.0"
 # The FHIR package archive (an npm tarball, gzip over tar) the testkit reads
 # the vendored packages from (#684): flate2 on its pure-Rust backend, at the
 # version tower-http already locks, and tar without the extended attributes.
@@ -352,9 +353,9 @@ ferrohealth-ui = "=0.6.11"
 # read from its standard claims, the SMART on openEHR grant rules over the
 # grammar it re-exports, the refusal statuses and challenges, and the onward
 # and service credentials. It checks tokens and never issues them. Required by
-# a caret range, as the IHE crates; 0.39.0 is the release on jiff 1.0
-# (#2183). Verified against crates.io on 2026-11-30.
-ferrohealth-smart = { version = "0.39.1", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
+# a caret range, as the IHE crates; 0.40.0 is the release on
+# ferrohealth-server 0.15 (#2249). Verified against crates.io on 2026-11-30.
+ferrohealth-smart = { version = "0.40.0", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
 # The secret and redaction types of FerroHEALTH/FerroSYS (#1397): `Secret`,
 # `WriteOnly` and `SecretUrl`, which never render a credential, and the
 # key-or-file rule every `<key>_file` sibling is read by. Pinned exactly, as
@@ -366,8 +367,8 @@ ferrohealth-secret = "=0.2.2"
 # FerroHEALTH/FerroSMART (#1504): the `[oidc]` and `[session]` sections, the
 # session store, the four sign-in routes and the middleware every page sits
 # behind, over ferrohealth-smart's relying party. Pinned exactly, as a product
-# pins every family crate, at the release on ferrohealth-smart 0.39 (#2183).
-ferrohealth-session = { version = "=0.37.1", default-features = false }
+# pins every family crate, at the release on ferrohealth-smart 0.40 (#2249).
+ferrohealth-session = { version = "=0.38.0", default-features = false }
 # The configuration loader of FerroHEALTH/FerroSYS (#1397, #1408): the
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
@@ -385,8 +386,8 @@ ferrohealth-health = { version = "=0.1.1", default-features = false }
 # healthcheck, the outbound TLS verified by root with the revocation clearing
 # of a `trust_roots_file` endpoint (feature `platform-verifier`), and the
 # revocation check of an eHDSI link. Pinned exactly, as a product pins every
-# family crate, at the release on jiff 1.0 (#2183).
-ferrohealth-server = { version = "=0.14.1", default-features = false }
+# family crate, at the release ferrohealth-smart 0.40 requires (#2249).
+ferrohealth-server = { version = "=0.15.0", default-features = false }
 # The telemetry of FerroHEALTH/FerroSYS (#1397): the `[telemetry]` section,
 # the console, the panic line, the request log with the HTTP server metrics,
 # and the one OpenTelemetry provider read by Prometheus and pushed over OTLP.

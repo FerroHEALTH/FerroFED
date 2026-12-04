@@ -72,10 +72,6 @@ pub(crate) const CORRELATION_HEADER: &str = "ncp-correlation-id";
 /// A synthetic correlation identifier.
 pub(crate) const CORRELATION: &str = "Qz7-ncp-exchange-0815";
 
-/// A synthetic IHE IUA `person_id`, the patient identifier a contact point's
-/// token may carry and the gateway never reads.
-pub(crate) const PERSON_ID: &str = "SENTINEL-PERSON-ID-7q3z";
-
 /// The synthetic attribute values of the test contact point, each unlike
 /// any other text: the configured country and issuing authorities, and
 /// what the identity assertion carries, the professional's and the
@@ -149,13 +145,15 @@ pub(crate) fn declared() -> AuthSettings {
 
 /// The claims of the test connector's token: a client token, its `sub` its
 /// `client_id`, what a conforming eHDSI assertion provides with the purpose
-/// of use `TREATMENT`, the TRC patient the facade suite's synthetic patient,
-/// bound to [`CERTIFICATE`], and an IUA `person_id`.
+/// of use `TREATMENT`, the TRC patient the facade suite's synthetic patient
+/// (its IUA `person_id`), and bound to [`CERTIFICATE`]. The IUA extension
+/// holds only what the assertions state, as the contact point writes it.
 pub(crate) fn relaying() -> Claims {
     let mut claims = Claims::new(NCP_ISSUER, AUDIENCE);
     claims.sub.clone_from(&claims.client_id);
     if let Some(extensions) = claims.extensions.as_mut() {
-        extensions.ihe_iua.person_id = Some(PERSON_ID.to_owned());
+        extensions.ihe_iua.subject_organization_id = None;
+        extensions.ihe_iua.purpose_of_use.clear();
     }
     claims.ehdsi = national_connector::asserted(HP_ID, "TREATMENT", claims.iat);
     for (field, value) in [

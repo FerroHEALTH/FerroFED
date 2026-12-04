@@ -240,8 +240,10 @@ async fn a_panicking_handler_yields_a_five_hundred_with_the_request_id_and_no_me
     clippy::panic_in_result_fn,
     reason = "a test asserts, and returns its setup errors"
 )]
-async fn a_request_past_the_timeout_yields_four_hundred_and_eight() -> Result<(), Box<dyn StdError>>
-{
+// NOTE: RFC 9110 §15.6.4; a handler past the request timeout is 503 (ferrohealth-server
+// 0.15), an about:blank problem and never the overload refusal, whose code it would borrow.
+async fn a_request_past_the_timeout_yields_five_hundred_and_three_and_is_no_overload()
+-> Result<(), Box<dyn StdError>> {
     let mut settings = support::settings();
     settings.request_timeout = Duration::from_millis(20);
     let router = with_middleware(
@@ -255,8 +257,8 @@ async fn a_request_past_the_timeout_yields_four_hundred_and_eight() -> Result<()
         &settings,
     );
     let (status, body) = call(router, Request::get("/slow").body(Body::empty())?).await?;
-    assert_eq!(StatusCode::REQUEST_TIMEOUT, status);
-    about_blank(&body, 408)?;
+    assert_eq!(StatusCode::SERVICE_UNAVAILABLE, status);
+    about_blank(&body, 503)?;
     Ok(())
 }
 

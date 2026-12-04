@@ -21,8 +21,9 @@
 //! above the eHDSI Cryptographic Algorithms 9.0.0 §2 floor, the eHDSI SAML
 //! Profile 10.0.0 §2 and §4 checks with the TRC's link to the identity
 //! assertion, and the replay guard, which admits each exchange once inside
-//! its window. The token it issues carries the `ehdsi` claim of
-//! [`Exchange::claim`](ferrohealth_smart::federation::assertion::Exchange::claim),
+//! its window. The token it issues carries the `extensions.ihe_iua` and
+//! `ehdsi` claims of
+//! [`Exchange::claims`](ferrohealth_smart::federation::assertion::Exchange::claims),
 //! is bound to the connector's certificate (RFC 8705 §3.1), and lives no
 //! longer than [`Exchange::ends`](ferrohealth_smart::federation::assertion::Exchange::ends).
 //! An assertion refusal is RFC 6749 §5.2 `invalid_grant` whose description
@@ -583,7 +584,7 @@ impl Answer {
         claims.cnf = Some(cnf(&self.exchange.certificate));
         let mut payload = serde_json::to_value(&claims).map_err(|_unwritten| Refused::Server)?;
         if let Some(object) = payload.as_object_mut() {
-            object.insert(String::from("ehdsi"), admitted.claim());
+            object.extend(admitted.claims());
         }
         let access_token = self
             .exchange

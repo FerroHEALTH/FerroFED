@@ -137,7 +137,10 @@ async fn a_missing_authentication_class_is_hpi_authentication_not_received() -> 
 #[tokio::test]
 async fn another_purpose_of_use_is_hpi_insufficient_information() -> TestResult {
     refused_as(
-        &with("purpose_of_use", json!("TREAT")),
+        &with(
+            "purpose_of_use",
+            json!([{ "system": super::emergency::EHDSI_PURPOSE, "code": "TREAT" }]),
+        ),
         StatusCode::FORBIDDEN,
         EhdsiCode::HpiInsufficientInformation,
     )

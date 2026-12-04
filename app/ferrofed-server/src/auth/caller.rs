@@ -6,8 +6,9 @@
 //!
 //! A request the gateway admits carries one [`Caller`] in its extensions. It
 //! holds what the verified token or edge assertion says about the caller and
-//! no patient identifier: an IHE IUA `person_id` claim is never read
-//! (§5.4.1, N33). The one patient context it may hold is the SMART on openEHR
+//! no patient identifier but a national contact point's TRC patient, which
+//! its token carries as the IHE IUA `person_id` and which reaches no node
+//! (§5.4.1, N33). The one other patient context it may hold is the SMART on openEHR
 //! `ehrId`, an `ehr_id` at the platform that issued the token, which N33
 //! lets locate a node; it confines a `patient/` grant ([`PatientContext`]).
 //!
