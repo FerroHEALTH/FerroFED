@@ -1038,7 +1038,7 @@ run() {
   for hp in "${EMERGENCY_HPS[@]}"; do
     emergency+=("$(ncp_token "$NCP_DIR" EMERGENCY "$hp")") || die "the contact point's emergency token for $hp could not be minted"
   done
-  render "$PLAN" "$WORK/plan.toml" "$token" "$ncp" "${emergency[@]}" || exit 2
+  render "$PLAN" "$WORK/plan.toml" "$token" "$ncp" ${emergency[@]+"${emergency[@]}"} || exit 2
   ferrohealth-perf ab --plan "$WORK/plan.toml" \
     --base-url "$BASE_URL" --base-pid "$base_pid" --base-database-url "$(admin_url ferrofed_base)" \
     --base-url "$BASE_URL_2" --base-pid "$base_pid_2" --base-database-url "$(admin_url ferrofed_base_2)" \
