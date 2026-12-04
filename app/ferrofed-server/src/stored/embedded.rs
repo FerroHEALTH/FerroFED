@@ -10,7 +10,7 @@
 //! refused atomically, which is the immutability rule with no race, and an
 //! insert with no version reads the newest version of its name and writes the
 //! next in one write transaction, so it never replaces one; `redb` is
-//! an ACID embedded store (<https://docs.rs/redb/4.3.0/redb/>). The file holds
+//! an ACID embedded store (<https://docs.rs/redb/5.0.1/redb/>). The file holds
 //! names, versions, instants and parameterised AQL, and never a patient
 //! identifier: a definition names its patient through a `$parameter`, and an
 //! invocation's values are never written. A second table records the
@@ -265,7 +265,7 @@ mod tests {
     use ferrofed_registry::definition::store::StoreError;
     use ferrofed_registry::definition::store::{DefinitionStore, Insertion};
     use jiff::Timestamp;
-    use redb::ReadableDatabase;
+    use redb::{ReadableDatabase, ReadableTable};
 
     fn definition(aql: &str) -> StoredDefinition {
         StoredDefinition::new(

@@ -12,7 +12,7 @@
 //! checks. The faults the read-back found are kept beside the entries until
 //! a later read-back finds the record whole again, and two cursors say how
 //! far the read-back has come. `redb` is an ACID embedded store
-//! (<https://docs.rs/redb/4.3.0/redb/>). No specification governs the
+//! (<https://docs.rs/redb/5.0.1/redb/>). No specification governs the
 //! ledger: our own design.
 
 use std::collections::BTreeMap;

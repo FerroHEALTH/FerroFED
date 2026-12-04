@@ -26,7 +26,7 @@
 #                          [workspace.package] version; the release the
 #                          README.md status line names ("is at vX.Y.Z") is
 #                          not older than the product version.
-#   5. CI tool pins        the zizmor, actionlint, shellcheck, hadolint,
+#   5. CI tool pins        the zizmor, actionlint, shellcheck, hadolint, cargo-deny,
 #                          kubeconform, lychee, promtool and validator_cli
 #                          versions .github/workflows/ci.yml installs, the
 #                          Kubernetes release and the schema
@@ -1069,7 +1069,7 @@ if [[ -f "$ci" ]]; then
   ci_tool_pin() {
     local tool="$1"
     case "$tool" in
-    zizmor | shellcheck)
+    zizmor | shellcheck | cargo-deny)
       sed -nE "s|^[[:space:]]*tool:[[:space:]]*$tool@([^[:space:]]+).*|\1|p" "$ci" | sort -u
       ;;
     actionlint)
@@ -1105,7 +1105,7 @@ if [[ -f "$ci" ]]; then
     *) ;;
     esac
   }
-  ci_tools=(zizmor actionlint shellcheck hadolint kubeconform 'kubeconform schema version' kubernetes-json-schema CRDs-catalog kustomize lychee promtool validator_cli)
+  ci_tools=(zizmor actionlint shellcheck hadolint cargo-deny kubeconform 'kubeconform schema version' kubernetes-json-schema CRDs-catalog kustomize lychee promtool validator_cli)
   for tool in "${ci_tools[@]}"; do
     want="$(pin_of "$tool" "$matrix")"
     found="$(ci_tool_pin "$tool")"

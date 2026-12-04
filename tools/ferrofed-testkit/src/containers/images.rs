@@ -96,7 +96,7 @@ pub const FERROPIX: PinnedImage = PinnedImage {
 pub const FERROPIX_POSTGRES: PinnedImage = PinnedImage {
     repository: "postgres",
     tag: "19.0",
-    digest: "sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1",
+    digest: "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e",
 };
 
 /// The PostgreSQL FerroFED's own store and its `postgres` stored-query
@@ -104,7 +104,7 @@ pub const FERROPIX_POSTGRES: PinnedImage = PinnedImage {
 pub const POSTGRES: PinnedImage = PinnedImage {
     repository: "postgres",
     tag: "19.0",
-    digest: "sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1",
+    digest: "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e",
 };
 
 /// SanteMPI, SanteSuite's open-source master patient index, which answers
