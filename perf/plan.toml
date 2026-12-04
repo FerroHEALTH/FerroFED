@@ -20,7 +20,7 @@ max_cpu_percent = 2.0
 max_transactions_per_second = 1.0
 
 [load]
-rate = 20.0
+rate = 50.0
 warmup_secs = 10
 duration_secs = 60
 
@@ -96,10 +96,10 @@ headers = { authorization = "Bearer {ncp_token}", ncp-correlation-id = "perf-con
 dpop_key_file = "target/perf-run/ncp/dpop-key.pem"
 
 # The same summary as an emergency access, under the EMERGENCY token, which
-# the store counts against [emergency] threshold = 5 per window = "1s". The
+# the store counts against [emergency] threshold = 16 per window = "1s". The
 # tool sends the requests in turn, so this group gets one arrival in seven,
-# under three a second at the plan's rate of 20, and is never refused; the
-# gate then holds the head's store to a count of every one (gate.sh
+# at most eight in any second at the plan's rate of 50, and is never refused;
+# the gate then holds the head's store to a count of every one (gate.sh
 # emergency_counted).
 [[requests]]
 group = "contact-point-emergency"

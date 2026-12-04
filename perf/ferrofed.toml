@@ -75,15 +75,18 @@ issuer = "https://perf-ncp.ferrofed.invalid"
 correlation_header = "ncp-correlation-id"
 
 # The eHDSI EMERGENCY purpose (SAML Profile 10.0.0 §2.3). The load sends one
-# professional at a fixed rate, so the window is one second: five accesses a
-# second keep the group admitted. No [audit] is set: the gateway counts each
-# emergency access in the store without an access log (#1737).
+# professional at a fixed rate, at most eight emergency accesses in any second
+# at the plan's 50 arrivals, and after a stall the generator sends its backlog
+# at once, so sixteen in a one-second window admit the steady load and a
+# second's backlog (#2284). The limit is scenario setup, not a budget. No
+# [audit] is set: the gateway counts each emergency access in the store
+# without an access log (#1737).
 [[access_log.emergency_purpose]]
 system = "urn:uuid:3bc18518-d305-46c2-a8d6-94bd59856e9e"
 code = "EMERGENCY"
 
 [emergency]
-threshold = 5
+threshold = 16
 window = "1s"
 
 # The FHIR face the contact point asks for the patient summary, its header

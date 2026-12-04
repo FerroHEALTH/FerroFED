@@ -1403,8 +1403,9 @@ GATE
   check "a report with no emergency group answered none" 0 "$(answered "$work/ab.json" absent)"
   check "the plan sends the emergency group under the emergency token and the DPoP key" 1 \
     "$(awk -v group="group = \"$EMERGENCY_GROUP\"" '$0 == group { on = 1 } on && /^dpop_key_file = "target\/perf-run\/ncp\/dpop-key.pem"$/ { print; exit }' "$root/$PLAN" | grep -c . || true)"
-  check "the plan's groups keep the emergency group under the limit at the plan's rate" 1 \
-    "$(awk '/^rate = / { rate = $3 } /^\[\[requests\]\]/ { n++ } END { print (rate / n < 5) ? 1 : 0 }' "$root/$PLAN")"
+  check "the emergency limit holds twice the emergency group's arrivals in a second at the plan's rate" 1 \
+    "$(awk -v limit="$(sed -nE '/^\[emergency\]/,/^\[/ s/^threshold = ([0-9]+)$/\1/p' "$config")" \
+      '/^rate = / { rate = $3 } /^\[\[requests\]\]/ { n++ } END { print (limit > 0 && 2 * int(rate / n + 1) <= limit) ? 1 : 0 }' "$root/$PLAN")"
   check "a lane with few exchanges holds the limit" 0 "$(onward_holds 10 200 && echo 0 || echo 1)"
   check "a lane past the limit fails it" 1 "$(onward_holds 11 200 && echo 0 || echo 1)"
   check "an exchange per request fails the limit" 1 "$(onward_holds 200 200 && echo 0 || echo 1)"

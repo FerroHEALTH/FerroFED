@@ -75,7 +75,7 @@ The A/B run has two parts:
    with the store's sweep and every other background worker running. These
    limits are absolute and compared with nothing.
 2. **Load, in pairs.** Four pairs, each a load phase against both gateways
-   at once: 20 arrivals a second to each for 60 seconds after a 10-second
+   at once: 50 arrivals a second to each for 60 seconds after a 10-second
    warm-up, open loop, one gateway's arrivals half an interval after the
    other's, the gateway that leads alternating by pair. The first two pairs
    take each arm's first gateway and the next two its second, so each
@@ -92,8 +92,10 @@ The A/B run has two parts:
 
 `perf/ferrofed.toml` trusts a synthetic national contact point whose
 tokens are bound to a `DPoP` key (RFC 9449), with the FHIR face for its
-patient summary and the emergency access limit `[emergency] threshold = 5`
-per `window = "1s"`. `gate.sh` makes the contact point's signing key, its
+patient summary and the emergency access limit `[emergency] threshold = 16`
+per `window = "1s"`, twice the most the emergency group sends in any second
+at the plan's rate, so the backlog the generator sends after a stall is
+admitted too ([#2284](https://github.com/FerroHEALTH/FerroFED/issues/2284)). `gate.sh` makes the contact point's signing key, its
 key set and the P-256 `DPoP` key under `target/perf-run/`, and mints its
 tokens for the treatment and the emergency purposes, which the plan names
 as `{ncp_token}` and `{ncp_emergency_token}`. Two request groups use them
@@ -244,10 +246,10 @@ A latency quantile breaches in a pair only when the head's 95 % rank
 interval lies wholly above the base's, scaled by the tolerance and the
 floor. A pair worse on the point estimate whose intervals overlap shows no
 breach. An interval whose upper rank lies past the slowest sample is open
-above: the report warns about it, and it decides no breach. Each group gets
-about 171 answers an arm in a pair, so its p99 is rank 170 of 171 and its
-interval is open above. The p50 and p95 are judged, and the p99 is reported
-(#2281).
+above: the report warns about it, and it decides no breach. A p99 interval
+closes from about 385 answers, so the plan sends 50 arrivals a second: each
+group gets about 428 answers an arm in a pair, and its p50, p95 and p99 are
+all judged (#2281, #2284).
 
 The job summary names the base commit, the head's idle limits, and per
 metric the base, the head, their ratio, the tolerance, the floor, the
