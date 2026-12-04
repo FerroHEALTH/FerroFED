@@ -125,9 +125,9 @@ async fn a_declared_contact_point_is_described_with_how_its_requests_are_served(
         ),
         (
             "provider.healthcare_provider_identifier",
-            "ehdsi.provider.healthcare_provider_identifier",
+            "extensions.ihe_iua.subject_organization_id",
         ),
-        ("purpose_of_use", "ehdsi.purpose_of_use"),
+        ("purpose_of_use", "extensions.ihe_iua.purpose_of_use"),
     ] {
         assert_eq!(
             Some(claim),

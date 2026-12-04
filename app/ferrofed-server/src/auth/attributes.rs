@@ -14,9 +14,11 @@
 //! crate refuses a token whose claim has another shape. The agency that
 //! issued the professional's identifier is the table's
 //! `professional.issuing_authority_name` source, which IUA defines no claim
-//! for. The IUA `person_id`, a patient identifier, is never read (§5.4.1,
-//! N33). A caller whose issuer has no such table states nothing about its
-//! professional.
+//! for. The IUA `person_id`, a patient identifier, is never read as the
+//! professional; a national contact point's token carries its TRC patient
+//! there, which only the binding of [`crate::auth::contact_point`] reads
+//! (§5.4.1, N33). A caller whose issuer has no such table states nothing
+//! about its professional.
 
 use ferrofed_engine::conveyance::relayed::Role;
 use ferrohealth_smart::federation::person::Attributes;

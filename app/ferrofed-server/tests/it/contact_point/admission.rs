@@ -54,8 +54,14 @@ async fn a_purpose_of_use_other_than_treatment_or_emergency_is_refused() -> Test
     auth.purpose_required = false;
     let gateway = Gateway::with(auth).await?;
     for claims in [
-        with("purpose_of_use", json!("TREAT")),
-        with("purpose_of_use", json!("PUBLICHEALTH")),
+        with(
+            "purpose_of_use",
+            json!([{ "system": super::emergency::EHDSI_PURPOSE, "code": "TREAT" }]),
+        ),
+        with(
+            "purpose_of_use",
+            json!([{ "system": super::emergency::EHDSI_PURPOSE, "code": "PUBLICHEALTH" }]),
+        ),
         without("purpose_of_use"),
     ] {
         assert_refused(

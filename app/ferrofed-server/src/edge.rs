@@ -52,11 +52,15 @@ fn panic_body(state: Arc<AppState>) -> PanicBody {
 }
 
 /// The body of a refusal the stack writes: `429 rate-limited` and
-/// `503 overloaded`, each counted by its limit, and a `408` or a `413` as
-/// an `about:blank` problem.
+/// `503 overloaded`, each counted by its limit, and a handler past the
+/// request timeout (`503`), a late body (`408`) or a `413` as an
+/// `about:blank` problem.
 fn refusal_body(state: Arc<AppState>) -> RefusalBody {
     Arc::new(move |uri, ids, status, reason| {
         let code = match status {
+            StatusCode::SERVICE_UNAVAILABLE if reason == ferrohealth_server::refusal::TIMEOUT => {
+                None
+            }
             StatusCode::SERVICE_UNAVAILABLE => {
                 state.metrics().shed(Limit::Concurrency);
                 Some(Code::Overloaded)

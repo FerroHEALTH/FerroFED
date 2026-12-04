@@ -370,7 +370,7 @@ fn a_panicking_request_has_its_line_with_five_hundred_under_the_gateways_id()
     clippy::panic_in_result_fn,
     reason = "a test asserts, and returns its setup errors"
 )]
-fn a_request_past_the_timeout_has_its_line_with_four_hundred_and_eight()
+fn a_request_past_the_timeout_has_its_line_with_five_hundred_and_three()
 -> Result<(), Box<dyn StdError>> {
     let mut settings = support::settings();
     settings.request_timeout = std::time::Duration::from_millis(20);
@@ -390,7 +390,7 @@ fn a_request_past_the_timeout_has_its_line_with_four_hundred_and_eight()
         vec![Request::get("/slow").body(Body::empty())?],
     )?;
     assert_eq!(
-        vec![Some(StatusCode::REQUEST_TIMEOUT.as_u16())],
+        vec![Some(StatusCode::SERVICE_UNAVAILABLE.as_u16())],
         request_lines(&text)?
             .iter()
             .map(|line| line.status)

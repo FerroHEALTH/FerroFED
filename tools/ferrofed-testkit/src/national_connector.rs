@@ -30,6 +30,7 @@
     reason = "the test seam: the token's ehdsi and cnf claims are written as JSON"
 )]
 
+use ferrohealth_smart::federation::assertion::identity::PURPOSE_OF_USE_SYSTEM;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -93,22 +94,19 @@ pub const HCP_NAME: &str = "Qz9-ncp-hcp-name";
 /// deployment configures for the contact point.
 pub const HCP_AUTHORITY: &str = "Qz9-ncp-hcp-authority";
 
-/// A synthetic IHE IUA `person_id`, a patient identifier the device's token
-/// carries so a test can show the gateway never reads it (§5.4.1, N33).
-pub const PERSON_ID: &str = "Qz9-ncp-person-id";
-
 /// The authentication class of the professional, one of the seven of SAML
 /// Profile 10.0.0 §2.1.
 pub const AUTHENTICATION_CLASS: &str = "urn:oasis:names:tc:SAML:2.0:ac:classes:X509";
 
-/// What a contact point's authorization server writes under `ehdsi` for a
-/// conforming assertion of the professional `hp_identifier`.
+/// What a contact point's authorization server asserts for a conforming
+/// assertion of the professional `hp_identifier`, each attribute at its
+/// field name ([`crate::issuer::Claims::ehdsi`] places it).
 ///
 /// The identity assertion and the treatment relationship confirmation are
-/// both valid from a minute before `now` for an hour, and each attribute
-/// sits at its field name: the mandatory attributes of SAML Profile 10.0.0
-/// §2.1 and §2.3, the provider's name, the purpose of use `purpose`, and no
-/// patient.
+/// both valid from a minute before `now` for an hour: the mandatory
+/// attributes of SAML Profile 10.0.0 §2.1 and §2.3, the provider's name,
+/// the purpose of use `purpose` as a FHIR Coding of the "eHDSI
+/// `PurposeOfUse`" system (§2.3), and no patient.
 #[must_use]
 pub fn asserted(hp_identifier: &str, purpose: &str, now: i64) -> BTreeMap<String, Value> {
     let (start, end) = (now.saturating_sub(60), now.saturating_add(3600));
@@ -128,7 +126,10 @@ pub fn asserted(hp_identifier: &str, purpose: &str, now: i64) -> BTreeMap<String
         ("provider.facility_type", json!("Hospital")),
         ("provider.home_community_id", json!("urn:oid:2.999.9.73")),
         ("point_of_care", json!("Qz9-ncp-point-of-care")),
-        ("purpose_of_use", json!(purpose)),
+        (
+            "purpose_of_use",
+            json!([{ "system": PURPOSE_OF_USE_SYSTEM, "code": purpose }]),
+        ),
         ("assertion.issuer", json!("https://ncp-idp.example.test")),
         ("assertion.id", json!("_Qz9-ncp-ida-1")),
         ("assertion.name_id_format", json!(NAME_ID_FORMAT)),
@@ -370,15 +371,17 @@ impl NationalConnector {
     /// Returns the claims of the device's token: a client token, its `sub`
     /// its `client_id`, every scope, what a conforming eHDSI assertion
     /// provides with the purpose of use `TREATMENT` ([`asserted`]), bound to
-    /// the device's certificate, an IUA `person_id`, and the TRC patient once
-    /// the device treats one ([`Self::treating`]).
+    /// the device's certificate, and the TRC patient, its IUA `person_id`,
+    /// once the device treats one ([`Self::treating`]). The IUA extension
+    /// holds only what the assertions state, as the contact point writes it.
     #[must_use]
     pub fn claims(&self) -> Claims {
         let mut claims = Claims::new(self.issuer.name(), &self.audience);
         CLIENT_ID.clone_into(&mut claims.client_id);
         CLIENT_ID.clone_into(&mut claims.sub);
         if let Some(extensions) = claims.extensions.as_mut() {
-            extensions.ihe_iua.person_id = Some(PERSON_ID.to_owned());
+            extensions.ihe_iua.subject_organization_id = None;
+            extensions.ihe_iua.purpose_of_use.clear();
         }
         claims.ehdsi = asserted(HP_ID, "TREATMENT", claims.iat);
         claims.cnf = Some(cnf(&self.certificate));

@@ -23,8 +23,8 @@ use ferrofed_testkit::issuer::Issuer;
 use ferrofed_testkit::mock::Server;
 use ferrofed_testkit::national_connector::{
     AUTHENTICATION_CLASS, CLIENT_ID, CORRELATION_HEADER, COUNTRY, HCP_AUTHORITY, HCP_ID,
-    HP_AUTHORITY, HP_ID, NationalConnector, NationalId, PERSON_ID, ROLE, ROLE_SYSTEM, cnf,
-    contact_point_toml, table_name,
+    HP_AUTHORITY, HP_ID, NationalConnector, NationalId, ROLE, ROLE_SYSTEM, cnf, contact_point_toml,
+    table_name,
 };
 use ferrofed_testkit::pdqm_stub::{self, Entry};
 use http::StatusCode;
@@ -65,28 +65,42 @@ fn the_token_carries_what_an_ehdsi_assertion_provides_bound_to_the_certificate()
     assert_eq!(claims["client_id"], CLIENT_ID);
     assert_eq!(claims["sub"], CLIENT_ID, "a client token");
     assert_eq!(claims["aud"], AUDIENCE);
-    assert_eq!(claims["extensions"]["ihe_iua"]["person_id"], PERSON_ID);
+    // NOTE: IHE ITI TF-2 3.71.4.2.2.1.1; an attribute IUA has a claim for is that claim
+    // under extensions.ihe_iua, and person_id is the TRC patient (SAML Profile 10.0.0 §4.3).
+    let iua = &claims["extensions"]["ihe_iua"];
+    assert!(
+        iua.get("person_id").is_none(),
+        "no TRC patient yet: {claims:?}"
+    );
     let ehdsi = &claims["ehdsi"];
     let professional = &ehdsi["professional"];
     assert_eq!(professional["hp_identifier"], HP_ID);
-    assert_eq!(
-        professional["hp_professional_role"][0]["system"],
-        ROLE_SYSTEM
-    );
-    assert_eq!(professional["hp_professional_role"][0]["code"], ROLE);
+    assert_eq!(iua["subject_role"][0]["system"], ROLE_SYSTEM);
+    assert_eq!(iua["subject_role"][0]["code"], ROLE);
     assert_eq!(professional["authentication_method"], AUTHENTICATION_CLASS);
-    assert_eq!(ehdsi["provider"]["healthcare_provider_identifier"], HCP_ID);
+    assert_eq!(iua["subject_organization_id"], HCP_ID);
     for (member, value) in [
         ("facility_type", &ehdsi["provider"]["facility_type"]),
-        ("home_community_id", &ehdsi["provider"]["home_community_id"]),
+        ("home_community_id", &iua["home_community_id"]),
         ("point_of_care", &ehdsi["point_of_care"]),
         ("assertion.id", &ehdsi["assertion"]["id"]),
         ("trc.id", &ehdsi["trc"]["id"]),
     ] {
         assert!(value.is_string(), "{member}");
     }
-    assert_eq!(ehdsi["purpose_of_use"], "TREATMENT");
+    assert_eq!(iua["purpose_of_use"][0]["code"], "TREATMENT");
+    assert_eq!(
+        iua["purpose_of_use"][0]["system"],
+        ferrohealth_smart::federation::assertion::identity::PURPOSE_OF_USE_SYSTEM
+    );
     assert_eq!(claims["cnf"], cnf(connector.certificate()), "RFC 8705 §3.1");
+    connector.treating(PATIENT);
+    let treating = claims_of(&connector.token()?)?;
+    assert_eq!(
+        treating["extensions"]["ihe_iua"]["person_id"],
+        format!("{}|{}", PATIENT.system, PATIENT.value),
+        "the TRC patient as its person_id"
+    );
     Ok(())
 }
 

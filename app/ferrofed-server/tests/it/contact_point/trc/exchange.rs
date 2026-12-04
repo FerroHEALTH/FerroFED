@@ -271,17 +271,21 @@ async fn a_full_exchange_reaches_the_trc_patients_member() -> TestResult {
     let token = access_token(status, &answer)?;
     let claims = payload(&token)?;
     let ehdsi = &claims["ehdsi"];
+    let iua = &claims["extensions"]["ihe_iua"];
     assert_eq!(ehdsi["professional"]["hp_identifier"], HP_ID, "{claims}");
-    assert_eq!(ehdsi["professional"]["name"], HP_NAME, "{claims}");
+    // NOTE: IHE ITI TF-2 3.71.4.2.2.1.1; an attribute IUA has a claim for is that
+    // claim under extensions.ihe_iua (ferrohealth-smart 0.40).
+    assert_eq!(iua["subject_name"], HP_NAME, "{claims}");
+    assert_eq!(iua["subject_organization_id"], ORGANIZATION_ID, "{claims}");
     assert_eq!(
-        ehdsi["provider"]["healthcare_provider_identifier"],
-        ORGANIZATION_ID
+        iua["purpose_of_use"],
+        serde_json::json!([{ "system": super::super::emergency::EHDSI_PURPOSE, "code": "TREATMENT" }]),
+        "{claims}"
     );
-    assert_eq!(ehdsi["purpose_of_use"], "TREATMENT");
     assert_eq!(ehdsi["assertion"]["id"], IDA);
     assert_eq!(ehdsi["trc"]["id"], TRC);
     assert_eq!(
-        ehdsi["patient"]["id"],
+        iua["person_id"],
         format!("{NAMESPACE}|{PATIENT}"),
         "SAML Profile 10.0.0 §4.3: the TRC patient as a system|value token"
     );
