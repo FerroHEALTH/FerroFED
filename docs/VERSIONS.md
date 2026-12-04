@@ -875,7 +875,7 @@ release without a reviewed change.
 | `cargo-auditable` | 0.7.5 | `.github/workflows/release-build.yml`, `.github/workflows/release-console.yml` |
 | `cargo-cyclonedx` | 0.5.9 | `.github/workflows/release-build.yml` |
 | `syft` | 1.51.1 | `.github/workflows/release-build.yml`, `.github/workflows/release-image.yml`, `.github/workflows/release-console.yml` |
-| `cargo-fuzz` | 0.13.2 | `.github/workflows/fuzz.yml` (the fuzz lane, the one nightly-toolchain job; #134) |
+| `cargo-fuzz` | 0.13.2 | `.github/workflows/fuzz.yml` (the fuzz lane, the one nightly-toolchain job, through `cargo install --locked` from crates.io, since install-action has no cargo-fuzz manifest; #134) |
 | `trivy` | 0.73.0 | `.github/workflows/release.yml` (the vulnerability record), `.github/workflows/scan-and-tag.yml` (the image gate), `.github/workflows/image-scan.yml` (the weekly scan), each as `TRIVY_VERSION` for `scripts/release/install-trivy.sh`, which takes the GitHub release tarball checked against the sha256 it pins for that version (#1548) |
 | `yq` | v4.53.3 | `.github/workflows/ci.yml` (the `vex` job, as `YQ_MIN_VERSION`, the floor `scripts/checks/runner-yq.sh` holds the runner image's yq to) |
 

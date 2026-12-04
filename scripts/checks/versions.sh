@@ -1138,7 +1138,9 @@ release_tool_pins() {
   local tool="$1" wf
   for wf in "${release_workflows[@]}"; do
     [[ -f "$wf" ]] || continue
-    sed -nE "s|^[[:space:]]*tool:[[:space:]]*$tool@([^[:space:]]+).*|\1|p" "$wf"
+    # An installer `tool: name@version` line, or a checksummed `cargo install`.
+    sed -nE -e "s|^[[:space:]]*tool:[[:space:]]*$tool@([^[:space:]]+).*|\\1|p" \
+      -e "s|.*cargo install --locked $tool --version ([^[:space:]]+).*|\\1|p" "$wf"
   done | sort -u
 }
 if [[ -f "${release_workflows[0]}" ]] || [[ -f "${release_workflows[1]}" ]]; then
