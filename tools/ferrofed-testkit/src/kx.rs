@@ -8,11 +8,14 @@
 //! [`KxPeer`] listens on a loopback port with a self-signed certificate for
 //! `localhost` generated when it starts, answers each completed handshake
 //! `204`, and records the group after its first flight, so a client that
-//! then refuses the certificate still shows the group it agreed on. No
-//! specification governs the harness: our own design.
+//! then refuses the certificate still shows the group it agreed on.
+//! [`KxPeer::start_ml_dsa`] gives it an ML-DSA-65 key (RFC 9881), so a
+//! handshake it completes was authenticated with ML-DSA. No specification
+//! governs the harness: our own design.
 
 use std::io::{Read as _, Write as _};
 use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -46,6 +49,7 @@ pub struct KxPeer {
     address: SocketAddr,
     certificate: String,
     agreed: Arc<Mutex<Vec<Option<NamedGroup>>>>,
+    served: Arc<AtomicUsize>,
 }
 
 impl KxPeer {
@@ -57,8 +61,32 @@ impl KxPeer {
     /// cannot be made.
     pub fn start(groups: Vec<&'static dyn SupportedKxGroup>) -> Result<Self, PeerError> {
         let key = KeyPair::generate()?;
+        Self::listen(groups, &key)
+    }
+
+    /// Starts a peer that offers `groups` and presents a self-signed
+    /// ML-DSA-65 certificate (RFC 9881) for `localhost`, signing its
+    /// `CertificateVerify` with that key: it speaks TLS 1.3 alone, where the
+    /// ML-DSA signature schemes are defined (IANA TLS `SignatureScheme`
+    /// 0x0905).
+    ///
+    /// # Errors
+    ///
+    /// [`PeerError`] when the certificate, the configuration or the port
+    /// cannot be made.
+    pub fn start_ml_dsa(groups: Vec<&'static dyn SupportedKxGroup>) -> Result<Self, PeerError> {
+        let key = KeyPair::generate_for(&rcgen::PKCS_ML_DSA_65)?;
+        Self::listen(groups, &key)
+    }
+
+    /// Listens on a loopback port with a self-signed certificate for
+    /// `localhost` under `key`, offering `groups`.
+    fn listen(
+        groups: Vec<&'static dyn SupportedKxGroup>,
+        key: &KeyPair,
+    ) -> Result<Self, PeerError> {
         let certificate =
-            CertificateParams::new(vec![String::from("localhost")])?.self_signed(&key)?;
+            CertificateParams::new(vec![String::from("localhost")])?.self_signed(key)?;
         let provider = CryptoProvider {
             kx_groups: groups,
             ..aws_lc_rs::default_provider()
@@ -75,11 +103,16 @@ impl KxPeer {
         let listener = TcpListener::bind("127.0.0.1:0")?;
         let address = listener.local_addr()?;
         let agreed = Arc::new(Mutex::new(Vec::new()));
+        let served = Arc::new(AtomicUsize::new(0));
         let record = Arc::clone(&agreed);
+        let count = Arc::clone(&served);
         std::thread::spawn(move || {
             for stream in listener.incoming() {
                 let Ok(stream) = stream else { continue };
-                let group = serve(Arc::clone(&config), stream);
+                let (group, completed) = serve(Arc::clone(&config), stream);
+                if completed {
+                    count.fetch_add(1, Ordering::SeqCst);
+                }
                 record
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
@@ -90,6 +123,7 @@ impl KxPeer {
             address,
             certificate: certificate.pem(),
             agreed,
+            served,
         })
     }
 
@@ -103,6 +137,14 @@ impl KxPeer {
     #[must_use]
     pub fn certificate(&self) -> &str {
         &self.certificate
+    }
+
+    /// How many handshakes the peer completed; a client that refused its
+    /// certificate completed none. Read it after [`KxPeer::agreed`] has
+    /// seen the connection.
+    #[must_use]
+    pub fn served(&self) -> usize {
+        self.served.load(Ordering::SeqCst)
     }
 
     /// The group of the `index`th connection, `None` when it agreed on none,
@@ -131,15 +173,16 @@ impl KxPeer {
     }
 }
 
-/// Drives one connection and returns the group it agreed on; a client that
-/// refuses the certificate after the key exchange still yields its group.
-fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> Option<NamedGroup> {
+/// Drives one connection and returns the group it agreed on, with whether
+/// the handshake completed; a client that refuses the certificate after the
+/// key exchange still yields its group.
+fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> (Option<NamedGroup>, bool) {
     let Ok(mut connection) = ServerConnection::new(config) else {
-        return None;
+        return (None, false);
     };
     let timeout = Some(RECORD_WAIT);
     if stream.set_read_timeout(timeout).is_err() || stream.set_write_timeout(timeout).is_err() {
-        return None;
+        return (None, false);
     }
     let mut handshake = Ok((0, 0));
     while connection.is_handshaking() && handshake.is_ok() {
@@ -148,7 +191,8 @@ fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> Option<NamedGroup>
     let group = connection
         .negotiated_key_exchange_group()
         .map(SupportedKxGroup::name);
-    if handshake.is_ok() {
+    let completed = handshake.is_ok();
+    if completed {
         let mut tls = rustls::Stream::new(&mut connection, &mut stream);
         let mut request = [0_u8; 4096];
         if tls.read(&mut request).is_ok() {
@@ -161,5 +205,5 @@ fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> Option<NamedGroup>
             }
         }
     }
-    group
+    (group, completed)
 }

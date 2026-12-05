@@ -76,8 +76,17 @@ certificate (RFC 9881) authenticates in TLS 1.3 on the listeners, as a
 client identity, and on an outbound chain to a root of `trust_roots_file`
 or `trust_roots_without_revocation_file`, which `ferrohealth-server`
 verifies with webpki on every operating system; any other certificate is
-classical, and a chain to no configured root is the platform verifier's,
-which on macOS refuses ML-DSA. The JOSE signatures
+classical. A chain to no configured root is the platform verifier's, so
+that row is scored on the release targets: on Linux, the only system
+FerroFED releases for, rustls-platform-verifier verifies it with webpki over
+the same provider, ML-DSA included; the macOS verifier refuses ML-DSA and no
+test shows the Windows verifier taking it, and neither is a release target.
+Tests hold a node engine verifying, in TLS 1.3, a peer whose
+every key is ML-DSA-65, once with its root in
+`trust_roots_without_revocation_file` and once, on Linux, with its root in
+the platform store (`SSL_CERT_FILE`, in a child process) and no root
+configured, so each passing handshake was authenticated with ML-DSA; a
+child whose store holds another ML-DSA root is refused. The JOSE signatures
 take ML-DSA (RFC 9964) per peer, as each peer supports it, so each such use
 has a safe row for an ML-DSA peer and an unsafe row for a classical one:
 an issuer whose `algorithms` list ML-DSA alone has its access tokens
@@ -110,7 +119,7 @@ until those services move.
 | TLS 1.2 key exchange where min_version lowers the minimum | ECDHE over X25519, P-256 or P-384 | no | no standard yet | `ferrohealth-server tls (protocol_versions) (no post-quantum key exchange exists or will be specified for TLS 1.2: the TLS working group works on TLS 1.3 and later alone (RFC 9851 §2) and RFC 10024 defines the hybrid groups for TLS 1.3; eHDSI Cryptographic Algorithms 9.0.0 §3 keeps TLS 1.2 in the trust model)` |
 | TLS certificate authentication by an ML-DSA certificate: the listeners, the client identities FerroFED presents, and an outbound chain to a root of trust_roots_file or trust_roots_without_revocation_file | ML-DSA-44, ML-DSA-65 or ML-DSA-87 in TLS 1.3, an outbound chain verified by webpki on every operating system through the PlatformTls of ferrohealth-server 0.14, with CRLs and OCSP answers an ML-DSA key signs under trust_roots_file | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `ferrohealth-server tls, ferrohealth-server tls_client, app/ferrofed-server/src/onward.rs (transport), app/ferrofed-server/src/binding/ihe/audit/mod.rs, app/ferrofed-server/src/revocation.rs` |
 | TLS certificate authentication by any other certificate | ECDSA, RSA or Ed25519, as the operator's certificates hold | no | the operator's: the certificates it configures for the listeners and the client identities, and the peers' it reaches (RFC 8446 §4.4.2.2) | `ferrohealth-server tls, ferrohealth-server tls_client` |
-| Outbound certificate verification of a chain to no configured root | the operating system verifier's algorithms; the macOS platform verifier refuses ML-DSA (FerroHEALTH/FerroSYS#470) | no | the platform's: its verifier's policy, which rustls-platform-verifier hands the chain to | `ferrohealth-server tls_client` |
+| Outbound certificate verification of a chain to no configured root | ML-DSA-44, ML-DSA-65 or ML-DSA-87 chains in TLS 1.3 on the release targets: on Linux, glibc and musl, rustls-platform-verifier 0.7 verifies with webpki over the provider's algorithms, ML-DSA included; macOS, whose verifier refuses ML-DSA (FerroHEALTH/FerroSYS#470), and Windows, whose verifier no test shows taking it, are not release targets | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `ferrohealth-server tls_client, app/ferrofed-server/src/onward.rs (transport; test an_engine_with_no_configured_root_verifies_an_ml_dsa_chain_to_a_platform_root), .github/workflows/release.yml (x86_64 and aarch64 unknown-linux-gnu and unknown-linux-musl)` |
 | TLS record protection | AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305 | yes | NIST IR 8547 4.1.3 | `ferrohealth-server tls` |
 | Access token verification, an issuer whose algorithms list ML-DSA alone | ML-DSA-44, ML-DSA-65, ML-DSA-87 | yes | RFC 9964 | `ferrohealth-smart resource, app/ferrofed-server/src/auth/verify.rs` |
 | Access token verification, an issuer at its default algorithms or listing a classical one | RS256, RS384, PS256, PS384, ES256, ES384 | no | RFC 9964 | `ferrohealth-smart resource, app/ferrofed-server/src/auth/verify.rs` |
