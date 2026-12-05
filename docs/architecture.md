@@ -2583,6 +2583,35 @@ text is the one the registry lists at its immutable version, N44). The
 architecture test also fails when `eehrxf` reaches it or anything else in
 FerroFED, and when a crate other than the server links it.
 
+**One query per section, sent together** (decision A128, #2292). A summary
+asks each member one AQL query per section, eleven for the sections of
+`patient_summary::Section::ALL`, and sends them all at once within the
+per-member cap `federation.max_in_flight_per_node` (§11.5, N38), so a
+member answers them in parallel. Fewer queries per member were weighed and
+not taken:
+- **No batch:** ITS-REST 1.1.0 runs one AQL per request (`/query/aql`,
+  `/query/{qualified_query_name}`), with no batch or multi-statement form.
+- **No union:** AQL 1.1.0 has no `UNION` and no multi-`SELECT`. A single query
+  whose `CONTAINS` joins every section's archetypes with `OR` returns the
+  compositions, but AQL defines no value for a variable of an `OR` branch
+  that did not match, so which section a row belongs to would rest on how the
+  member's CDR answers.
+- **No member-held query:** a summary query held at each member needs the
+  member to store FerroFED's definition, which the stored-query distribution
+  leaves off by default and to the member (§12.7, N44).
+- **The gateway does not sort sections itself:** sorting one combined answer
+  into sections at the gateway would put each section's "no information"
+  (`emptyReason` `nilknown`) on that sorting code, so a defect there would
+  assert that a section is empty when the member holds data. That is the harm
+  of hazards I-01 and I-03 of the clinical safety risk file.
+- **Per-section completion stays:** with one query per member, a member that
+  failed it would be silent in every section, where today it is silent only
+  in the sections whose query it did not answer (§11.3, §11.4).
+
+At p50 141 ms for a summary on the CI perf lane, the per-section queries
+cost no latency worth those risks. The load the #2286 probe found comes from
+the test runner's shared database.
+
 **Prescriptions and dispensations** (decision A102, #523). The FHIR face
 serves Art 14(1)(b) and (c) by passing through what the member that owns a
 prescription says, on that member's own MPD endpoint (A64), and computes no
@@ -3160,6 +3189,7 @@ R4 is #23, #25 and #27).
 | A125 | The written discharge report in the MyHealth@EU form [#1962, amending A119] | the read of a written discharge report writes the MyHealth@EU Hospital Discharge Report 9.2.0 `bundle-hdr-myhealtheu`, the form a national contact point sends: its author is the one the record names, the composer as a `Practitioner` when it is a named `PARTY_IDENTIFIED`, else the context's health care facility as an `Organization`, and a record naming neither is refused `424`; its language is the record's language-region tag, `COMPOSITION.language` and `COMPOSITION.territory`, written only once the terminology server answers that `eHDSILanguage` holds it, and a record whose tag is not held, or a deployment with no terminology server, is refused `424`; the list entry's format stays `bundle-eu-hdr`, from which the MyHealth@EU profile is derived | MyHealth@EU HDR 9.2.0 `composition-hdr-myhealtheu`: `Composition.language` 1..1 bound required to `eHDSILanguage`, whose codes are all region-qualified, and `Composition.author` admits `practitioner`, `practitionerRole` and `organization` MyHealth@EU Core profiles and no `Device`; RFC 5646 §2.1 language-region tags; openEHR RM 1.1.0 `COMPOSITION.composer` and `EVENT_CONTEXT.health_care_facility` | decided on #1962 (2026-11-25, by the orchestrator) |
 | A126 | Writing the vaccination history on the FHIR face [#1980, extending A119, A124 and A125] | a `[fhir.vaccination]` table names the template of the members' compositions that hold the immunisations section (`openEHR-EHR-SECTION.immunisation_list.v0`), an OPT 1.4 or an ADL 2 template with its archetypes, compiled at start against the shipped EuVAC mapping; without it the list offers no history; the document list runs the reserved `eu.ferrofed.eehrxf::vaccination-history`, every composition holding that section with the attestations of its version (`VERSION v CONTAINS COMPOSITION c`, `v/attestations`), on every member the patient resolves at, under A119's completeness, listing and signed read; each composition, per member, is one entry typed LOINC `11369-6` with no priority category, the component's description as A124; its read fetches the version's `ORIGINAL_VERSION` and writes a `bundle-euvac-myhealtheu` authored by the gateway's `Device` and the operator, each person who attested the version a `legalAuthenticator` attester whose party is a `Practitioner` claiming `practitioner-myhealtheu-core`, at the attestation's `time_committed`; a version with no complete attestation by a named `PARTY_IDENTIFIED`, or a patient the identity binding holds no name or birth date of, is listed unavailable in an `outcome` entry with the reason and answers `424` on read; the access record names `Patient-Summaries`; the configuration key, the query by section archetype, one history per composition per member and the access-record category reading are our own design (no specification governs them) | MyHealth@EU Requirements Catalogue v10.0.0 §1.24; MyHealth@EU Vaccination 10.0.0-preview `composition-euvac-myhealtheu` fixes `Composition.type` to LOINC `11369-6` and holds `attester:legalAuthenticator` 1..* with `mode` fixed `legal`, `time` 1..1 and `party` 1..1 (a MyHealth@EU Core `Practitioner` or `PractitionerRole`); MyHealth@EU Core 1.0.1 `patient-myhealtheu-core` holds `Patient.name` 1..* and `Patient.birthDate` 1..1; openEHR RM Common: attestations live on the `ORIGINAL_VERSION` (`ATTESTATION`, its `committer` and `time_committed`, `is_pending`), and the composer is the content's author, so neither the composer nor a configured operator is an attester; a history merged across members would have no single legal authenticator; Regulation (EU) 2025/327 recital 25: vaccination status is part of a patient summary and the patient summary's rules apply to it processed separately; ITS-REST 1.1.0 EHR API `GET /ehr/{ehr_id}/versioned_composition/{versioned_object_uid}/version/{version_uid}` | decided on #1980 (2026-11-25, by the orchestrator) |
 | A127 | The PostgreSQL store's session and connection settings [#2004] | every connection to FerroFED's own store opens with `statement_timeout`, `lock_timeout` and `idle_in_transaction_session_timeout` set to `[store] timeout` and `application_name` set to `ferrofed`, sent as the libpq `options` startup parameter after any the connection string names, set in one place (`store::connection`), so the server enforces the same budget the gateway does; the pool is `max_connections` connections (4 by default, 64 at most) opened at start, each living as long as the process and reopened when it closes or a statement on it ran past the budget; statements are prepared and run as sent, with no statement cache; TLS is `sslmode=require`, verified by rustls against `ca_file` or the platform's roots | PostgreSQL 19 documentation, client connection defaults (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`: an integer with no unit is milliseconds) and `application_name`; libpq `options` (command-line options sent at connection start, a later `-c` overriding an earlier one); `tokio-postgres` 0.7 `Config::options` and `Config::application_name`; a client-side timeout alone leaves the abandoned statement running and holding its locks on the server; the pool size, lifetime and statement handling: no specification governs them, our own design | decided on #2004 (2026-11-26, by the worker under the orchestrator's standing delegation) |
+| A128 | How many queries a patient summary sends each member [#2292] | one AQL query per section, eleven, sent together within `federation.max_in_flight_per_node`; no combined query sorted into sections at the gateway | ITS-REST 1.1.0 has no batch endpoint and AQL 1.1.0 no `UNION` or multi-`SELECT`; AQL leaves the value of an unmatched `OR` branch's variable undefined; a member-held summary query needs the member to store FerroFED's definition (§12.7, N44); a gateway-side sorting would carry each section's "no information" (hazards I-01, I-03) and make one failure silence a member in every section (§11.3, §11.4); a summary's p50 on the perf lane is 141 ms | decided (orchestrator, with the owner's authority, 2026-12-05) |
 
 ## 16. Regulatory status
 
