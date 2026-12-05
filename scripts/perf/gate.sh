@@ -144,6 +144,11 @@ readonly EHDSI_PURPOSE=urn:uuid:3bc18518-d305-46c2-a8d6-94bd59856e9e
 # ferrofed.emergency_access per attempt (app/ferrofed-server/src/store/
 # emergency.rs), read from PostgreSQL's cumulative statistics.
 readonly EMERGENCY_GROUP=contact-point-emergency
+# The professionals the emergency group relays, one emergency token each,
+# which the plan's [vars.emergency_token] cycles through: eHDSI Section II
+# Security Services 10.0.0 §2.5 caps one professional at five emergency
+# accesses a window, so the plan's rate is spread over four (#2284).
+readonly EMERGENCY_HPS=(urn:oid:2.999.9.71 urn:oid:2.999.9.74 urn:oid:2.999.9.75 urn:oid:2.999.9.76)
 readonly ATTEMPTS="SELECT coalesce(sum(n_tup_ins + n_tup_upd), 0) FROM pg_stat_user_tables WHERE schemaname = 'ferrofed' AND relname = 'emergency_access';"
 readonly STATS_WAIT=30
 # admin_url DB: the superuser on DB, which the gate counts transactions as.
@@ -166,15 +171,19 @@ pin() {
     $2 == item { v = $3; gsub(/[[:space:]`]/, "", v); print v; exit }' "$matrix"
 }
 
-# render PLAN OUT TOKEN [NCP_TOKEN NCP_EMERGENCY_TOKEN]: PLAN with its
-# token placeholders replaced, refused when a placeholder is left.
+# render PLAN OUT TOKEN [NCP_TOKEN [NCP_EMERGENCY_TOKEN...]]: PLAN with its
+# token placeholders replaced, the Nth emergency token for
+# {ncp_emergency_token_N}, refused when a placeholder is left.
 render() {
-  local text
+  local text n=1 emergency
   text="$(< "$1")"
   text="${text//\{token\}/$3}"
   [[ $# -lt 4 ]] || text="${text//\{ncp_token\}/$4}"
-  [[ $# -lt 5 ]] || text="${text//\{ncp_emergency_token\}/$5}"
-  if grep -qE '\{[a-z_]*token\}' <<< "$text"; then
+  for emergency in "${@:5}"; do
+    text="${text//\{ncp_emergency_token_$n\}/$emergency}"
+    n=$((n + 1))
+  done
+  if grep -qE '(^|[^{])\{[a-z_]*token(_[0-9]+)?\}' <<< "$text"; then
     echo "perf-gate: $1 holds a placeholder the gate does not fill" >&2
     return 1
   fi
@@ -256,9 +265,10 @@ contact_point_keys() {
     "$(kid "$dir/signing-key.pem")" "$n" > "$2"
 }
 
-# ncp_token DIR PURPOSE: a token of the contact point, signed RS256 with
+# ncp_token DIR PURPOSE [HP]: a token of the contact point, signed RS256 with
 # DIR/signing-key.pem and bound to DIR/dpop-key.pem by cnf.jkt (RFC 9449
-# §6.1), relaying a professional for the eHDSI purpose of use PURPOSE with
+# §6.1), relaying the professional HP (the first of EMERGENCY_HPS by
+# default) for the eHDSI purpose of use PURPOSE with
 # what a conforming identity assertion and TRC provide (eHDSI SAML Profile
 # 10.0.0 §2.1, §2.3, §4), as national_connector::asserted lists it: each
 # attribute IHE ITI TF-2 3.71.4.2.2.1.1 has a claim for under
@@ -267,7 +277,7 @@ contact_point_keys() {
 # under ehdsi, where 0.39 reads it, since both arms read one plan.
 # TODO(#2274): drop the ehdsi copies of the IUA attributes once the base is on 0.40.
 ncp_token() {
-  local dir="$1" purpose="$2" now jti x y jkt header iua ehdsi payload signature
+  local dir="$1" purpose="$2" hp="${3:-${EMERGENCY_HPS[0]}}" now jti x y jkt header iua ehdsi payload signature
   now="$(date +%s)"
   jti="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
   read -r x y <<< "$(ec_xy "$dir/dpop-key.pem")"
@@ -275,8 +285,8 @@ ncp_token() {
   header="$(printf '{"alg":"RS256","typ":"at+jwt","kid":"%s"}' "$(kid "$dir/signing-key.pem")" | b64url)"
   iua="$(printf '{"subject_name":"Qz9-ncp-subject-name","subject_organization":"Qz9-ncp-hcp-name","subject_organization_id":"urn:oid:2.999.9.72","subject_role":[{"system":"urn:oid:2.999.9","code":"Qz9-ncp-role"}],"purpose_of_use":[{"system":"%s","code":"%s"}],"home_community_id":"urn:oid:2.999.9.73","person_id":"%s"}' \
     "$EHDSI_PURPOSE" "$purpose" "$NCP_PATIENT")"
-  ehdsi="$(printf '{"professional":{"hp_identifier":"urn:oid:2.999.9.71","name":"Qz9-ncp-subject-name","hp_professional_role":[{"system":"urn:oid:2.999.9","code":"Qz9-ncp-role"}],"authentication_method":"urn:oasis:names:tc:SAML:2.0:ac:classes:X509"},"provider":{"healthcare_provider_identifier":"urn:oid:2.999.9.72","healthcare_provider_name":"Qz9-ncp-hcp-name","facility_type":"Hospital","home_community_id":"urn:oid:2.999.9.73"},"point_of_care":"Qz9-ncp-point-of-care","purpose_of_use":[{"system":"%s","code":"%s"}],"assertion":{"issuer":"https://ncp-idp.example.test","id":"_Qz9-ncp-ida-1","name_id_format":"urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified","not_before":%s,"not_on_or_after":%s},"trc":{"id":"_Qz9-ncp-trc-1","not_before":%s,"not_on_or_after":%s},"patient":{"id":"%s"}}' \
-    "$EHDSI_PURPOSE" "$purpose" "$((now - 60))" "$((now + 3600))" "$((now - 60))" "$((now + 3600))" "$NCP_PATIENT")"
+  ehdsi="$(printf '{"professional":{"hp_identifier":"%s","name":"Qz9-ncp-subject-name","hp_professional_role":[{"system":"urn:oid:2.999.9","code":"Qz9-ncp-role"}],"authentication_method":"urn:oasis:names:tc:SAML:2.0:ac:classes:X509"},"provider":{"healthcare_provider_identifier":"urn:oid:2.999.9.72","healthcare_provider_name":"Qz9-ncp-hcp-name","facility_type":"Hospital","home_community_id":"urn:oid:2.999.9.73"},"point_of_care":"Qz9-ncp-point-of-care","purpose_of_use":[{"system":"%s","code":"%s"}],"assertion":{"issuer":"https://ncp-idp.example.test","id":"_Qz9-ncp-ida-1","name_id_format":"urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified","not_before":%s,"not_on_or_after":%s},"trc":{"id":"_Qz9-ncp-trc-1","not_before":%s,"not_on_or_after":%s},"patient":{"id":"%s"}}' \
+    "$hp" "$EHDSI_PURPOSE" "$purpose" "$((now - 60))" "$((now + 3600))" "$((now - 60))" "$((now + 3600))" "$NCP_PATIENT")"
   payload="$(printf '{"iss":"%s","sub":"%s","aud":"%s","client_id":"%s","iat":%s,"exp":%s,"jti":"%s","scope":"user/aql-*.cruds user/composition-*.cruds user/template-*.cruds","extensions":{"ihe_iua":%s},"cnf":{"jkt":"%s"},"ehdsi":%s}' \
     "$NCP_ISSUER" "$NCP_CLIENT" "$NCP_AUDIENCE" "$NCP_CLIENT" "$now" "$((now + 3600))" "$jti" "$iua" "$jkt" "$ehdsi" | b64url)"
   signature="$(printf '%s.%s' "$header" "$payload" |
@@ -1022,11 +1032,13 @@ run() {
     printf '%s\n\n' "$(< "$BASE_TREE/base.md")" >> "$GITHUB_STEP_SUMMARY"
   fi
   start
-  local token ncp ncp_emergency code=0 server
+  local token ncp hp code=0 server emergency=()
   token="$(bash scripts/perf/caller-token.sh)" || die "the development token could not be minted"
   ncp="$(ncp_token "$NCP_DIR" TREATMENT)" || die "the contact point's token could not be minted"
-  ncp_emergency="$(ncp_token "$NCP_DIR" EMERGENCY)" || die "the contact point's emergency token could not be minted"
-  render "$PLAN" "$WORK/plan.toml" "$token" "$ncp" "$ncp_emergency" || exit 2
+  for hp in "${EMERGENCY_HPS[@]}"; do
+    emergency+=("$(ncp_token "$NCP_DIR" EMERGENCY "$hp")") || die "the contact point's emergency token for $hp could not be minted"
+  done
+  render "$PLAN" "$WORK/plan.toml" "$token" "$ncp" ${emergency[@]+"${emergency[@]}"} || exit 2
   ferrohealth-perf ab --plan "$WORK/plan.toml" \
     --base-url "$BASE_URL" --base-pid "$base_pid" --base-database-url "$(admin_url ferrofed_base)" \
     --base-url "$BASE_URL_2" --base-pid "$base_pid_2" --base-database-url "$(admin_url ferrofed_base_2)" \
@@ -1069,6 +1081,9 @@ self_test() {
   check "the token is filled" 'a = "Bearer t1"' "$(< "$work/out.toml")"
   printf 'a = "Bearer {other_token}"\n' > "$work/plan.toml"
   check "a placeholder left is refused" 1 "$(render "$work/plan.toml" "$work/out.toml" t 2> /dev/null && echo 0 || echo 1)"
+  printf 'a = "Bearer {{emergency_token}}"\n' > "$work/plan.toml"
+  check "the tool's own per-arrival variable is left to the tool" 'a = "Bearer {{emergency_token}}"' \
+    "$(render "$work/plan.toml" "$work/out.toml" t > /dev/null && cat "$work/out.toml")"
   printf 'url = "http://ferroehr-c:8080/ferroehr/rest/openehr"\n' > "$work/registry.toml"
   check "a node's compose address becomes its loopback port" \
     'url = "http://127.0.0.1:8083/ferroehr/rest/openehr"' "$(registry "$work/registry.toml")"
@@ -1326,10 +1341,10 @@ GATE
   # RFC 9449 §6.1: the thumbprint of the key of the example proof (§4.1).
   check "a P-256 key's thumbprint is RFC 7638's" "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I" \
     "$(thumbprint l8tFrhx-34tV3hRICRDY9zCkDlpBhF42UQUfWVAWBFs 9VE4jf_Ok_o64zbTTlcuNJajHmt6v9TDVrU0CdvGRDA)"
-  printf 'a = "Bearer {token}"\nb = "DPoP {ncp_token}"\nc = "DPoP {ncp_emergency_token}"\n' > "$work/plan.toml"
-  render "$work/plan.toml" "$work/out.toml" t1 t2 t3
-  check "the contact point's tokens are filled" \
-    "$(printf 'a = "Bearer t1"\nb = "DPoP t2"\nc = "DPoP t3"')" "$(< "$work/out.toml")"
+  printf 'a = "Bearer {token}"\nb = "DPoP {ncp_token}"\nc = "DPoP {ncp_emergency_token_1}"\nd = "DPoP {ncp_emergency_token_2}"\n' > "$work/plan.toml"
+  render "$work/plan.toml" "$work/out.toml" t1 t2 t3 t4
+  check "the contact point's tokens are filled, each emergency token in its place" \
+    "$(printf 'a = "Bearer t1"\nb = "DPoP t2"\nc = "DPoP t3"\nd = "DPoP t4"')" "$(< "$work/out.toml")"
   check "a contact point's placeholder left unfilled is refused" 1 \
     "$(render "$work/plan.toml" "$work/out.toml" t 2> /dev/null && echo 0 || echo 1)"
   local ncp="$work/ncp" token parts x y
@@ -1372,6 +1387,11 @@ GATE
     "$(openssl dgst -sha256 -verify "$work/ncp-public.pem" -signature "$work/signature" "$work/signed" 2>&1)"
   check "the emergency token declares EMERGENCY" 1 \
     "$(ncp_token "$ncp" EMERGENCY | cut -d. -f2 | unb64url | grep -cF "\"code\":\"EMERGENCY\"")"
+  check "an emergency token relays the professional it is minted for" 1 \
+    "$(ncp_token "$ncp" EMERGENCY "${EMERGENCY_HPS[3]}" | cut -d. -f2 | unb64url | grep -cF "\"hp_identifier\":\"${EMERGENCY_HPS[3]}\"")"
+  check "the plan cycles one emergency token for each professional the gate mints" \
+    "$(seq -f '"{ncp_emergency_token_%g}"' 1 "${#EMERGENCY_HPS[@]}" | paste -sd, - | sed 's/,/, /g')" \
+    "$(sed -nE '/^\[vars\.emergency_token\]/,/^\[/ s/^values = \[(.*)\]$/\1/p' "$root/$PLAN")"
   # shellcheck disable=SC2016 # the backticks are the refusal's, never expanded
   check "every unknown key a refusal names is read" "$(printf 'emergency\nauth.dpop.nonce')" \
     "$(unknown_keys 'refused: 2 configuration refusals; `emergency` is not valid: unknown field `emergency`, expected one of `a`; `auth.dpop.nonce` is not valid: unknown field `nonce`; `server.listen` is not valid: invalid type')"
@@ -1403,8 +1423,9 @@ GATE
   check "a report with no emergency group answered none" 0 "$(answered "$work/ab.json" absent)"
   check "the plan sends the emergency group under the emergency token and the DPoP key" 1 \
     "$(awk -v group="group = \"$EMERGENCY_GROUP\"" '$0 == group { on = 1 } on && /^dpop_key_file = "target\/perf-run\/ncp\/dpop-key.pem"$/ { print; exit }' "$root/$PLAN" | grep -c . || true)"
-  check "the plan's groups keep the emergency group under the limit at the plan's rate" 1 \
-    "$(awk '/^rate = / { rate = $3 } /^\[\[requests\]\]/ { n++ } END { print (rate / n < 5) ? 1 : 0 }' "$root/$PLAN")"
+  check "the emergency limit holds twice what one professional sends in a second at the plan's rate" 1 \
+    "$(awk -v limit="$(sed -nE '/^\[emergency\]/,/^\[/ s/^threshold = ([0-9]+)$/\1/p' "$config")" -v hps="${#EMERGENCY_HPS[@]}" \
+      '/^rate = / { rate = $3 } /^\[\[requests\]\]/ { n++ } END { print (limit > 0 && 2 * int(rate / n / hps + 1) <= limit) ? 1 : 0 }' "$root/$PLAN")"
   check "a lane with few exchanges holds the limit" 0 "$(onward_holds 10 200 && echo 0 || echo 1)"
   check "a lane past the limit fails it" 1 "$(onward_holds 11 200 && echo 0 || echo 1)"
   check "an exchange per request fails the limit" 1 "$(onward_holds 200 200 && echo 0 || echo 1)"

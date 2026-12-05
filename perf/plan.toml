@@ -22,7 +22,7 @@ max_transactions_per_second = 1.0
 [load]
 rate = 20.0
 warmup_secs = 10
-duration_secs = 60
+duration_secs = 135
 
 # How far the head may stray from the base, beyond the noise the two arms
 # show: the family's tolerances (FerroHEALTH/FerroSYS#249).
@@ -95,16 +95,24 @@ status = 200
 headers = { authorization = "Bearer {ncp_token}", ncp-correlation-id = "perf-contact-point-summary", openEHR-federation-completeness = "partial" }
 dpop_key_file = "target/perf-run/ncp/dpop-key.pem"
 
-# The same summary as an emergency access, under the EMERGENCY token, which
-# the store counts against [emergency] threshold = 5 per window = "1s". The
+# The emergency tokens of the four professionals the gate mints for
+# (gate.sh EMERGENCY_HPS), taken in turn.
+[vars.emergency_token]
+kind = "list"
+values = ["{ncp_emergency_token_1}", "{ncp_emergency_token_2}", "{ncp_emergency_token_3}", "{ncp_emergency_token_4}"]
+
+# The same summary as an emergency access, under an EMERGENCY token, which
+# the store counts per professional against [emergency] threshold = 5 per
+# window = "1s", the eHDSI Section II Security Services 10.0.0 §2.5 cap. The
 # tool sends the requests in turn, so this group gets one arrival in seven,
-# under three a second at the plan's rate of 20, and is never refused; the
-# gate then holds the head's store to a count of every one (gate.sh
-# emergency_counted).
+# about three a second at the plan's rate of 20, and each of the four
+# professionals at most one in any second: a fifth of the limit, so the backlog
+# the generator sends after a stall is admitted too (#2284). The gate then
+# holds the head's store to a count of every one (gate.sh emergency_counted).
 [[requests]]
 group = "contact-point-emergency"
 method = "GET"
 path = "/fhir/Patient/$summary?identifier=urn:oid:2.999.1.1%7Cffd-test-0001"
 status = 200
-headers = { authorization = "Bearer {ncp_emergency_token}", ncp-correlation-id = "perf-contact-point-emergency", openEHR-federation-completeness = "partial" }
+headers = { authorization = "Bearer {{emergency_token}}", ncp-correlation-id = "perf-contact-point-emergency", openEHR-federation-completeness = "partial" }
 dpop_key_file = "target/perf-run/ncp/dpop-key.pem"

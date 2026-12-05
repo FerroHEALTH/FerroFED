@@ -744,12 +744,15 @@ ends an attempt with exit 2 (FerroHEALTH/FerroSYS#357, #358).
 0.26.0 counts a latency quantile as breached in a pair only when the head's
 95 % interval lies wholly above the base's, scaled by the tolerance and the
 noise floor, and lets no interval open above decide, so one slow request no
-longer fails a group's p99 (FerroHEALTH/FerroSYS#522, #2281).
+longer fails a group's p99 (FerroHEALTH/FerroSYS#522, #2281), and 0.26.1
+leaves a stalled phase's unexpected answers out of the judgement, as its
+latencies already were, so a stall is a run that cannot be judged (exit 2)
+and no longer a failure (FerroHEALTH/FerroSYS#548, #2284).
 No specification governs the choice: our own design.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| ferrohealth-perf | `0.26.0` | `.github/workflows/perf.yml` |
+| ferrohealth-perf | `0.26.1` | `.github/workflows/perf.yml` |
 
 ## Product and citation version
 
