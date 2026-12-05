@@ -20,9 +20,9 @@ max_cpu_percent = 2.0
 max_transactions_per_second = 1.0
 
 [load]
-rate = 20.0
+rate = 30.0
 warmup_secs = 10
-duration_secs = 135
+duration_secs = 90
 
 # How far the head may stray from the base, beyond the noise the two arms
 # show: the family's tolerances (FerroHEALTH/FerroSYS#249).
