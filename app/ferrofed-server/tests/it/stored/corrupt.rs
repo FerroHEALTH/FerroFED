@@ -43,25 +43,38 @@ fn served(dir: &Path, stored_queries: &str) -> Result<String, Box<dyn std::error
     );
     let output = binary(&["serve"], &config)?;
     drop(taken);
-    assert_eq!(
-        Some(i32::from(ferrofed_server::EXIT_CONFIG)),
-        output.status.code(),
-        "the start is refused"
-    );
-    Ok(format!(
+    let written = format!(
         "{}{}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
-    ))
+    );
+    assert_eq!(
+        Some(i32::from(ferrofed_server::EXIT_CONFIG)),
+        output.status.code(),
+        "the start is refused; the server wrote:\n{}",
+        masked(&written)
+    );
+    Ok(written)
+}
+
+/// `text` with the planted value masked, so a failing assertion that prints
+/// what the server wrote never repeats it.
+fn masked(text: &str) -> String {
+    text.replace(PLANTED, "<planted>")
 }
 
 /// Asserts that no line of `logged` carries the planted value.
 fn never_planted(logged: &str) {
-    assert!(logged.contains("cannot start"), "the refusal is logged");
+    assert!(
+        logged.contains("cannot start"),
+        "the refusal is logged; the server wrote:\n{}",
+        masked(logged)
+    );
     for line in logged.lines() {
         assert!(
             !line.contains(PLANTED),
-            "a log line carries the planted value"
+            "a log line carries the planted value: {}",
+            masked(line)
         );
     }
 }
@@ -97,7 +110,11 @@ fn a_row_the_embedded_store_cannot_read_is_reported_by_field_and_kind() -> TestR
     let path = toml::Value::String(file.display().to_string());
     let logged = served(dir.path(), &format!("backend = \"redb\"\npath = {path}"))?;
     never_planted(&logged);
-    assert!(logged.contains("the saved instant"), "the field is named");
+    assert!(
+        logged.contains("the saved instant"),
+        "the field is named; the server wrote:\n{}",
+        masked(&logged)
+    );
     Ok(())
 }
 
@@ -111,6 +128,10 @@ fn a_definition_file_the_files_store_refuses_is_logged_without_its_text() -> Tes
     let path = toml::Value::String(definitions.display().to_string());
     let logged = served(dir.path(), &format!("backend = \"files\"\npath = {path}"))?;
     never_planted(&logged);
-    assert!(logged.contains("1.0.0.aql"), "the file is named");
+    assert!(
+        logged.contains("1.0.0.aql"),
+        "the file is named; the server wrote:\n{}",
+        masked(&logged)
+    );
     Ok(())
 }
