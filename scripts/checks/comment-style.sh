@@ -161,38 +161,48 @@ CITE_AWK='
     if ((strict ? text ~ arch_any_re : text ~ arch_cite_re) \
         || path_cited(text, doc_re) || path_cited(text, readme_re) \
         || text ~ claude_re || (names_re != "" && text ~ names_re))
-      printf ":%d: %s cites an internal markdown file: cite the specification section it rests on, or write \"no specification governs this: our own design\"\n", NR, what
+      printf "%s:%d: %s cites an internal markdown file: cite the specification section it rests on, or write \"no specification governs this: our own design\"\n", file, FNR, what
     t = text
     gsub(/`[^`]*`/, "", t)
     if (text ~ dec_re || (!fenced && t ~ bare_re))
-      printf ":%d: %s names a decision-register marker: cite the specification section the decision rests on, or write \"no specification governs this: our own design\"\n", NR, what
+      printf "%s:%d: %s names a decision-register marker: cite the specification section the decision rests on, or write \"no specification governs this: our own design\"\n", file, FNR, what
   }
 '
 
-# Prints the violations of one .rs file, one `:LINE: message` per line.
+# Prints the violations of the .rs files given, one `FILE:LINE: message` per
+# line, in one awk process. The emitter writes its banner as the FIRST line
+# of every generated file, so the skip anchors there: matching the marker
+# anywhere would let a hand-written file exempt itself by merely mentioning
+# it in prose.
 check_rs() {
-  local file="$1"
   awk -v NOTE_MAX="$NOTE_MAX" -v RUN_MAX="$RUN_MAX" "$CITE_AWK"'
     function flush_note() {
       if (note_len > NOTE_MAX)
-        printf ":%d: NOTE block is %d lines (max %d): a NOTE is a citation + one sentence; move the essay to the PR/issue\n", note_start, note_len, NOTE_MAX
+        printf "%s:%d: NOTE block is %d lines (max %d): a NOTE is a citation + one sentence; move the essay to the PR/issue\n", file, note_start, note_len, NOTE_MAX
       note_len = 0
     }
     function flush_run() {
       if (run_len > RUN_MAX)
-        printf ":%d: comment run is %d lines (max %d): long prose belongs in doc comments or on the PR/issue, not in code\n", run_start, run_len, RUN_MAX
+        printf "%s:%d: comment run is %d lines (max %d): long prose belongs in doc comments or on the PR/issue, not in code\n", file, run_start, run_len, RUN_MAX
       run_len = 0
     }
     function flush_doc_note() {
       if (doc_note_len > RUN_MAX)
-        printf ":%d: NOTE paragraph in a doc comment is %d lines (max %d): an adjudication essay lives on the PR/issue, not in rustdoc\n", doc_note_start, doc_note_len, RUN_MAX
+        printf "%s:%d: NOTE paragraph in a doc comment is %d lines (max %d): an adjudication essay lives on the PR/issue, not in rustdoc\n", file, doc_note_start, doc_note_len, RUN_MAX
       doc_note_len = 0
     }
     function flush_sec() {
       if (sec_start)
-        printf ":%d: `# %s` doc section has no body: it satisfies the doc lint and tells a caller nothing; write the contract or drop the heading\n", sec_start, sec_name
+        printf "%s:%d: `# %s` doc section has no body: it satisfies the doc lint and tells a caller nothing; write the contract or drop the heading\n", file, sec_start, sec_name
       sec_start = 0
     }
+    FNR == 1 {
+      if (file != "") { flush_note(); flush_run(); flush_doc_note(); flush_sec() }
+      file = FILENAME
+      note_len = 0; run_len = 0; doc_note_len = 0; sec_start = 0; in_fence = 0
+      generated = ($0 ~ /^\/\/ @generated/)
+    }
+    generated { next }
     {
       line = $0
       sub(/^[[:space:]]+/, "", line)
@@ -227,7 +237,7 @@ check_rs() {
         bc = index($0, "/*"); q = index($0, "\"")
         if (bc > 0 && (q == 0 || bc < q) \
             && (bc == 1 || substr($0, bc - 1, 1) ~ /[[:space:]]/))
-          printf ":%d: block comment: use line comments (`//`) only (RFC 505)\n", NR
+          printf "%s:%d: block comment: use line comments (`//`) only (RFC 505)\n", file, FNR
       }
 
       # 2 + 3. marker forms. TODO is judged only as the LEADING marker of a
@@ -235,15 +245,15 @@ check_rs() {
       # not a marker.
       if (is_doc || is_line) {
         if (line ~ /^\/\/+[!\/]?[[:space:]]*TODO/ && line !~ /TODO\(#[0-9]+\):/)
-          printf ":%d: TODO without an issue reference: the only sanctioned form is `TODO(#NNNN):`\n", NR
+          printf "%s:%d: TODO without an issue reference: the only sanctioned form is `TODO(#NNNN):`\n", file, FNR
         if (line ~ /PORT NOTE|PORT STATUS|TODO\(port\)|PERF\(port\)|NOTE\(port\)|FIXME|HACK:|(^|[^A-Za-z0-9_])XXX([^A-Za-z0-9_]|$)|\/\/[[:space:]]*WIP[: ]/)
-          printf ":%d: unsanctioned comment marker: the only forms are TODO(#NNNN): / NOTE: / SAFETY:\n", NR
+          printf "%s:%d: unsanctioned comment marker: the only forms are TODO(#NNNN): / NOTE: / SAFETY:\n", file, FNR
       }
 
       # 6. orphaned punctuation-only comment lines: residue an earlier
       # rewriting sweep left behind (`//.`, `///:`, `//!,` …).
       if ((is_doc || is_line) && line ~ /^\/\/[\/!]?[[:space:]]*[.;:,)]+[[:space:]]*$/)
-        printf ":%d: comment line carries punctuation only: sweep residue; delete it\n", NR
+        printf "%s:%d: comment line carries punctuation only: sweep residue; delete it\n", file, FNR
 
       # 7. a backtick-quoted marker USED AS a marker: leading the doc
       # line, leading a bullet, or opening a parenthetical: reads as a
@@ -251,17 +261,17 @@ check_rs() {
       # DESCRIPTION ("the emitter writes a `// NOTE:` …") stays legal.
       if (is_doc && (line ~ /^\/\/[\/!][[:space:]]*([-*][[:space:]]+)?`\/\/[[:space:]]?(NOTE|TODO|SAFETY)/ \
           || line ~ /\(`\/\/[[:space:]]?(NOTE|TODO|SAFETY)/))
-        printf ":%d: doc line uses a backtick-quoted comment marker as a marker: invisible to the marker checks; write a real NOTE/TODO or plain prose\n", NR
+        printf "%s:%d: doc line uses a backtick-quoted comment marker as a marker: invisible to the marker checks; write a real NOTE/TODO or plain prose\n", file, FNR
 
       # 4 + 5. NOTE / plain-run budgets
       if (is_line) {
         if (line ~ /^\/\/[[:space:]]*NOTE/) {
           flush_note(); flush_run()
-          note_start = NR; note_len = 1
+          note_start = FNR; note_len = 1
         } else if (note_len > 0) {
           note_len++
         } else {
-          if (run_len == 0) run_start = NR
+          if (run_len == 0) run_start = FNR
           run_len++
         }
         next
@@ -272,7 +282,7 @@ check_rs() {
       if (is_doc) {
         if (line ~ /^\/\/[\/!][[:space:]]*NOTE/) {
           flush_doc_note()
-          doc_note_start = NR; doc_note_len = 1
+          doc_note_start = FNR; doc_note_len = 1
         } else if (doc_note_len > 0) {
           # The paragraph ends at a blank doc line (rustdoc paragraph
           # semantics) or at the next list item (a NOTE inside a list does
@@ -290,7 +300,7 @@ check_rs() {
         # another heading or the end of the doc block.
         if (line ~ /^\/\/[\/!][[:space:]]*#[[:space:]]*(Errors|Panics)[[:space:]]*$/) {
           flush_sec()
-          sec_start = NR
+          sec_start = FNR
           sec_name = (line ~ /Errors/) ? "Errors" : "Panics"
         } else if (sec_start) {
           if (line ~ /^\/\/[\/!][[:space:]]*#/) flush_sec()
@@ -302,7 +312,7 @@ check_rs() {
       flush_note(); flush_run(); flush_doc_note(); flush_sec()
     }
     END { flush_note(); flush_run(); flush_doc_note(); flush_sec() }
-  ' "$file"
+  ' "$@"
 }
 
 # Prints the check 9 and 10 violations of one HASH file, one `:LINE: message`
@@ -312,13 +322,7 @@ check_rs() {
 # escapes removed, and every `description:` scalar and trailing comment read)
 # or `toml` (every `reason = "…"` string and trailing comment read as well).
 check_hash() {
-  local file="$1" kind
-  case "$file" in
-  *.sh) kind="sh" ;;
-  *.yml | *.yaml) kind="yml" ;;
-  *) kind="toml" ;;
-  esac
-  awk -v kind="$kind" -v sq="'" "$CITE_AWK"'
+  awk -v sq="'" "$CITE_AWK"'
     BEGIN {
       hd_re = "<<-?[[:space:]]*[" sq "\"]?[A-Za-z_][A-Za-z0-9_]*[" sq "\"]?"
       reason_re = "reason[[:space:]]*=[[:space:]]*\"([^\"\\\\]|\\\\.)*\""
@@ -356,7 +360,16 @@ check_hash() {
       }
       return ""
     }
-    NR == 1 && /^#!/ { next }
+    FNR == 1 {
+      file = FILENAME
+      kind = (file ~ /\.sh$/) ? "sh" : ((file ~ /\.ya?ml$/) ? "yml" : "toml")
+      heredoc = ""
+      heredoc_tabs = 0
+      run_ind = -1
+      desc_ind = -1
+      block_ind = -1
+    }
+    FNR == 1 && /^#!/ { next }
     {
       line = $0
       sub(/^[[:space:]]+/, "", line)
@@ -434,15 +447,15 @@ check_hash() {
         heredoc = tok
       }
     }
-  ' "$file"
+  ' "$@"
 }
 
 # Prints the check 9 and 10 violations of one conformance table, one
 # `:LINE: message` per line: its `#` comment lines, then the `reason` and
 # `evidence` cells of every row after the header row that names the columns.
 check_tsv() {
-  local file="$1"
   awk -F'\t' "$CITE_AWK"'
+    FNR == 1 { file = FILENAME; seen_header = 0; split("", read_col) }
     /^#/ { cite_check($0, "comment", 1, 0); next }
     !seen_header {
       seen_header = 1
@@ -452,26 +465,28 @@ check_tsv() {
     {
       for (i = 1; i <= NF; i++) if (i in read_col) cite_check($i, read_col[i] " cell", 1, 0)
     }
-  ' "$file"
+  ' "$@"
 }
 
-# Runs the right pass over one file and prints its violations prefixed with
-# the path. Returns 1 when the file has any.
-check_file() {
-  local f="$1" out
-  case "$f" in
-  *.rs)
-    # The emitter writes its banner as the FIRST line of every generated
-    # file, so the skip anchors there. Matching the marker anywhere would let
-    # a hand-written file exempt itself by merely mentioning it in prose.
-    head -n 1 "$f" 2>/dev/null | grep -q '^// @generated' && return 0
-    out="$(check_rs "$f")"
-    ;;
-  *.tsv) out="$(check_tsv "$f")" ;;
-  *) out="$(check_hash "$f")" ;;
-  esac
+# Runs each pass once over the files given, every file of its kind in one
+# awk process, and prints each violation as `FILE:LINE: message`. Returns 1
+# when any file has one. One process per file made a full run spawn about
+# 4,000 processes, which took minutes on a loaded host (#2266).
+check_files() {
+  local f out="" rs=() hash=() tsv=()
+  for f in "$@"; do
+    case "$f" in
+    *.rs) rs+=("$f") ;;
+    *.tsv) tsv+=("$f") ;;
+    *) hash+=("$f") ;;
+    esac
+  done
+  if [[ "${#rs[@]}" -gt 0 ]]; then out+="$(check_rs ${rs[@]+"${rs[@]}"})"$'\n'; fi
+  if [[ "${#hash[@]}" -gt 0 ]]; then out+="$(check_hash ${hash[@]+"${hash[@]}"})"$'\n'; fi
+  if [[ "${#tsv[@]}" -gt 0 ]]; then out+="$(check_tsv ${tsv[@]+"${tsv[@]}"})"$'\n'; fi
+  out="$(grep -v '^$' <<< "$out" || true)"
   [[ -z "$out" ]] && return 0
-  printf '%s\n' "$out" | sed "s|^|$f|"
+  printf '%s\n' "$out"
   return 1
 }
 
@@ -512,7 +527,7 @@ self_test() {
     local file="$dir/$1" verdict="$2" want="$3" out
     shift 3
     printf '%s\n' "$@" >"$file"
-    out="$(check_file "$file" || true)"
+    out="$(check_files "$file" || true)"
     case "$verdict" in
     refused)
       if [[ "$out" != *"$want"* ]]; then
@@ -670,6 +685,24 @@ self_test() {
   expect i.tsv refused "$internal" "$ob" $'n1.2\tplanned\t#80 (docs/architecture.md section 13)\tA MUST'
   expect j.tsv accepted "" "$ob" $'n1.3\tdeferred\towner decision on #16\tthe A35 clause'
 
+  # One pass reads many files: no file's state reaches the next, a generated
+  # banner skips only its own file, and each violation names its own file.
+  local many
+  printf '// one\n// two\n// three\n// four\n// five\n' >"$dir/m1.rs"
+  printf '// six\n// seven\n// eight\n// nine\n// ten\nfn f() {}\n' >"$dir/m2.rs"
+  many="$(check_files "$dir/m1.rs" "$dir/m2.rs" || true)"
+  if [[ -n "$many" ]]; then
+    echo "self-test: a comment run crossed from one file to the next: $many" >&2
+    fails=$((fails + 1))
+  fi
+  printf '// @generated by a tool\n// FIXME in a generated file\n' >"$dir/m3.rs"
+  printf 'fn f() {}\n// FIXME in a hand-written file\n' >"$dir/m4.rs"
+  many="$(check_files "$dir/m3.rs" "$dir/m4.rs" || true)"
+  if [[ "$many" != "$dir/m4.rs:2: unsanctioned comment marker"* || "$many" == *m3.rs* ]]; then
+    echo "self-test: one pass over many files named the wrong file or line: $many" >&2
+    fails=$((fails + 1))
+  fi
+
   if [[ "$fails" -ne 0 ]]; then
     echo "comment-style self-test: $fails case(s) failed." >&2
     return 1
@@ -732,9 +765,7 @@ esac
 }
 
 fail=0
-for f in ${files[@]+"${files[@]}"}; do
-  check_file "$f" || fail=1
-done
+check_files ${files[@]+"${files[@]}"} || fail=1
 
 if [[ "$fail" -ne 0 ]]; then
   echo "comment-style: violations found (rules: .claude/rules/comments.md)." >&2
