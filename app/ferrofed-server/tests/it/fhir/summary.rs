@@ -63,7 +63,7 @@ async fn the_summary_is_an_eps_document_from_both_members_and_no_identifier_reac
     let problems = section(&document, PROBLEMS_SECTION).ok_or("the problems section")?;
     assert_eq!(
         problems.pointer("/emptyReason/coding/0/code"),
-        Some(&Value::from("nilknown")),
+        Some(&Value::from("unknown")),
         "every member answered, and none holds a problem"
     );
     assert_eq!(
@@ -306,8 +306,8 @@ async fn under_partial_a_silent_member_is_named_in_every_section() -> TestResult
     let problems = section(&document, PROBLEMS_SECTION).ok_or("the problems section")?;
     assert_eq!(
         problems.pointer("/emptyReason/coding/0/code"),
-        Some(&Value::from("unavailable")),
-        "never nilknown while a member is silent"
+        Some(&Value::from("error")),
+        "never unknown while a member is silent"
     );
     let div = problems
         .pointer("/text/div")

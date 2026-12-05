@@ -249,7 +249,11 @@ fn a_document_from_two_members_meets_the_eps_profiles() -> Result<(), Box<dyn Er
     );
     let problems = section(&bundle, "11450-4").ok_or("the problems section")?;
     assert_eq!(
-        problems["emptyReason"]["coding"][0]["code"], "nilknown",
+        problems["emptyReason"]["coding"][0]["system"],
+        "http://terminology.hl7.org/CodeSystem/data-absent-reason"
+    );
+    assert_eq!(
+        problems["emptyReason"]["coding"][0]["code"], "unknown",
         "every member answered, none with a problem"
     );
     let div = problems["text"]["div"].as_str().ok_or("a narrative")?;
@@ -314,7 +318,7 @@ fn the_profile_check_finds_what_a_broken_document_lacks() -> Result<(), Box<dyn 
 }
 
 #[test]
-fn a_silent_member_is_named_and_its_sections_are_unavailable() -> Result<(), Box<dyn Error>> {
+fn a_silent_member_is_named_and_its_sections_are_absent_by_error() -> Result<(), Box<dyn Error>> {
     let assembled = document(&answers(
         &[],
         &Answer::Silent {
@@ -325,8 +329,12 @@ fn a_silent_member_is_named_and_its_sections_are_unavailable() -> Result<(), Box
     for code in ["48765-2", "11450-4", "10160-0", "47519-4", "46264-8"] {
         let empty = section(&bundle, code).ok_or("a required section")?;
         assert_eq!(
-            empty["emptyReason"]["coding"][0]["code"], "unavailable",
-            "{code}: never nilknown while a member is silent"
+            empty["emptyReason"]["coding"][0]["system"],
+            "http://terminology.hl7.org/CodeSystem/data-absent-reason"
+        );
+        assert_eq!(
+            empty["emptyReason"]["coding"][0]["code"], "error",
+            "{code}: never unknown while a member is silent"
         );
         let div = empty["text"]["div"].as_str().ok_or("a narrative")?;
         assert!(div.contains("Synthetic org-b (time-out)"), "{div}");
@@ -345,8 +353,12 @@ fn the_medical_alert_and_the_functional_status_are_written_as_not_supplied()
     ] {
         let gap = section(&bundle, code).ok_or(title)?;
         assert_eq!(
-            gap["emptyReason"]["coding"][0]["code"], "unavailable",
-            "{title}: never nilknown and never left out"
+            gap["emptyReason"]["coding"][0]["system"],
+            "http://terminology.hl7.org/CodeSystem/data-absent-reason"
+        );
+        assert_eq!(
+            gap["emptyReason"]["coding"][0]["code"], "unsupported",
+            "{title}: never unknown and never left out"
         );
         assert!(gap.get("entry").is_none(), "{title} carries no entry");
         let div = gap["text"]["div"].as_str().ok_or("a narrative")?;
@@ -369,7 +381,11 @@ fn a_composition_no_mapping_covers_is_reported_never_dropped() -> Result<(), Box
     );
     let bundle = serde_json::to_value(&assembled.bundle)?;
     let allergies = section(&bundle, "48765-2").ok_or("the allergies section")?;
-    assert_eq!(allergies["emptyReason"]["coding"][0]["code"], "unavailable");
+    assert_eq!(
+        allergies["emptyReason"]["coding"][0]["system"],
+        "http://terminology.hl7.org/CodeSystem/data-absent-reason"
+    );
+    assert_eq!(allergies["emptyReason"]["coding"][0]["code"], "unsupported");
     let div = allergies["text"]["div"].as_str().ok_or("a narrative")?;
     assert!(
         div.contains(
