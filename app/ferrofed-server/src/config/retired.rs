@@ -26,7 +26,7 @@ use crate::config::Config;
 /// (FerroHEALTH/FerroSYS#339). The workspace version moves only at the cut,
 /// so the first pull request after each cut moves this on, and
 /// `preparing_names_the_coming_release` fails until it does.
-pub const PREPARING: &str = "0.0.24";
+pub const PREPARING: &str = "0.0.25";
 
 /// Every declaration of this module, for the one-release check.
 #[cfg(test)]
