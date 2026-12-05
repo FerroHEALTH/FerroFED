@@ -141,7 +141,11 @@ fn a_member_serving_its_own_summary_is_named_in_every_section_and_mapped_in_none
             "the member is named as covered elsewhere: {div}"
         );
         assert_eq!(
-            held["emptyReason"]["coding"][0]["code"], "unavailable",
+            held["emptyReason"]["coding"][0]["system"],
+            "http://terminology.hl7.org/CodeSystem/data-absent-reason"
+        );
+        assert_eq!(
+            held["emptyReason"]["coding"][0]["code"], "unsupported",
             "a section cannot know that a member it did not map holds nothing"
         );
     }

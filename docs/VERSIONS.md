@@ -347,9 +347,9 @@ releases them as one lockstep family, so the four rows below are one group:
 they move together, and `scripts/checks/versions.sh` fails when one member
 moves alone, here or in the root `Cargo.toml` `[workspace.dependencies]`. The
 pin is 0.6.1 since 2026-12-02, whose `openehr-query` parses the list-less
-`FROM ENDPOINT` of Federation Tier 1.1.0 (FerroEHR #6990, #2217), on the 0.6 line the published `eehrxf` 0.58,
-`fhirconnect` 0.20 and `openehr-mapping-core` 0.11 require by a caret range, so
-the lock holds one copy of each member (#1181, #813, #1891, #1899, #1915, #2173, #2183, #2209, #2057).
+`FROM ENDPOINT` of Federation Tier 1.1.0 (FerroEHR #6990, #2217), on the 0.6 line the published `eehrxf` 0.62,
+`fhirconnect` 0.21, `openehr-mapping-core` 0.11 and `ehds-logging` 0.40 require by a caret range, so
+the lock holds one copy of each member (#1181, #813, #1891, #1899, #1915, #2173, #2183, #2209, #2057, #2303).
 `openehr-sdt` left the group with 0.0.116, which no longer carries the
 SMART on openEHR scope grammar: the onward grant (#81) writes and checks the
 scope it requests with `ferrohealth-smart`'s `openehr::smart_scopes`, the
@@ -468,7 +468,7 @@ and the root `Cargo.toml` `[workspace.dependencies]` disagree.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `fhir-types` | 0.7.0 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]` |
+| `fhir-types` | 0.8.2 | `docs/architecture.md`, the root `Cargo.toml` `[workspace.dependencies]` |
 | `fhir-search` | 0.2.1 | the root `Cargo.toml` `[workspace.dependencies]` |
 
 The `pixm` feature takes `r4` and `terminology`: that root set holds every
@@ -504,11 +504,11 @@ received document is validated in full by FerroBRIDGE's `ferrobridge-validator`
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `eehrxf` | 0.59.0 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
-| `fhirconnect` | 0.20.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `eehrxf` | 0.62.0 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
+| `fhirconnect` | 0.21.1 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `openehr-mapping-core` | 0.11.0 | the root `Cargo.toml` `[workspace.dependencies]` |
-| `ferrobridge-term` | 0.30.0 | the root `Cargo.toml` `[workspace.dependencies]` |
-| `ferrobridge-validator` | 0.31.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ferrobridge-term` | 0.32.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ferrobridge-validator` | 0.33.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 
 ## Audit crates (crates.io)
 
@@ -521,8 +521,8 @@ where FerroFED's own code, tests or guards still read them.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `ihe-atna` | 0.38.1 | the root `Cargo.toml` `[workspace.dependencies]` |
-| `ehds-logging` | 0.38.1 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ihe-atna` | 0.40.1 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ehds-logging` | 0.40.1 | the root `Cargo.toml` `[workspace.dependencies]` |
 
 ## Metrics crates (crates.io)
 

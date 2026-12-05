@@ -222,19 +222,24 @@ async fn names_each_under_partial(route: Route) -> TestResult {
             .and_then(Value::as_array)
             .ok_or("the sections")?;
         for section in sections {
-            assert_eq!(
-                section.pointer("/emptyReason/coding/0/code"),
-                Some(&Value::from("unavailable")),
-                "never nilknown: {section}"
-            );
             let div = section
                 .pointer("/text/div")
                 .and_then(Value::as_str)
                 .ok_or("a narrative")?;
             if div.contains(NOT_SUPPLIED) {
                 // No member is asked for a gap, whose narrative says the gateway does not supply it.
+                assert_eq!(
+                    section.pointer("/emptyReason/coding/0/code"),
+                    Some(&Value::from("unsupported")),
+                    "a gap is never unknown: {section}"
+                );
                 continue;
             }
+            assert_eq!(
+                section.pointer("/emptyReason/coding/0/code"),
+                Some(&Value::from("error")),
+                "never unknown while no member answers: {section}"
+            );
             assert!(
                 div.contains("org-a (not-resolved), org-b (not-resolved)"),
                 "{div}"
@@ -363,17 +368,22 @@ async fn under_partial_a_summary_names_the_member_it_could_not_resolve_in_every_
         .and_then(Value::as_array)
         .ok_or("the sections")?;
     for section in sections {
-        if let Some(reason) = section.pointer("/emptyReason/coding/0/code") {
-            assert_eq!(
-                &Value::from("unavailable"),
-                reason,
-                "never nilknown while a member is unresolved: {section}"
-            );
-        }
         let div = section
             .pointer("/text/div")
             .and_then(Value::as_str)
             .ok_or("a narrative")?;
+        let expected = if div.contains(NOT_SUPPLIED) {
+            "unsupported"
+        } else {
+            "error"
+        };
+        if let Some(reason) = section.pointer("/emptyReason/coding/0/code") {
+            assert_eq!(
+                &Value::from(expected),
+                reason,
+                "never unknown while a member is unresolved: {section}"
+            );
+        }
         if div.contains(NOT_SUPPLIED) {
             // No member is asked for a gap, whose narrative says the gateway does not supply it.
             continue;

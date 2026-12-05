@@ -238,7 +238,7 @@ member's `openehr-rest-query` endpoint. The member's document comes back as
 it sent it, byte for byte. The gateway's own document maps none of that
 member's data, and every section names it: "Not mapped here: the records of
 the member, which serves its own patient summary." A section with no entry
-is then `unavailable`, never `nilknown`, because the gateway did not read
+is then `unsupported`, never `unknown`, because the gateway did not read
 that member's data. The document list names the member's own document,
 which a client reads through the gateway
 ([The document list](document-list.md#the-document-list)).
@@ -283,9 +283,13 @@ every entry is named under the absolute URL of `{fhir-base}`.
   `[[fhir.mapping]]` may name it as an ADL 2 `template` with the
   `archetypes` it specialises (`app/ferrofed-eehrxf/tests/it/summary/placement.rs`:
   `one_composition_holding_a_medicine_and_a_vaccine_lists_each_in_its_own_section_only`).
-- A section with no entry carries the empty reason `nilknown` only when
-  every member answered and none holds content for it, and `unavailable`
-  otherwise.
+- A section with no entry carries its empty reason as a code of HL7 Data
+  Absent Reason, the binding the draft EEHRxF implementing act's Annex IV
+  gives every patient summary section: `unknown` only when every member
+  answered and none holds content for it, `error` when a member gave no
+  answer, and `unsupported` when a composition no mapping covers, or a
+  member's own summary, holds it. The medical alert and functional status
+  sections, which the gateway does not supply, are `unsupported`.
 - Each member's data are listed as mapped, beside every other member's,
   never merged with them. A composition two members hold under one full
   version id, an imported copy (Federation Tier §10.3), is listed once: the
@@ -325,14 +329,14 @@ an `OperationOutcome` that names each such endpoint and its §11.1 status.
 Where the deployment sets `federation.best_effort = true`, send
 `openEHR-federation-completeness: partial` to take the summary of the members
 that answered. Every section then names the members that did not, and none
-of them is `nilknown`.
+of them is `unknown`.
 
 A patient no member holds is a `404`, and so is a patient whose members may
 not disclose a restriction, or one the demographics binding does not know:
 they answer alike. A patient the identifier cross-reference could not
 answer for at any member is not one of them: the summary fails with `424`,
 naming each member `not-resolved`, and under `partial` every section names
-each member and none of them is `nilknown`.
+each member and none of them is `unknown`.
 
 The header is asked before any member, and a summary whose header cannot be
 written asks no member:

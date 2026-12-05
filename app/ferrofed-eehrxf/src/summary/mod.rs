@@ -54,12 +54,19 @@
 //! - a member that serves its own patient summary is left out, and each
 //!   section names it as one that does, or as one that gave no answer when
 //!   its own endpoint did not answer;
-//! - a section with no entry is `nilknown` only when every member answered,
-//!   none holds content for it and none serves its own summary, and
-//!   `unavailable` otherwise;
+//! - a section with no entry carries its `emptyReason` as a code of HL7
+//!   Data Absent Reason, the binding the draft `EEHRxF` implementing act's
+//!   Annex IV gives every patient summary section: `unknown` ("the value is
+//!   expected to exist but is not known") when every member answered, none
+//!   holds content for it and none serves its own summary; `error` ("some
+//!   system or workflow process error means that the information is not
+//!   available") when a member gave no answer; and `unsupported` ("the
+//!   source system was not capable of supporting this element") when a
+//!   composition no mapping covers or a member's own summary holds it
+//!   (FHIR R4 `CodeSystem` `data-absent-reason`);
 //! - the medical alert and the functional status, which no openEHR content
 //!   is named to feed ([`crate::patient_summary::UNSELECTED`]), are written
-//!   in every summary as `unavailable`, with a narrative saying the gateway
+//!   in every summary as `unsupported`, with a narrative saying the gateway
 //!   does not supply them, so no reader takes their absence for "none"
 //!   (hazard I-03 of the clinical safety risk file).
 //!
@@ -79,7 +86,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use eehrxf::category::Category;
 use eehrxf::document::form::Slot;
-use eehrxf::document::section::EmptyReason;
+use eehrxf::document::section::DataAbsentReason;
 use eehrxf::document::{Document, LOINC};
 use eehrxf::mapping::{Mapping, MappingError};
 use eehrxf::terminology::Terminology;
@@ -103,6 +110,21 @@ use crate::summary::narrative::{authors_shown, covered_elsewhere, narrative};
 use crate::summary::once::ListedOnce;
 use crate::summary::resources::{device, organization, patient, reference};
 use crate::transformation::preferred;
+
+/// The Data Absent Reason of a section with no entry: `error` when a member
+/// gave no answer, `unsupported` when unmapped content or a member's own
+/// summary may hold it, `unknown` otherwise.
+// NOTE: FHIR R4 CodeSystem `data-absent-reason` defines each code; which one a
+// federation writes is our own design, a silent member taking precedence.
+fn absent_because(silent: bool, unread: bool) -> DataAbsentReason {
+    if silent {
+        DataAbsentReason::Error
+    } else if unread {
+        DataAbsentReason::Unsupported
+    } else {
+        DataAbsentReason::Unknown
+    }
+}
 
 /// The extension that says why a required element has no value (FHIR R4
 /// `data-absent-reason`).
@@ -333,7 +355,7 @@ pub async fn assemble(
     for slot in not_supplied()? {
         assembly.document.with_section(
             eehrxf::document::section::Section::new(slot, vec![String::from(NOT_SUPPLIED)])
-                .empty_because(EmptyReason::Unavailable),
+                .absent_because(DataAbsentReason::Unsupported),
         )?;
     }
     Ok(Assembled {
@@ -535,14 +557,10 @@ impl Assembly {
             section = section.with_author(author);
         }
         if entries.is_empty() {
-            // NOTE: no specification governs this: our own design; a member that serves its own
-            // summary was not mapped here, so the section cannot know it holds nothing.
-            let reason = if silent.is_empty() && uncovered.is_empty() && elsewhere.is_empty() {
-                EmptyReason::NilKnown
-            } else {
-                EmptyReason::Unavailable
-            };
-            section = section.empty_because(reason);
+            section = section.absent_because(absent_because(
+                !silent.is_empty(),
+                !uncovered.is_empty() || !elsewhere.is_empty(),
+            ));
         }
         for entry in entries {
             section = section.with_entry(entry);
