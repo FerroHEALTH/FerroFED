@@ -387,6 +387,13 @@ services:
       PG_INIT_PASSWORD: ferroehr_a_example
       PG_INIT_DB: ferroehr_a
       FERROFED_NODE_DATABASES: ferroehr_b ferroehr_c ferroehr_d
+    # One database serves the four nodes, and each FerroEHR 5.7.0 instance
+    # opens a pool per storage domain (clinical, party, audit), each up to its
+    # [database] max_connections of 20: 240 for the nodes, and up to 60 more
+    # while a definitions service loads. With the 3 superuser slots and the
+    # health check, PostgreSQL's default of 100 refused connections under
+    # load (#2293), so the limit holds every pool's maximum with headroom.
+    command: ["postgres", "-c", "max_connections=320"]
     depends_on:
       ferroehr-init:
         condition: service_completed_successfully
