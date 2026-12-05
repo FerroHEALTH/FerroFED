@@ -577,8 +577,10 @@ base_pid_2=""
 poller_pid=""
 token_pid=""
 uncached_pid=""
+sampler_pid=""
 cleanup() {
   [[ -n "$poller_pid" ]] && kill "$poller_pid" 2> /dev/null || true
+  [[ -n "$sampler_pid" ]] && kill "$sampler_pid" 2> /dev/null || true
   local pid
   for pid in "$head_pid" "$base_pid" "$head_pid_2" "$base_pid_2" "$uncached_pid" "$token_pid"; do
     [[ -n "$pid" ]] && kill "$pid" 2> /dev/null || true
@@ -588,6 +590,37 @@ cleanup() {
   compose down --volumes > /dev/null 2>&1 || true
   [[ -f "$BASE_OVERRIDE" ]] && { base_compose down --volumes > /dev/null 2>&1 || true; }
   return 0
+}
+
+# The seconds between two samples of the load the A/B run puts on the runner.
+readonly SAMPLE_EVERY=5
+
+# sample_load OUT [EVERY]: until killed, every EVERY seconds (SAMPLE_EVERY by
+# default), the time and the
+# host's load average, then each container's CPU and memory as docker stats
+# reads them, appended to OUT, so an attempt shows which service ran out of
+# the runner's CPU first (#2286). It measures nothing the gate judges.
+sample_load() {
+  local out="$1" every="${2:-$SAMPLE_EVERY}"
+  printf '# %s cpus\n' "$(getconf _NPROCESSORS_ONLN 2> /dev/null || echo unknown)" >> "$out"
+  while :; do
+    {
+      printf '# %s load %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(cut -d' ' -f1-3 /proc/loadavg 2> /dev/null || echo unknown)"
+      docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' 2> /dev/null || true
+    } >> "$out"
+    sleep "$every"
+  done
+}
+
+# keep_service_logs DIR: the log of every FerroPIX and FerroEHR container,
+# its last 20,000 lines, as service-<name>.log under DIR, which each attempt
+# uploads from $WORK beside the gateways' logs (#2286).
+keep_service_logs() {
+  local dir="$1" name
+  docker ps --all --format '{{.Names}}' 2> /dev/null | grep -E 'ferropix|ferroehr' |
+    while read -r name; do
+      docker logs --tail 20000 "$name" > "$dir/service-$name.log" 2>&1 || true
+    done || true
 }
 
 # store_tls: a CA and the store server's certificate for 127.0.0.1, under
@@ -1039,12 +1072,17 @@ run() {
     emergency+=("$(ncp_token "$NCP_DIR" EMERGENCY "$hp")") || die "the contact point's emergency token for $hp could not be minted"
   done
   render "$PLAN" "$WORK/plan.toml" "$token" "$ncp" ${emergency[@]+"${emergency[@]}"} || exit 2
+  sample_load "$WORK/containers.log" &
+  sampler_pid=$!
   ferrohealth-perf ab --plan "$WORK/plan.toml" \
     --base-url "$BASE_URL" --base-pid "$base_pid" --base-database-url "$(admin_url ferrofed_base)" \
     --base-url "$BASE_URL_2" --base-pid "$base_pid_2" --base-database-url "$(admin_url ferrofed_base_2)" \
     --head-url "$HEAD_URL" --head-pid "$head_pid" --head-database-url "$(admin_url ferrofed)" \
     --head-url "$HEAD_URL_2" --head-pid "$head_pid_2" --head-database-url "$(admin_url ferrofed_2)" \
     --out-dir target/perf || code=$?
+  kill "$sampler_pid" 2> /dev/null || true
+  sampler_pid=""
+  keep_service_logs "$WORK"
   if [[ -f target/perf/latest.json ]]; then
     emergency_counted target/perf/latest.json || { [[ "$code" -ne 0 ]] || code=1; }
   fi
@@ -1079,6 +1117,30 @@ self_test() {
   printf 'a = "Bearer {token}"\n' > "$work/plan.toml"
   render "$work/plan.toml" "$work/out.toml" t1
   check "the token is filled" 'a = "Bearer t1"' "$(< "$work/out.toml")"
+  mkdir -p "$work/stub"
+  cat > "$work/stub/docker" << 'STUB'
+#!/usr/bin/env bash
+case "$1" in
+  stats) echo "perf-ferroehr-a-1 87.5% 300MiB / 15GiB" ;;
+  ps) printf 'perf-ferroehr-a-1\nperf-ferropix-1\nperf-postgres-1\n' ;;
+  logs) echo "a line of ${!#}" ;;
+esac
+STUB
+  chmod +x "$work/stub/docker"
+  (PATH="$work/stub:$PATH" sample_load "$work/containers.log" 1) &
+  local sampler=$!
+  sleep 2
+  kill "$sampler" 2> /dev/null || true
+  wait "$sampler" 2> /dev/null || true
+  check "the sampler names the runner's CPUs and each sample's time and load" 1 \
+    "$(grep -c '^# [0-9]* cpus$' "$work/containers.log" || true)"
+  check "the sampler records each container's CPU and memory" "perf-ferroehr-a-1 87.5% 300MiB / 15GiB" \
+    "$(grep -m1 '^perf-ferroehr' "$work/containers.log")"
+  (PATH="$work/stub:$PATH" keep_service_logs "$work")
+  check "the FerroEHR and FerroPIX containers' logs are kept, and no other's" \
+    "$(printf 'service-perf-ferroehr-a-1.log\nservice-perf-ferropix-1.log')" \
+    "$(cd "$work" && ls service-*.log)"
+  check "a kept log is the container's own" "a line of perf-ferropix-1" "$(< "$work/service-perf-ferropix-1.log")"
   printf 'a = "Bearer {other_token}"\n' > "$work/plan.toml"
   check "a placeholder left is refused" 1 "$(render "$work/plan.toml" "$work/out.toml" t 2> /dev/null && echo 0 || echo 1)"
   printf 'a = "Bearer {{emergency_token}}"\n' > "$work/plan.toml"
