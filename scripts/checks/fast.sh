@@ -185,10 +185,30 @@ run() {
   fi
 }
 
+# vendor_cache: the FHIR packages the tests read live in the ignored
+# .vendor-cache/ (ferrofed_testkit::fhir_packages), which a fresh worktree
+# lacks. A worktree first takes a copy of the main checkout's cache, then
+# PINNED_CACHE_ONLY=1 scripts/vendor/fhir-packages.sh fetches every pinned
+# package still missing and checks each against its sha256, as CI's
+# fhir-packages action does (#2264).
+vendor_cache() {
+  local main
+  main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+  if [[ ! -e .vendor-cache && "$main" != "$root" && -d "$main/.vendor-cache" ]]; then
+    echo "fast: copying the vendor cache of $main"
+    cp -R "$main/.vendor-cache" .vendor-cache
+  fi
+  if ! PINNED_CACHE_ONLY=1 bash scripts/vendor/fhir-packages.sh > /dev/null; then
+    echo "fast: the FHIR packages the tests read are missing and could not be fetched; run PINNED_CACHE_ONLY=1 scripts/vendor/fhir-packages.sh" >&2
+    return 1
+  fi
+}
+
 args=()
 for package in $reached; do args+=(-p "$package"); done
 run cargo fmt --check ${args[@]+"${args[@]}"}
 run cargo clippy --locked ${args[@]+"${args[@]}"} --all-targets --all-features -- -D warnings
+run vendor_cache
 run cargo nextest run --locked ${args[@]+"${args[@]}"} --no-tests=pass
 # `cargo test --doc` refuses a package without a library target.
 libraries=" $(jq -r '
