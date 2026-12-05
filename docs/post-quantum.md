@@ -96,7 +96,10 @@ ML-DSA key signs its client assertions or its `DPoP` proofs with it, and the
 JWK Set publishes the assertion key; and `[signing] ml_dsa_key_file`
 publishes an ML-DSA key that signs the caller token of each node whose
 `[credentials."<endpoint id>"]` sets `conveyance_ml_dsa`. The Nuts grants
-stay classical, since no Nuts RFC defines ML-DSA. The console sign-in
+stay classical, since no Nuts RFC defines ML-DSA. The XCPD exchange
+carries a SAML 2.0 XUA assertion its issuer signed, which FerroFED neither
+signs nor verifies, so the inventory has no row for it; eHDSI Cryptographic
+Algorithms 9.0.0 §4.1 gives that signature as rsa-sha256. The console sign-in
 verifies ML-DSA ID Tokens when its `[oidc] algorithms` list them. The document
 tokens FerroFED signs and verifies itself are ML-DSA-65, under a key every
 replica derives from `fhir.id_key`. The document list's attachment hash is
