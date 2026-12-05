@@ -455,4 +455,120 @@ mod tests {
         );
         Ok(())
     }
+
+    #[tokio::test]
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "a test asserts, and returns its setup errors"
+    )]
+    async fn an_endpoint_engine_verifies_an_ml_dsa_chain_to_its_trust_roots() -> TestResult {
+        let peer = KxPeer::start_ml_dsa(vec![kx_group::X25519MLKEM768])?;
+        assert_eq!(
+            (
+                Some(StatusCode::NO_CONTENT),
+                Some(NamedGroup::X25519MLKEM768)
+            ),
+            agreed_by_an_endpoint_engine(&peer).await?
+        );
+        Ok(())
+    }
+
+    /// The variable the child of the platform-root case reads the ML-DSA
+    /// peer's port from.
+    #[cfg(target_os = "linux")]
+    const PLATFORM_PEER: &str = "FERROFED_TEST_PLATFORM_PEER";
+
+    /// The child of the platform-root case: the engine of a table that names
+    /// no root, so the platform's verifier decides, calls the peer once.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    #[ignore = "run in a child process whose SSL_CERT_FILE names the peer's root, by the case below"]
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "a test asserts, and returns its setup errors"
+    )]
+    async fn the_platform_root_child() -> TestResult {
+        let port = std::env::var(PLATFORM_PEER)?;
+        let tls = TlsClient::read("registry.endpoint.node-a.tls", &TlsClientSection::default())?;
+        let (engine, check) = transport(&settings()?, &EndpointId::new("node-a")?, &tls)?;
+        assert!(
+            check.is_none(),
+            "a table with no trust_roots_file has no check"
+        );
+        let url = format!("https://localhost:{port}/v1/ehr");
+        let answer = engine
+            .send(http::Request::get(url).body(axum::body::Bytes::new())?)
+            .await?;
+        assert_eq!(StatusCode::NO_CONTENT, answer.status());
+        Ok(())
+    }
+
+    /// Runs [`the_platform_root_child`] in a child process whose platform
+    /// store is the PEM `roots`, against `peer`, and returns whether it
+    /// passed with the child's output.
+    #[cfg(target_os = "linux")]
+    async fn platform_child(
+        peer: &KxPeer,
+        roots: &str,
+    ) -> Result<(bool, String), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let file = dir.path().join("platform-roots.pem");
+        std::fs::write(&file, roots)?;
+        let child = module_path!()
+            .split_once("::")
+            .map(|(_, path)| format!("{path}::the_platform_root_child"))
+            .ok_or("the module path names the crate")?;
+        let output = tokio::process::Command::new(std::env::current_exe()?)
+            .args([
+                child.as_str(),
+                "--exact",
+                "--ignored",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("SSL_CERT_FILE", &file)
+            .env_remove("SSL_CERT_DIR")
+            .env(PLATFORM_PEER, peer.address().port().to_string())
+            .output()
+            .await?;
+        let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+        let passed = output.status.success() && stdout.contains("1 passed");
+        Ok((
+            passed,
+            format!("{stdout}{}", String::from_utf8_lossy(&output.stderr)),
+        ))
+    }
+
+    /// RFC 9881, draft-ietf-tls-mldsa-06: on Linux the platform verifier
+    /// is webpki over the provider's algorithms, so an engine whose table
+    /// names no root verifies a chain whose every key is ML-DSA-65 to a
+    /// platform root. The root reaches the platform store through
+    /// `SSL_CERT_FILE` in a child process, since the verifier reads the
+    /// store once per process; a child whose store holds another ML-DSA
+    /// root is refused, so the root came from that store.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "a test asserts, and returns its setup errors"
+    )]
+    async fn an_engine_with_no_configured_root_verifies_an_ml_dsa_chain_to_a_platform_root()
+    -> TestResult {
+        let peer = KxPeer::start_ml_dsa(vec![kx_group::X25519MLKEM768])?;
+        let (passed, output) = platform_child(&peer, peer.certificate()).await?;
+        assert!(passed, "{output}");
+        assert_eq!(Ok(Some(NamedGroup::X25519MLKEM768)), peer.agreed(0));
+        assert_eq!(1, peer.served());
+
+        let other = KxPeer::start_ml_dsa(vec![kx_group::X25519MLKEM768])?;
+        let refused = KxPeer::start_ml_dsa(vec![kx_group::X25519MLKEM768])?;
+        let (passed, output) = platform_child(&refused, other.certificate()).await?;
+        assert!(
+            !passed,
+            "a root the store does not hold is refused: {output}"
+        );
+        assert_eq!(Ok(Some(NamedGroup::X25519MLKEM768)), refused.agreed(0));
+        assert_eq!(0, refused.served());
+        Ok(())
+    }
 }
