@@ -102,7 +102,7 @@ pub(super) fn serve_job(
     if let Err(error) = state::admits_callers(&settings, settings.federates()) {
         tracing::error!(error = chain(&error), "cannot start");
         booted.inspect(|booted| booted.refused("callers", "the configuration admits no caller"));
-        return ExitCode::from(EXIT_CONFIG);
+        return flushed(&telemetry, ExitCode::from(EXIT_CONFIG));
     }
     let entered = runtime.enter();
     let state = match AppState::build_telemetered(&settings, document, Arc::clone(&telemetry)) {
@@ -115,7 +115,7 @@ pub(super) fn serve_job(
                     "what the configuration describes could not be built",
                 );
             });
-            return ExitCode::from(EXIT_CONFIG);
+            return flushed(&telemetry, ExitCode::from(EXIT_CONFIG));
         }
     };
     drop(entered);
@@ -129,10 +129,7 @@ pub(super) fn serve_job(
     };
     // NOTE: no specification governs this: our own design; the spans and the metrics
     // still held are flushed while the runtime the export runs on is still up.
-    if let Err(error) = telemetry.shutdown() {
-        tracing::warn!(error = chain(&error), "the telemetry could not be flushed");
-    }
-    code
+    flushed(&telemetry, code)
 }
 
 /// Marks the revision the gateway started on running, logging a store that
@@ -146,6 +143,17 @@ fn started(booted: Booted) -> Arc<Revisions> {
         );
     }
     booted.revisions
+}
+
+/// `code`, once the console lines still queued are written and the spans and
+/// metrics still held are flushed. The console writes on a thread of its own
+/// that nothing drains when `serve` returns, so a refusal logged just before
+/// an early exit would otherwise never be printed (#2301).
+fn flushed(telemetry: &Telemetry, code: ExitCode) -> ExitCode {
+    if let Err(error) = telemetry.shutdown() {
+        tracing::warn!(error = chain(&error), "the telemetry could not be flushed");
+    }
+    code
 }
 
 /// Serves `state` on `runtime` until the process is asked to stop,
