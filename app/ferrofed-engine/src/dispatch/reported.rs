@@ -100,7 +100,9 @@ pub(crate) fn followed_by(lead: String, reason: &str, withheld: &Withheld) -> Er
 /// `error` code when it refused with one RFC 6749 §5.2 registers, and nothing
 /// else: the provider's account names the gateway's own token endpoint,
 /// client and network, which the caller is not told. That account is logged
-/// whole at `warn` with `endpoint` and `request_id`.
+/// whole with `endpoint` and `request_id`: at `debug` when the onward lane
+/// refused its caller by its own rule ([`LaneError::is_refusal`]), an
+/// expected outcome, and at `warn` otherwise.
 #[must_use]
 pub fn unauthenticated(
     source: &CredentialsError,
@@ -112,12 +114,24 @@ pub fn unauthenticated(
         Some(cause) => chain(cause),
         None => source.to_string(),
     };
-    tracing::warn!(
-        endpoint = %endpoint,
-        request_id = request_id.map(ToString::to_string),
-        error = %account,
-        "no onward credential could be obtained, so nothing was sent to the node"
-    );
+    let refused = cause
+        .and_then(<dyn std::error::Error>::downcast_ref::<LaneError>)
+        .is_some_and(LaneError::is_refusal);
+    if refused {
+        tracing::debug!(
+            endpoint = %endpoint,
+            request_id = request_id.map(ToString::to_string),
+            error = %account,
+            "the onward lane does not carry this caller, so nothing was sent to the node"
+        );
+    } else {
+        tracing::warn!(
+            endpoint = %endpoint,
+            request_id = request_id.map(ToString::to_string),
+            error = %account,
+            "no onward credential could be obtained, so nothing was sent to the node"
+        );
+    }
     let code = cause
         .and_then(<dyn std::error::Error>::downcast_ref::<Arc<SmartTokenError>>)
         .and_then(|error| refused_code(error))

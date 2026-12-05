@@ -155,6 +155,19 @@ pub enum LaneError {
     Onward(#[source] OnwardError),
 }
 
+impl LaneError {
+    /// Whether the lane refused the call by its own rule, from the caller
+    /// and the lane's configuration, with nothing asked of its issuer: an
+    /// expected outcome, never an upstream failure.
+    #[must_use]
+    pub const fn is_refusal(&self) -> bool {
+        matches!(
+            self,
+            Self::Edge | Self::NoSubject | Self::NoScope | Self::NotCarried { .. } | Self::Withheld
+        )
+    }
+}
+
 /// A write through an onward lane that carries its caller read-only, such
 /// as another party's organisation; nothing was sent and no token was
 /// asked for.

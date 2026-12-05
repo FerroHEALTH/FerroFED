@@ -674,3 +674,66 @@ async fn no_inbound_request_reaches_the_node_under_the_client_credentials_token(
     );
     Ok(())
 }
+
+/// One line the JSON console writes: its level and message.
+#[derive(Debug, serde::Deserialize)]
+struct Line {
+    level: String,
+    message: String,
+}
+
+/// The level and message of every line `logs` holds.
+fn logged(logs: &crate::support::Logs) -> Result<Vec<(String, String)>, Box<dyn Error>> {
+    let mut lines = Vec::new();
+    for line in logs.text().lines() {
+        let Line { level, message } = serde_json::from_str(line)?;
+        lines.push((level, message));
+    }
+    Ok(lines)
+}
+
+/// What `unauthenticated` logs at `info` and above for a call whose lane
+/// failed with `error`.
+fn unauthenticated_logs(
+    error: ferrofed_engine::onward::grant::lane::LaneError,
+) -> Result<Vec<(String, String)>, Box<dyn Error>> {
+    let logs = crate::support::Logs::default();
+    let capture = crate::support::console::subscriber(
+        ferrohealth_telemetry::section::Rendering::Json,
+        "info",
+        false,
+        logs.clone(),
+    )?;
+    let endpoint: ferrofed_registry::id::EndpointId = "node-a-query".parse()?;
+    tracing::subscriber::with_default(capture, || {
+        let _detail = ferrofed_engine::dispatch::reported::unauthenticated(
+            &openehr_its::rest::client::CredentialsError::new(error),
+            &endpoint,
+            None,
+        );
+    });
+    logged(&logs)
+}
+
+#[test]
+fn a_lanes_own_refusal_of_its_caller_is_no_warning_and_an_unusable_token_is() -> TestResult {
+    use ferrofed_engine::onward::grant::lane::LaneError;
+    use ferrohealth_smart::kind::IssuerKind;
+    assert_eq!(
+        Vec::<(String, String)>::new(),
+        unauthenticated_logs(LaneError::NotCarried {
+            caller: "external_person",
+            issuer: IssuerKind::Smart,
+        })?,
+        "the lane decided it from its configuration, so it is logged at debug only"
+    );
+    assert_eq!(
+        vec![(
+            String::from("WARN"),
+            String::from("no onward credential could be obtained, so nothing was sent to the node")
+        )],
+        unauthenticated_logs(LaneError::NotBearer)?,
+        "the issuer's token could not be sent, so it is a warning"
+    );
+    Ok(())
+}
