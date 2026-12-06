@@ -23,13 +23,23 @@
 //! (`eehrxf::mappings::HDR`) compiled against the deployment's template, for
 //! the document list of the FHIR face (Regulation (EU) 2025/327 Annex II
 //! 2.1).
+//!
+//! Under MyHealth@EU transcoding the report meets [`MYHEALTH_EU_DISCHARGE`]:
+//! a procedure's code gains the SNOMED CT translation the terminology server
+//! returns, and one no translation reaches keeps its recorded coding beside
+//! the exceptional value [`OTHER`] (#2323).
 
 use eehrxf::document::discharge::{HDR_SLOTS, MYHEALTHEU_DISCHARGE_REPORT_FORM};
 use eehrxf::document::section::Section;
 use eehrxf::document::{Document, DocumentError};
 use eehrxf::mapping::Mapping;
 use eehrxf::mappings::HDR;
+use eehrxf::terminology::ehn::SNOMED_CT;
+use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE};
 use ferrofed_registry::definition::{StoredDefinition, query_name};
+use fhir_types::r4::bundle::Bundle;
+use fhir_types::r4::coding::Coding;
+use fhir_types::r4::resource::Resource;
 use jiff::Timestamp;
 use openehr_its::rest::stored_query::{QualifiedQueryName, QueryNameError, QueryVersion};
 use openehr_query::printer;
@@ -67,6 +77,70 @@ const COURSE: &str = "sectionHospitalCourse";
 /// What the hospital course section says, since the template records no
 /// course the mapping carries (our own design).
 const COURSE_TEXT: &str = "The member's record holds no hospital course in a form the gateway writes; the member's own record holds the stay.";
+
+/// The IPS absent and unknown codes, which MyHealth@EU
+/// `eHDSIAbsentOrUnknownProcedure` draws on.
+const ABSENT_UNKNOWN: &str = "http://hl7.org/fhir/uv/ips/CodeSystem/absent-unknown-uv-ips";
+
+/// The HL7 v3 null flavors, which MyHealth@EU `eHDSIExceptionalValue` draws
+/// on.
+const NULL_FLAVOR: &str = "http://terminology.hl7.org/CodeSystem/v3-NullFlavor";
+
+/// The exceptional value a procedure code no translation reaches carries:
+/// the null flavor `OTH`, "other", since the procedure is known and only its
+/// code falls outside the permitted values.
+// NOTE: MyHealth@EU MVC 9.1.0 eHDSIExceptionalValue, which eHDSIProcedureWithExceptions includes, holds
+// the v3-NullFlavor codes OTH, UNK and UNC; OTH is "the actual value is not a member of the set".
+pub const OTHER: (&str, &str, &str) = (NULL_FLAVOR, "OTH", "other");
+
+/// The binding of `Procedure.code`, required to
+/// `eHDSIProcedureWithExceptions`, whose members are SNOMED CT procedures,
+/// the IPS absent and unknown procedures and three null flavors.
+// NOTE: MyHealth@EU HDR 9.2.0 (build of 2026-12-04) composition-hdr-myhealtheu points its procedure
+// entries at Core 1.0.1 procedure-myhealtheu-core, which binds Procedure.code required to this set.
+pub const PROCEDURE_CODE: Binding = Binding {
+    element: "Procedure.code",
+    value_set: "http://fhir.ehdsi.eu/core/ValueSet/eHDSIProcedureWithExceptions",
+    systems: &[SNOMED_CT, ABSENT_UNKNOWN, NULL_FLAVOR],
+    targets: &[SNOMED_CT],
+};
+
+/// The required bindings a discharge report's codes are translated to meet:
+/// MyHealth@EU Core's, and [`PROCEDURE_CODE`].
+pub const MYHEALTH_EU_DISCHARGE: [Binding; 3] =
+    [MYHEALTH_EU_CORE[0], MYHEALTH_EU_CORE[1], PROCEDURE_CODE];
+
+/// Gives each procedure of `run` whose code carries no coding in a system
+/// [`PROCEDURE_CODE`] draws on the exceptional value [`OTHER`], beside
+/// its recorded coding, when `bindings` hold [`PROCEDURE_CODE`].
+fn exceptional(run: &mut Bundle, bindings: &[Binding]) {
+    if !bindings.contains(&PROCEDURE_CODE) {
+        return;
+    }
+    let held = |coding: &Coding| {
+        coding
+            .system
+            .as_ref()
+            .and_then(|system| system.value.as_deref())
+            .is_some_and(|system| PROCEDURE_CODE.systems.contains(&system))
+    };
+    for entry in &mut run.entry {
+        let Some(Resource::Procedure(procedure)) = entry.resource.as_mut() else {
+            continue;
+        };
+        let Some(code) = procedure.code.as_mut() else {
+            continue;
+        };
+        if !code.coding.iter().any(held) {
+            code.coding.push(Coding {
+                system: Some(OTHER.0.into()),
+                code: Some(OTHER.1.into()),
+                display: Some(OTHER.2.into()),
+                ..Coding::default()
+            });
+        }
+    }
+}
 
 /// Returns the query's qualified name,
 /// `eu.ferrofed.eehrxf::discharge-report`.
@@ -169,7 +243,8 @@ impl Writes for Served {
             Author::Record,
             (&self.mapping, composition),
         )?;
-        let (run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
+        let (mut run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
+        exceptional(&mut run, transcoding.bindings);
         let withheld = report::withheld(&run);
         let sections = report::mapped_sections(&mut document, report, &run)?;
         // NOTE: HL7 Europe HDR 1.0.0 composition-eu-hdr cmp-hdr-2: a discharge summary or a

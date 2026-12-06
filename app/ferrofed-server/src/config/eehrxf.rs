@@ -45,6 +45,7 @@ use std::sync::Arc;
 use eehrxf::terminology::Terminology;
 use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE, MYHEALTH_EU_LABORATORY};
 use ferrobridge_term::error::Error as TermError;
+use ferrofed_eehrxf::discharge::MYHEALTH_EU_DISCHARGE;
 use ferrofed_eehrxf::report::Written;
 use ferrofed_eehrxf::terminology::BridgeTerminology;
 use serde::{Deserialize, Serialize};
@@ -114,18 +115,19 @@ impl Transcode {
     /// to meet: those of its own MyHealth@EU guide.
     ///
     /// The Laboratory 9.2.0 guide binds `Observation.code` and
-    /// `ServiceRequest.code` to `eHDSILabCodeWithExceptions`. The Hospital
-    /// Discharge Report 9.2.0, Imaging 9.1.1 and Vaccination 10.0.0-preview
-    /// guides add no binding beyond MyHealth@EU Core's on an element the
-    /// shipped mappings write, as the bindings of `eehrxf` record.
+    /// `ServiceRequest.code` to `eHDSILabCodeWithExceptions`, and the
+    /// Hospital Discharge Report 9.2.0 guide's procedures bind `Procedure.code`
+    /// to `eHDSIProcedureWithExceptions` (`MYHEALTH_EU_DISCHARGE`). The Imaging
+    /// 9.1.1 and Vaccination 10.0.0-preview guides add no binding beyond
+    /// MyHealth@EU Core's on an element the shipped mappings write, as the
+    /// bindings of `eehrxf` record.
     #[must_use]
     pub const fn report(self, written: Written) -> &'static [Binding] {
         match (self, written) {
             (Self::None, _) => &[],
             (Self::MyhealthEu, Written::Laboratory) => &MYHEALTH_EU_LABORATORY,
-            (Self::MyhealthEu, Written::Discharge | Written::Imaging | Written::Vaccination) => {
-                &MYHEALTH_EU_CORE
-            }
+            (Self::MyhealthEu, Written::Discharge) => &MYHEALTH_EU_DISCHARGE,
+            (Self::MyhealthEu, Written::Imaging | Written::Vaccination) => &MYHEALTH_EU_CORE,
         }
     }
 }
@@ -302,6 +304,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use eehrxf::terminology::translation::{MYHEALTH_EU_CORE, MYHEALTH_EU_LABORATORY};
+    use ferrofed_eehrxf::discharge::MYHEALTH_EU_DISCHARGE;
     use ferrofed_eehrxf::report::Written;
 
     use super::{TerminologyFault, Transcode, language_tag};
@@ -328,8 +331,14 @@ mod tests {
             Transcode::MyhealthEu.report(Written::Laboratory),
             &MYHEALTH_EU_LABORATORY
         );
-        for written in [Written::Discharge, Written::Imaging, Written::Vaccination] {
+        assert_eq!(
+            Transcode::MyhealthEu.report(Written::Discharge),
+            &MYHEALTH_EU_DISCHARGE
+        );
+        for written in [Written::Imaging, Written::Vaccination] {
             assert_eq!(Transcode::MyhealthEu.report(written), &MYHEALTH_EU_CORE);
+        }
+        for written in Written::ALL {
             assert_eq!(Transcode::None.report(written), &[]);
         }
         assert_eq!(Transcode::MyhealthEu.summary(), &MYHEALTH_EU_CORE);
