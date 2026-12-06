@@ -109,7 +109,10 @@ pin cache hl7.terminology.r4-7.5.0.tgz "7.5.0 (FHIR 4.0.1)" "$registry/hl7.termi
   "$cached The version the MyHealth@EU Core 1.0.1, Laboratory Report 9.2.0 and Hospital Discharge Report 9.2.0 CI builds depend on."
 pin cache hl7.fhir.uv.extensions.r4-5.4.0.tgz "5.4.0 (FHIR 4.0.1)" "$registry/hl7.fhir.uv.extensions.r4/5.4.0" \
   e93eb1ece7d14e6b3dfaa7af5ac510577957cb5fd2b61ef95cdcfbbdca81c96d "$cc0" \
-  "$cached The version the MyHealth@EU Core 1.0.1, Laboratory Report 9.2.0 and Hospital Discharge Report 9.2.0 CI builds depend on."
+  "$cached The version the MyHealth@EU MVC package 10.1.0 and the Hospital Discharge Report 9.2.0 CI build of 2026-11-25 depend on."
+pin cache hl7.fhir.uv.extensions.r4-5.4.1.tgz "5.4.1 (FHIR 4.0.1)" "$registry/hl7.fhir.uv.extensions.r4/5.4.1" \
+  6f8d9d176d3d84c7579892e3100fef8b51345e0f501bd6a85335a49ae4c761ac "$cc0" \
+  "$cached The version the MyHealth@EU Core 1.0.1 and Laboratory Report 9.2.0 CI builds of 2026-12-02 depend on."
 pin cache hl7.fhir.uv.xver-r5.r4-0.0.1-snapshot-2.tgz "0.0.1-snapshot-2 (FHIR 4.0.1)" \
   "$registry/hl7.fhir.uv.xver-r5.r4/0.0.1-snapshot-2" \
   e28ec496b04c9fa681b4c4971afb4fefc56f4dc45f2680c2935b589656731946 "$cc0" \

@@ -58,9 +58,9 @@ ci=https://build-fhir.ehdsi.eu
 ci_build='The CI build https://build-fhir.ehdsi.eu/ serves, the line the family validates against by owner ruling of 2026-11-24 (#1951); not on packages.fhir.org, so a new build fails the pin loudly and scripts/checks/pin-freshness.sh reports it.'
 read_by=$'#1290 (the re-check of decisions A51, A60 to A72, A81 and A102 against\n  the MyHealth@EU guides), and the testkit'
 
-pin commit myhealth.eu.fhir.core-1.0.1.tgz "1.0.1, CI build (FHIR 4.0.1, 2026-11-23)" \
+pin commit myhealth.eu.fhir.core-1.0.1.tgz "1.0.1, CI build (FHIR 4.0.1, 2026-12-02)" \
   "$ci/core/package.tgz" \
-  5952fc7b1c1e737b42db4d5624b70d0e24ea232a01ee2c11d874f68a7d0ebe47 "$cc0" "$ci_build"
+  c04dc85a1f7105ae33ccd801a823b1b43b73dbbea0a90729799f30165be2aeaa "$cc0" "$ci_build"
 pin commit myhealth.eu.fhir.core-1.0.0.tgz "1.0.0, Wave 9 (FHIR 4.0.1, 2026-05-04)" \
   "$registry/myhealth.eu.fhir.core/1.0.0" \
   d40b9979dd971a76fc39452aee4091a5f79a9d46192ece7c28e70b4d429a9270 "$cc0" \
@@ -106,9 +106,9 @@ Dispense guide, canonical \`http://fhir.ehdsi.eu/epd\`, with its rendered
 home page, committed under CC-BY-4.0, with the copyright the ImplementationGuide resource carries kept
 verbatim in the package." "" "$read_by"
 
-pin commit myhealth.eu.fhir.laboratory-9.2.0.tgz "9.2.0, CI build (FHIR 4.0.1, 2026-11-24)" \
+pin commit myhealth.eu.fhir.laboratory-9.2.0.tgz "9.2.0, CI build (FHIR 4.0.1, 2026-12-02)" \
   "$ci/laboratory/package.tgz" \
-  e258e974945caa6f0f41a0816231d617638f56c3f16bf6382760ecb2ca3dd0ce "$cc0" "$ci_build"
+  7616810e4e473aea9a849c45b96736dcf9ab89edf71374f886f940063f2953be "$cc0" "$ci_build"
 pinned_corpus ehdsi-laboratory "MyHealth@EU Laboratory Report" \
   "the MyHealth@EU Laboratory Report FHIR IG myhealth.eu.fhir.laboratory" \
   "The MyHealth@EU Laboratory Result Report service on FHIR, derived
