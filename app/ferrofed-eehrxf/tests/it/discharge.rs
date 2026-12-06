@@ -20,7 +20,9 @@ use eehrxf::document::discharge::{
 use eehrxf::document::language::LanguageError;
 use eehrxf::terminology::Terminology;
 use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
-use ferrofed_eehrxf::discharge::{self, COMPOSITION, ELEMENT, SLUG, Served};
+use ferrofed_eehrxf::discharge::{
+    self, COMPOSITION, ELEMENT, MYHEALTH_EU_DISCHARGE, OTHER, SLUG, Served,
+};
 use ferrofed_eehrxf::discharge::{SAVED, VERSION};
 use ferrofed_eehrxf::prescriptions::mapped::Template;
 use ferrofed_eehrxf::report::{Delivered, ServedError, Transcoding};
@@ -296,11 +298,148 @@ async fn a_written_discharge_report_conforms_to_bundle_eu_hdr() -> TestResult {
     let report = written().await?;
     let breaks = breaks(&report).await?;
     assert!(breaks.is_empty(), "{breaks:#?}");
+    Ok(())
+}
+
+// NOTE: MyHealth@EU HDR 9.2.0 (build of 2026-12-04) binds Procedure.code required to
+// eHDSIProcedureWithExceptions, so the report the lane validates is the one transcoded for it.
+#[tokio::test]
+async fn a_report_transcoded_for_myhealth_eu_conforms_to_bundle_eu_hdr_and_is_emitted() -> TestResult
+{
+    let (_server, terminology) = conforming::transcoding_terminology().await?;
+    let delivered = procedure_transcoded(&terminology).await??;
+    let report = serde_json::to_value(&delivered.bundle)?;
+    let breaks = breaks(&report).await?;
+    assert!(breaks.is_empty(), "{breaks:#?}");
     ferrofed_testkit::emit::document(
         ferrofed_testkit::emit::Lane::Discharge,
         "ferrofed-eehrxf-discharge-report",
         &serde_json::to_string(&report)?,
     )?;
+    Ok(())
+}
+
+/// The synthetic SNOMED CT translation the stub's `ConceptMap/$translate`
+/// answers for [`fixture::PROCEDURE`]: a code made up for the test, held by
+/// no SNOMED CT release.
+const TRANSLATED: (&str, &str) = ("SYNTHETIC-SCT-PROCEDURE-0001", "Synthetic procedure");
+
+/// The synthetic procedure's code system, as the fixture records it.
+const PROCEDURES: &str = "http://example.org/fhir/CodeSystem/ferrofed-procedures";
+
+/// What `served` writes from the synthetic composition, transcoded for
+/// MyHealth@EU's discharge report bindings through `terminology`.
+async fn procedure_transcoded(
+    terminology: &Terminology,
+) -> Result<Result<Delivered, ServedError>, Box<dyn Error>> {
+    Ok(conforming::delivered(
+        &served()?,
+        (
+            &fixture::composition(UID),
+            "urn:uuid:5b0c3f7e-0000-4000-8000-00000000d101",
+        ),
+        (&header(), &[]),
+        (terminology, &MYHEALTH_EU_DISCHARGE),
+    )
+    .await)
+}
+
+/// The codings of each `Procedure.code` in `bundle`, as system and code.
+fn procedure_codes(bundle: &Value) -> Vec<Vec<(String, String)>> {
+    of_type(bundle, "Procedure")
+        .into_iter()
+        .map(|procedure| {
+            procedure
+                .pointer("/code/coding")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|coding| {
+                    Some((
+                        coding.get("system")?.as_str()?.to_owned(),
+                        coding.get("code")?.as_str()?.to_owned(),
+                    ))
+                })
+                .collect()
+        })
+        .collect()
+}
+
+// NOTE: Implementing Regulation (EU) 2026/2083 Art 3(4) gives the mapping to the Member State, which
+// the gateway asks of the terminology server's ConceptMap/$translate, never a value map of its own.
+#[tokio::test]
+async fn under_myhealth_eu_transcoding_a_procedure_gains_its_snomed_translation() -> TestResult {
+    let (server, terminology) = conforming::transcoding_terminology().await?;
+    Mock::given(method("POST"))
+        .and(path("/fhir/ConceptMap/$translate"))
+        .and(body_string_contains(fixture::PROCEDURE))
+        .and(body_string_contains(SNOMED))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(
+            format!(
+                r#"{{"resourceType":"Parameters","parameter":[{{"name":"result","valueBoolean":true}},{{"name":"match","part":[{{"name":"equivalence","valueCode":"equivalent"}},{{"name":"concept","valueCoding":{{"system":"{SNOMED}","code":"{}","display":"{}"}}}}]}}]}}"#,
+                TRANSLATED.0, TRANSLATED.1
+            ),
+            "application/fhir+json",
+        ))
+        .with_priority(1)
+        .mount(&server)
+        .await;
+    let delivered = procedure_transcoded(&terminology).await??;
+    assert!(delivered.unbound.is_empty(), "{:?}", delivered.unbound);
+    let codes = procedure_codes(&serde_json::to_value(&delivered.bundle)?);
+    assert_eq!(1, codes.len(), "one procedure: {codes:?}");
+    for codings in &codes {
+        assert_eq!(
+            vec![
+                (PROCEDURES.to_owned(), fixture::PROCEDURE.to_owned()),
+                (SNOMED.to_owned(), TRANSLATED.0.to_owned()),
+            ],
+            *codings,
+            "the recorded coding, then the server's SNOMED CT translation, and no exceptional value"
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_procedure_no_translation_reaches_keeps_its_code_beside_the_other_null_flavor()
+-> TestResult {
+    let (_server, terminology) = conforming::transcoding_terminology().await?;
+    let delivered = procedure_transcoded(&terminology).await??;
+    let locations: Vec<&str> = delivered
+        .unbound
+        .iter()
+        .map(|unbound| unbound.location.as_str())
+        .collect();
+    assert!(
+        !locations.is_empty()
+            && locations
+                .iter()
+                .all(|location| location.starts_with("Procedure.code")),
+        "the procedure is listed unbound: {locations:?}"
+    );
+    let codes = procedure_codes(&serde_json::to_value(&delivered.bundle)?);
+    assert_eq!(1, codes.len(), "one procedure: {codes:?}");
+    for codings in &codes {
+        assert_eq!(
+            vec![
+                (PROCEDURES.to_owned(), fixture::PROCEDURE.to_owned()),
+                (OTHER.0.to_owned(), OTHER.1.to_owned()),
+            ],
+            *codings,
+            "the recorded coding kept, and the exceptional value beside it"
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn without_myhealth_eu_transcoding_a_procedure_is_written_as_recorded() -> TestResult {
+    let codes = procedure_codes(&written().await?);
+    assert_eq!(
+        vec![vec![(PROCEDURES.to_owned(), fixture::PROCEDURE.to_owned())]],
+        codes
+    );
     Ok(())
 }
 

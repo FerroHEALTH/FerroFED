@@ -131,7 +131,7 @@ set draws from, whatever system the concept was recorded in:
 |---|---|---|
 | Patient summary | MyHealth@EU Core 1.0.1 | `Condition.code` to ICD-10 (`eHDSIProblemWithExceptions`), `AllergyIntolerance.code` to ATC (`eHDSIAllergenWithExceptions`) |
 | Laboratory report | MyHealth@EU Laboratory 9.2.0 | `Observation.code` and `ServiceRequest.code` to LOINC (`eHDSILabCodeWithExceptions`) |
-| Discharge report | MyHealth@EU HDR 9.2.0 | Core's, of which the report writes the diagnosis `Condition.code` |
+| Discharge report | MyHealth@EU HDR 9.2.0 | Core's, of which the report writes the diagnosis `Condition.code`, and `Procedure.code` to SNOMED CT (`eHDSIProcedureWithExceptions`) |
 | Imaging report | MyHealth@EU Imaging 9.1.1 | Core's |
 | Vaccination history | MyHealth@EU Vaccination 10.0.0-preview | Core's; `Immunization.vaccineCode` takes the SNOMED CT and ATC codes it is written in (`eHDSIVaccine`) |
 
@@ -142,7 +142,11 @@ becomes a coding, after the recorded ones. The terminology server holds the
 value maps; FerroFED embeds none. A concept no translation reaches is kept
 as recorded, and the gateway logs how many there were and where, by element
 path alone. The document then does not meet that MyHealth@EU binding, which
-the contact point sees. The default, `none`, asks only for the eHealth
+the contact point sees. A discharge report's procedure is the exception: its
+value set takes the null flavor `OTH`, "the actual value is not a member of
+the set", so a procedure code no translation reaches keeps its recorded
+coding beside `OTH`, and the report meets the binding
+([#2323](https://github.com/FerroHEALTH/FerroFED/issues/2323)). The default, `none`, asks only for the eHealth
 Network's preferred systems for a summary and nothing for a report.
 Transcoding does not apply to a received document. A laboratory result
 recorded in NPU gains its LOINC code; an imaging report and a vaccination
