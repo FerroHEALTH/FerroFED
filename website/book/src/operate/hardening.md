@@ -70,7 +70,9 @@ page: our own design.
 - [ ] **Keep the production profile.** Outside `profile = "development"`,
   the gateway refuses to start when a credential or a patient identifier
   would travel over plain `http`, and a database connection to a host on
-  the network short of `sslmode=verify-full`. The startup banner and a `WARN` line name each
+  the network short of `sslmode=verify-full`; FerroFED's own store refuses
+  one under every profile ([The server is verified](store.md#the-server-is-verified)).
+  The startup banner and a `WARN` line name each
   unencrypted credential the development profile admits
   ([What must travel encrypted](service-endpoints.md#what-must-travel-encrypted)).
 - [ ] **Use `https` for every node that receives a credential**, and mutual

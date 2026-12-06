@@ -25,6 +25,127 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.25] - 2026-12-06
+
+Security fixes until 2031-12-06, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Upgrade notes
+
+Change your PostgreSQL connection strings and remove `[store] ca_file`
+before you upgrade: 0.0.25 refuses to start on a configuration that keeps
+either.
+
+- Every PostgreSQL connection string to a host on the network sets
+  `sslmode=verify-full` with `sslrootcert`, the PEM file of the CA the
+  database's certificate chains to, or `system` for the platform's roots.
+  `[store]` requires it under every profile, and `[config] url` under the
+  production profile. In a URL, replace `sslmode=require` with
+  `sslmode=verify-full&sslrootcert=<path>`; in key/value pairs, write
+  `sslmode=verify-full sslrootcert=<path>`. `require` encrypts but verifies
+  no certificate in libpq's terms, so it is refused, naming the key and the
+  mode. The server's certificate must chain to that CA and name the host
+  the string connects to. A loopback host or a Unix socket keeps any mode.
+- Remove `[store] ca_file` and move the file it named into the
+  `sslrootcert` of the store's connection string. This release refuses a
+  configuration that still sets `ca_file` by name, naming `sslrootcert`;
+  the next release refuses it as an unknown key.
+- Run the new release's `config check` over the changed configuration
+  before you roll it out.
+
+### Added
+
+- Under `transcode = "myhealth-eu"` a discharge report's procedure code gains the
+  SNOMED CT translation the terminology server returns, and one it cannot
+  translate keeps its recorded code beside the null flavor `OTH`, so the
+  report meets MyHealth@EU's required procedure binding (the HDR build of
+  2026-12-04).
+
+### Changed
+
+- An onward lane that refuses its caller by its own rule, such as a
+  contact point's professional at a lane whose issuer is `smart`, a call
+  with no exchangeable token, or no scope covering the operation, now logs
+  at `debug`, where it logged a `warn` on every call. A refused exchange
+  and an issued token the lane cannot send still log at `warn`.
+- FerroFED takes the FerroHEALTH family's releases on `fhir-types` 0.8.2
+  and `ferrohealth-smart` 0.41.1: `ferrohealth-session` 0.39.0,
+  `ferrohealth-server` 0.16.1, `ihe-iti` and `nl-generic-functions` 0.36.2,
+  `ihe-atna` and `ehds-logging` 0.40.1, `ferrobridge-term` 0.32.0,
+  `ferrobridge-validator` 0.33.0, `fhirconnect` 0.21.1 and `eehrxf` 0.62.0.
+  `openehr-*` stays on 0.6.1, the line every one of them requires.
+- A patient summary section with no entry carries its `emptyReason` as a
+  code of HL7 Data Absent Reason, the binding the draft EEHRxF implementing
+  act's Annex IV gives it: `unknown` when every member answered and none
+  holds content for it (was `nilknown`), `error` when a member gave no
+  answer, and `unsupported` when unmapped content or a member's own summary
+  holds it and for the medical alert and functional status sections (each
+  was `unavailable`).
+- The post-quantum inventory scores outbound verification of a chain to no
+  configured root as safe on the release targets: on Linux, the only system
+  FerroFED releases for, the platform verifier checks it with webpki over
+  the provider's algorithms, ML-DSA included (RFC 9881). Tests show a node
+  engine verifying, in TLS 1.3, a peer whose every key is ML-DSA-65, both to
+  its `trust_roots_without_revocation_file` and to a platform root. The
+  macOS verifier refuses ML-DSA and the Windows verifier is untested; neither
+  is a release target. The badge reads 18 of 25.
+- The FerroPULSE usage report speaks TLS 1.3 alone by default, with
+  X25519MLKEM768 first, where it accepted TLS 1.2 as well
+  (`ferrohealth-usage-report` 0.8.0). `[usage_report] min_version = "1.2"`
+  lowers the minimum. The CRL and OCSP sources of the revocation check are
+  asked over the same TLS, and `healthcheck` speaks the versions its
+  listener speaks (`ferrohealth-server` 0.16.2). The post-quantum inventory
+  now lists the report under TLS 1.3 by default.
+- FerroFED moves to `ferrohealth-server` 0.16.3, which drops the extra
+  allocation per request that 0.16.2 added and keeps its TLS 1.3 revocation
+  and healthcheck fixes.
+- The quickstart's FerroPIX audit sink and the production guide's nginx check
+  run nginx 1.30.8, the current stable release, where they ran 1.30.5.
+- The quickstart runs FerroPIX 0.0.59, where it ran 0.0.56.
+- The gateway builds on the FerroBRIDGE 0.0.35 crates: `eehrxf` 0.65.1 with
+  `fhirconnect` 0.24.0, `ferrobridge-term` 0.34, `ferrobridge-validator` 0.35
+  and `openehr-mapping-core` 0.12.0 on `fhir-types` 0.9.0 and the `openehr-*`
+  crates 0.8.0, with `ihe-atna` and `ehds-logging` 0.43.0 and `ihe-iti` and
+  `nl-generic-functions` 0.38.0. A received laboratory report with no
+  `effective[x]` takes its results' time, and a panel result is carried as an
+  event of its own.
+- A refused store connection string names its `sslmode` and asks for
+  `sslmode=verify-full` in the family's neutral wording of
+  `ferrohealth-config` 0.5.2, where it named a production profile and an
+  escape hatch the store does not have.
+
+### Removed
+
+- `[store] ca_file` is removed: the `sslrootcert` of the store's connection
+  string names the CA file, or `system` for the platform's roots, beside
+  `sslmode=verify-full`. This release refuses `ca_file` by name, naming
+  `sslrootcert`; the next one refuses it as an unknown key.
+
+### Fixed
+
+- The quickstart's FerroPIX sends its audit records to a development sink,
+  `ferropix-audit`, where it kept them in its spool with no repository to
+  take them. After about 30 000 audited requests the spool was full, FerroPIX
+  refused every request with `503`, and the gateway answered every patient
+  query `424`.
+- The quickstart's FerroEHR PostgreSQL allows 320 connections, where it
+  allowed PostgreSQL's default of 100. Its four nodes open a pool per
+  storage domain each, up to 240 connections together. Under load the
+  database refused them with `remaining connection slots are reserved`.
+- `ferrofed serve` prints its `cannot start` line on every configuration
+  refusal. When the configuration admitted no caller or its state could
+  not be built, the gateway could exit with the configuration refusal code
+  before its console thread wrote the line that said why.
+- FerroFED reads `sslmode=verify-full` and `sslrootcert` in a PostgreSQL
+  connection string, which its driver refused, and verifies the server's
+  certificate chain and host name under them.
+- The quickstart's two PostgreSQL servers serve TLS 1.3 alone under a
+  development CA a one-shot `db-tls` service makes, and the FerroEHR nodes,
+  their definitions services and FerroPIX connect with
+  `sslmode=verify-full`; they reached their databases in the clear before.
+- The quickstart's two PostgreSQL servers refuse a connection over the
+  network without TLS (`hostnossl ... reject`) and take a SCRAM password
+  under TLS; only the Unix socket inside each container is trusted.
+
 ## [0.0.24] - 2026-12-04
 
 Security fixes until 2031-12-04, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -8072,7 +8193,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.24...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.25...HEAD
+[0.0.25]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.24...v0.0.25
 [0.0.24]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.23...v0.0.24
 [0.0.23]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.22...v0.0.23
 [0.0.22]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.21...v0.0.22
