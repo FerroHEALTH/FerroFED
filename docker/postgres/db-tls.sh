@@ -7,7 +7,7 @@
 # for anything real, and with it one server certificate per PostgreSQL service,
 # whose subjectAltName is that service's name, so a client that sets
 # sslmode=verify-full and names the CA as its sslrootcert verifies the chain and
-# the host name (PostgreSQL 19 documentation, section 32.19.1). Each
+# the host name (PostgreSQL 19 documentation, section 32.19, Table 32.1). Each
 # certificate and its key go onto the service's own volume, the key at 0600
 # owned by the image's postgres user as the server asks (section 18.9.1); the
 # CA's certificate goes onto the db-ca volume the clients mount; the CA's key is
@@ -16,8 +16,16 @@
 #
 #   db-tls.sh SERVICE...   e.g. db-tls.sh ferroehr-postgres ferropix-postgres
 #
-# Each SERVICE writes to /tls/SERVICE, and the CA to /ca/ca.pem.
+# Each SERVICE writes to /tls/SERVICE, and the CA to /ca/ca.pem. Every run
+# also copies /pg_hba.conf, the client authentication that refuses a
+# connection without TLS, to /tls/SERVICE/pg_hba.conf.
 set -eu
+
+for service in "$@"; do
+  mkdir -p "/tls/$service"
+  cp -f /pg_hba.conf "/tls/$service/pg_hba.conf"
+  chmod 0644 "/tls/$service/pg_hba.conf"
+done
 
 # The uid and gid of the postgres user in the official PostgreSQL image, on
 # which both database images build.

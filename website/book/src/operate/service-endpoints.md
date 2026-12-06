@@ -193,7 +193,7 @@ is `https` under every profile.
 network verifies the server: its connection string sets
 `sslmode=verify-full` with `sslrootcert`, the CA certificates or `system`.
 `require` encrypts but verifies no certificate, so a man in the middle
-passes it (PostgreSQL 19 documentation, section 32.19.1). FerroFED's own
+passes it (PostgreSQL 19 documentation, section 32.19, Table 32.1). FerroFED's own
 store is held to this under every profile, and `config check`, the start
 and a reload refuse any other mode, naming `store.url` and the mode
 ([FerroFED's own store](store.md#the-server-is-verified)). The revision

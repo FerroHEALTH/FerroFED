@@ -101,10 +101,11 @@
 # refused on another node's database. The nodes still share one server, its
 # superuser and its cluster-wide group roles: no production boundary.
 #
-# DATABASE TLS. Both PostgreSQL servers serve TLS 1.3 alone, and every node,
+# DATABASE TLS. Both PostgreSQL servers serve TLS 1.3 alone and refuse a
+# connection over the network without it (the postgres-hba config), and every node,
 # definitions service and FerroPIX connects with sslmode=verify-full and
 # sslrootcert, so the client verifies the server's certificate chain and host
-# name (PostgreSQL 19 documentation, section 32.19.1). The one-shot `db-tls`
+# name (PostgreSQL 19 documentation, section 32.19, Table 32.1). The one-shot `db-tls`
 # service makes a development CA and a certificate for each server under its
 # service name, NOT for anything real, then discards the CA's key. Check a
 # session from inside a server:
@@ -384,6 +385,8 @@ services:
     configs:
       - source: db-tls-sh
         target: /db-tls.sh
+      - source: postgres-hba
+        target: /pg_hba.conf
     volumes:
       - ferroehr-db-tls:/tls/ferroehr-postgres
       - ferropix-db-tls:/tls/ferropix-postgres
@@ -437,7 +440,8 @@ services:
     # while a definitions service loads. With the 3 superuser slots and the
     # health check, PostgreSQL's default of 100 refused connections under
     # load (#2293), so the limit holds every pool's maximum with headroom.
-    # TLS 1.3 alone, under the certificate the db-tls service makes.
+    # TLS 1.3 alone, under the certificate the db-tls service makes, and no
+    # connection over the network without it (the postgres-hba config).
     command:
       - postgres
       - -c
@@ -450,6 +454,8 @@ services:
       - ssl_cert_file=/etc/postgresql-tls/server.crt
       - -c
       - ssl_key_file=/etc/postgresql-tls/server.key
+      - -c
+      - hba_file=/etc/postgresql-tls/pg_hba.conf
     depends_on:
       ferroehr-init:
         condition: service_completed_successfully
@@ -492,7 +498,8 @@ services:
       # A development superuser password, NOT for anything real.
       POSTGRES_PASSWORD: ${FERROPIX_POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ferropix
-    # TLS 1.3 alone, under the certificate the db-tls service makes.
+    # TLS 1.3 alone, under the certificate the db-tls service makes, and no
+    # connection over the network without it (the postgres-hba config).
     command:
       - postgres
       - -c
@@ -503,6 +510,8 @@ services:
       - ssl_cert_file=/etc/postgresql-tls/server.crt
       - -c
       - ssl_key_file=/etc/postgresql-tls/server.key
+      - -c
+      - hba_file=/etc/postgresql-tls/pg_hba.conf
     depends_on:
       files:
         condition: service_completed_successfully
@@ -1715,6 +1724,28 @@ configs:
         exit 1
       }
       echo "seed: $$fed records fed"
+  # Who may connect to the databases, and how (the db-tls service copies it
+  # beside each server's certificate).
+  postgres-hba:
+    # source: docker/postgres/pg_hba.conf
+    content: |
+      # SPDX-FileCopyrightText: Cadasto B.V.
+      # SPDX-License-Identifier: BUSL-1.1
+      #
+      # The quickstart databases' client authentication (compose.yaml: the db-tls
+      # service copies this file beside each server's certificate, and each
+      # PostgreSQL service names it as its hba_file). A connection over the network
+      # is accepted only under TLS, with a SCRAM password, and every other is
+      # refused (PostgreSQL 19 documentation, section 20.1: `hostssl` matches a
+      # TCP/IP connection made with SSL, `hostnossl` one made without). A
+      # connection through the Unix socket inside the container is trusted, as the
+      # official image's own file trusts it: the init scripts use it. No
+      # specification governs the choice of rules: our own design.
+
+      # TYPE     DATABASE  USER  ADDRESS  METHOD
+      local      all       all            trust
+      hostssl    all       all   all      scram-sha-256
+      hostnossl  all       all   all      reject
   # The databases' development CA and certificates (the db-tls service).
   db-tls-sh:
     # source: docker/postgres/db-tls.sh
@@ -1728,7 +1759,7 @@ configs:
       # for anything real, and with it one server certificate per PostgreSQL service,
       # whose subjectAltName is that service's name, so a client that sets
       # sslmode=verify-full and names the CA as its sslrootcert verifies the chain and
-      # the host name (PostgreSQL 19 documentation, section 32.19.1). Each
+      # the host name (PostgreSQL 19 documentation, section 32.19, Table 32.1). Each
       # certificate and its key go onto the service's own volume, the key at 0600
       # owned by the image's postgres user as the server asks (section 18.9.1); the
       # CA's certificate goes onto the db-ca volume the clients mount; the CA's key is
@@ -1737,8 +1768,16 @@ configs:
       #
       #   db-tls.sh SERVICE...   e.g. db-tls.sh ferroehr-postgres ferropix-postgres
       #
-      # Each SERVICE writes to /tls/SERVICE, and the CA to /ca/ca.pem.
+      # Each SERVICE writes to /tls/SERVICE, and the CA to /ca/ca.pem. Every run
+      # also copies /pg_hba.conf, the client authentication that refuses a
+      # connection without TLS, to /tls/SERVICE/pg_hba.conf.
       set -eu
+
+      for service in "$$@"; do
+        mkdir -p "/tls/$$service"
+        cp -f /pg_hba.conf "/tls/$$service/pg_hba.conf"
+        chmod 0644 "/tls/$$service/pg_hba.conf"
+      done
 
       # The uid and gid of the postgres user in the official PostgreSQL image, on
       # which both database images build.

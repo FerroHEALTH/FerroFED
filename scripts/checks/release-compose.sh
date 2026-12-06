@@ -12,7 +12,7 @@
 #      outside the tests reaches PostgreSQL on a host on the network without
 #      `sslmode=verify-full`, or sets `unverified_transport = true`: `require`
 #      encrypts and verifies no certificate (PostgreSQL 19 documentation,
-#      section 32.19.1), and a loopback host or a Unix socket crosses no
+#      section 32.19, Table 32.1), and a loopback host or a Unix socket crosses no
 #      network;
 #   2. Docker Compose renders the release compose file;
 #   3. the stop_grace_period of the release compose file outlasts the drain

@@ -102,7 +102,7 @@ host=db.example.org user=ferrofed dbname=ferrofed sslmode=verify-full sslrootcer
 
 `require` encrypts but verifies nothing in libpq's terms, so a man in the
 middle who presents any certificate passes it (PostgreSQL 19
-documentation, section 32.19.1 and Table 32.4). A string to a host on the
+documentation, section 32.19, Table 32.1). A string to a host on the
 network that leaves `sslmode` unset or sets `disable`, `prefer` or
 `require` is refused by `config check`, the start and a reload, naming
 `store.url` or `store.url_file` and the mode:
