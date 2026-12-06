@@ -7,8 +7,10 @@
 //! `eehrxf` writes, and its remaining-dispensations extension, are
 //! FerroBRIDGE's, under its own base, and the site serves none of them. The
 //! published set is read from the directories `scripts/site/assemble.sh`
-//! copies, so a definition the site would not serve counts as missing. No specification governs
-//! where a URL is hosted: our own design.
+//! copies, so a definition the site would not serve counts as missing. The
+//! files read are the tracked ones `git grep` finds naming the base, so the
+//! test opens a handful of files where the trees hold over a thousand. No
+//! specification governs where a URL is hosted: our own design.
 
 #![expect(
     clippy::panic_in_result_fn,
@@ -18,7 +20,8 @@
 use std::collections::BTreeSet;
 use std::error::Error;
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::process::Command;
 
 use eehrxf::medication::prescription::REMAINING_DISPENSATIONS;
 use eehrxf::medication::prescription::REMAINING_DISPENSATIONS_DEFINITION;
@@ -43,8 +46,8 @@ const TREES: [&str; 5] = [
     "docs/architecture.md",
 ];
 
-/// The directories never read: build output and the rendered book.
-const SKIPPED: [&str; 3] = ["target", "book", "node_modules"];
+/// The extensions of the files read.
+const TEXT: [&str; 4] = ["rs", "md", "toml", "json"];
 
 /// The workspace root.
 fn root() -> PathBuf {
@@ -135,28 +138,29 @@ fn published() -> Result<BTreeSet<String>, Box<dyn Error>> {
     Ok(urls)
 }
 
-/// The text files under `path`, build output and the rendered book left out.
-fn files(path: &Path, found: &mut Vec<PathBuf>) -> Result<(), Box<dyn Error>> {
-    if path.is_file() {
-        let text = path.extension().is_some_and(|extension| {
-            ["rs", "md", "toml", "json"].contains(&extension.to_str().unwrap_or_default())
-        });
-        if text {
-            found.push(path.to_path_buf());
-        }
-        return Ok(());
+/// The tracked text files of [`TREES`] that name [`BASE`], as `git grep`
+/// lists them in the working tree.
+fn files() -> Result<Vec<PathBuf>, Box<dyn Error>> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(root())
+        .args(["grep", "-l", "-z", "-F", BASE, "--"])
+        .args(TREES)
+        .output()?;
+    if !output.status.success() {
+        return Err(format!("git grep exited {}", output.status).into());
     }
-    for entry in std::fs::read_dir(path)? {
-        let path = entry?.path();
-        let skipped = path
-            .file_name()
-            .and_then(OsStr::to_str)
-            .is_some_and(|name| SKIPPED.contains(&name) || name.starts_with('.'));
-        if !skipped {
-            files(&path, found)?;
-        }
-    }
-    Ok(())
+    let listed = String::from_utf8(output.stdout)?;
+    Ok(listed
+        .split('\0')
+        .filter(|path| !path.is_empty())
+        .map(|path| root().join(path))
+        .filter(|path| {
+            path.extension()
+                .and_then(OsStr::to_str)
+                .is_some_and(|extension| TEXT.contains(&extension))
+        })
+        .collect())
 }
 
 /// Every FerroFED FHIR URL `text` writes, past the bare base.
@@ -194,12 +198,8 @@ fn every_ferrofed_fhir_url_is_published_and_no_archetype_local_one_is_written() 
             .all(|url| !url.starts_with(ARCHETYPE_LOCAL)),
         "the site publishes an archetype-local code system"
     );
-    let mut found = Vec::new();
-    for tree in TREES {
-        files(&root().join(tree), &mut found)?;
-    }
     let mut written = BTreeSet::new();
-    for file in &found {
+    for file in &files()? {
         written.extend(urls(&std::fs::read_to_string(file)?));
     }
     assert!(
