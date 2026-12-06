@@ -665,7 +665,7 @@ it.
 | Reference implementation build image | `maven:3.10.2-eclipse-temurin-21@sha256:451c216d03f7cb0a0a26f61bb037fe24dcebaf6aa4e3168789911619ff9aaea0` | the `MAVEN` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Reference implementation runtime image | `eclipse-temurin:21.0.13.1_2-jre-noble@sha256:e6477549486b533e1953672f56f5599f9ba9a6274bab5c834cbb2f4a9d241807` | the `TEMURIN_JRE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Keycloak identity provider image | `quay.io/keycloak/keycloak:26.8.2@sha256:723b1d6e254c0fc96d5cffec860c7e0744d6a3277822b865bb538cf891575e41` | the `KEYCLOAK` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| nginx reverse proxy image | `nginx:1.30.5-alpine@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94` | read from this row by `scripts/checks/production-guide.sh`, which runs `deploy/nginx/ferrofed.conf` in it; `compose.yaml`, the quickstart's audit sink |
+| nginx reverse proxy image | `nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3` | read from this row by `scripts/checks/production-guide.sh`, which runs `deploy/nginx/ferrofed.conf` in it; `compose.yaml`, the quickstart's audit sink |
 
 The quickstart's gateway image, `ghcr.io/ferrohealth/ferrofed`, carries the
 product version below as its tag default, and the guard holds the two equal.
@@ -699,12 +699,14 @@ under the Apache License 2.0, and both images are public.
 
 The production guide ships an nginx configuration, `deploy/nginx/ferrofed.conf`
 (#624), and `scripts/checks/production-guide.sh` runs it in front of the
-gateway in the image above: nginx 1.30.5 on Alpine, the release the
-`stable-alpine` tag named when it was resolved, on 2026-10-06, from Docker
+gateway in the image above: nginx 1.30.8 on Alpine, the release the
+`stable-alpine` tag named when it was resolved, on 2026-12-06, from Docker
 Hub by the digest of its image index. The guard reads the image from this
 row, so the row is its one pin. The quickstart runs the same image as
 FerroPIX's audit sink (#2286), which `scripts/checks/versions.sh` holds equal
-to this row. nginx is published under the 2-clause BSD licence, and the image
+to this row. `scripts/checks/pin-freshness.sh` reads the row against
+`stable-alpine`, which names the stable line, never mainline, and reports it
+stale once that tag names another digest (#2315). nginx is published under the 2-clause BSD licence, and the image
 is public.
 
 The production guide's Keycloak recipe (#724) runs against Keycloak 26.8.2,
