@@ -1173,9 +1173,11 @@ STUB
   check "a log past its bound keeps its front and marks the cut at its end" \
     "$(printf 'the first line\nperf-gate: the log of perf-ferropix-1 is cut here, at 14 bytes from its start')" \
     "$(< "$work/service-perf-ferropix-1.log")"
-  check "a run whose base started nothing of its own is comparable" "" "$(GITHUB_STEP_SUMMARY='' comparability)"
+  check "a run whose base started nothing of its own is comparable" "" "$(GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY='' comparability)"
   check "a run whose base started its own services names them and is not comparable" 1 \
-    "$(GITHUB_STEP_SUMMARY='' comparability ferroehr-a ferropix | grep -c 'This run is not comparable with a run on one stack: the base ran its own ferroehr-a ferropix beside')"
+    "$(GITHUB_ACTIONS='' GITHUB_STEP_SUMMARY='' comparability ferroehr-a ferropix | grep -c 'This run is not comparable with a run on one stack: the base ran its own ferroehr-a ferropix beside')"
+  check "on Actions the note is also a warning" 1 \
+    "$(GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY='' comparability ferroehr-a | grep -c '^::warning title=Performance gate::This run is not comparable')"
   printf 'a = "Bearer {other_token}"\n' > "$work/plan.toml"
   check "a placeholder left is refused" 1 "$(render "$work/plan.toml" "$work/out.toml" t 2> /dev/null && echo 0 || echo 1)"
   printf 'a = "Bearer {{emergency_token}}"\n' > "$work/plan.toml"
