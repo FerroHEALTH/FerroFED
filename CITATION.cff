@@ -23,5 +23,5 @@ keywords:
   - ITS-REST
   - IHE
   - Rust
-version: 0.0.24
-date-released: 2026-12-04
+version: 0.0.25
+date-released: 2026-12-06

@@ -76,6 +76,7 @@ as a broken command, is fixed in the same change.
 | v0.0.22 | 2026-11-26 | see below | 105 to 107, below | the v0.0.22 version bump |
 | v0.0.23 | 2026-11-30 | see below | 108 and 109, below | the v0.0.23 version bump |
 | v0.0.24 | 2026-12-04 | see below | 110 and 111, below | the v0.0.24 version bump |
+| v0.0.25 | 2026-12-06 | see below | 112 to 114, below | the v0.0.25 version bump |
 
 ### Findings of 2026-10-06
 
@@ -836,6 +837,43 @@ Against Art 28(b), no limitation was left out:
 - The Annex II checklist names points 1.4 and 3.4 as partial, with their
   issues ([#675](https://github.com/FerroHEALTH/FerroFED/issues/675),
   [#799](https://github.com/FerroHEALTH/FerroFED/issues/799)).
+
+No text suggested a use outside the intended purpose, (c).
+
+### Findings of 2026-12-06
+
+The review at the v0.0.25 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet, the instructions for use, the Upgrading page, the
+store page, the hardening checklist and the assembled release notes. Every
+other page of the book, `SUPPORT.md`, `SECURITY.md`, `llms.txt` and
+`README.md` was searched for "v0.0.24", `sslmode=require`, `ca_file`, the
+component pins of earlier releases (`eehrxf` 0.59 to 0.64,
+`ferrohealth-smart` 0.40, `openehr-*` 0.6, `fhir-types` 0.7 and 0.8),
+`nilknown` and the discharge report's procedure binding.
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+112. The Upgrading page had no notes for v0.0.25. It now gives the two
+     upgrade notes of the release: `sslmode=verify-full` with
+     `sslrootcert` on every PostgreSQL connection string to a host on the
+     network, and `[store] ca_file` removed in favour of `sslrootcert`
+     ([#2324](https://github.com/FerroHEALTH/FerroFED/issues/2324)).
+113. The hardening checklist said the gateway refuses a database
+     connection to a host on the network short of `sslmode=verify-full`
+     outside the development profile. FerroFED's own store refuses one
+     under every profile; the checklist now says so
+     ([#2324](https://github.com/FerroHEALTH/FerroFED/issues/2324)).
+114. The instructions for use named no maintenance step for the database
+     CA. A connection the gateway verifies fails once the database's
+     certificate chains to a CA its `sslrootcert` file does not hold, so
+     the maintenance table now lists keeping that file current.
+
+Against Art 28(b), no limitation was left out:
+- The store page says a loopback host or a Unix socket keeps any
+  `sslmode`, because it crosses no network.
+- The release notes say the macOS verifier refuses ML-DSA and the Windows
+  verifier is untested, and that neither is a release target.
 
 No text suggested a use outside the intended purpose, (c).
 

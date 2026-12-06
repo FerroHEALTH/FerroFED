@@ -98,21 +98,25 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
-### To v0.0.24, from v0.0.23
+### To v0.0.25, from v0.0.24
 
-- Outside the development profile, `[audit.repository]` needs
-  `ledger_file`, the ledger the gateway reads its access records back
-  against. `config check` refuses a configuration without it. Put it on the
-  volume that holds `spool_dir`, for example
-  `ledger_file = "/var/lib/ferrofed/audit-read-back.redb"`. The credential
-  of `[audit.repository.endpoint]` must also let the gateway search the
-  repository with ITI-81
-  ([Reading the records back](audit.md#reading-the-records-back), #2252).
-- A client that names version `1.0.0` of
-  `eu.ferrofed.eehrxf::laboratory-report`, `discharge-report`,
-  `imaging-report` or `vaccination-history` now gets `404`: name `1.1.0`.
-  The medication and patient summary queries stay at `1.0.0`
-  ([Stored queries](../integrate/stored-queries.md), #2192).
+Change these before you upgrade: 0.0.25 refuses to start on a
+configuration that keeps either.
+
+- Every PostgreSQL connection string to a host on the network sets
+  `sslmode=verify-full` with `sslrootcert`, the PEM file of the CA the
+  database's certificate chains to, or `system` for the platform's roots.
+  `[store]` requires it under every profile, and `[config] url` under the
+  production profile. In a URL, replace `sslmode=require` with
+  `sslmode=verify-full&sslrootcert=<path>`; in key/value pairs, write
+  `sslmode=verify-full sslrootcert=<path>`. The server's certificate must
+  chain to that CA and name the host the string connects to. A loopback
+  host or a Unix socket keeps any mode
+  ([The server is verified](store.md#the-server-is-verified), #2324).
+- Remove `[store] ca_file` and move the file it named into the
+  `sslrootcert` of the store's connection string. 0.0.25 refuses
+  `ca_file` by name, naming `sslrootcert`; the next release refuses it as
+  an unknown key (#2324).
 
 ### Earlier releases
 
