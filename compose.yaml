@@ -1373,8 +1373,9 @@ configs:
       # fetch NAME FILE SHA256: downloads the demo file NAME (URL-encoded) to FILE
       # and refuses it unless its SHA-256 is SHA256.
       fetch() {
-        curl -fsS --retry 5 --retry-all-errors -o "$$2" "$$DEMO/$$1" || die "the demo file $$1 could not be fetched"
-        printf '%s  %s\n' "$$3" "$$2" | sha256sum -c - > /dev/null || die "the demo file $$1 does not have the pinned SHA-256"
+        fetch_name="$$1" fetch_file="$$2" fetch_sum="$$3"
+        curl -fsS --retry 5 --retry-all-errors -o "$$fetch_file" "$$DEMO/$$fetch_name" || die "the demo file $$fetch_name could not be fetched"
+        printf '%s  %s\n' "$$fetch_sum" "$$fetch_file" | sha256sum -c - > /dev/null || die "the demo file $$fetch_name does not have the pinned SHA-256"
       }
 
       fetch 'International%20Patient%20Summary.opt' "$$work/template.opt" fa7148549a2140a12d8aad32a0c8c2e5935660578b657a85cf8576ddea8cac3c
@@ -1385,12 +1386,13 @@ configs:
 
       # api_root MEMBER: the URL of the member's ITS-REST API root.
       api_root() {
-        case "$$1" in
+        root_member="$$1"
+        case "$$root_member" in
           node-a) printf '%s' "$${FERROEHR_A_URL:-http://localhost:8081}" ;;
           node-b) printf '%s' "$${FERROEHR_B_URL:-http://localhost:8082}" ;;
           node-c) printf '%s' "$${FERROEHR_C_URL:-http://localhost:8083}" ;;
           node-d) printf '%s' "$${FERROEHR_D_URL:-http://localhost:8084}" ;;
-          *) die "member '$$1' is not a quickstart node" ;;
+          *) die "member '$$root_member' is not a quickstart node" ;;
         esac
         printf '/ferroehr/rest/openehr'
       }
@@ -1407,22 +1409,24 @@ configs:
       # call METHOD URL CONTENT_TYPE BODY_FILE: sends one request and prints the
       # status; the answer body is kept in $$work/answer for a refusal message.
       call() {
-        curl -sS -H "@$$work/authorization" -X "$$1" "$$2" \
-          -H "Content-Type: $$3" -H 'Accept: application/json' \
-          -H 'Prefer: return=minimal' --data-binary "@$$4" \
+        call_method="$$1" call_url="$$2" call_type="$$3" call_body="$$4"
+        curl -sS -H "@$$work/authorization" -X "$$call_method" "$$call_url" \
+          -H "Content-Type: $$call_type" -H 'Accept: application/json' \
+          -H 'Prefer: return=minimal' --data-binary "@$$call_body" \
           -o "$$work/answer" -w '%{http_code}'
       }
 
       # accept STEP STATUS: 0 when the node created the resource, 1 when it already
       # held it (409); any other status ends the run.
       accept() {
-        case "$$2" in
+        accept_step="$$1" accept_status="$$2"
+        case "$$accept_status" in
           200 | 201 | 204) return 0 ;;
           409)
-            echo "  $$1: already there"
+            echo "  $$accept_step: already there"
             return 1
             ;;
-          *) die "$$1 was answered $$2: $$(head -c 400 "$$work/answer")" ;;
+          *) die "$$accept_step was answered $$accept_status: $$(head -c 400 "$$work/answer")" ;;
         esac
       }
 
