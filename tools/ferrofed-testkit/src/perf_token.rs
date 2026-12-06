@@ -195,12 +195,12 @@ impl PerfTokenEndpoint {
         machines
             .write_jwks(&settings.machines_jwks)
             .map_err(PerfTokenError::Issuer)?;
-        let text = std::fs::read_to_string(&settings.caller_jwks).map_err(|source| {
-            PerfTokenError::CallerJwks {
+        let text = tokio::fs::read_to_string(&settings.caller_jwks)
+            .await
+            .map_err(|source| PerfTokenError::CallerJwks {
                 path: settings.caller_jwks.clone(),
                 source,
-            }
-        })?;
+            })?;
         let caller: JwkSet =
             serde_json::from_str(&text).map_err(|source| PerfTokenError::CallerJwksJson {
                 path: settings.caller_jwks.clone(),

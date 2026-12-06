@@ -119,7 +119,7 @@ testcontainers.workspace = true
 # The `sslrootcert` path of a TLS store's connection URL (#2324).
 percent-encoding.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "rt", "sync", "time"] }
 # The ITI-104 source's request URL.
 url.workspace = true
 uuid.workspace = true
