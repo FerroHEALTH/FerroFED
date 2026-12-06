@@ -12,8 +12,10 @@ use std::time::Duration;
 
 use ferrofed_server::config::Config;
 use ferrofed_server::config::error::Error as ConfigError;
+use ferrofed_server::config::postgres::TransportFault;
 use ferrofed_server::config::settings::Settings;
 use ferrofed_server::config::store::{MAX_CONNECTIONS, StoreFault};
+use ferrohealth_config::libpq::{SslMode, TransportError};
 use ferrohealth_secret::file::SecretError;
 
 use crate::run::binary;
@@ -24,7 +26,8 @@ const STORE_PASSWORD: &str = "synthetic-store-pw-4q8";
 
 type TestResult = Result<(), Box<dyn Error>>;
 
-/// A connection string requiring TLS, with [`STORE_PASSWORD`].
+/// A connection string to a host on the network, with [`STORE_PASSWORD`]
+/// and `query` appended.
 fn url(query: &str) -> String {
     format!("postgres://ferrofed:{STORE_PASSWORD}@db.example.org:5432/ferrofed{query}")
 }
@@ -140,43 +143,77 @@ fn the_serve_and_check_jobs_refuse_a_contact_point_without_the_store_by_name() -
 }
 
 #[test]
-fn a_store_with_tls_off_is_refused_under_every_profile_naming_the_key() -> TestResult {
+fn a_store_short_of_verify_full_to_a_network_host_is_refused_under_every_profile_naming_the_key()
+-> TestResult {
     let dir = tempfile::tempdir()?;
     let file = dir.path().join("url");
     std::fs::write(&file, format!("{}\n", url("?sslmode=prefer")))?;
     let file = toml::Value::String(file.display().to_string());
     for profile in ["production", "development"] {
-        for (lines, key) in [
-            (format!("url = \"{}\"", url("")), "store.url"),
+        for (lines, key, mode) in [
+            (format!("url = \"{}\"", url("")), "store.url", None),
             (
                 format!("url = \"{}\"", url("?sslmode=disable")),
                 "store.url",
+                Some("disable"),
             ),
-            (format!("url = \"{}\"", url("?sslmode=prefer")), "store.url"),
             (
-                String::from("url = \"host=/run/postgresql user=ferrofed\""),
+                format!("url = \"{}\"", url("?sslmode=prefer")),
                 "store.url",
+                Some("prefer"),
             ),
-            (format!("url_file = {file}"), "store.url_file"),
+            (
+                format!("url = \"{}\"", url("?sslmode=require")),
+                "store.url",
+                Some("require"),
+            ),
+            (
+                format!("url_file = {file}"),
+                "store.url_file",
+                Some("prefer"),
+            ),
         ] {
             let text = format!("profile = \"{profile}\"\n\n[store]\n{lines}\n");
             let refused = resolved(&text)?.err().ok_or("refused")?;
             assert!(
-                matches!(&refused, ConfigError::Store(StoreFault::TlsOff { key: named }) if named == key),
+                matches!(
+                    &refused,
+                    ConfigError::Database(TransportFault::Judged(TransportError::Unverified { key: named, mode: named_mode }))
+                        if named == key && named_mode.map(SslMode::as_str) == mode
+                ),
                 "{profile} {lines}: {refused:?}"
             );
             let line = refused.to_string();
-            assert!(line.contains("sslmode=require"), "{line}");
+            let named = mode.map_or_else(
+                || String::from("no sslmode"),
+                |mode| format!("sslmode={mode}"),
+            );
+            assert!(line.contains(&named), "{line}");
+            assert!(line.contains("sslmode=verify-full"), "{line}");
             assert!(!line.contains(STORE_PASSWORD), "{line}");
         }
+        for local in [
+            "host=/run/postgresql user=ferrofed",
+            "postgres://ferrofed@127.0.0.1:5432/ferrofed?sslmode=disable",
+        ] {
+            let text = format!("profile = \"{profile}\"\n\n[store]\nurl = \"{local}\"\n");
+            assert!(resolved(&text)?.is_ok(), "{profile} {local}");
+        }
     }
+    let refused = store(&format!("url = \"{}\"", url("?sslmode=verify-full")))?
+        .err()
+        .ok_or("refused")?;
+    assert!(
+        matches!(&refused, ConfigError::Database(TransportFault::NoRootCert { key }) if key == "store.url"),
+        "{refused:?}"
+    );
     Ok(())
 }
 
 #[test]
 fn the_url_reads_inline_or_from_its_file_and_is_never_shown() -> TestResult {
     let dir = tempfile::tempdir()?;
-    let required = url("?sslmode=require");
+    let required = url("?sslmode=verify-full&sslrootcert=system");
     let secret = dir.path().join("url");
     std::fs::write(&secret, format!("{required}\n"))?;
     let secret = toml::Value::String(secret.display().to_string());
@@ -196,7 +233,6 @@ fn the_url_reads_inline_or_from_its_file_and_is_never_shown() -> TestResult {
         assert_eq!(4, held.max_connections.get());
         assert_eq!(Duration::from_secs(10), held.timeout);
         assert_eq!(Duration::from_secs(60), held.sweep_interval);
-        assert_eq!(None, held.ca);
     }
     let refused = store(&format!("url = \"{required}\"\nurl_file = {secret}"))?
         .err()
@@ -216,7 +252,7 @@ fn the_url_reads_inline_or_from_its_file_and_is_never_shown() -> TestResult {
 #[test]
 fn an_unparsable_url_is_refused_without_quoting_it() -> TestResult {
     let refused = store(&format!(
-        "url = \"postgres://u:{STORE_PASSWORD}@h:port/d?sslmode=require\""
+        "url = \"postgres://u:{STORE_PASSWORD}@h:port/d?sslmode=verify-full\""
     ))?
     .err()
     .ok_or("refused")?;
@@ -233,9 +269,12 @@ fn an_unparsable_url_is_refused_without_quoting_it() -> TestResult {
 }
 
 #[test]
-fn the_bounds_and_the_ca_file_are_held_to_their_rules() -> TestResult {
+fn the_bounds_and_the_sslrootcert_are_held_to_their_rules() -> TestResult {
     let dir = tempfile::tempdir()?;
-    let base = format!("url = \"{}\"", url("?sslmode=require"));
+    let base = format!(
+        "url = \"{}\"",
+        url("?sslmode=verify-full&sslrootcert=system")
+    );
     let too_many = MAX_CONNECTIONS + 1;
     for count in [0, too_many] {
         let refused = store(&format!("{base}\nmax_connections = {count}"))?
@@ -255,38 +294,51 @@ fn the_bounds_and_the_ca_file_are_held_to_their_rules() -> TestResult {
             "{refused:?}"
         );
     }
+    let rooted = |path: &Path| {
+        format!(
+            "url = \"{}\"",
+            url(&format!(
+                "?sslmode=verify-full&sslrootcert={}",
+                path.display()
+            ))
+        )
+    };
     let empty = dir.path().join("empty.pem");
     std::fs::write(&empty, "no certificate here\n")?;
-    let refused = store(&format!(
-        "{base}\nca_file = {}",
-        toml::Value::String(empty.display().to_string())
-    ))?
-    .err()
-    .ok_or("refused")?;
-    assert!(
-        matches!(&refused, ConfigError::Store(StoreFault::Ca { .. })),
-        "{refused:?}"
-    );
-    let missing = dir.path().join("missing.pem");
-    let refused = store(&format!(
-        "{base}\nca_file = {}",
-        toml::Value::String(missing.display().to_string())
-    ))?
-    .err()
-    .ok_or("refused")?;
-    assert!(
-        matches!(&refused, ConfigError::Secret { key, .. } if key == "store.ca_file"),
-        "{refused:?}"
-    );
+    for unread in [empty, dir.path().join("missing.pem")] {
+        let refused = store(&rooted(&unread))?.err().ok_or("refused")?;
+        assert!(
+            matches!(
+                &refused,
+                ConfigError::Database(TransportFault::RootCert { key, path })
+                    if key == "store.url" && *path == unread
+            ),
+            "{refused:?}"
+        );
+        assert!(!refused.to_string().contains(STORE_PASSWORD), "{refused}");
+    }
     let certificates = ferrofed_testkit::listener::ListenerCertificates::generate()?;
     let ca = dir.path().join("ca.pem");
     std::fs::write(&ca, certificates.ca())?;
     let settings = store(&format!(
-        "{base}\nca_file = {}\nmax_connections = {MAX_CONNECTIONS}\ntimeout = '2500ms'\nsweep_interval = '5s'",
-        toml::Value::String(ca.display().to_string())
+        "{}\nmax_connections = {MAX_CONNECTIONS}\ntimeout = '2500ms'\nsweep_interval = '5s'",
+        rooted(&ca)
     ))??;
     let held = settings.store.ok_or("resolved")?;
-    assert_eq!(Some(certificates.ca()), held.ca.as_deref());
+    let removed = Config::from_sources(
+        Some(&format!(
+            "[store]\n{base}\nca_file = {}\n",
+            toml::Value::String(ca.display().to_string())
+        )),
+        &BTreeMap::new(),
+    );
+    let refused = removed.err().ok_or("store.ca_file is refused at load")?;
+    assert!(
+        matches!(&refused, ConfigError::Retired(keys)
+            if keys.removals().iter().any(|removal| removal.key() == "store.ca_file"
+                && removal.replacement().is_some_and(|by| by.contains("sslrootcert")))),
+        "store.ca_file is refused naming sslrootcert: {refused:?}"
+    );
     assert_eq!(MAX_CONNECTIONS, held.max_connections.get());
     assert_eq!(Duration::from_millis(2500), held.timeout);
     assert_eq!(Duration::from_secs(5), held.sweep_interval);

@@ -255,7 +255,7 @@ row carries the pin-set digest first and the tarball sha256 after it.
 | MyHealth@EU Master Value Sets Catalogue | pin-set digest `bc8d5da2e3464963367980460107d58ac7faf998e66d7210497bff63155671c7`, package `myhealth.eu.fhir.mvc-package` 10.1.0, the CI build `build-fhir.ehdsi.eu` serves (2026-10-29), tarball sha256 `8f42b6d0e3a5bad3517a7fe01025b1112d80b12503a66fa8495f9806a81de0e4`, beside 9.1.0, the version the CI guides depend on, tarball sha256 `3f99350f36a2a1ea17b7fde37c39ff766bd5c3bc9a29c6183af1acfd07b78ce1` | `scripts/vendor/eehrxf.sh`, `docs/specs/ehdsi-mvc/PROVENANCE.md` |
 | FHIR package closure of the Patient Summary | the 15 registry tarballs the committed HL7 Europe manifests name and the repository does not commit (`hl7.fhir.r4.core` 4.0.1, `hl7.fhir.eu.base` 2.0.0, `hl7.fhir.uv.extensions.r4` 5.2.0 and 5.3.0, `hl7.fhir.uv.xver-r5.r4` 0.1.0, `hl7.terminology.r4` 5.0.0, 6.2.0, 6.3.0, 6.5.0, 7.1.0 and 7.3.0, `hl7.fhir.uv.ipa` 1.1.0, `hl7.fhir.uv.smart-app-launch` 2.0.0, `hl7.fhir.uv.ips` 1.1.0, `fhir.dicom` 2022.4.20221006), cache only for their size, which FerroBRIDGE's validator holds a received document to with the committed packages (#808); pin-set digest `4da6e21751ced98a8fb1879aafd6b2b37b975921338adffc4d6d3465088db485`, R4 core sha256 `ebd7731df7d36b5b7d39d5fb6c9d77b44bb7fe5742f1a2e87f164738c3289d44` | `scripts/vendor/fhir-packages.sh`, `docs/specs/fhir-packages/PROVENANCE.md`, `tools/ferrofed-testkit/src/fhir_packages.rs` |
 | IHE MHD FHIR package | package `ihe.iti.mhd` 4.2.2, pin-set digest `6f75d10023f323696b2ed5219ca1e2db57df4b41a6efede3caf69139f3ffdd70`, tarball sha256 `824061df179f6ade65c29bd79dfc35f00075748fe13054c8505a6e6f3d1cd578`, the version `myhealth.eu.fhir.ncp-api` 9.1.1-ci depends on | `scripts/vendor/eehrxf.sh`, `docs/specs/ihe-mhd/PROVENANCE.md` |
-| FHIR package closure of the MyHealth@EU guides | the 5 registry tarballs the manifests of the MyHealth@EU guides, `hl7.fhir.eu.laboratory` 2.1.0 and `hl7.fhir.eu.hdr` 1.0.0 name beside the Patient Summary's closure and the committed packages (`hl7.terminology.r4` 7.2.0, 7.4.0 and 7.5.0, `hl7.fhir.uv.extensions.r4` 5.4.0, `hl7.fhir.uv.xver-r5.r4` 0.0.1-snapshot-2), cache only for their size; pin-set digest `3268287edc16e49a0d28270787ec93fb8bd06ee3f0ef7f171ee437b1adfe2cee` | `scripts/vendor/fhir-packages.sh`, `docs/specs/fhir-packages-myhealth-eu/PROVENANCE.md` |
+| FHIR package closure of the MyHealth@EU guides | the 6 registry tarballs the manifests of the MyHealth@EU guides, `hl7.fhir.eu.laboratory` 2.1.0 and `hl7.fhir.eu.hdr` 1.0.0 name beside the Patient Summary's closure and the committed packages (`hl7.terminology.r4` 7.2.0, 7.4.0 and 7.5.0, `hl7.fhir.uv.extensions.r4` 5.4.0 and 5.4.1, `hl7.fhir.uv.xver-r5.r4` 0.0.1-snapshot-2), cache only for their size; pin-set digest `3ba068611a2dcbc890f9b11a186aee60a0c0487520f90182d834a6f66b703275` | `scripts/vendor/fhir-packages.sh`, `docs/specs/fhir-packages-myhealth-eu/PROVENANCE.md` |
 | FHIR package closure of the Imaging Report | the 8 registry tarballs the manifests of `hl7.fhir.eu.imaging` 1.0.0-ballot, `hl7.fhir.eu.health-data-api` 1.0.0-ballot and their dependencies name beside the closures above and the committed packages (`hl7.fhir.eu.base` 2.0.0-ballot, `hl7.fhir.eu.extensions.r4` 1.2.0, `hl7.terminology.r4` 7.0.1, `fhir.dicom` 2025.3.20250714, `ihe.iti.mhd` 4.2.3, `ihe.iti.pdqm` 3.2.0, `ihe.iti.balp` 1.1.4, `ihe.formatcode.fhir` 1.4.0), cache only, which FerroBRIDGE's validator holds a written imaging report to (#1785, #1716); pin-set digest `2045b0c214f518834d1882c401e4ad1e88afb005e25d10331da54307818bb766` | `scripts/vendor/fhir-packages.sh`, `docs/specs/fhir-packages-imaging/PROVENANCE.md` |
 | FHIR package closure of the NCPeH API | the 5 registry tarballs the manifests of `myhealth.eu.fhir.ncp-api` 9.1.1-ci, `ihe.iti.mhd` 4.2.2 and their dependencies name beside the closures above and the committed packages (`hl7.terminology.r4` 5.5.0 and 5.3.0, `hl7.fhir.uv.extensions.r4` 5.1.0 and 1.0.0, `ihe.formatcode.fhir` 1.2.0), cache only, which FerroBRIDGE's validator holds each list entry the gateway writes to (#1949); pin-set digest `3fa3a6808ddb1ff4a966938a2f38896a96eb0ec1a354291fdbf0dfec933326d1` | `scripts/vendor/fhir-packages.sh`, `docs/specs/fhir-packages-ncp-api/PROVENANCE.md` |
 
@@ -279,11 +279,11 @@ are rows of the proxy table.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| MyHealth@EU Core | pin-set digest `e36ccdf4ed433415c29a11abc49f422ac2abf859d00c80556ee1ea68ff95e3dd`, package `myhealth.eu.fhir.core` 1.0.1, the CI build `build-fhir.ehdsi.eu` serves (2026-11-23), tarball sha256 `5952fc7b1c1e737b42db4d5624b70d0e24ea232a01ee2c11d874f68a7d0ebe47`, beside 1.0.0, the version the guides with no newer CI build depend on, tarball sha256 `d40b9979dd971a76fc39452aee4091a5f79a9d46192ece7c28e70b4d429a9270` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-core/PROVENANCE.md` |
+| MyHealth@EU Core | pin-set digest `7523aab256830c9073d5a454d161893e1591d199d1315cc60d166f28fc6729a1`, package `myhealth.eu.fhir.core` 1.0.1, the CI build `build-fhir.ehdsi.eu` serves (2026-12-02), tarball sha256 `c04dc85a1f7105ae33ccd801a823b1b43b73dbbea0a90729799f30165be2aeaa`, beside 1.0.0, the version the guides with no newer CI build depend on, tarball sha256 `d40b9979dd971a76fc39452aee4091a5f79a9d46192ece7c28e70b4d429a9270` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-core/PROVENANCE.md` |
 | MyHealth@EU Patient Summary | package `myhealth.eu.fhir.eps` 1.0.0-poc and its rendered home page (CC-BY-4.0), pin-set digest `0dc5b4f7bc3bc4770c7e2673420eeb945366524a2324abd205c16a851c457c85`, tarball sha256 `34c49509890f6b41f5ffcb788f04cbeefb5379ba92c2a1f486f4295ee58fdb62` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-eps/PROVENANCE.md` |
 | MyHealth@EU ePrescription and eDispensation | package `myhealth.eu.fhir.epd` 1.0.0-poc and its rendered home page (CC-BY-4.0), pin-set digest `27781c1e57be144cd78fccd659f8f27eead8e70c29149dbdde0b9774a2de95d4`, tarball sha256 `5e9e01171e70cb62d523c64c7e47238584bdde3c43875dd09fd2dbb5eaed1d5e` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-epd/PROVENANCE.md` |
-| MyHealth@EU Laboratory Report | package `myhealth.eu.fhir.laboratory` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-11-24), pin-set digest `751fe398e5b9fd3f6668745d4e731f77ba9fe01d40e572e62ec81b76a2977740`, tarball sha256 `e258e974945caa6f0f41a0816231d617638f56c3f16bf6382760ecb2ca3dd0ce` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-laboratory/PROVENANCE.md` |
-| MyHealth@EU Hospital Discharge Report | package `myhealth.eu.fhir.hdr` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-11-25), pin-set digest `eb6bd93fa5de6bc8e6df3b0435118f5a25bf9413244f0be9d10c699687fdf8ef`, tarball sha256 `f41a42d80ea01be9d89e8a4582f741e1dee14641fdd3b9fbb3d26e6b5905f8b0` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-hdr/PROVENANCE.md` |
+| MyHealth@EU Laboratory Report | package `myhealth.eu.fhir.laboratory` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-12-02), pin-set digest `8525f2fbadaad5e50df7466f098f0a33e8ed57768f54738f65f34e7459c8a002`, tarball sha256 `7616810e4e473aea9a849c45b96736dcf9ab89edf71374f886f940063f2953be` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-laboratory/PROVENANCE.md` |
+| MyHealth@EU Hospital Discharge Report | package `myhealth.eu.fhir.hdr` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-12-04), pin-set digest `6f83e8a81167c761d7125652d912cf318763d730d5fbd8ba96734f8d42222e4d`, tarball sha256 `a56f7bba0da6633ff5f96ebf352a98e551579506897726c83ebdb9fda92acf21` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-hdr/PROVENANCE.md` |
 | MyHealth@EU Medical Imaging Report | pin-set digest `28478270f5ca1df8358480a8b18a004e141f5ed1d710975b82306e2e2c25b6d2`, package `myhealth.eu.fhir.imaging` 9.1.1 (the build `fhir.ehdsi.eu` serves, 2026-05-05), tarball sha256 `286eebc30bc4be9c95b2478152e1dce95a6f23bc31f42f4587fd846ae04a982d` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-imaging/PROVENANCE.md` |
 | MyHealth@EU Vaccination | package `myhealth.eu.fhir.euvac` 10.0.0-preview (CC-BY-4.0), pin-set digest `c4ad39ad2bdbcd4f4061ca49be293dee7a5064403758d031d7d075d5f2d605e5`, tarball sha256 `96bf16bc13cf01b1c9a7642aef20704cb210c4900d83ae4ec6511081535fe3f6` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-euvac/PROVENANCE.md` |
 | eHDSI CDA reference test documents | pin-set digest `5f358affe656663017a0f806d54791dce590497aa3db325429cbfb956b2e9147`, `code.europa.eu/ehdsi/ehdsi-general-repository` branch `main` commit `e521266708aac6e47a1e78f243c178bc0eb7d3b2`, cache only (no licence statement) | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-cda-test-documents/PROVENANCE.md` |
@@ -571,7 +571,7 @@ dependency of the testkit. Chrome and chromedriver come as one Chrome for
 Testing release, which `browser-actions/setup-chrome` installs in the
 `journeys (browser)` job of `ci.yml`, so the browser and its driver always
 match. `thirtyfour` was the latest on crates.io on 2026-10-29, and the Chrome
-for Testing release was the newest stable one on 2026-11-12. `scripts/checks/versions.sh`
+for Testing release was the newest stable one on 2026-12-06. `scripts/checks/versions.sh`
 holds both rows, and the weekly `scripts/checks/pin-freshness.sh` reports a
 newer stable Chrome for Testing release.
 
@@ -580,17 +580,17 @@ release into `target/journey-tools`, where the journeys look first. It takes
 each download URL from the Chrome for Testing JSON API
 (`known-good-versions-with-downloads.json`) and checks each zip against the
 SHA-256 below before it unpacks it. Chrome for Testing publishes no SHA-256,
-so each digest was taken on 2026-11-12 of a download whose MD5 equals the
+so each digest was taken on 2026-12-06 of a download whose MD5 equals the
 `x-goog-hash` the storage bucket serves with it.
 
 | Item | Pin | Repeated in |
 |---|---|---|
 | `thirtyfour` | 0.38.1 | the root `Cargo.toml` `[workspace.dependencies]` |
-| Chrome for Testing (Chrome and chromedriver) | 158.0.8127.88 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `afabc2d0f866af4d9e209389f930ce34b5f2d365fb1b6c83874845cc123b0e2e` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `7f9653f99ff26c4649dd7dc771c0c5a28248d836dd8bae6e71227b3d35cfd642` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing (Chrome and chromedriver) | 158.0.8127.107 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `6cd5523dce2a8fe69e1578f36602afcee2ddda3d89ca8030abe25d60929353f7` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `e4d6b2ed13ff288fc7500bb6e7398a20c173e74457f8514c0fb930811952f300` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `704dba58d8bc7a1f9d1492e8fe7a9f843edb49550f7488cb543e8226f9286e26` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `922f9ebd7929d3b82196294e359725edbf5ebae99a6dcd7d6f171a8a581be4e2` | `scripts/release/journey-tools.sh` |
 
 ## Language and runtime
 
@@ -655,7 +655,7 @@ it.
 | FerroEHR node database image | `ghcr.io/ferrohealth/ferroehr-postgres:5.7.0@sha256:3b7dbfce603b4ff3c8a29366655f195baf2bfeaf903a1bf1be851ba69293743a` | `compose.yaml`, the `FERROEHR_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | EHRbase node image | `ehrbase/ehrbase:2.39.0@sha256:ffc2c879b9c770f0b49357881a07778a37ae3fb2c6c4e1c9c58a2212f7427976` | the `EHRBASE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | EHRbase node database image | `ehrbase/ehrbase-v2-postgres:16.2@sha256:abe14e8f9ba33cabc9946c6c17c5aa95b64b35387f266cd20a894149203196d7` | the `EHRBASE_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| FerroPIX PIX Manager image | `ghcr.io/ferrohealth/ferropix:0.0.56@sha256:2461f4d19b0071ef0cb3fbe9b11450fb94f7b7f374fa25b61f9a00ec5419cc71` | `compose.yaml`, the `FERROPIX` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
+| FerroPIX PIX Manager image | `ghcr.io/ferrohealth/ferropix:0.0.59@sha256:bfc0f370b190982d6fc7e473ad24ebca036587ae96c022be3a60c74deaddbe8c` | `compose.yaml`, the `FERROPIX` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroFED store database image | `postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e` | the `POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroPIX database image | `postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e` | `compose.yaml`, the `FERROPIX_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Quickstart FerroPIX token issuer image | `ghcr.io/navikt/mock-oauth2-server:7.0.2@sha256:95966a61e512c003daa3c884623665c2bbf04f46f85ce97d7ee659384d804202` | `compose.yaml` |
@@ -848,7 +848,7 @@ versions the vendored manifests name.
 | `kustomize` | 5.8.3 | `.github/workflows/ci.yml` |
 | `lychee` | 0.24.2 | `.github/workflows/ci.yml` |
 | `promtool` | 3.16.0 | `.github/workflows/ci.yml` |
-| `validator_cli` | 7.0.8 | `.github/workflows/ci.yml` |
+| `validator_cli` | 7.0.9 | `.github/workflows/ci.yml` |
 
 Keep the locally installed versions on these numbers, so a finding costs a
 local run rather than a CI round trip (`.claude/rules/ci-cd.md`).

@@ -40,7 +40,7 @@ const SECRET: &str = "synthetic-stored-secret-58";
 fn file() -> String {
     format!(
         "[federation]\nper_node_timeout = '2500ms'\n\n[stored_queries]\nbackend = \"postgres\"\n\n\
-         [store]\nurl = \"postgres://ferrofed:{SECRET}@db.example.org/stored?sslmode=require\"\n"
+         [store]\nurl = \"postgres://ferrofed:{SECRET}@db.example.org/stored?sslmode=verify-full&sslrootcert=system\"\n"
     )
 }
 

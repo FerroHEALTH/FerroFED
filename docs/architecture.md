@@ -1633,7 +1633,7 @@ a periodic sweep deletes.
 #1636 is a breaking change for a deployment of the `postgres` stored-query
 backend: `[stored_queries] url` and `url_file` are removed and refused at
 load, naming `[store]`. The upgrade step is to move the connection string to
-`[store]` with `sslmode=require`; the gateway takes over the existing table
+`[store]` with `sslmode=verify-full` and `sslrootcert` (#2324); the gateway takes over the existing table
 with every definition it holds. #1636 also removed the server's `postgres`
 cargo feature, so the PostgreSQL client is in every build.
 

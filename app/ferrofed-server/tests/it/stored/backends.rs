@@ -142,7 +142,9 @@ fn each_backend_refuses_a_key_it_does_not_read_and_needs_its_own() -> TestResult
 #[test]
 fn the_removed_connection_string_is_an_unknown_key_and_never_shown() -> TestResult {
     let dir = tempfile::tempdir()?;
-    let url = format!("postgres://ferrofed:{PASSWORD}@db.example.org/ferrofed?sslmode=require");
+    let url = format!(
+        "postgres://ferrofed:{PASSWORD}@db.example.org/ferrofed?sslmode=verify-full&sslrootcert=system"
+    );
     for (table, key) in [
         (
             format!("backend = \"postgres\"\nurl = \"{url}\""),

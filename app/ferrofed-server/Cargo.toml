@@ -194,6 +194,9 @@ tar.workspace = true
 # store, in every build: a contact-point issuer needs the store.
 tokio-postgres.workspace = true
 tokio-postgres-rustls.workspace = true
+# The query parameters of a PostgreSQL connection URL, decoded as the driver
+# decodes them, for the `sslmode` and `sslrootcert` it does not read (#2324).
+percent-encoding.workspace = true
 # The TLS of the gateway's own listeners and of the healthcheck job that asks
 # them (#632), and of the PostgreSQL store: rustls over aws-lc-rs, the
 # provider every outbound connection already uses.

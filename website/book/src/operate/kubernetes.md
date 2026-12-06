@@ -71,9 +71,12 @@ kubectl apply -k my-overlay/
 A deployment with a contact-point issuer, or with the stored-query
 registry on `backend = "postgres"`, also sets `[store]` in
 `configmap.yaml` and adds its connection string to `ferrofed-secrets` as
-`store-url` (`--from-file=store-url`), with `store-ca.pem` when its CA is
-not one of the platform's roots ([FerroFED's own store](store.md)). Every
-replica shares that one database.
+`store-url` (`--from-file=store-url`). The connection string sets
+`sslmode=verify-full` with `sslrootcert`: add the database's CA to the
+Secret as `store-ca.pem` and name `/run/secrets/ferrofed/store-ca.pem`, or
+name `system` when the CA is one of the platform's roots
+([FerroFED's own store](store.md#the-server-is-verified)). Every replica
+shares that one database.
 
 The tree in the repository names the images by tag alone; only the release
 tarball pins the digests. To pin them yourself, add an `images` entry with

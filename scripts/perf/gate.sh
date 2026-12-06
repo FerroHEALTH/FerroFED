@@ -744,8 +744,15 @@ gateway_env() {
   local dir="$WORK/$1" overrides
   mkdir -p "$dir"
   chmod 0700 "$dir"
-  printf 'postgres://ferrofed:%s@127.0.0.1:%s/%s?sslmode=require' \
-    "$STORE_PASSWORD" "$STORE_PORT" "$3" > "$dir/store-url"
+  # A base from before #2324 names the store's CA as [store] ca_file and reads
+  # no sslrootcert; every later tree names it in the URL, verified in full.
+  if grep -qE '^ca_file = ' "$2" 2> /dev/null; then
+    printf 'postgres://ferrofed:%s@127.0.0.1:%s/%s?sslmode=require' \
+      "$STORE_PASSWORD" "$STORE_PORT" "$3" > "$dir/store-url"
+  else
+    printf 'postgres://ferrofed:%s@127.0.0.1:%s/%s?sslmode=verify-full&sslrootcert=%s' \
+      "$STORE_PASSWORD" "$STORE_PORT" "$3" "$WORK/store-ca.pem" > "$dir/store-url"
+  fi
   overrides="$(arm_env "$@")" || exit 2
   printf '%s\n' FERROFED__USAGE_REPORT__ENABLED=false "FERROFED_CONFIG=$2" "$overrides"
 }
@@ -1383,7 +1390,7 @@ GATE
   out="$(cd "$lane" && gateway_env head "$CONFIG" ferrofed 8080 "$root/$ARM_ENV")"
   check "the gate sets the configuration and switches the usage report off" 2 \
     "$(grep -cxE "FERROFED__USAGE_REPORT__ENABLED=false|FERROFED_CONFIG=$CONFIG" <<< "$out")"
-  check "a gateway's store URL is written for its own database" "postgres://ferrofed:$STORE_PASSWORD@127.0.0.1:$STORE_PORT/ferrofed?sslmode=require" \
+  check "a gateway's store URL is written for its own database" "postgres://ferrofed:$STORE_PASSWORD@127.0.0.1:$STORE_PORT/ferrofed?sslmode=verify-full&sslrootcert=$WORK/store-ca.pem" \
     "$(< "$lane/$WORK/head/store-url")"
   # The arms the build job packs are the ones an attempt unpacks.
   mkdir -p "$work/arms/target/release" "$work/arms/$BASE_TREE" "$work/tool" "$work/attempt"

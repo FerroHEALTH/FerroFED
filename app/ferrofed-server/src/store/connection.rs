@@ -14,7 +14,6 @@
 //! our own design.
 
 use std::num::NonZeroUsize;
-use std::str::FromStr;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -30,6 +29,8 @@ use tokio_postgres::{Client, Config};
 use tokio_postgres_rustls::MakeRustlsConnect;
 
 use ferrofed_registry::definition::store::StoreError;
+
+use crate::config::postgres::{ConnectionString, RootCert, read_pem};
 
 /// How long a connection, or one statement, may take, where the store sets
 /// no budget of its own.
@@ -61,8 +62,8 @@ pub enum ConnectionError {
     /// string, which holds a password.
     #[error("the PostgreSQL connection string does not parse")]
     Unparsable,
-    /// The CA certificates do not read as PEM.
-    #[error("the CA certificates of the PostgreSQL store do not read")]
+    /// The CA certificates `sslrootcert` names do not read as PEM.
+    #[error("the CA certificates the sslrootcert of the PostgreSQL connection names do not read")]
     Ca,
     /// Every thread of the connections has stopped, so nothing reaches the
     /// database.
@@ -111,24 +112,28 @@ pub(crate) struct Target {
 }
 
 impl Target {
-    /// The database `url` names, its certificate verified by the PEM CA
-    /// certificates `ca` or, when `ca` is `None`, by the platform's roots.
+    /// The database `url` names, its certificate chain verified by the PEM
+    /// CA certificates the file `sslrootcert` names or, when it is `system`
+    /// or unset, by the platform's roots, and its host name verified.
     ///
     /// # Errors
     ///
-    /// [`StoreError::Backend`] when `url` does not parse, `ca` holds no
-    /// certificate that reads, or the TLS setup fails.
-    pub(crate) fn new(
-        url: &SecretUrl,
-        ca: Option<&str>,
-        budget: Duration,
-    ) -> Result<Self, StoreError> {
-        let mut config = Config::from_str(url.expose())
-            .map_err(|_quoted| backend(ConnectionError::Unparsable))?;
+    /// [`StoreError::Backend`] when `url` does not parse, the `sslrootcert`
+    /// file holds no certificate that reads, or the TLS setup fails.
+    pub(crate) fn new(url: &SecretUrl, budget: Duration) -> Result<Self, StoreError> {
+        let connection =
+            ConnectionString::parse(url).map_err(|_unread| backend(ConnectionError::Unparsable))?;
+        let ca = match connection.root_cert() {
+            Some(RootCert::File(path)) => {
+                Some(read_pem(path).ok_or_else(|| backend(ConnectionError::Ca))?)
+            }
+            Some(RootCert::System) | None => None,
+        };
+        let mut config = connection.driver().clone();
         session(&mut config, budget);
         Ok(Self {
             config,
-            tls: MakeRustlsConnect::new(client_config(ca)?),
+            tls: MakeRustlsConnect::new(client_config(ca.as_deref())?),
             budget,
         })
     }
@@ -171,8 +176,8 @@ pub(crate) struct Connection {
 
 impl Connection {
     /// Connects once to the database `url` names on a thread named `name`,
-    /// verifying its certificate against the platform's roots, running
-    /// `prepare` first.
+    /// verifying its certificate as [`Target::new`] does, running `prepare`
+    /// first.
     ///
     /// # Errors
     ///
@@ -182,12 +187,7 @@ impl Connection {
         name: &'static str,
         prepare: Prepare,
     ) -> Result<Self, StoreError> {
-        Self::pool(
-            &Target::new(url, None, BUDGET)?,
-            name,
-            prepare,
-            NonZeroUsize::MIN,
-        )
+        Self::pool(&Target::new(url, BUDGET)?, name, prepare, NonZeroUsize::MIN)
     }
 
     /// Opens `size` connections to `target`, each on a thread named `name`
@@ -502,12 +502,15 @@ mod tests {
     fn every_connection_runs_under_the_budget_as_its_server_timeouts_and_its_name() {
         let target = Target::new(
             &SecretUrl::new(
-                "postgres://ferrofed@db.example.org/ferrofed?sslmode=require&options=-c%20search_path%3Dfed",
+                "postgres://ferrofed@db.example.org/ferrofed?sslmode=verify-full&sslrootcert=system&options=-c%20search_path%3Dfed",
             ),
-            None,
             Duration::from_millis(2500),
         )
         .unwrap();
+        assert_eq!(
+            target.config.get_ssl_mode(),
+            tokio_postgres::config::SslMode::Require
+        );
         assert_eq!(
             target.config.get_options(),
             Some(
@@ -548,11 +551,34 @@ mod tests {
     }
 
     #[test]
+    fn the_sslrootcert_file_is_read_as_pem_and_one_without_a_certificate_is_refused() {
+        let certificates = ListenerCertificates::generate().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let (ca, empty) = (dir.path().join("ca.pem"), dir.path().join("empty.pem"));
+        std::fs::write(&ca, certificates.ca()).unwrap();
+        std::fs::write(&empty, "no certificate\n").unwrap();
+        let url = |path: &std::path::Path| {
+            SecretUrl::new(format!(
+                "host=db.example.org user=ferrofed sslmode=verify-full sslrootcert='{}'",
+                path.display()
+            ))
+        };
+        assert!(Target::new(&url(&ca), Duration::from_secs(1)).is_ok());
+        for refused in [empty, dir.path().join("absent.pem")] {
+            let refused = Target::new(&url(&refused), Duration::from_secs(1))
+                .err()
+                .unwrap();
+            assert!(
+                matches!(connection_error(&refused), Some(ConnectionError::Ca)),
+                "{refused:?}"
+            );
+        }
+    }
+
+    #[test]
     fn an_unparsable_url_is_refused_without_quoting_it() {
         let url = SecretUrl::new(String::from("postgres://u@h:x/d?password=example-s3cr3t"));
-        let refused = Target::new(&url, None, Duration::from_secs(1))
-            .err()
-            .unwrap();
+        let refused = Target::new(&url, Duration::from_secs(1)).err().unwrap();
         assert!(
             matches!(
                 connection_error(&refused),
@@ -568,7 +594,7 @@ mod tests {
         let url = SecretUrl::new(String::from(
             "postgres://ferrofed@127.0.0.1:1/ferrofed?sslmode=require&connect_timeout=1",
         ));
-        let target = Target::new(&url, None, Duration::from_secs(2)).unwrap();
+        let target = Target::new(&url, Duration::from_secs(2)).unwrap();
         let size = NonZeroUsize::new(3).unwrap();
         let refused = Connection::pool(&target, "ferrofed-store-test", prepared, size)
             .err()
