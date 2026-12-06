@@ -175,19 +175,20 @@ pin() {
 # token placeholders replaced, the Nth emergency token for
 # {ncp_emergency_token_N}, refused when a placeholder is left.
 render() {
+  local plan="$1" out="$2" token="$3" ncp_token="${4:-}"
   local text n=1 emergency
-  text="$(< "$1")"
-  text="${text//\{token\}/$3}"
-  [[ $# -lt 4 ]] || text="${text//\{ncp_token\}/$4}"
+  text="$(< "$plan")"
+  text="${text//\{token\}/$token}"
+  [[ $# -lt 4 ]] || text="${text//\{ncp_token\}/$ncp_token}"
   for emergency in "${@:5}"; do
     text="${text//\{ncp_emergency_token_$n\}/$emergency}"
     n=$((n + 1))
   done
   if grep -qE '(^|[^{])\{[a-z_]*token(_[0-9]+)?\}' <<< "$text"; then
-    echo "perf-gate: $1 holds a placeholder the gate does not fill" >&2
+    echo "perf-gate: $plan holds a placeholder the gate does not fill" >&2
     return 1
   fi
-  printf '%s\n' "$text" > "$2"
+  printf '%s\n' "$text" > "$out"
 }
 
 # registry DOCUMENT [HOST]: the quickstart's registry DOCUMENT with each
@@ -195,13 +196,14 @@ render() {
 # 127.0.0.1 by default: a node on its compose host and port, or, from
 # FerroEHR 5.7.0, on its own port of the issuer's namespace, localhost there.
 registry() {
+  local document="$1"
   local host="${2:-127.0.0.1}"
   sed -E \
     -e "s|http://ferroehr-a:8080/|http://${host}:8081/|" \
     -e "s|http://ferroehr-b:8080/|http://${host}:8082/|" \
     -e "s|http://ferroehr-c:8080/|http://${host}:8083/|" \
     -e "s|http://ferroehr-d:8080/|http://${host}:8084/|" \
-    -e "s|http://localhost:(808[1-4])/|http://${host}:\1/|" "$1"
+    -e "s|http://localhost:(808[1-4])/|http://${host}:\1/|" "$document"
 }
 
 # b64url: standard input as unpadded base64url (RFC 7515 §2).
@@ -229,9 +231,10 @@ unb64url() {
 # ec_xy KEY: the base64url x and y of the P-256 key KEY, the last 64 bytes
 # of its public key's DER encoding, the uncompressed point.
 ec_xy() {
+  local key="$1"
   local der
   der="$(mktemp)"
-  openssl pkey -in "$1" -pubout -outform DER 2> /dev/null | tail -c 64 > "$der"
+  openssl pkey -in "$key" -pubout -outform DER 2> /dev/null | tail -c 64 > "$der"
   printf '%s %s\n' "$(head -c 32 "$der" | b64url)" "$(tail -c 32 "$der" | b64url)"
   rm -f -- "$der"
 }
@@ -239,13 +242,15 @@ ec_xy() {
 # thumbprint X Y: the JWK SHA-256 thumbprint of the P-256 public key X, Y
 # (RFC 7638 §3), the cnf.jkt of a token bound to it (RFC 9449 §6.1).
 thumbprint() {
-  printf '{"crv":"P-256","kty":"EC","x":"%s","y":"%s"}' "$1" "$2" |
+  local x="$1" y="$2"
+  printf '{"crv":"P-256","kty":"EC","x":"%s","y":"%s"}' "$x" "$y" |
     openssl dgst -sha256 -binary | b64url
 }
 
 # kid KEY: the key id of the RSA key KEY, from its modulus.
 kid() {
-  openssl rsa -in "$1" -noout -modulus 2> /dev/null | sed 's/^Modulus=//' |
+  local key="$1"
+  openssl rsa -in "$key" -noout -modulus 2> /dev/null | sed 's/^Modulus=//' |
     openssl dgst -sha256 | sed 's/^.*= *//' | cut -c1-16
 }
 
@@ -253,6 +258,7 @@ kid() {
 # its key set at JWKS, and the P-256 DPoP key in PKCS#8 PEM at
 # DIR/dpop-key.pem, all made here so no key is ever committed.
 contact_point_keys() {
+  local jwks="$2"
   local dir="$1" n
   mkdir -p "$dir"
   chmod 0700 "$dir"
@@ -262,7 +268,7 @@ contact_point_keys() {
   n="$(openssl rsa -in "$dir/signing-key.pem" -noout -modulus 2> /dev/null |
     sed 's/^Modulus=//' | unhex | b64url)"
   printf '{"keys":[{"kty":"RSA","use":"sig","alg":"RS256","kid":"%s","n":"%s","e":"AQAB"}]}\n' \
-    "$(kid "$dir/signing-key.pem")" "$n" > "$2"
+    "$(kid "$dir/signing-key.pem")" "$n" > "$jwks"
 }
 
 # ncp_token DIR PURPOSE [HP]: a token of the contact point, signed RS256 with
@@ -295,8 +301,9 @@ ncp_token() {
 
 # idle_table PLAN: the [idle] table of PLAN, comments and blank lines off.
 idle_table() {
+  local plan="$1"
   awk '/^\[/ { inside = ($0 == "[idle]") ; next }
-       inside && !/^[[:space:]]*(#|$)/ { print }' "$1"
+       inside && !/^[[:space:]]*(#|$)/ { print }' "$plan"
 }
 
 wait_for() {
@@ -346,14 +353,16 @@ base_rev() {
 # a perf/arm.env or with a gate whose gateway_env() sets the FERROFED__
 # overrides a gateway's are derived from.
 has_contract() {
-  git -C "$root" cat-file -e "$1:$CONFIG" 2> /dev/null || return 1
-  git -C "$root" cat-file -e "$1:$ARM_ENV" 2> /dev/null && return 0
-  grep -qE 'FERROFED__[A-Z0-9_]+=' < <(git -C "$root" show "$1:$GATE" 2> /dev/null | block gateway_env)
+  local rev="$1"
+  git -C "$root" cat-file -e "$rev:$CONFIG" 2> /dev/null || return 1
+  git -C "$root" cat-file -e "$rev:$ARM_ENV" 2> /dev/null && return 0
+  grep -qE 'FERROFED__[A-Z0-9_]+=' < <(git -C "$root" show "$rev:$GATE" 2> /dev/null | block gateway_env)
 }
 
 # block NAME: the function NAME of the script on stdin.
 block() {
-  awk -v head="$1() {" 'index($0, head) == 1 { on = 1 } on { print } on && /^\}/ { exit }'
+  local name="$1"
+  awk -v head="$name() {" 'index($0, head) == 1 { on = 1 } on { print } on && /^\}/ { exit }'
 }
 
 # build_base REV: the release gateway of REV into target/perf-base/ferrofed,
@@ -489,7 +498,8 @@ base_compose() {
 # moved FILE: the compose FILE with each port it publishes on 127.0.0.1
 # published on SIBLING_HOST.
 moved() {
-  sed -E "s/(^|[^0-9])127\.0\.0\.1:/\1${SIBLING_HOST}:/g" "$1"
+  local file="$1"
+  sed -E "s/(^|[^0-9])127\.0\.0\.1:/\1${SIBLING_HOST}:/g" "$file"
 }
 
 # shapes SPEC DIR: one JSON line for each service of the resolved compose
@@ -500,7 +510,8 @@ moved() {
 # the host of each port dropped, each bind source relative to DIR and each
 # config's content in place of its name.
 shapes() {
-  jq -c --arg dir "$2/" --args '.services as $all | (.configs // {}) as $configs
+  local definition="$1" dir="$2"
+  jq -c --arg dir "$dir/" --args '.services as $all | (.configs // {}) as $configs
     | def deps($n): $all[$n].depends_on // {} | keys;
       def grow: (. + [.[] | deps(.)[]]) | unique;
       ($ARGS.positional | until(grow == .; grow)) as $set
@@ -513,7 +524,7 @@ shapes() {
          | if .ports then .ports |= map(del(.host_ip)) else . end
          | if .volumes then .volumes |= map(if .type == "bind" then .source |= ltrimstr($dir) else . end) else . end
          | if .configs then .configs |= map(. + {content: $configs[.source].content} | del(.source)) else . end)}' \
-    "${SERVICES[@]}" "${SEEDS[@]}" <<< "$1"
+    "${SERVICES[@]}" "${SEEDS[@]}" <<< "$definition"
 }
 
 # own_services HEAD_SPEC BASE_SPEC: the services the base starts from its
@@ -697,6 +708,7 @@ fill() {
 # constants of GATE this script does not define. Exit 2 when GATE has no
 # gateway_env() or it sets no FERROFED__ variable.
 derive() {
+  local gw_name="$1" gw_config="$2" gw_db="$3" gw_port="$4"
   local gate="$5" body out line constant
   body="$(block gateway_env < "$gate")"
   [[ -n "$body" ]] || die "$gate: it has no gateway_env()"
@@ -709,7 +721,7 @@ derive() {
     done < "$gate"
     eval "$(block own_urls < "$gate")" || exit 2
     eval "$body" || exit 2
-    gateway_env "$1" "$2" "$3" "$4"
+    gateway_env "$gw_name" "$gw_config" "$gw_db" "$gw_port"
   )" || die "$gate: its gateway_env() cannot be evaluated"
   out="$(grep -E '^FERROFED__[A-Z0-9_]+=' <<< "$out" || true)"
   [[ -n "$out" ]] || die "$gate: its gateway_env() sets no FERROFED__ variable"
@@ -720,8 +732,9 @@ derive() {
 # gateway NAME on PORT, one a line, as its tree defines them in SOURCE: a
 # perf/arm.env, filled, or that tree's own gate from before that file.
 arm_env() {
-  case "$5" in
-    *.env) fill "$1" "$4" "$5" ;;
+  local gw_name="$1" gw_port="$4" gw_source="$5"
+  case "$gw_source" in
+    *.env) fill "$gw_name" "$gw_port" "$gw_source" ;;
     *) derive "$@" ;;
   esac
 }
@@ -741,20 +754,21 @@ base_source() {
 # under, one VAR=value a line, its store URL written under $WORK/NAME and its
 # overrides those its tree defines in SOURCE (arm_env).
 gateway_env() {
-  local dir="$WORK/$1" overrides
+  local gw_name="$1" gw_config="$2" gw_db="$3"
+  local dir="$WORK/$gw_name" overrides
   mkdir -p "$dir"
   chmod 0700 "$dir"
   # A base from before #2324 names the store's CA as [store] ca_file and reads
   # no sslrootcert; every later tree names it in the URL, verified in full.
-  if grep -qE '^ca_file = ' "$2" 2> /dev/null; then
+  if grep -qE '^ca_file = ' "$gw_config" 2> /dev/null; then
     printf 'postgres://ferrofed:%s@127.0.0.1:%s/%s?sslmode=require' \
-      "$STORE_PASSWORD" "$STORE_PORT" "$3" > "$dir/store-url"
+      "$STORE_PASSWORD" "$STORE_PORT" "$gw_db" > "$dir/store-url"
   else
     printf 'postgres://ferrofed:%s@127.0.0.1:%s/%s?sslmode=verify-full&sslrootcert=%s' \
-      "$STORE_PASSWORD" "$STORE_PORT" "$3" "$WORK/store-ca.pem" > "$dir/store-url"
+      "$STORE_PASSWORD" "$STORE_PORT" "$gw_db" "$WORK/store-ca.pem" > "$dir/store-url"
   fi
   overrides="$(arm_env "$@")" || exit 2
-  printf '%s\n' FERROFED__USAGE_REPORT__ENABLED=false "FERROFED_CONFIG=$2" "$overrides"
+  printf '%s\n' FERROFED__USAGE_REPORT__ENABLED=false "FERROFED_CONFIG=$gw_config" "$overrides"
 }
 
 # serve NAME BINARY CONFIG DB PORT SOURCE: starts one gateway in the
@@ -770,8 +784,9 @@ serve() {
 # unknown_keys TEXT: each key a configuration refusal in TEXT names as an
 # unknown field, one a line.
 unknown_keys() {
+  local text="$1"
   # shellcheck disable=SC2016 # the backticks are the refusal's, never expanded
-  grep -oE '`[^`]+` is not valid: unknown field' <<< "$1" | sed -E 's/^`([^`]+)`.*$/\1/' || true
+  grep -oE '`[^`]+` is not valid: unknown field' <<< "$text" | sed -E 's/^`([^`]+)`.*$/\1/' || true
 }
 
 # refusal BINARY CONFIG DB PORT SOURCE: the base gateway BINARY's refusal of
@@ -789,7 +804,7 @@ refusal() {
 # its own tree's CONFIG under its own overrides; exit 2 naming each key it
 # does not know, or the refusal, so a base that cannot start is never judged.
 accepts() {
-  local binary="$1" refused keys
+  local refused keys
   refused="$(refusal "$@")" && return 0
   keys="$(unknown_keys "$refused" | paste -sd ' ' -)"
   [[ -n "$keys" ]] && die "the base at $(< "$BASE_TREE/rev") does not know the key(s) ${keys} of its own $CONFIG: the pair is not judged"
@@ -821,30 +836,33 @@ exchanges() {
 # most ONWARD_LIMIT_PERCENT % as many token exchanges, the cache answering
 # the rest.
 onward_holds() {
-  (($1 * 100 <= $2 * ONWARD_LIMIT_PERCENT))
+  local exchanges="$1" requests="$2"
+  ((exchanges * 100 <= requests * ONWARD_LIMIT_PERCENT))
 }
 
 # uncached CONFIG: CONFIG with node A's onward lane uncached, refused when
 # CONFIG has no such lane.
 uncached() {
-  grep -qxF "$ONWARD_LANE" "$1" || {
-    echo "perf-gate: $1 has no $ONWARD_LANE" >&2
+  local config="$1"
+  grep -qxF "$ONWARD_LANE" "$config" || {
+    echo "perf-gate: $config has no $ONWARD_LANE" >&2
     return 1
   }
-  awk -v lane="$ONWARD_LANE" '{ print } $0 == lane { print "cache = false" }' "$1"
+  awk -v lane="$ONWARD_LANE" '{ print } $0 == lane { print "cache = false" }' "$config"
 }
 
 # onward_probe URL TOKEN: the token exchanges ONWARD_REQUESTS definition
 # reads routed to node A through the gateway at URL cause; exit 2 when one
 # is answered other than 200.
 onward_probe() {
+  local url="$1" token="$2"
   local before after code i
   before="$(exchanges)" || die "the onward token endpoint did not answer"
   for ((i = 0; i < ONWARD_REQUESTS; i++)); do
     code="$(curl --silent --output /dev/null --write-out '%{http_code}' \
-      --header "authorization: Bearer $2" --header 'openEHR-federation-endpoint: node-a-query' \
-      "$1/v1/definition/template/adl1.4")"
-    [[ "$code" == 200 ]] || die "a definition read through node A's onward lane at $1 was answered $code"
+      --header "authorization: Bearer $token" --header 'openEHR-federation-endpoint: node-a-query' \
+      "$url/v1/definition/template/adl1.4")"
+    [[ "$code" == 200 ]] || die "a definition read through node A's onward lane at $url was answered $code"
   done
   after="$(exchanges)" || die "the onward token endpoint did not answer"
   echo "$((after - before))"
@@ -885,13 +903,15 @@ onward() {
 # answered REPORT GROUP: the requests of GROUP the head answered as expected
 # over every pair of the A/B report REPORT.
 answered() {
-  jq --arg group "$2" '[.pairs[].head.groups[$group].answered // 0] | add // 0' "$1"
+  local report="$1" group="$2"
+  jq --arg group "$group" '[.pairs[].head.groups[$group].answered // 0] | add // 0' "$report"
 }
 
 # counted ANSWERED: whether the stores of the head's two gateways hold at least
 # ANSWERED emergency attempts between them, read again for up to STATS_WAIT
 # seconds, since a backend reports its statistics after its transaction ends.
 counted() {
+  local want="$1"
   local attempts one db
   for _ in $(seq 1 "$STATS_WAIT"); do
     attempts=0
@@ -900,7 +920,7 @@ counted() {
         --username postgres --dbname "$db" --command "$ATTEMPTS")" || return 1
       attempts=$((attempts + one))
     done
-    if ((attempts >= $1)); then
+    if ((attempts >= want)); then
       echo "$attempts"
       return 0
     fi
@@ -982,6 +1002,7 @@ start_base() {
       "${SERVICES[0]}")
         nodes="$SIBLING_HOST"
         ;;
+      *) ;;
     esac
   done
   registry "$src/docker/quickstart/registry.toml" "$nodes" > "$BASE_REGISTRY"
@@ -1079,10 +1100,11 @@ busy_loop() {
 }
 
 report_busy_loop() {
+  local outcome="$1" summary="$2"
   [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] || return 0
   {
-    printf '## The planted idle busy-loop\n\nA store poller that never waits %s.\n\n' "$1"
-    awk '/^### Breaches/ { on = 1 } /^### Checks/ { on = 0 } on' "$2"
+    printf '## The planted idle busy-loop\n\nA store poller that never waits %s.\n\n' "$outcome"
+    awk '/^### Breaches/ { on = 1 } /^### Checks/ { on = 0 } on' "$summary"
   } >> "$GITHUB_STEP_SUMMARY"
 }
 
@@ -1137,9 +1159,10 @@ self_test() {
   # shellcheck disable=SC2064 # expand $work now
   trap "rm -r -- '$work'" EXIT
   check() {
+    local what="$1" want="$2" got="$3"
     n=$((n + 1))
-    if [[ "$2" != "$3" ]]; then
-      echo "  FAIL: $1: expected [$2], got [$3]" >&2
+    if [[ "$want" != "$got" ]]; then
+      echo "  FAIL: $what: expected [$want], got [$got]" >&2
       failed=1
     fi
   }
@@ -1262,7 +1285,10 @@ STUB
   }
   local repo="$work/repo" saved_root="$root"
   git init --quiet "$repo"
-  commit() { git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c tag.gpgsign=false commit --quiet --allow-empty -m "$1"; }
+  commit() {
+    local message="$1"
+    git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c tag.gpgsign=false commit --quiet --allow-empty -m "$message"
+  }
   mkdir -p "$repo/perf"
   : > "$repo/$CONFIG"
   printf 'FERROFED__A=1\n' > "$repo/$ARM_ENV"
@@ -1290,7 +1316,10 @@ STUB
   # A release lane whose previous tag predates the gate contract.
   local release="$work/release"
   git init --quiet "$release"
-  rcommit() { git -C "$release" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit --quiet --allow-empty -m "$1"; }
+  rcommit() {
+    local message="$1"
+    git -C "$release" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit --quiet --allow-empty -m "$message"
+  }
   rcommit before-gate
   git -C "$release" -c tag.gpgsign=false tag v0.1.0
   rcommit still-before

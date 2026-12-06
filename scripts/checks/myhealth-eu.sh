@@ -100,6 +100,7 @@ usage() {
 # attribute marks, walking back over the attributes and comments above the
 # fn, a multi-line attribute included, to the end of the item before it.
 rows() {
+  local out="$1"
   local work path markdown rust pair status=0
   work="$(mktemp -d)"
   # Each evidence path, once.
@@ -243,7 +244,7 @@ rows() {
         refuse(mapping " line " NR ": status \"" status "\" is not met, partly-met, waits-art-15-1, not-met, not-assessed or not-applicable.")
     }
     END { for (i = 1; i <= known; i++) if (!(order[i] in seen)) refuse(mapping " has no row for " order[i] ".") }
-  ' "$MAPPING" > "$1" || status=1
+  ' "$MAPPING" > "$out" || status=1
   rm -rf -- "$work"
   return "$status"
 }

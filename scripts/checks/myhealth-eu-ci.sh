@@ -48,7 +48,8 @@ fail() {
 
 # rows FILE: the data rows of FILE, without comments and its header.
 rows() {
-  awk -F'\t' '/^#/ || /^$/ { next } !header { header = 1; next } { print }' "$1"
+  local file="$1"
+  awk -F'\t' '/^#/ || /^$/ { next } !header { header = 1; next } { print }' "$file"
 }
 
 # capability_parameters: every DocumentReference search parameter of the

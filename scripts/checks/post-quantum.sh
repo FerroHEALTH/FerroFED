@@ -74,23 +74,26 @@ shape_of() {
   return "$failed"
 }
 
-# The markdown table inventory $1 implies.
+# The markdown table the inventory INVENTORY implies.
 table_of() {
+  local inventory="$1"
   echo '| Use | Algorithm | Safe | Post-quantum standard | Location |'
   echo '|---|---|---|---|---|'
-  awk -F'\t' '/^#/ { next } seen++ { printf "| %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5 }' "$1"
+  awk -F'\t' '/^#/ { next } seen++ { printf "| %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5 }' "$inventory"
 }
 
-# The table of page $1: the lines from its header row to the first line that
+# The table of page PAGE: the lines from its header row to the first line that
 # is no table row.
 page_table() {
-  awk '/^\| Use \| Algorithm \|/ { inside = 1 } inside && !/^\|/ { exit } inside { print }' "$1"
+  local page="$1"
+  awk '/^\| Use \| Algorithm \|/ { inside = 1 } inside && !/^\|/ { exit } inside { print }' "$page"
 }
 
-# Fails when the label $1 claims a certification.
+# Fails when the label LABEL claims a certification.
 label_claims() {
-  if grep -qiE 'certified|compliant|conformant' <<<"$1"; then
-    echo "post-quantum: the badge label '$1' claims a certification" >&2
+  local label="$1"
+  if grep -qiE 'certified|compliant|conformant' <<<"$label"; then
+    echo "post-quantum: the badge label '$label' claims a certification" >&2
     return 1
   fi
 }
