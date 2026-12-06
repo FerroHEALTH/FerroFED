@@ -134,7 +134,7 @@ check_words() {
   local file
   for file in "$@"; do
     [[ -f "$file" ]] || continue
-    if jq -r '.label // ""' "$file" | grep -Eiq "$BANNED"; then
+    if grep -Eiq "$BANNED" < <(jq -r '.label // ""' "$file"); then
       fail "the label of $file says certified, compliant or conformant; a self-tested badge confers nothing."
     fi
   done
