@@ -14,7 +14,7 @@
 //!   `profile = "development"`. Under that profile it may be `http`, and each
 //!   such site is reported so the banner, the log and `config check` name it.
 //! - **Encrypted connection** ([`encrypted_connection`]): a database
-//!   connection that carries a password must require TLS outside the
+//!   connection to a host on the network must verify the server outside the
 //!   development profile, reported under it as a protected payload is.
 //! - **Trust anchor** ([`trust_anchor`]): a URL the gateway verifies its
 //!   callers against, a key set or a token introspection endpoint, must be
@@ -40,10 +40,10 @@
 //! XCPD audit messages go to, which must be `tls://` ([`encrypted_syslog`]);
 //! the Dutch binding the NVI Localization Service of `[nl_gf.nvi]`, Mitz of
 //! `[nl_gf.mitz]` and the authorization server of a Nuts grant. Any other URL
-//! may stay `http`. The encrypted-connection sites are the PostgreSQL
-//! connection strings of the stored-query store and of the configuration
-//! revision store, whose `sslmode` must be `require` when it carries a
-//! password and reaches a host over the network.
+//! may stay `http`. The encrypted-connection site is the PostgreSQL
+//! connection string of the configuration revision store, which sets
+//! `sslmode=verify-full` with `sslrootcert` when it reaches a host over the
+//! network ([`crate::config::postgres::verified`]).
 //!
 //! The specification assumes transport security and binds it through the
 //! security profiles (§2.2, §13, Annex B); no specification governs these
@@ -76,7 +76,8 @@ pub struct ProtectedSite {
 pub enum Encryption {
     /// An `https` URL.
     Https,
-    /// A database connection that requires TLS (`sslmode=require`).
+    /// A database connection that verifies the server's certificate and
+    /// host name (`sslmode=verify-full` with `sslrootcert`).
     Tls,
     /// Syslog over TLS (RFC 5425), a `tls://` address.
     SyslogTls,
@@ -86,7 +87,9 @@ impl fmt::Display for Encryption {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Https => "an https URL",
-            Self::Tls => "a connection that requires TLS (sslmode=require)",
+            Self::Tls => {
+                "a connection that verifies the server (sslmode=verify-full with sslrootcert)"
+            }
             Self::SyslogTls => "a tls:// syslog address (RFC 5425)",
         })
     }
@@ -156,15 +159,15 @@ pub fn encrypted_syslog(
 }
 
 /// Holds one database connection to the encrypted-connection policy:
-/// `requires_tls` says whether the connection requires TLS, or sends no
-/// password over a network.
+/// `requires_tls` says whether the connection verifies the server, or
+/// crosses no network.
 ///
 /// It answers as [`protected_payload`] does.
 ///
 /// # Errors
 ///
 /// Returns [`CleartextError`] naming `site` when the connection does not
-/// require TLS and `profile` is not development.
+/// verify the server and `profile` is not development.
 pub fn encrypted_connection(
     profile: Profile,
     requires_tls: bool,
@@ -335,16 +338,16 @@ pub fn check(
             cleartext.extend(protected_payload(profile, endpoint.expose(), site)?);
         }
     }
-    // NOTE: no specification governs this: our own design; `[store]` requires TLS under
+    // NOTE: no specification governs this: our own design; `[store]` verifies a network host under
     // every profile at load, so only the revision store's connection is held here.
     if let Some(crate::config::revisions::Store::Postgres(url)) = &settings.revisions {
         let site = ProtectedSite {
             url_key: String::from("config.url"),
-            payload: String::from("the password in config.url"),
+            payload: String::from("the session over config.url"),
             requires: Encryption::Tls,
         };
-        let requires_tls = !crate::config::postgres::exposes_password(url);
-        cleartext.extend(encrypted_connection(profile, requires_tls, site)?);
+        let verifies = crate::config::postgres::verifies(url);
+        cleartext.extend(encrypted_connection(profile, verifies, site)?);
     }
     Ok(cleartext)
 }
@@ -466,7 +469,7 @@ mod tests {
     fn a_connection_without_tls_is_refused_outside_development_and_named_by_its_need() {
         let site = ProtectedSite {
             url_key: String::from("config.url"),
-            payload: String::from("the password in config.url"),
+            payload: String::from("the session over config.url"),
             requires: Encryption::Tls,
         };
         assert_eq!(
@@ -478,10 +481,12 @@ mod tests {
             encrypted_connection(Profile::Development, false, site.clone())
         );
         let refused = encrypted_connection(Profile::Production, false, site)
-            .expect_err("a password without TLS is refused");
+            .expect_err("a connection that does not verify the server is refused");
         let text = refused.to_string();
         assert!(
-            text.contains("config.url is not a connection that requires TLS (sslmode=require)"),
+            text.contains(
+                "config.url is not a connection that verifies the server (sslmode=verify-full with sslrootcert)"
+            ),
             "{text}"
         );
     }

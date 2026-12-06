@@ -189,7 +189,6 @@ path = "@DIR@/stored.redb"
 
 [store]
 url_file = "@DIR@/store-url"
-ca_file = "@DIR@/collector-ca.pem"
 max_connections = 4
 timeout = '10s'
 sweep_interval = '1min'
@@ -275,7 +274,9 @@ fn files(dir: &Path, tag: &str, listener: &ListenerCertificates) -> TestResult {
     }
     std::fs::write(
         dir.join("store-url"),
-        format!("postgres://ferrofed@db.example.org:5432/ferrofed-{tag}?sslmode=require\n"),
+        format!(
+            "postgres://ferrofed@db.example.org:5432/ferrofed-{tag}?sslmode=verify-full&sslrootcert=system\n"
+        ),
     )?;
     std::fs::create_dir_all(dir.join("secrets"))?;
     Ok(())

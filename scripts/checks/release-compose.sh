@@ -7,7 +7,13 @@
 # a downloader has them:
 #
 #   1. no compose file in the repository carries `build:`, because every one
-#      runs the published image and only release-image.yml builds it;
+#      runs the published image and only release-image.yml builds it, and no
+#      committed configuration, compose, Kubernetes, script or book file
+#      outside the tests reaches PostgreSQL on a host on the network without
+#      `sslmode=verify-full`, or sets `unverified_transport = true`: `require`
+#      encrypts and verifies no certificate (PostgreSQL 19 documentation,
+#      section 32.19.1), and a loopback host or a Unix socket crosses no
+#      network;
 #   2. Docker Compose renders the release compose file;
 #   3. the stop_grace_period of the release compose file outlasts the drain
 #      delay, the drain and the bindings' drain of the example's [server]
@@ -35,7 +41,8 @@
 #                                                      build for this host's
 #                                                      architecture
 #   scripts/checks/release-compose.sh --self-test      prove a missing tool
-#                                                      is named
+#                                                      is named, and the
+#                                                      database rule
 # Needs `docker compose` and `openssl`, and `jq` for check 4; a missing one is
 # named, with how to install it, before any check runs. Exit 1 naming each
 # failure; 0 otherwise.
@@ -45,8 +52,38 @@ cd "$(dirname "$0")/../.."
 readonly RELEASE=deploy/compose
 readonly ASSETS="compose.yaml ferrofed.toml registry.toml"
 
+# unverified_databases: reads file names on stdin and prints FILE:LINE: TEXT
+# for each PostgreSQL connection to a host on the network short of
+# sslmode=verify-full, a URL or libpq key/value pairs on one line, and each
+# unverified_transport = true. A redacted URL (`***`) shows no connection.
+unverified_databases() {
+  local file
+  while IFS= read -r file; do
+    [[ -f "$file" ]] || continue
+    perl -ne '
+      my $local = qr{^(?:localhost|127\.0\.0\.1|\[::1\]|%2[Ff].*|/.*|)$};
+      while (m{postgres(?:ql)?://([^\s"\x27`<>)]*)}g) {
+        my $url = $1;
+        next if $url =~ /\*\*\*/;
+        (my $host = $url) =~ s{^[^@/?]*@}{};
+        $host =~ s{[:/?].*$}{} unless $host =~ /^\[/;
+        $host =~ s{^(\[[^\]]*\]).*$}{$1};
+        next if $host =~ $local;
+        print "$ARGV:$.: $_" unless $url =~ /[?&]sslmode=verify-full(?:&|$)/;
+      }
+      if (/\b(?:sslmode|dbname|user)\s*=/ and my ($host) = /(?:^|[\s"\x27])host=([^\s"\x27,]+)/) {
+        my ($mode) = /\bsslmode\s*=\s*([\w-]+)/;
+        print "$ARGV:$.: $_" unless defined $mode && $mode eq "verify-full" || $host =~ $local;
+      }
+      print "$ARGV:$.: $_" if /\bunverified_transport\s*=\s*true\b/;
+      close ARGV if eof;
+    ' "$file"
+  done
+}
+
 # self_test: runs this guard with a PATH that lacks docker, then with stand-in
-# docker and openssl and no jq, and holds each run to naming the missing tool.
+# docker and openssl and no jq, and holds each run to naming the missing tool;
+# then holds unverified_databases to its refusals and passes.
 self_test() {
   local work tool status out failed=0
   work="$(mktemp -d)"
@@ -80,10 +117,40 @@ self_test() {
     echo "release compose: self-test failed: a docker on PATH is named as missing." >&2
     failed=1
   fi
+  mkdir "$work/db"
+  printf '%s\n' \
+    'url = "postgres://u:p@db.example.org:5432/d?sslmode=require"' \
+    'URL: postgresql://u:p@ferroehr-postgres:5432/d' \
+    'url = "postgres://u:p@db.example.org/d?sslmode=verify-ca&sslrootcert=/ca.pem"' \
+    'url = "host=db.example.org user=u sslmode=prefer"' \
+    'unverified_transport = true' > "$work/db/refused.toml"
+  printf '%s\n' \
+    'url = "postgres://u:p@db.example.org:5432/d?sslmode=verify-full&sslrootcert=/ca.pem"' \
+    'URL: postgresql://u:p@ferroehr-postgres:5432/d?sslrootcert=system&sslmode=verify-full' \
+    "printf 'postgres://u:%s@127.0.0.1:%s/d?sslmode=require'" \
+    'url = "postgres://u@localhost/d"' \
+    'url = "postgres://u@[::1]:5432/d?sslmode=disable"' \
+    'url = "postgres://u@%2Frun%2Fpostgresql/d"' \
+    'url = "host=/run/postgresql user=u sslmode=disable"' \
+    'url = "host=db.example.org user=u sslmode=verify-full sslrootcert=system"' \
+    'shown as postgres://***@db.example.org:5432/d?***' \
+    'unverified_transport = false' > "$work/db/passed.toml"
+  local found
+  found="$(unverified_databases <<< "$work/db/refused.toml" | wc -l | tr -d ' ')"
+  if [[ "$found" -ne 5 ]]; then
+    echo "release compose: self-test failed: $found of 5 unverified database lines were named." >&2
+    failed=1
+  fi
+  found="$(unverified_databases <<< "$work/db/passed.toml")"
+  if [[ -n "$found" ]]; then
+    echo "release compose: self-test failed: a verified or local database was named:" >&2
+    printf '  %s\n' "$found" >&2
+    failed=1
+  fi
   if [[ "$failed" -ne 0 ]]; then
     exit 1
   fi
-  echo "release compose: self-test OK (2 cases)."
+  echo "release compose: self-test OK (4 cases)."
 }
 
 case "$#" in
@@ -137,6 +204,18 @@ while IFS= read -r file; do
   fi
 done < <(git ls-files -- '*compose*.yaml' '*compose*.yml' ':(exclude)docs/specs/**' ':(glob,exclude)**/vendor/**')
 [[ "$built" -eq 0 ]] && echo "OK: no compose file carries build:"
+
+echo "== every database on the network is verified"
+unverified="$(git ls-files -- '*.toml' '*.yaml' '*.yml' '*.sh' '*.md' '*.env' '*.json' \
+  ':(exclude)docs/specs/**' ':(glob,exclude)**/vendor/**' ':(glob,exclude)app/*/tests/**' \
+  ':(exclude)tools/ferrofed-testkit/**' ':(exclude)CHANGELOG.md' ':(exclude)changelog.d/**' \
+  ':(exclude).claude/**' ':(exclude)scripts/checks/release-compose.sh' | unverified_databases)"
+if [[ -n "$unverified" ]]; then
+  printf '%s\n' "$unverified" >&2
+  bad "a committed file reaches PostgreSQL on a host on the network short of sslmode=verify-full, or sets unverified_transport = true; set sslmode=verify-full with sslrootcert"
+else
+  echo "OK: every PostgreSQL connection to a host on the network sets sslmode=verify-full"
+fi
 
 if ! docker compose version; then
   echo "::error::release compose needs the Docker Compose plugin (docker compose); install it with Docker Engine, or use Docker Desktop (https://docs.docker.com/compose/install/)" >&2

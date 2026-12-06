@@ -373,9 +373,9 @@ ferrohealth-session = { version = "=0.39.0", default-features = false }
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
 # configuration revisions record. Pinned exactly, as a product pins every
-# family crate; 0.5.0 carries `trust_roots_without_revocation_file` in every
-# outbound TLS table (FerroHEALTH/FerroSYS#470; #2124).
-ferrohealth-config = "=0.5.0"
+# family crate; 0.5.1 carries the family's PostgreSQL transport rule,
+# `libpq::judge_transport` (#2324).
+ferrohealth-config = "=0.5.1"
 # The health family of FerroHEALTH/FerroSYS (#1397): the readiness
 # document, and with `registry` the indicators and the lifecycle the gateway
 # runs. Pinned exactly, at the version ferrohealth-server requires.

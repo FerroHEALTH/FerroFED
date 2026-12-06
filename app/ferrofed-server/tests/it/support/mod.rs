@@ -667,7 +667,7 @@ pub(crate) fn audit_toml() -> String {
 /// own store and opens no connection.
 pub(crate) fn store_table() -> String {
     String::from(
-        "\n[store]\nurl = \"postgres://ferrofed@db.example.org:5432/ferrofed?sslmode=require\"\n",
+        "\n[store]\nurl = \"postgres://ferrofed@db.example.org:5432/ferrofed?sslmode=verify-full&sslrootcert=system\"\n",
     )
 }
 

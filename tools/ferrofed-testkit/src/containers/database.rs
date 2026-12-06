@@ -13,6 +13,7 @@
 //! starts it serving TLS under a CA generated for the run, the shape
 //! FerroFED's own store requires.
 
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use rcgen::ExtendedKeyUsagePurpose;
 use std::net::Ipv4Addr;
 use std::path::Path;
@@ -125,14 +126,17 @@ pub struct PostgresTls {
 
 impl PostgresTls {
     /// Returns the connection URL of the database `name`, as its own login
-    /// role, requiring TLS.
+    /// role, verifying the server's certificate and host name against the
+    /// CA certificates the file `sslrootcert` holds.
     #[must_use]
-    pub fn url(&self, name: &str) -> String {
+    pub fn url(&self, name: &str, sslrootcert: &Path) -> String {
+        let roots = sslrootcert.display().to_string();
         format!(
-            "postgres://{name}:{}@{}:{}/{name}?sslmode=require",
+            "postgres://{name}:{}@{}:{}/{name}?sslmode=verify-full&sslrootcert={}",
             role_password(name),
             self.server.host,
-            self.server.port
+            self.server.port,
+            utf8_percent_encode(&roots, NON_ALPHANUMERIC)
         )
     }
 
@@ -162,7 +166,8 @@ impl PostgresTls {
 ///
 /// The server still accepts a connection without TLS, so a test can reach
 /// past the gateway with [`PostgresTls::plain_url`]; a client that sets
-/// `sslmode=require` and trusts [`PostgresTls::ca`] reaches it over TLS.
+/// `sslmode=verify-full` with [`PostgresTls::ca`] as its `sslrootcert`
+/// reaches it over TLS.
 ///
 /// # Errors
 ///

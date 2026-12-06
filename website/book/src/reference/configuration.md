@@ -1602,9 +1602,8 @@ FerroFED's own PostgreSQL store (`[store]`), unset unless the table is written.
 
 | Key | Type | Default | Environment variable | Description |
 |---|---|---|---|---|
-| `url` | string | unset | `FERROFED__STORE__URL` | The PostgreSQL connection string, a URL or libpq key/value pairs; a secret. It sets `sslmode=require`. |
+| `url` | string | unset | `FERROFED__STORE__URL` | The PostgreSQL connection string, a URL or libpq key/value pairs; a secret. To a host on the network it sets `sslmode=verify-full` with `sslrootcert`. |
 | `url_file` | string | unset | `FERROFED__STORE__URL_FILE` | A file holding `Store::url`, read at boot. |
-| `ca_file` | string | unset | `FERROFED__STORE__CA_FILE` | A PEM file of the CA certificates the database's certificate is verified by, in place of the platform's roots; unset, the platform's roots verify it. |
 | `max_connections` | integer | `4` | `FERROFED__STORE__MAX_CONNECTIONS` | How many connections the gateway opens to the database, 1 to `MAX_CONNECTIONS`. |
 | `timeout` | string | `"10s"` | `FERROFED__STORE__TIMEOUT` | How long one connection, or one statement, may take, a duration; zero is refused. |
 | `sweep_interval` | string | `"1min"` | `FERROFED__STORE__SWEEP_INTERVAL` | How often the rows past their window are deleted, a duration; zero is refused. |
