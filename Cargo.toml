@@ -57,17 +57,17 @@ publish = false
 # require (#2209, #2057). 0.6.1 parses the list-less FROM ENDPOINT of
 # Federation Tier 1.1.0 (FerroEHR #6990, #2217), with `Directive::ids` an
 # Option.
-openehr-base = "0.6.1"
-openehr-rm = "0.6.1"
-openehr-query = { version = "0.6.1", features = ["federation"] }
-openehr-its = { version = "0.6.1", default-features = false }
+openehr-base = "0.8.0"
+openehr-rm = "0.8.0"
+openehr-query = { version = "0.8.0", features = ["federation"] }
+openehr-its = { version = "0.8.0", default-features = false }
 # The ADL parser and the OPT2 builder of the family, at its version: a map-mode
 # member's ADL 2 template is built into its operational template with them
 # (#1560). Verified against crates.io on 2026-12-01.
-openehr-adl = "0.6.1"
+openehr-adl = "0.8.0"
 # The archetype model the OPT2 builder writes, which a test hands the ADL 2
 # printer (#1581). Verified against crates.io on 2026-12-01.
-openehr-am = "0.6.1"
+openehr-am = "0.8.0"
 # Internal crates. A crates/* member another member depends on takes a path for
 # the workspace and a version for its packaged manifest, moved with the member
 # (the Cargo reference, Specifying Dependencies, multiple locations); an app/*
@@ -78,8 +78,8 @@ openehr-federation = { path = "crates/openehr-federation", version = "0.0.71" }
 # (ihe-atna), and the EHDS logging component (ehds-logging), at the release on
 # fhir-types 0.8, the line ihe-iti 0.36 requires (#2303). Verified against
 # crates.io on 2026-12-05.
-ihe-atna = { version = "0.40.1", default-features = false }
-ehds-logging = { version = "0.40.1", default-features = false }
+ihe-atna = { version = "0.43.0", default-features = false }
+ehds-logging = { version = "0.43.0", default-features = false }
 # The European interoperability software component of Regulation (EU)
 # 2025/327 (Art 2(2)(n)), published from FerroHEALTH/FerroBRIDGE since the
 # owner decision of 2026-10-28 (#813). Like every FerroBRIDGE crate here it
@@ -89,7 +89,7 @@ ehds-logging = { version = "0.40.1", default-features = false }
 # a patient summary section's empty reason in HL7 Data Absent Reason, takes
 # a composition's language from the resource, and runs on fhir-types 0.8 and
 # ferrobridge-term 0.32 (#2303). Verified against crates.io on 2026-12-05.
-eehrxf = { version = "0.62.0", default-features = false }
+eehrxf = { version = "=0.65.1", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
@@ -231,7 +231,7 @@ base64 = { version = "0.23.1", default-features = false, features = ["std"] }
 # (#119) and the mCSD Organization and Endpoint (#74); the testkit's Manager
 # adds `resources` for the ITI-104 Patient (#47). 0.8.2 is the release every
 # family crate here builds on, so the build carries one fhir-types (#2303).
-fhir-types = { version = "0.8.2", default-features = false }
+fhir-types = { version = "0.9.0", default-features = false }
 # The FHIR R4 search value grammar the document list reads the NCPeH API
 # DocumentReference parameters with (#1975), on the fhir-types line.
 fhir-search = "0.2.1"
@@ -241,28 +241,28 @@ fhir-search = "0.2.1"
 # carries one copy of that family (#1028). Required by a caret range, as
 # eehrxf above (#1772), at the release eehrxf 0.62.0 requires (#2303).
 # Verified against crates.io on 2026-12-05.
-fhirconnect = "0.21.1"
+fhirconnect = "0.24.0"
 # The FHIR terminology client the European interoperability component asks
 # its terminology server through (#925), from FerroBRIDGE, with the `context`
 # form of `$validate-code`; required by a caret range, as eehrxf above (#1772),
 # at the release on fhir-types 0.8 and ferrohealth-smart 0.41 (#2303).
-ferrobridge-term = "0.32.0"
+ferrobridge-term = "0.34.0"
 # The FHIR R4 profile validator a document received in the exchange format is
 # held to in full: every invariant, binding and entry profile (#808), from
 # FerroBRIDGE on the fhir-types and ferrobridge-term lines above. Required by
 # a caret range, as eehrxf above (#1772), at the release on ferrobridge-term
 # 0.32 (#2303). Verified against crates.io on 2026-12-05.
-ferrobridge-validator = "0.33.0"
-openehr-mapping-core = "0.11.0"
+ferrobridge-validator = "0.35.0"
+openehr-mapping-core = "0.12.0"
 # The IHE identity profiles (PIXm, PDQm, mCSD, PMIR, XCPD, with their audit
 # records behind `balp` and `atna`), owned and published by FerroHEALTH/FerroPIX
 # since #367 and required by a caret range, at the release on
 # ferrohealth-smart 0.41 and ihe-atna 0.40 (#2303).
-ihe-iti = "0.36.2"
+ihe-iti = "0.38.0"
 # The Dutch Generic Functions (NVI, Mitz, LRZa and the Nuts grant), owned and
 # published by FerroHEALTH/FerroPIX since #367 and required by a caret range, at
 # the release on ihe-iti 0.36 (#2303).
-nl-generic-functions = "0.36.2"
+nl-generic-functions = "0.38.0"
 # The FHIR package archive (an npm tarball, gzip over tar) the testkit reads
 # the vendored packages from (#684): flate2 on its pure-Rust backend, at the
 # version tower-http already locks, and tar without the extended attributes.
@@ -374,8 +374,9 @@ ferrohealth-session = { version = "=0.39.0", default-features = false }
 # into one typed tree, with where each key came from and the merged table the
 # configuration revisions record. Pinned exactly, as a product pins every
 # family crate; 0.5.1 carries the family's PostgreSQL transport rule,
-# `libpq::judge_transport` (#2324).
-ferrohealth-config = "=0.5.1"
+# `libpq::judge_transport` (#2324), and 0.5.2 its refusal in a neutral
+# message (#2328).
+ferrohealth-config = "=0.5.2"
 # The health family of FerroHEALTH/FerroSYS (#1397): the readiness
 # document, and with `registry` the indicators and the lifecycle the gateway
 # runs. Pinned exactly, at the version ferrohealth-server requires.
