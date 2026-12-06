@@ -19,10 +19,8 @@ use eehrxf::document::discharge::{
 };
 use eehrxf::document::language::LanguageError;
 use eehrxf::terminology::Terminology;
-use eehrxf::terminology::translation::MYHEALTH_EU_CORE;
-use ferrofed_eehrxf::discharge::{
-    self, COMPOSITION, ELEMENT, MYHEALTH_EU_DISCHARGE, OTHER, SLUG, Served,
-};
+use eehrxf::terminology::translation::{MYHEALTH_EU_CORE, MYHEALTH_EU_DISCHARGE};
+use ferrofed_eehrxf::discharge::{self, COMPOSITION, ELEMENT, OTHER, SLUG, Served};
 use ferrofed_eehrxf::discharge::{SAVED, VERSION};
 use ferrofed_eehrxf::prescriptions::mapped::Template;
 use ferrofed_eehrxf::report::{Delivered, ServedError, Transcoding};
