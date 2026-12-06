@@ -82,3 +82,12 @@ state_dir = "/var/lib/ferropix"
 
 [dev]
 loopback = false
+
+# The Audit Record Repository FerroPIX sends every BALP AuditEvent to over the
+# ATX: FHIR Feed of ITI-20 (compose.yaml, the `ferropix-audit` service), a
+# development sink that keeps nothing, NOT for anything real. Without one,
+# FerroPIX keeps the records in its spool and refuses every request once the
+# spool is full (#2286). Plain http is admitted under the development profile
+# alone.
+[audit.endpoint]
+url = "http://ferropix-audit:8080/fhir"

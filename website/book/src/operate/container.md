@@ -434,6 +434,17 @@ issuer's network namespace, since it reads an issuer's metadata over plain
 of `docker/quickstart/patients.tsv` over ITI-104 under its own token before
 the gateway starts.
 
+FerroPIX writes a BALP `AuditEvent` for every transaction and keeps it in its
+spool until an Audit Record Repository takes it. Once the spool is full (64 MiB
+by default), FerroPIX refuses every request with `503`, and the gateway
+answers each patient query `424`. Compose therefore runs `ferropix-audit`, an
+nginx sink at the FHIR base `http://ferropix-audit:8080/fhir` that answers
+each record `201 Created` over the ATX: FHIR Feed of ITI-20 and keeps none
+(`docker/quickstart/ferropix/audit-sink.conf`, NOT for anything real). A
+deployment points FerroPIX's `[audit.endpoint]` at its own repository.
+Without one, FerroPIX stopped answering after about 30 000 audited requests
+([#2286](https://github.com/FerroHEALTH/FerroFED/issues/2286)).
+
 `docker compose down -v` stops the stack and removes its volumes.
 
 ### The synthetic patients

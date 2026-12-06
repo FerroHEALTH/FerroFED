@@ -19,7 +19,8 @@
 # writes the gateway's signing key, starts the gateway beside four FerroEHR
 # nodes and FerroPIX, which compose seeds with synthetic patients, asks the
 # development issuer for a token and sends the gateway one federated query,
-# which must answer complete with a composition from each node. Run it beside
+# which must answer complete with a composition from each node, and checks
+# FerroPIX hands its audit records to the audit sink. Run it beside
 # compose.yaml with docker compose, curl, jq and openssl.
 # `docker compose down --volumes` removes what it started.
 
@@ -110,4 +111,21 @@ curl --fail-with-body -s http://127.0.0.1:8080/v1/query/aql \
 {"q": "SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c WHERE e/ehr_status/subject/external_ref/id/value = 'ffd-test-0001' AND e/ehr_status/subject/external_ref/namespace = 'urn:oid:2.999.1.1'"}
 EOF
 # ANCHOR_END: query
+
+# FerroPIX audited the query's ITI-83 and the seed's feed, and its forwarder
+# hands each record to the audit sink, which logs one line per record it took.
+# Without a repository FerroPIX's spool fills and it refuses every request
+# (#2286).
+delivered=0
+for _ in $(seq 1 30); do
+  if docker compose logs --no-log-prefix ferropix-audit 2> /dev/null | grep -q ' POST /fhir/AuditEvent 201$'; then
+    delivered=1
+    break
+  fi
+  sleep 1
+done
+if ((delivered == 0)); then
+  echo "tour: FerroPIX delivered no audit record to the ferropix-audit sink in 30 s." >&2
+  exit 1
+fi
 echo "tour: every step answered as the README describes."

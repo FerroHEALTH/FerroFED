@@ -254,9 +254,16 @@ breach. An interval whose upper rank lies past the slowest sample is open
 above: the report warns about it, and it decides no breach. A p99 interval
 closes from about 385 answers, so the plan sends 20 arrivals a second for
 135 seconds: each group gets 385 or 386 answers an arm in a pair, and its
-p50, p95 and p99 are all judged. A higher rate does not hold: at 30 and at 50
-a second the groups that reach FerroPIX and the nodes time out and are
-answered `424` (#2281, #2284, #2286).
+p50, p95 and p99 are all judged. A higher rate does not hold on the 4-vCPU
+runner: at 30 a second the one PostgreSQL server of the four FerroEHR nodes
+ran at a median of 215 % CPU of the runner's 400 %, every route that reaches the nodes queued for
+seconds, and a node call that reached `per_node_timeout` was answered `504`
+(#2286). The gateway itself used about 7.5 ms of CPU per request and FerroPIX
+under 10 %. The `424`s of the runs at 30 and at 50 a second (#2281, #2284)
+came from FerroPIX's audit spool: the quickstart named no audit repository,
+so after 29,630 records the spool was full and FerroPIX refused every ITI-83.
+The quickstart now runs an audit sink beside FerroPIX
+([The quickstart](../operate/container.md#the-quickstart)).
 
 The job summary names the base commit, the head's idle limits, and per
 metric the base, the head, their ratio, the tolerance, the floor, the
