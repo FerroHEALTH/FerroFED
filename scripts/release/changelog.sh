@@ -541,7 +541,7 @@ EOF
     "${REASON_PREFIX}a reason." '' '- Fragment 5-x.' '' > "$work/want"
   diff -u "$work/want" "$work/got" > "$work/out" || flunk "the preview's [Unreleased] differs from the expected one."
   cmp -s "$work/CHANGELOG.md" <(stub_git show HEAD:CHANGELOG.md) || flunk "the preview wrote CHANGELOG.md."
-  ! stub_git status --porcelain -- CHANGELOG.md "$FRAGMENT_DIR" | grep -v -q 14-untracked || flunk "the preview changed the tree."
+  ! grep -v -q 14-untracked < <(stub_git status --porcelain -- CHANGELOG.md "$FRAGMENT_DIR") || flunk "the preview changed the tree."
   (cd "$work" && bash scripts/release/changelog.sh --preview) > "$work/stdout" 2> "$work/out" || flunk "the preview to standard output failed."
   cmp -s "$work/stdout" "$work/preview.md" || flunk "the preview to standard output differs from the one to a file."
   rm -- "$work/preview.md" "$work/stdout"

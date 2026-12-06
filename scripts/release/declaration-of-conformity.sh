@@ -223,11 +223,11 @@ run() {
   local draft="$1" version="${2#v}" commit="$3" out="$4" r name pinned citation date
   local maker_name maker_address maker_email maker_website representative
   local logging exchange specs list blank file tmp
-  if ! printf '%s\n' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+  if ! grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<< "$version"; then
     echo "declaration-of-conformity: '$2' is not an X.Y.Z version" >&2
     usage
   fi
-  if ! printf '%s\n' "$commit" | grep -qE '^[0-9a-f]{40}$'; then
+  if ! grep -qE '^[0-9a-f]{40}$' <<< "$commit"; then
     echo "declaration-of-conformity: '$commit' is not a 40-character commit" >&2
     usage
   fi
@@ -248,7 +248,7 @@ run() {
   pinned="$(awk -F'|' '{ c = $2; gsub(/^ +| +$/, "", c); if (c == "Product version") { v = $3; gsub(/ /, "", v); print v; exit } }' "$r/$PINS")"
   [[ "$pinned" == "$version" ]] || die "$PINS pins product version '$pinned', not $version"
   date="$(awk -v h="## [$version] - " 'index($0, h) == 1 { print substr($0, length(h) + 1); exit }' "$r/$CHANGELOG")"
-  printf '%s\n' "$date" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' ||
+  grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' <<< "$date" ||
     die "$CHANGELOG has no dated '## [$version]' section, so v$version has no date of issue"
   maker_name="$(record "$MAKER names no manufacturer" "$(maker_field "$r" name)")"
   maker_address="$(record "$MAKER names no postal address" "$(maker_field "$r" postal_address)")"

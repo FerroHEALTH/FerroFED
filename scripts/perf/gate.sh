@@ -348,7 +348,7 @@ base_rev() {
 has_contract() {
   git -C "$root" cat-file -e "$1:$CONFIG" 2> /dev/null || return 1
   git -C "$root" cat-file -e "$1:$ARM_ENV" 2> /dev/null && return 0
-  git -C "$root" show "$1:$GATE" 2> /dev/null | block gateway_env | grep -qE 'FERROFED__[A-Z0-9_]+='
+  grep -qE 'FERROFED__[A-Z0-9_]+=' < <(git -C "$root" show "$1:$GATE" 2> /dev/null | block gateway_env)
 }
 
 # block NAME: the function NAME of the script on stdin.

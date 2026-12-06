@@ -42,7 +42,7 @@ usage() {
 # run VERSION OUT: checks both pages and writes the two release copies.
 run() {
   local version="${1#v}" out="$2" root page flat sheet_name ifu_name
-  if ! printf '%s\n' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+  if ! grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<< "$version"; then
     echo "accompanying-documents: '$1' is not an X.Y.Z version" >&2
     usage
   fi

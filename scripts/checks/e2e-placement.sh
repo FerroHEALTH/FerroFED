@@ -47,7 +47,7 @@ readonly JOURNEYS_PATTERN='journeys_enabled[[:space:]]*\(|FERROFED_JOURNEYS|JOUR
 # comment.
 is_gated() {
   local file="$1" pattern="$2"
-  grep -v -E '^[[:space:]]*//' "$file" | grep -q -E "$pattern"
+  grep -q -E "$pattern" < <(grep -v -E '^[[:space:]]*//' "$file")
 }
 
 # may_be_e2e PATH: whether a file behind the e2e gate may sit at PATH.
@@ -111,12 +111,12 @@ check_workflow() {
       echo "::error file=$file::the e2e job of $file no longer runs test(/^e2e::/) across the workspace, so a gated test this guard places under e2e:: may never run." >&2
       fail=1
     fi
-    if grep -E '^    if:' <<< "$job" | grep -q -v -x -F "    if: ${E2E_IF}"; then
+    if grep -q -v -x -F "    if: ${E2E_IF}" < <(grep -E '^    if:' <<< "$job"); then
       echo "::error file=$file::the e2e job of $file runs on a condition other than ${E2E_IF}, so a change to the auth, credentials or config code, or to an e2e fixture, may skip it." >&2
       fail=1
     fi
   fi
-  if ! job_of "$file" conclusion | grep -q -x -E '      - e2e'; then
+  if ! grep -q -x -E '      - e2e' < <(job_of "$file" conclusion); then
     echo "::error file=$file::the conclusion job of $file no longer needs the e2e job, so a failed container test does not block a merge." >&2
     fail=1
   fi
@@ -136,17 +136,17 @@ check_workflow() {
         echo "::error file=$file::the e2e-differential job of $file no longer runs test(/^e2e::differential::/) across the workspace." >&2
         fail=1
       fi
-      if grep -E '^    if:' <<< "$job" | grep -q -v -x -F "    if: ${E2E_IF}"; then
+      if grep -q -v -x -F "    if: ${E2E_IF}" < <(grep -E '^    if:' <<< "$job"); then
         echo "::error file=$file::the e2e-differential job of $file runs on a condition other than ${E2E_IF}." >&2
         fail=1
       fi
     fi
-    if ! job_of "$file" conclusion | grep -q -x -E '      - e2e-differential'; then
+    if ! grep -q -x -E '      - e2e-differential' < <(job_of "$file" conclusion); then
       echo "::error file=$file::the conclusion job of $file no longer needs the e2e-differential job, so a failed differential test does not block a merge." >&2
       fail=1
     fi
   fi
-  if trigger_of "$file" | grep -q -E '^[[:space:]]+paths(-ignore)?:'; then
+  if grep -q -E '^[[:space:]]+paths(-ignore)?:' < <(trigger_of "$file"); then
     echo "::error file=$file::$file filters its triggers by path, so a change outside the filter runs no e2e job." >&2
     fail=1
   fi

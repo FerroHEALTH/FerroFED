@@ -838,7 +838,7 @@ versions the vendored manifests name.
 |---|---|---|
 | `zizmor` | 1.33.1 | `.github/workflows/ci.yml` |
 | `actionlint` | 1.7.12 | `.github/workflows/ci.yml` |
-| `shellcheck` | 0.11.0 | `.github/workflows/ci.yml` |
+| `shellcheck` | 0.12.0 | `.github/workflows/ci.yml` (its step's `taiki-e/install-action` v2.90.13, the first release whose manifest lists 0.12.0) |
 | `hadolint` | 2.15.1 | `.github/workflows/ci.yml` |
 | `cargo-deny` | 0.22.1 | `.github/workflows/ci.yml` (the `cargo-deny` job; the newest version the manifest of its pinned `taiki-e/install-action` lists, installed with `fallback: none`) |
 | `kubeconform` | 0.8.0 | `.github/workflows/ci.yml` |
