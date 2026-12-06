@@ -3331,7 +3331,7 @@ dependencies = [
 
 [[package]]
 name = "openehr-federation"
-version = "0.0.71"
+version = "0.0.72"
 dependencies = [
  "ferrofed-testkit",
  "jsonschema",
