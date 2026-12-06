@@ -121,7 +121,7 @@ ferrofed 0.0.24
   Federation Tier  1.1.0
   ITS-REST         1.1.0
   AQL              1.1.0
-  openehr-*        0.6.1
+  openehr-*        0.8.0
   Support          none, this build is no release
   Base path        /
   Listen           0.0.0.0:8080
