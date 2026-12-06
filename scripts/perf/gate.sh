@@ -577,6 +577,8 @@ poller_pid=""
 token_pid=""
 uncached_pid=""
 sampler_pid=""
+# The services the base started of its own (start_base).
+base_own=()
 cleanup() {
   [[ -n "$poller_pid" ]] && kill "$poller_pid" 2> /dev/null || true
   [[ -n "$sampler_pid" ]] && kill "$sampler_pid" 2> /dev/null || true
@@ -611,15 +613,39 @@ sample_load() {
   done
 }
 
-# keep_service_logs DIR: the log of every FerroPIX and FerroEHR container,
-# its last 20,000 lines, as service-<name>.log under DIR, which each attempt
-# uploads from $WORK beside the gateways' logs (#2286).
+# The most of one sibling service's log each attempt keeps.
+readonly SERVICE_LOG_MAX_BYTES=$((64 * 1024 * 1024))
+
+# keep_service_logs DIR [MAX]: the log of every FerroPIX and FerroEHR
+# container from its start, as service-<name>.log under DIR, which each
+# attempt uploads from $WORK beside the gateways' logs (#2286). A log past MAX
+# bytes (SERVICE_LOG_MAX_BYTES) is cut at its end, never its front, and the
+# cut is marked, so the line naming a cause before the load is kept (#2313).
 keep_service_logs() {
-  local dir="$1" name
+  local dir="$1" max="${2:-$SERVICE_LOG_MAX_BYTES}" name log
   docker ps --all --format '{{.Names}}' 2> /dev/null | grep -E 'ferropix|ferroehr' |
     while read -r name; do
-      docker logs --tail 20000 "$name" > "$dir/service-$name.log" 2>&1 || true
+      log="$dir/service-$name.log"
+      { docker logs "$name" 2>&1 || true; } | head -c "$max" > "$log" || true
+      if (($(wc -c < "$log") >= max)); then
+        printf '\nperf-gate: the log of %s is cut here, at %s bytes from its start\n' "$name" "$max" >> "$log"
+      fi
     done || true
+}
+
+# comparability NAME...: when the base started services NAME of its own
+# beside the head's, says on stdout, in the job summary and as a warning
+# that the run carried two stacks, so its absolute figures are not those of
+# a run on one stack; nothing when NAME is empty (#2313).
+comparability() {
+  (($# > 0)) || return 0
+  local note
+  note="This run is not comparable with a run on one stack: the base ran its own $* beside the head's, so the runner carried both. Both arms met the same runner, so the head is judged against the base as usual; the absolute throughput and latency are not a capacity figure (#2313)."
+  echo "perf-gate: $note"
+  [[ -z "${GITHUB_ACTIONS:-}" ]] || echo "::warning title=Performance gate::$note"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    printf '**Not comparable with a run on one stack.** %s\n\n' "$note" >> "$GITHUB_STEP_SUMMARY"
+  fi
 }
 
 # store_tls: a CA and the store server's certificate for 127.0.0.1, under
@@ -918,6 +944,7 @@ start_base() {
   spec="$(base_compose config --format json)" || die "the base's compose files do not resolve"
   listed="$(own_services "$head_spec" "$spec")" || exit 2
   while IFS= read -r name; do [[ -n "$name" ]] && own+=("$name"); done <<< "$listed"
+  base_own=(${own[@]+"${own[@]}"})
   echo "perf-gate: the base starts its own ${own[*]:-nothing} and shares the head's other services"
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     printf 'The base runs its own %s, from its own tree; it shares the head'"'"'s other services, which are the same.\n\n' \
@@ -1082,6 +1109,7 @@ run() {
   kill "$sampler_pid" 2> /dev/null || true
   sampler_pid=""
   keep_service_logs "$WORK"
+  comparability ${base_own[@]+"${base_own[@]}"}
   if [[ -f target/perf/latest.json ]]; then
     emergency_counted target/perf/latest.json || { [[ "$code" -ne 0 ]] || code=1; }
   fi
@@ -1122,7 +1150,7 @@ self_test() {
 case "$1" in
   stats) echo "perf-ferroehr-a-1 87.5% 300MiB / 15GiB" ;;
   ps) printf 'perf-ferroehr-a-1\nperf-ferropix-1\nperf-postgres-1\n' ;;
-  logs) echo "a line of ${!#}" ;;
+  logs) printf 'the first line of %s\na line of %s\n' "${!#}" "${!#}" ;;
 esac
 STUB
   chmod +x "$work/stub/docker"
@@ -1139,7 +1167,15 @@ STUB
   check "the FerroEHR and FerroPIX containers' logs are kept, and no other's" \
     "$(printf 'service-perf-ferroehr-a-1.log\nservice-perf-ferropix-1.log')" \
     "$(cd "$work" && ls service-*.log)"
-  check "a kept log is the container's own" "a line of perf-ferropix-1" "$(< "$work/service-perf-ferropix-1.log")"
+  check "a kept log is the container's own, from its start" "$(printf 'the first line of perf-ferropix-1\na line of perf-ferropix-1')" \
+    "$(< "$work/service-perf-ferropix-1.log")"
+  (PATH="$work/stub:$PATH" keep_service_logs "$work" 14)
+  check "a log past its bound keeps its front and marks the cut at its end" \
+    "$(printf 'the first line\nperf-gate: the log of perf-ferropix-1 is cut here, at 14 bytes from its start')" \
+    "$(< "$work/service-perf-ferropix-1.log")"
+  check "a run whose base started nothing of its own is comparable" "" "$(GITHUB_STEP_SUMMARY='' comparability)"
+  check "a run whose base started its own services names them and is not comparable" 1 \
+    "$(GITHUB_STEP_SUMMARY='' comparability ferroehr-a ferropix | grep -c 'This run is not comparable with a run on one stack: the base ran its own ferroehr-a ferropix beside')"
   printf 'a = "Bearer {other_token}"\n' > "$work/plan.toml"
   check "a placeholder left is refused" 1 "$(render "$work/plan.toml" "$work/out.toml" t 2> /dev/null && echo 0 || echo 1)"
   printf 'a = "Bearer {{emergency_token}}"\n' > "$work/plan.toml"
