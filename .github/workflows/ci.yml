@@ -1335,8 +1335,8 @@ jobs:
     permissions:
       contents: read
     env:
-      FHIR_VALIDATOR_VERSION: 7.0.8
-      FHIR_VALIDATOR_SHA256: c7c901a978bf9edc8511ffc957cdfa64bda72c500c6461cfe97a254d97759407
+      FHIR_VALIDATOR_VERSION: 7.0.9
+      FHIR_VALIDATOR_SHA256: 231fad8b6787b29c78d58057aec29210261c1c2c7436669fb8283e76a5b0c350
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
