@@ -102,6 +102,7 @@ normalized() {
 # Regulation: the article, then the paragraph, then the point, or the item
 # of Annex IV. One awk for every row, since a process per row is slow.
 phrase_refusals() {
+  local text="$1"
   awk -F'\t' -v required="|$REQUIRED|" '
     function upto(s, a, b,   i, j, k) {
       i = index(s, a); j = index(s, b)
@@ -158,7 +159,7 @@ phrase_refusals() {
       if (s == "") printf "line %d: the Regulation has no %s.\n", FNR, $1
       else if (index(s, $2) == 0) printf "line %d: \"%s\" is not a phrase of %s of the Regulation.\n", FNR, $2, $1
     }
-  ' "$1" "$RECORD"
+  ' "$text" "$RECORD"
 }
 
 # check_text TEXT: the Art 105 phrases are in the vendored Regulation.
@@ -295,7 +296,7 @@ finish() {
 }
 
 self_test() {
-  local script render status
+  local script render status statement_article='Art 26(1)'
   # Global, so the EXIT trap still sees it after the function returns.
   work="$(mktemp -d)"
   trap 'rm -rf -- "$work"' EXIT
@@ -471,15 +472,15 @@ self_test() {
   row 'Art 40(3)' 6 '#675 FerroHEALTH/FerroBRIDGE#1327'
   expect "an awaits-act row with no note" 1 "says what is missing"
   row 'Art 40(3)' 7 'no testing environment'
-  row 'Art 26(1)' 4 open
-  row 'Art 26(1)' 6 '#525'
-  row 'Art 26(1)' 7 'the rows below'
+  row "$statement_article" 4 open
+  row "$statement_article" 6 '#525'
+  row "$statement_article" 7 'the rows below'
   expect "an awaits-act row with its issue and note" 0
   printf 'issue = true\n' > "$repo/$DECLARATION"
   expect "a declaration issued while a row awaits an act" 1 "says issue = true while"
   printf 'issue = false\n' > "$repo/$DECLARATION"
-  row 'Art 26(1)' 4 met
-  row 'Art 26(1)' 6 -
+  row "$statement_article" 4 met
+  row "$statement_article" 6 -
   expect "Art 26(1) met while a row awaits an act" 1 "marks Art 26(1) met while rows are not: Art 40(3)"
   fixture
   row 'Art 39(2)' 4 manufacturer

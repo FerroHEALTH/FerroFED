@@ -108,13 +108,15 @@ held() {
 
 # data FILE: the data rows of FILE, without comments and its header.
 data() {
-  [[ -f "$1" ]] || die "$1 is missing"
-  awk -F'\t' '/^#/ || /^$/ { next } NR == 1 || $1 == "guide" || $1 == "parameter" { next } { print }' "$1"
+  local file="$1"
+  [[ -f "$file" ]] || die "$file is missing"
+  awk -F'\t' '/^#/ || /^$/ { next } NR == 1 || $1 == "guide" || $1 == "parameter" { next } { print }' "$file"
 }
 
 # version PACKAGE: the version the package manifest of PACKAGE names.
 version() {
-  tar -xzOf "$1" package/package.json | jq -r '.version // empty'
+  local package="$1"
+  tar -xzOf "$package" package/package.json | jq -r '.version // empty'
 }
 
 # ci_badge NAME: the badge file of the CI-line badge NAME.
@@ -137,21 +139,23 @@ ci_badge() {
 }
 
 badge() {
-  case "${1:-self-assessed}" in
+  local name="${1:-self-assessed}"
+  case "$name" in
   self-assessed)
     jq -cn --arg label "MyHealth@EU catalogue $CATALOGUE" --arg message "$(count met)/$(count) met" \
       --arg color "$(badge_count_color "$(count met)" "$(count)" "$(held)")" --argjson logo "$(badge_logo_fields eu)" \
       '{schemaVersion: 1, label: $label, message: $message, color: $color} + $logo'
     ;;
-  *) ci_badge "$1" ;;
+  *) ci_badge "$name" ;;
   esac
 }
 
 # badge_file NAME: where the badge NAME is written.
 badge_file() {
-  case "$1" in
+  local name="$1"
+  case "$name" in
   self-assessed) echo "$BADGE" ;;
-  *) echo "conformance/myhealth-eu/$1.json" ;;
+  *) echo "conformance/myhealth-eu/$name.json" ;;
   esac
 }
 

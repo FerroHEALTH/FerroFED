@@ -30,7 +30,8 @@
 # attributes, their continuation lines and the comments directly above it,
 # up to a blank line or a closing brace, hold a test attribute.
 evidence_refusals() {
-  awk -F'\t' -v column="$2" -v columns="$3" -v header="$4" '
+  local record="$1" column="$2" columns="$3" header="$4"
+  awk -F'\t' -v column="$column" -v columns="$columns" -v header="$header" '
     # load PATH: reads PATH once into heads[] and tests[]; 0 when it cannot.
     function load(path,   n, k, j, line, fence, name, h, got) {
       if (path in loaded) return loaded[path]
@@ -75,7 +76,7 @@ evidence_refusals() {
         }
       }
     }
-  ' "$1"
+  ' "$record"
 }
 
 # links_awk: the awk functions the renderers share, printed for a renderer

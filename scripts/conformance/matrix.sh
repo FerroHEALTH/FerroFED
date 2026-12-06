@@ -704,7 +704,8 @@ check_pages() {
 # The badge colour of k out of n, with h failing ones held upstream, by the
 # shared rule (owner decisions 2026-11-25 and 2026-11-27).
 colour_of() {
-  badge_count_color "$1" "$2" "${3:-0}"
+  local done_count="$1" total="$2" held="${3:-0}"
+  badge_count_color "$done_count" "$total" "$held"
 }
 
 # One endpoint badge file: label, message, colour, logo.
@@ -770,7 +771,8 @@ status_counts() {
 
 # count_of COUNTS STATUS: the count status_counts printed for STATUS.
 count_of() {
-  awk -v s="$2" '$1 == s { print $2 }' <<< "$1"
+  local counts="$1" status="$2"
+  awk -v s="$status" '$1 == s { print $2 }' <<< "$counts"
 }
 
 # record_spec NAME: sets the array spec to the record of badge NAME: its
@@ -780,7 +782,8 @@ count_of() {
 # applicable, or another actor's), kept out of the denominator; one written
 # ^status=word is held by the upstream report record_upstream names.
 record_spec() {
-  case "$1" in
+  local name="$1"
+  case "$name" in
   # NOTE: obligations.tsv header: node, operator and n/a statements bind no gateway, so they stay out of the gateway's count.
   federation-obligations)
     spec=("$OBLIGATIONS" 8 tested tested network
@@ -800,7 +803,7 @@ record_spec() {
   cra-annex-vii)
     spec=("$CRA_VII" 5 documented documented eu planned=planned partial=partial documented=documented
       !not-applicable="not applicable") ;;
-  *) die "no record badge named $1" ;;
+  *) die "no record badge named $name" ;;
   esac
 }
 
@@ -824,10 +827,11 @@ readonly RECORD_BADGES="federation-obligations federation-tracks ehds-annex-ii e
 # ranking order.
 # A provision or element with several rows takes the furthest status.
 record_counts() {
+  local name="$1"
   local spec=() file column finished ranking="" pair status counts total=0 n held=0 upstream=0 lines=()
   local report
-  report="$(record_upstream "$1")"
-  record_spec "$1"
+  report="$(record_upstream "$name")"
+  record_spec "$name"
   file="${spec[0]}" column="${spec[1]}" finished="${spec[2]}"
   for pair in "${spec[@]:5}"; do
     status="${pair%%=*}"
@@ -861,25 +865,27 @@ record_counts() {
 # record_badge NAME: the badge of a record, its count of items done out of
 # the counted ones; the breakdown is the conformance page's.
 record_badge() {
+  local name="$1"
   local spec=() counts held total upstream
-  record_spec "$1"
-  counts="$(record_counts "$1")"
+  record_spec "$name"
+  counts="$(record_counts "$name")"
   held="$(awk '$1 == "held" { print $2 }' <<< "$counts")"
   total="$(awk '$1 == "total" { print $2 }' <<< "$counts")"
   upstream="$(awk '$1 == "upstream" { print $2 }' <<< "$counts")"
-  badge_json "$(label_of "$1")" "$held/$total ${spec[3]}" "$(colour_of "$held" "$total" "$upstream")" "${spec[4]}"
+  badge_json "$(label_of "$name")" "$held/$total ${spec[3]}" "$(colour_of "$held" "$total" "$upstream")" "${spec[4]}"
 }
 
 # record_link NAME: the book page that holds the rows of the record of badge NAME.
 record_link() {
-  case "$1" in
+  local name="$1"
+  case "$name" in
   federation-obligations) echo "[the obligations checklist](obligations.md)" ;;
   federation-tracks) echo "[the test tracks](#test-tracks)" ;;
   ehds-annex-ii) echo "[the Annex II checklist](annex-ii.md)" ;;
   ehds-chapter-iii) echo "[the conformity record](conformity-record.md)" ;;
   ehds-annex-iii) echo "[the Annex III index](technical-documentation.md#the-annex-iii-index)" ;;
   cra-annex-vii) echo "[the Cyber Resilience Act's part](technical-documentation.md#the-cyber-resilience-acts-part)" ;;
-  *) die "no record badge named $1" ;;
+  *) die "no record badge named $name" ;;
   esac
 }
 

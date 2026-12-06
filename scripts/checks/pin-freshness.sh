@@ -662,7 +662,8 @@ family_pins() {
 # family_newest PREFIX: the highest stable version among the release tags on
 # stdin that read PREFIX followed by a dotted version, without the prefix.
 family_newest() {
-  awk -v prefix="$1" '
+  local prefix="$1"
+  awk -v prefix="$prefix" '
     index($0, prefix) == 1 {
       version = substr($0, length(prefix) + 1)
       if (version ~ /^[0-9]+(\.[0-9]+)*$/) print version
@@ -762,39 +763,43 @@ readonly SELF_REPO=FerroFED
 # The self-test runs newest_release and testkit_images over fixtures and
 # reads nothing from the network, so a broken parser fails CI rather than
 # reading every image as current.
-# The taiki-e/install-action commit pinned on the step of the workflow $2 that
-# installs the tool $1 at a version, or nothing.
+# The taiki-e/install-action commit pinned on the step of the workflow WORKFLOW
+# that installs the tool TOOL at a version, or nothing.
 install_action_commit() {
-  awk -v tool="$1" '
+  local tool="$1" workflow="$2"
+  awk -v tool="$tool" '
     /uses: taiki-e\/install-action@[0-9a-f]+/ {
       commit = $0; sub(/.*install-action@/, "", commit); sub(/[^0-9a-f].*/, "", commit)
     }
     /^[ \t]*tool:/ {
       line = $0; sub(/^[ \t]*tool:[ \t]*/, "", line); n = split(line, tools, /[ ,]+/)
       for (i = 1; i <= n; i++) if (index(tools[i], tool "@") == 1) { print commit; exit }
-    }' "$2"
+    }' "$workflow"
 }
 
-# The version the workflow $2 installs the tool $1 at through
+# The version the workflow WORKFLOW installs the tool TOOL at through
 # taiki-e/install-action, or nothing.
 install_action_pin() {
-  awk -v tool="$1" '
+  local tool="$1" workflow="$2"
+  awk -v tool="$tool" '
     /^[ \t]*tool:/ {
       line = $0; sub(/^[ \t]*tool:[ \t]*/, "", line); n = split(line, tools, /[ ,]+/)
       for (i = 1; i <= n; i++) if (index(tools[i], tool "@") == 1) { print substr(tools[i], length(tool) + 2); exit }
-    }' "$2"
+    }' "$workflow"
 }
 
-# The newest version of the tool $1 the manifest of the taiki-e/install-action
-# commit $2 lists, the newest the action installs against its checksum.
+# The newest version of the tool TOOL the manifest of the taiki-e/install-action
+# commit COMMIT lists, the newest the action installs against its checksum.
 install_action_latest() {
+  local tool="$1" commit="$2"
   curl --proto '=https' --tlsv1.2 -fsS \
-    "https://raw.githubusercontent.com/taiki-e/install-action/$2/manifests/$1.json" \
+    "https://raw.githubusercontent.com/taiki-e/install-action/$commit/manifests/$tool.json" \
     | jq -er '.latest.version | select(type == "string" and length > 0)'
 }
 
 self_test() {
   local failed=0 got work
+  local -a matrix_head=('| Item | Pin | Repeated in |' '|---|---|---|')
   # expect WANT GOT WHAT: one comparison of the self-test.
   expect() {
     local want="$1" got="$2" what="$3"
@@ -805,7 +810,7 @@ self_test() {
   }
   work="$(mktemp -d)"
   # shellcheck disable=SC2016 # the backticks are the matrix's own Markdown
-  printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' \
+  printf '%s\n' "${matrix_head[@]}" \
     '| MyHealth@EU Core | pin-set digest `0`, package `myhealth.eu.fhir.core` 1.0.1, the CI build `build-fhir.ehdsi.eu` serves (2026-11-23), tarball sha256 `0` | x |' \
     '| MyHealth@EU Vaccination | package `myhealth.eu.fhir.euvac` 10.0.0-preview | x |' > "$work/dated.md"
   expect 2026-11-23 "$(matrix_build_date 'MyHealth@EU Core' "$work/dated.md")" "the date of a CI build row"
@@ -855,11 +860,11 @@ self_test() {
   expect "A_IMAGE ghcr.io/example/a 2.0.0;B_IMAGE example/b 1.2.3" "$got" "the PinnedImage literals of a tree"
 
   # shellcheck disable=SC2016 # the backticks are Markdown, not a command substitution
-  printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' \
+  printf '%s\n' "${matrix_head[@]}" \
     '| nginx reverse proxy image | `nginx:1.2.3-alpine@sha256:abc0` | read by a script |' > "$work/matrix.md"
   got="$(matrix_images "$work/matrix.md" | tr '\t' ' ')"
   expect "nginx reverse proxy image nginx 1.2.3-alpine sha256:abc0 stable-alpine" "$got" "an image row of the matrix and the tag it follows"
-  printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' '| nginx reverse proxy image | nginx 1.2.3 | x |' > "$work/matrix.md"
+  printf '%s\n' "${matrix_head[@]}" '| nginx reverse proxy image | nginx 1.2.3 | x |' > "$work/matrix.md"
   got="$(matrix_images "$work/matrix.md" | cut -f1,2)"
   rm "$work/matrix.md"
   expect "$(printf 'nginx reverse proxy image\t')" "$got" "a row with no digest pin reads empty"
@@ -872,7 +877,7 @@ self_test() {
     "the nginx row of $MATRIX pins a repository, a tag and a digest"
 
   # shellcheck disable=SC2016 # the backticks are Markdown, not a command substitution
-  printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' \
+  printf '%s\n' "${matrix_head[@]}" \
     '| A package | package `a.b` 1.0.0-ballot, pin-set digest `00` | x |' \
     '| Two | package `c.d` 1.3.1 and 1.3.0, pin-set digest `00` | x |' \
     '| Pages | the IG of package `e.f` 3.1.0 at `host/E/3.1.0/`, pin-set digest `00` | x |' \
@@ -884,7 +889,7 @@ self_test() {
   expect "1.0.0-ballot;1.3.1;3.1.0;1.1.4;;" "$got" "the package versions of matrix rows"
 
   # shellcheck disable=SC2016 # the backticks are Markdown, not a command substitution
-  printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' \
+  printf '%s\n' "${matrix_head[@]}" \
     '| Release | `org/spec` tag `Release-1.1.0`, the sources | `scripts/vendor/spec.sh` |' \
     '| Bare | `org/supp` tag `2.5`, the text | `scripts/vendor/supp.sh` |' \
     '| Doc | `https://example.org/a.html` sha256 `'"$(printf 'a%.0s' {1..64})"'` | `scripts/vendor/doc.sh` |' \
@@ -899,7 +904,7 @@ self_test() {
   expect "Release spec.sh;Bare supp.sh;Doc doc.sh;Commit x.sh" "$got" "the corpus rows of a matrix"
 
   # shellcheck disable=SC2016 # the backticks are Markdown, not a command substitution
-  printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' \
+  printf '%s\n' "${matrix_head[@]}" \
     '| Federation Tier reference implementation | commit | `scripts/vendor/federation-ref.sh` |' \
     '| IETF RFC 9999 | the RFC | `scripts/vendor/ietf-oauth.sh` |' \
     '| A country page | pin-set digest | `scripts/vendor/de.sh` |' \
@@ -1206,7 +1211,7 @@ while IFS=$'\t' read -r label url; do
     continue
   fi
 
-  if ! served="$(curl --fail --silent --show-error --location --user-agent "$REGISTRY_UA" "$url" \
+  if ! served="$(curl --proto =https --fail --silent --show-error --location --user-agent "$REGISTRY_UA" "$url" \
     | shasum -a 256 | cut -d' ' -f1)" || ! [[ "$served" =~ ^[0-9a-f]{64}$ ]]; then
     printf 'UNREADABLE %s: could not read %s\n' "$label" "$url"
     unreadable=1
@@ -1232,7 +1237,7 @@ while IFS=$'\t' read -r label package url; do
     continue
   fi
 
-  if ! manifest="$(curl --fail --silent --show-error --location --user-agent "$REGISTRY_UA" "$url" \
+  if ! manifest="$(curl --proto =https --fail --silent --show-error --location --user-agent "$REGISTRY_UA" "$url" \
     | package_manifest)" || [[ -z "${manifest%%$'\t'*}" ]]; then
     printf 'UNREADABLE %s: could not read the version of the package %s serves\n' "$label" "$url"
     unreadable=1
@@ -1254,7 +1259,7 @@ while IFS=$'\t' read -r label package url; do
 done <<< "$WATCHED_BUILDS"
 
 # A guide the CI line builds that no watched build names is new.
-if ! index="$(curl --fail --silent --show-error --location --user-agent "$REGISTRY_UA" "$CI_INDEX")"; then
+if ! index="$(curl --proto =https --fail --silent --show-error --location --user-agent "$REGISTRY_UA" "$CI_INDEX")"; then
   printf 'UNREADABLE MyHealth@EU CI line: could not read %s\n' "$CI_INDEX"
   unreadable=1
 else

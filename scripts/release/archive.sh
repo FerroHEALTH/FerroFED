@@ -75,6 +75,7 @@ archive() {
     case "$task" in
       succeeded) break ;;
       failed) die "the visit of save request $id failed" ;;
+      *) ;;
     esac
     tries=$((tries + 1))
     [[ "$tries" -le "$TRIES" ]] || die "save request $id did not finish ($task)"

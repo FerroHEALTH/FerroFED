@@ -29,8 +29,9 @@ say() {
 }
 
 refuse() {
-  echo "::error title=Performance gate::$1"
-  say "The gate fails: $1."
+  local reason="$1"
+  echo "::error title=Performance gate::$reason"
+  say "The gate fails: $reason."
   exit 1
 }
 
