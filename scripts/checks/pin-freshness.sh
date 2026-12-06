@@ -32,8 +32,11 @@
 # UNWATCHED_SCRIPTS with the reason none is needed. Each container image
 # the testkit harness starts, a `PinnedImage` constant under
 # tools/ferrofed-testkit/src, is read against the newest stable tag of its
-# shape in the registry that serves it. Needs an authenticated `gh`, awk,
-# curl, find, jq, sed and shasum.
+# shape in the registry that serves it. Each image pinned only in
+# docs/VERSIONS.md and read from there by a script (MATRIX_IMAGES), which no
+# Dependabot ecosystem reads, is read against the floating tag it follows:
+# current while that tag names the pinned digest. Needs an authenticated
+# `gh`, awk, curl, find, jq, sed and shasum.
 #
 #   scripts/checks/pin-freshness.sh --family
 #
@@ -384,6 +387,50 @@ readonly HELD_LINES="\
 TEMURIN_JRE	the Java release the reference implementation's build declares (java.version 21)
 SANTEMPI_POSTGRES	the PostgreSQL line SanteMPI's own compose file was published against"
 
+# The container images pinned only in docs/VERSIONS.md, which a script reads
+# from there, one "matrix label<TAB>floating tag it follows" record per line.
+# The pin is the release the floating tag named when it was resolved, so the
+# pin is current while that tag still names the pinned digest. nginx's
+# `stable-alpine` names the stable line, never the mainline one (#2315).
+readonly MATRIX_IMAGES="\
+nginx reverse proxy image	stable-alpine"
+
+# matrix_images [MATRIX]: one "label<TAB>repository<TAB>tag<TAB>digest<TAB>
+# floating tag" record per MATRIX_IMAGES row, read from its pin cell
+# `repository:tag@sha256:digest` in MATRIX (the pin matrix by default); a
+# row with no such pin gives its label with the other fields empty.
+matrix_images() {
+  local matrix="${1:-$MATRIX}" label follow pin ref
+  while IFS=$'\t' read -r label follow; do
+    [[ -n "$label" ]] || continue
+    pin="$(awk -F'|' -v want="$label" '
+      NF >= 3 {
+        l = $2; v = $3
+        gsub(/^[ \t]+|[ \t]+$/, "", l)
+        if (l == want && match(v, /`[^`]+@sha256:[0-9a-f]+`/)) { print substr(v, RSTART + 1, RLENGTH - 2); exit }
+      }' "$matrix")"
+    if [[ -z "$pin" ]]; then
+      printf '%s\t\t\t\t%s\n' "$label" "$follow"
+      continue
+    fi
+    ref="${pin%@*}"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$label" "${ref%:*}" "${ref##*:}" "${pin#*@}" "$follow"
+  done <<< "$MATRIX_IMAGES"
+}
+
+# release_tags SUFFIX [LINE]: the tags read on stdin that are a three-part
+# release with SUFFIX verbatim (`1.30.8-alpine` for `-alpine`), newest first,
+# those of the `major.minor` LINE before the rest.
+release_tags() {
+  local suffix="$1" line="${2:-}"
+  awk -v suffix="$suffix" -v line="$line" '
+    match($0, /^[0-9]+\.[0-9]+\.[0-9]+/) && substr($0, RLENGTH + 1) == suffix {
+      split(substr($0, 1, RLENGTH), v, ".")
+      printf "%d\t%010d%010d%010d\t%s\n", (line != "" && index($0, line ".") == 1), v[1], v[2], v[3], $0
+    }' |
+    LC_ALL=C sort -r | cut -f3
+}
+
 # testkit_images [ROOT]: one "constant<TAB>repository<TAB>tag" record per
 # PinnedImage literal under ROOT (the testkit source by default), sorted by
 # constant.
@@ -403,27 +450,9 @@ testkit_images() {
 # token the registry's `WWW-Authenticate` challenge names. A repository with
 # no registry host is a Docker Hub one, and a bare name is an official image.
 registry_tags() {
-  local repository="$1" host path challenge realm service token headers
-  case "${repository%%/*}" in
-    *.* | *:*)
-      host="${repository%%/*}"
-      path="${repository#*/}"
-      ;;
-    *)
-      host=registry-1.docker.io
-      path="$repository"
-      [[ "$path" == */* ]] || path="library/$path"
-      ;;
-  esac
-  challenge="$(curl --silent --show-error --user-agent "$REGISTRY_UA" --output /dev/null \
-    --dump-header - "https://$host/v2/" | tr -d '\r' \
-    | awk 'tolower($1) == "www-authenticate:" { sub(/^[^:]*:[ \t]*/, ""); print; exit }')" || return 1
-  realm="$(sed -nE 's/.*realm="([^"]+)".*/\1/p' <<< "$challenge")"
-  service="$(sed -nE 's/.*service="([^"]+)".*/\1/p' <<< "$challenge")"
-  [[ -n "$realm" ]] || return 1
-  token="$(curl --fail --silent --show-error --get --user-agent "$REGISTRY_UA" \
-    --data-urlencode "service=$service" --data-urlencode "scope=repository:$path:pull" "$realm" \
-    | jq --raw-output --exit-status '.token // .access_token')" || return 1
+  local repository="$1" host path token headers
+  read -r host path token < <(registry_token "$repository") || return 1
+  [[ -n "$token" ]] || return 1
   headers="$registry_scratch/headers"
   # A registry may page the list whatever size is asked for (Quay stops at
   # 100), and names the next page in a `Link` header, so every page is read
@@ -447,6 +476,49 @@ registry_tags() {
   done
   [[ -s "$registry_scratch/tags.txt" ]] || return 1
   cat "$registry_scratch/tags.txt"
+}
+
+# registry_digest REPOSITORY TAG: the digest the registry serves for
+# REPOSITORY:TAG, of its image index when it has one, from the
+# `Docker-Content-Digest` header of a `HEAD` of the manifest.
+registry_digest() {
+  local repository="$1" tag="$2" host path token
+  read -r host path token < <(registry_token "$repository") || return 1
+  [[ -n "$token" ]] || return 1
+  curl --fail --silent --show-error --head --user-agent "$REGISTRY_UA" \
+    --header "Authorization: Bearer $token" \
+    --header 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "https://$host/v2/$path/manifests/$tag" | tr -d '\r' \
+    | awk 'tolower($1) == "docker-content-digest:" { print $2; found = 1; exit } END { exit !found }'
+}
+
+# registry_token REPOSITORY: "host path token" for REPOSITORY, the token the
+# anonymous pull scope the registry's `WWW-Authenticate` challenge names. A
+# repository with no registry host is a Docker Hub one, and a bare name is an
+# official image.
+registry_token() {
+  local repository="$1" host path challenge realm service token
+  case "${repository%%/*}" in
+    *.* | *:*)
+      host="${repository%%/*}"
+      path="${repository#*/}"
+      ;;
+    *)
+      host=registry-1.docker.io
+      path="$repository"
+      [[ "$path" == */* ]] || path="library/$path"
+      ;;
+  esac
+  challenge="$(curl --silent --show-error --user-agent "$REGISTRY_UA" --output /dev/null \
+    --dump-header - "https://$host/v2/" | tr -d '\r' \
+    | awk 'tolower($1) == "www-authenticate:" { sub(/^[^:]*:[ \t]*/, ""); print; exit }')" || return 1
+  realm="$(sed -nE 's/.*realm="([^"]+)".*/\1/p' <<< "$challenge")"
+  service="$(sed -nE 's/.*service="([^"]+)".*/\1/p' <<< "$challenge")"
+  [[ -n "$realm" ]] || return 1
+  token="$(curl --fail --silent --show-error --get --user-agent "$REGISTRY_UA" \
+    --data-urlencode "service=$service" --data-urlencode "scope=repository:$path:pull" "$realm" \
+    | jq --raw-output --exit-status '.token // .access_token')" || return 1
+  printf '%s %s %s\n' "$host" "$path" "$token"
 }
 
 # next_page HEADERS: the target of the `rel="next"` link in the response
@@ -781,6 +853,23 @@ self_test() {
   rm "$work/containers/nested.rs" "$work/containers.rs"
   rmdir "$work/containers"
   expect "A_IMAGE ghcr.io/example/a 2.0.0;B_IMAGE example/b 1.2.3" "$got" "the PinnedImage literals of a tree"
+
+  # shellcheck disable=SC2016 # the backticks are Markdown, not a command substitution
+  printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' \
+    '| nginx reverse proxy image | `nginx:1.2.3-alpine@sha256:abc0` | read by a script |' > "$work/matrix.md"
+  got="$(matrix_images "$work/matrix.md" | tr '\t' ' ')"
+  expect "nginx reverse proxy image nginx 1.2.3-alpine sha256:abc0 stable-alpine" "$got" "an image row of the matrix and the tag it follows"
+  printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' '| nginx reverse proxy image | nginx 1.2.3 | x |' > "$work/matrix.md"
+  got="$(matrix_images "$work/matrix.md" | cut -f1,2)"
+  rm "$work/matrix.md"
+  expect "$(printf 'nginx reverse proxy image\t')" "$got" "a row with no digest pin reads empty"
+  got="$(printf '%s\n' 1.30.8-alpine 2.0.1-alpine 1.31.2-alpine 1.30.10-alpine 1.30.8-alpine-slim stable-alpine 1.30-alpine 1.30.9 | release_tags -alpine | paste -sd ';' -)"
+  expect "2.0.1-alpine;1.31.2-alpine;1.30.10-alpine;1.30.8-alpine" "$got" "the releases of a suffix, newest first"
+  got="$(printf '%s\n' 2.0.1-alpine 1.31.2-alpine 1.30.8-alpine 1.30.10-alpine | release_tags -alpine 1.30 | paste -sd ';' -)"
+  expect "1.30.10-alpine;1.30.8-alpine;2.0.1-alpine;1.31.2-alpine" "$got" "the releases of the pin's line come first"
+  expect "nginx reverse proxy image" "$(matrix_images | cut -f1)" "the nginx row of $MATRIX is read"
+  expect 1 "$(matrix_images | awk -F'\t' '$2 != "" && $3 != "" && $4 ~ /^sha256:[0-9a-f]{64}$/ { n++ } END { print n + 0 }')" \
+    "the nginx row of $MATRIX pins a repository, a tag and a digest"
 
   # shellcheck disable=SC2016 # the backticks are Markdown, not a command substitution
   printf '%s\n' '| Item | Pin | Repeated in |' '|---|---|---|' \
@@ -1367,6 +1456,40 @@ while IFS=$'\t' read -r constant repository tag; do
     stale=1
   fi
 done <<< "$images"
+
+# The images pinned only in the matrix, each against the floating tag it
+# follows: current while that tag names the pinned digest. A stale one names
+# the release of the pin's shape that carries the digest the tag names now.
+while IFS=$'\t' read -r label repository tag digest follow; do
+  [[ -n "$label" ]] || continue
+  if [[ -z "$repository" || -z "$tag" || -z "$digest" ]]; then
+    printf 'UNREADABLE %s: no repository:tag@sha256:digest pin in its row of %s\n' "$label" "$MATRIX"
+    unreadable=1
+    continue
+  fi
+  if ! now="$(registry_digest "$repository" "$follow")"; then
+    printf 'UNREADABLE %s: could not read the digest of %s:%s\n' "$label" "$repository" "$follow"
+    unreadable=1
+    continue
+  fi
+  if [[ "$now" = "$digest" ]]; then
+    current "$label" "$repository:$tag" "$follow names its digest"
+    continue
+  fi
+  named="an unnamed release"
+  suffix="${tag#"${tag%%[!0-9.]*}"}"
+  if tags="$(registry_tags "$repository")"; then
+    while IFS= read -r candidate; do
+      if [[ "$(registry_digest "$repository" "$candidate" || true)" = "$now" ]]; then
+        named="$candidate"
+        break
+      fi
+    done < <(release_tags "$suffix" "${tag%.*}" <<< "$tags" | head -n 6)
+  fi
+  printf 'STALE      %s: %s pinned %s, %s now names %s (%s)\n' \
+    "$label" "$repository" "$tag" "$follow" "$named" "$now"
+  stale=1
+done < <(matrix_images)
 
 [[ "$unreadable" -eq 0 ]] || exit 2
 exit "$stale"
