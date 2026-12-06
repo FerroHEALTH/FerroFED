@@ -333,7 +333,8 @@ pub async fn start(
     .map_err(HarnessError::Issuer)?;
     serve_issuer(&documents, &issuer).await?;
     let roots = tempfile::tempdir().map_err(HarnessError::Write)?;
-    std::fs::write(roots.path().join("roots.pem"), front.trust_roots())
+    tokio::fs::write(roots.path().join("roots.pem"), front.trust_roots())
+        .await
         .map_err(HarnessError::Write)?;
     let image = FERROPIX.repository;
     let configuration = config((&host, issuer.name()), authoritative, local, xcpd);
