@@ -93,7 +93,9 @@ fn otlp_url() -> String {
 
 /// A PostgreSQL connection URL that carries a password.
 fn postgres_url() -> String {
-    format!("postgres://ferrofed:{PG_PASSWORD}@db.example.org:5432/ferrofed?sslmode=require")
+    format!(
+        "postgres://ferrofed:{PG_PASSWORD}@db.example.org:5432/ferrofed?sslmode=verify-full&sslrootcert=system"
+    )
 }
 
 /// The configuration under test: one endpoint whose `oauth` grant holds an

@@ -189,18 +189,18 @@ N33). A node the gateway presents its own client certificate to
 ([Mutual TLS to a node](onward-credentials.md#mutual-tls-to-a-node-rfc-8705))
 is `https` under every profile.
 
-**A database password.** FerroFED's own store is reached over TLS under
-every profile: its connection string must set `sslmode=require`, or
-`config check`, the start and a reload refuse it, naming `store.url`
-([FerroFED's own store](store.md#tls-is-required)). Outside the development
-profile, the revision store's connection string, `config.url`, must set
-`sslmode=require` when it carries a password and reaches its host over the
-network. The driver reads `sslmode` as `disable`, `prefer` (its default,
-which falls back to no TLS) or `require`, and refuses any other value, so
-`disable` and `prefer` are refused, naming `config.url`, by the same
-commands and on a reload. A revision store connection with no password, or
-whose every host is a Unix socket and that names no `hostaddr`, crosses no
-network with a secret and may leave `sslmode` as it is
+**A database connection.** A PostgreSQL connection to a host on the
+network verifies the server: its connection string sets
+`sslmode=verify-full` with `sslrootcert`, the CA certificates or `system`.
+`require` encrypts but verifies no certificate, so a man in the middle
+passes it (PostgreSQL 19 documentation, section 32.19, Table 32.1). FerroFED's own
+store is held to this under every profile, and `config check`, the start
+and a reload refuse any other mode, naming `store.url` and the mode
+([FerroFED's own store](store.md#the-server-is-verified)). The revision
+store's connection string, `config.url`, is held to it under the
+production profile, refused the same way naming `config.url`, and named in
+the banner under the development profile. A loopback host or a Unix socket
+crosses no network and may set any `sslmode`
 ([Configuration revisions](configuration-revisions.md)).
 
 Under the development profile the same configuration starts, so the

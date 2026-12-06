@@ -186,4 +186,3 @@ backend = "postgres"
 
 [store]
 url_file = "target/perf-run/head/store-url"
-ca_file = "target/perf-run/store-ca.pem"

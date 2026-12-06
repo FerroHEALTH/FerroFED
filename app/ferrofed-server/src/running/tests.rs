@@ -147,7 +147,7 @@ fn under_managed_a_value_comes_from_the_revision_and_a_scalar_is_editable() {
 #[test]
 fn a_secret_is_named_by_its_file_and_its_value_never_reaches_the_document() {
     let inline = tree(&format!(
-        "[store]\nurl = \"postgres://ferrofed:{SECRET}@db.example.org/stored?sslmode=require\"\n"
+        "[store]\nurl = \"postgres://ferrofed:{SECRET}@db.example.org/stored?sslmode=verify-full&sslrootcert=system\"\n"
     ));
     let layers = Layers {
         now: inline.clone(),

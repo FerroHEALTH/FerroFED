@@ -15,7 +15,9 @@ public_base_url = "http://ferropix:8080"
 listen = "0.0.0.0:8080"
 
 [db]
-url = "postgresql://ferropix:ferropix_example@ferropix-postgres:5432/ferropix"
+# Verified TLS: the development CA the `db-tls` service makes names the
+# server, so the chain and the host name are checked.
+url = "postgresql://ferropix:ferropix_example@ferropix-postgres:5432/ferropix?sslmode=verify-full&sslrootcert=/etc/ferropix-db-ca/ca.pem"
 data_key_file = "/etc/ferropix/data-key"
 
 # The development token issuer the quickstart runs beside FerroPIX

@@ -172,6 +172,10 @@ pub enum Error {
     /// `[store]` is refused, or the configuration needs it and sets none.
     #[error(transparent)]
     Store(#[from] crate::config::store::StoreFault),
+    /// A PostgreSQL connection string reaches a host on the network without
+    /// verifying the server, or names roots that do not read.
+    #[error(transparent)]
+    Database(#[from] crate::config::postgres::TransportFault),
     /// `[server]`, `[metrics]` or `[telemetry]` is refused.
     #[error(transparent)]
     Server(#[from] ServerFault),

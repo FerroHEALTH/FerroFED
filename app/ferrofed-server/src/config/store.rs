@@ -7,14 +7,13 @@
 //!
 //! The database and its login role belong to FerroFED alone, never to a
 //! member's CDR. The table names the connection string as `url` or
-//! `url_file`, a secret; the CA certificates the database's certificate is
-//! verified by, `ca_file`, the platform's roots when it is unset; how many
-//! connections the gateway opens, `max_connections`; how long one statement
-//! or connection may take, `timeout`, a duration, `10s` unless set; and how
-//! often rows past their window are deleted, `sweep_interval`, a duration,
-//! `1m` unless set. The connection always requires
-//! TLS: a connection string that does not set `sslmode=require` is refused
-//! under every profile.
+//! `url_file`, a secret; how many connections the gateway opens,
+//! `max_connections`; how long one statement or connection may take,
+//! `timeout`, a duration, `10s` unless set; and how often rows past their
+//! window are deleted, `sweep_interval`, a duration, `1m` unless set. A
+//! connection to a host on the network verifies the server under every
+//! profile: its string sets `sslmode=verify-full` with `sslrootcert`, the
+//! CA certificates or `system` ([`crate::config::postgres::verified`]).
 //!
 //! The store is needed in two cases, and a configuration that needs it and
 //! sets no `[store]` is refused naming the key that needs it ([`required`]):
@@ -29,14 +28,16 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use ferrohealth_config::removed::Removed;
 use ferrohealth_secret::file::read_secret;
 use ferrohealth_secret::secret_url::SecretUrl;
-use rustls::pki_types::CertificateDer;
-use rustls::pki_types::pem::PemObject;
 use serde::Deserialize;
+
+use ferrofed_identity::profile::Profile;
 
 use crate::config::Config;
 use crate::config::error::Error;
+use crate::config::postgres::ConnectionString;
 use crate::config::stored_queries::Backend;
 
 /// The most connections `max_connections` may open.
@@ -58,14 +59,15 @@ const URL_FILE: &str = "store.url_file";
 #[serde(default, deny_unknown_fields)]
 pub struct Store {
     /// The PostgreSQL connection string, a URL or libpq key/value pairs; a
-    /// secret. It sets `sslmode=require`.
+    /// secret. To a host on the network it sets `sslmode=verify-full` with
+    /// `sslrootcert`.
     pub url: Option<SecretUrl>,
     /// A file holding [`Store::url`], read at boot.
     pub url_file: Option<PathBuf>,
-    /// A PEM file of the CA certificates the database's certificate is
-    /// verified by, in place of the platform's roots; unset, the platform's
-    /// roots verify it.
-    pub ca_file: Option<PathBuf>,
+    /// Retired in 0.0.25: the connection string's `sslrootcert` names the
+    /// CA (`config::retired`).
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub ca_file: Removed,
     /// How many connections the gateway opens to the database, 1 to
     /// [`MAX_CONNECTIONS`].
     pub max_connections: usize,
@@ -82,7 +84,7 @@ impl Default for Store {
         Self {
             url: None,
             url_file: None,
-            ca_file: None,
+            ca_file: Removed::default(),
             max_connections: 4,
             timeout: units::Duration::from_secs(10),
             sweep_interval: units::Duration::from_mins(1),
@@ -90,16 +92,14 @@ impl Default for Store {
     }
 }
 
-/// `[store]`, resolved: the connection string read and checked, the CA
-/// certificates read.
+/// `[store]`, resolved: the connection string read and checked.
 ///
 /// `Debug` redacts the connection string, because [`SecretUrl`] does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StoreSettings {
-    /// The connection string; it requires TLS.
+    /// The connection string; to a host on the network it verifies the
+    /// server.
     pub url: SecretUrl,
-    /// The PEM CA certificates `ca_file` holds, when it is set.
-    pub ca: Option<String>,
     /// How many connections the gateway opens.
     pub max_connections: NonZeroUsize,
     /// How long one connection, or one statement, may take.
@@ -122,14 +122,6 @@ pub enum StoreFault {
         /// The key that needs the store.
         key: String,
     },
-    /// The connection string does not require TLS.
-    #[error(
-        "{key} does not require TLS: FerroFED's store is reached over TLS under every profile; set sslmode=require"
-    )]
-    TlsOff {
-        /// The key the string was read from.
-        key: String,
-    },
     /// The connection string does not parse.
     ///
     /// The parser's message is not kept: it may quote a character of the
@@ -138,12 +130,6 @@ pub enum StoreFault {
     Url {
         /// The key the string was read from.
         key: String,
-    },
-    /// `ca_file` holds no PEM certificate.
-    #[error("store.ca_file names {}, which holds no PEM certificate", path.display())]
-    Ca {
-        /// The file it names.
-        path: PathBuf,
     },
     /// `max_connections` is outside 1 to [`MAX_CONNECTIONS`].
     #[error("store.max_connections is {value}, outside 1 to {MAX_CONNECTIONS}")]
@@ -161,10 +147,9 @@ pub enum StoreFault {
 /// [`StoreFault::Required`] naming the key that needs the store when
 /// `[store]` is unset; [`Error::Missing`] naming `store.url` when neither it
 /// nor `store.url_file` is set; [`StoreFault::Url`] for a connection string
-/// that does not parse and [`StoreFault::TlsOff`] for one that does not set
-/// `sslmode=require`, each naming the key it was read from;
-/// [`StoreFault::Ca`] and [`Error::Secret`] for a `ca_file` that holds no
-/// certificate or cannot be read; [`StoreFault::Connections`] and
+/// that does not read and [`Error::Database`] for one that reaches a host on
+/// the network without verifying the server or names roots that do not
+/// read, each naming the key it was read from; [`StoreFault::Connections`] and
 /// [`Error::Zero`] for a bound out of range; and the secret errors of a
 /// `url_file`.
 pub fn resolve(config: &Config) -> Result<Option<StoreSettings>, Error> {
@@ -184,13 +169,12 @@ pub fn resolve(config: &Config) -> Result<Option<StoreSettings>, Error> {
     } else {
         URL
     });
-    if !crate::config::postgres::parses(&url) {
+    let Ok(connection) = ConnectionString::parse(&url) else {
         return Err(StoreFault::Url { key }.into());
-    }
-    if !crate::config::postgres::requires_tls(&url) {
-        return Err(StoreFault::TlsOff { key }.into());
-    }
-    let ca = section.ca_file.as_ref().map(ca).transpose()?;
+    };
+    // NOTE: no specification governs this: our own design; the store holds the gateway's own
+    // state on every replica, so it is held to the network rule under every profile.
+    crate::config::postgres::verified(&key, &url, &connection, Profile::Production)?;
     let max_connections = NonZeroUsize::new(section.max_connections)
         .filter(|count| count.get() <= MAX_CONNECTIONS)
         .ok_or(StoreFault::Connections {
@@ -198,7 +182,6 @@ pub fn resolve(config: &Config) -> Result<Option<StoreSettings>, Error> {
         })?;
     Ok(Some(StoreSettings {
         url,
-        ca,
         max_connections,
         timeout: Duration::from_millis(positive("store.timeout", section.timeout.as_millis())?),
         sweep_interval: Duration::from_secs(positive(
@@ -231,19 +214,4 @@ fn positive(key: &str, value: u64) -> Result<u64, Error> {
         });
     }
     Ok(value)
-}
-
-/// The PEM CA certificates `path` holds.
-fn ca(path: &PathBuf) -> Result<String, Error> {
-    let pem = std::fs::read_to_string(path).map_err(|source| Error::Secret {
-        key: String::from("store.ca_file"),
-        path: path.clone(),
-        source,
-    })?;
-    let certificates: Result<Vec<CertificateDer<'_>>, _> =
-        CertificateDer::pem_slice_iter(pem.as_bytes()).collect();
-    match certificates {
-        Ok(certificates) if !certificates.is_empty() => Ok(pem),
-        Ok(_) | Err(_) => Err(StoreFault::Ca { path: path.clone() }.into()),
-    }
 }

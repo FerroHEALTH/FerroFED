@@ -38,7 +38,7 @@ path = "/var/lib/ferrofed/config-revisions.redb"   # redb: the store file
 | `config.ui` | `off` | `managed` keeps the configuration as revisions on the admin listener |
 | `config.backend` | `redb` | `redb`, an embedded file one gateway process opens at a time, or `postgres`, one database every replica shares; it is never FerroFED's own store of `[store]`, which holds no configuration |
 | `config.path` | none | the `redb` store file, created when it does not exist |
-| `config.url`, `config.url_file` | none | the PostgreSQL connection string of the `postgres` backend, a URL or libpq key/value pairs; a secret, never logged, and its `sslmode` must be `require` when it carries a password over a network outside the development profile |
+| `config.url`, `config.url_file` | none | the PostgreSQL connection string of the `postgres` backend, a URL or libpq key/value pairs; a secret, never logged; to a host on the network it sets `sslmode=verify-full` with `sslrootcert` under the production profile |
 
 Under `off`, `GET /admin/config` answers `404 configuration-unmanaged`, so a
 client tells an unmanaged gateway from a wrong admin URL. Under `off`, any other key of `[config]` refuses to start, so a store you
