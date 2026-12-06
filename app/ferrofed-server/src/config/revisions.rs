@@ -12,8 +12,10 @@
 //! - `redb`, the default: the embedded store file `path` names, which one
 //!   gateway process opens at a time;
 //! - `postgres`: one PostgreSQL database every replica shares, reached at the
-//!   connection string `url` or `url_file` holds, a secret. It is never
-//!   FerroFED's own store of `[store]`, which holds no configuration.
+//!   connection string `url` or `url_file` holds, a secret, which under
+//!   `profile = "production"` sets `sslmode=verify-full` with `sslrootcert`
+//!   to a host on the network. It is never FerroFED's own store of
+//!   `[store]`, which holds no configuration.
 //!
 //! Under `managed`, `poll` sets how often each gateway reads the running
 //! mark, to apply a revision another replica marked running ([`poll`]), and
@@ -31,11 +33,13 @@ use std::fmt;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use ferrofed_identity::profile::Profile;
 use ferrohealth_secret::secret_url::SecretUrl;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
 use crate::config::error::Error;
+use crate::config::postgres::ConnectionString;
 use crate::config::revision_policy::Policy;
 use ferrohealth_secret::file::read_secret;
 
@@ -254,7 +258,10 @@ pub enum RevisionsFault {
 /// `metrics.listen`, [`RevisionsFault::Key`] for a key the backend does not
 /// read, [`Error::Missing`] naming `config.path` or `config.url` when the
 /// backend needs it, [`RevisionsFault::Url`] for a connection string that
-/// does not parse, and the secret errors of a `url_file`.
+/// does not read, [`Error::Database`] for one whose `sslrootcert` does not
+/// read or, under `profile = "production"`, that reaches a host on the
+/// network without verifying the server, and the secret errors of a
+/// `url_file`.
 pub fn resolve(config: &Config) -> Result<Option<Store>, Error> {
     let section = &config.revisions;
     let keys = [
@@ -300,7 +307,7 @@ pub fn resolve(config: &Config) -> Result<Option<Store>, Error> {
         }
         Backend::Postgres => {
             refuse_keys(&keys[1..2], backend)?;
-            Store::Postgres(url(section)?)
+            Store::Postgres(url(section, config.profile)?)
         }
     };
     Ok(Some(store))
@@ -337,22 +344,28 @@ fn refuse_keys(keys: &[(&'static str, bool)], backend: Backend) -> Result<(), Er
     }
 }
 
-/// The connection string of the `postgres` backend, checked to parse.
-fn url(section: &Revisions) -> Result<SecretUrl, Error> {
-    let key = "config.url";
-    let url = read_secret(key, section.url.clone(), section.url_file.as_deref())?
-        .filter(|url: &SecretUrl| !url.expose().trim().is_empty())
-        .ok_or_else(|| Error::Missing {
-            key: String::from(key),
-        })?;
-    if !crate::config::postgres::parses(&url) {
-        let key = if section.url_file.is_some() {
-            "config.url_file"
-        } else {
-            key
-        };
+/// The connection string of the `postgres` backend, checked to read, its
+/// `sslrootcert` to hold certificates and, under `profile = "production"`,
+/// to verify a host on the network.
+fn url(section: &Revisions, profile: Profile) -> Result<SecretUrl, Error> {
+    let url = read_secret(
+        "config.url",
+        section.url.clone(),
+        section.url_file.as_deref(),
+    )?
+    .filter(|url: &SecretUrl| !url.expose().trim().is_empty())
+    .ok_or_else(|| Error::Missing {
+        key: String::from("config.url"),
+    })?;
+    let key = if section.url_file.is_some() {
+        "config.url_file"
+    } else {
+        "config.url"
+    };
+    let Ok(connection) = ConnectionString::parse(&url) else {
         return Err(RevisionsFault::Url { key }.into());
-    }
+    };
+    crate::config::postgres::verified(key, &url, &connection, profile)?;
     Ok(url)
 }
 

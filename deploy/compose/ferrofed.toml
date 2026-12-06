@@ -293,12 +293,12 @@ max_onward_lifetime = "1h"
 # contact-point issuer ([[federation.contact_point]]) and the
 # postgres backend of [stored_queries] need it, and the gateway refuses to
 # start without it then. Give it a database and a role of its own, never a
-# CDR's. The connection string is a secret and must set sslmode=require: the
-# store is reached over TLS under every profile.
+# CDR's. The connection string is a secret and, to a host on the network,
+# sets sslmode=verify-full with sslrootcert, the CA the database's certificate
+# chains to (or system for the platform's roots), under every profile.
 # https://ferrofed.eu/docs/operate/store.html
 # [store]
-# url_file = "/run/secrets/ferrofed/store-url"   # postgres://ferrofed@db.example.org:5432/ferrofed?sslmode=require
-# ca_file = "/run/secrets/ferrofed/store-ca.pem"  # optional; the platform's roots otherwise
+# url_file = "/run/secrets/ferrofed/store-url"   # postgres://ferrofed@db.example.org:5432/ferrofed?sslmode=verify-full&sslrootcert=/run/secrets/ferrofed/store-ca.pem
 # max_connections = 4
 # timeout = "10s"
 # sweep_interval = "1min"

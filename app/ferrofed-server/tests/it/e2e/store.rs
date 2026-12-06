@@ -3,7 +3,7 @@
 
 //! FerroFED's own store against a real PostgreSQL 19 serving TLS, one
 //! database per use on one server: it is reached over TLS under the CA
-//! `ca_file` names and refused under roots that do not hold it; two
+//! `sslrootcert` names and refused under roots that do not hold it; two
 //! replicas booting together over one empty database apply each migration
 //! once; a stored-query database of the earlier release boots with every
 //! definition held and every N44 refusal kept (§12.7); with the database
@@ -27,6 +27,7 @@ use ferrofed_server::store::{INDICATOR, Store};
 use ferrofed_server::stored::postgres::TABLE;
 use ferrofed_testkit::containers::database::PostgresTls;
 use ferrofed_testkit::containers::{self, database};
+use ferrohealth_secret::secret_url::SecretUrl;
 use http::{Request, StatusCode, header};
 use openehr_its::rest::generated::definition::StoredQuery;
 use serde::Deserialize;
@@ -39,8 +40,9 @@ use crate::support::{call, chain, error_body};
 const NAME: &str = "org.example::upgraded";
 
 /// The `[store]` table of the database `name` on `server`, its connection
-/// string and its CA written to files under `dir`, every connection and
-/// statement under the store's default `timeout`, as a deployment runs it.
+/// string and the CA its `sslrootcert` names written to files under `dir`,
+/// every connection and statement under the store's default `timeout`, as a
+/// deployment runs it.
 pub(crate) fn store_toml(
     server: &PostgresTls,
     name: &str,
@@ -49,11 +51,10 @@ pub(crate) fn store_toml(
     let ca = dir.join(format!("{name}-ca.pem"));
     std::fs::write(&ca, server.ca())?;
     let url = dir.join(format!("{name}-url"));
-    std::fs::write(&url, format!("{}\n", server.url(name)))?;
+    std::fs::write(&url, format!("{}\n", server.url(name, &ca)))?;
     Ok(format!(
-        "\n[store]\nurl_file = {}\nca_file = {}\nmax_connections = 2\n",
+        "\n[store]\nurl_file = {}\nmax_connections = 2\n",
         toml::Value::String(url.display().to_string()),
-        toml::Value::String(ca.display().to_string()),
     ))
 }
 
@@ -208,8 +209,14 @@ async fn the_store_is_reached_over_tls_under_its_ca_and_refused_under_other_root
         "a connection runs over TLS"
     );
 
+    let system = settings
+        .url
+        .expose()
+        .split_once("&sslrootcert=")
+        .map(|(verified, _)| format!("{verified}&sslrootcert=system"))
+        .ok_or("the URL names its roots")?;
     let untrusted = StoreSettings {
-        ca: None,
+        url: SecretUrl::new(system),
         ..settings
     };
     let refused = tokio::task::block_in_place(|| Store::open(&untrusted))

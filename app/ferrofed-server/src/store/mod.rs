@@ -90,7 +90,7 @@ impl Store {
     /// the TLS setup fails, the database cannot be reached in time, or a
     /// migration fails or finds a database a newer FerroFED migrated.
     pub fn open(settings: &StoreSettings) -> Result<Self, StoreError> {
-        let target = Target::new(&settings.url, settings.ca.as_deref(), settings.timeout)?;
+        let target = Target::new(&settings.url, settings.timeout)?;
         Connection::pool(&target, THREAD, prepare, settings.max_connections)
             .map(|connection| Self { connection })
     }

@@ -66,7 +66,6 @@ release adds meets the same rule.
 ```toml
 [store]
 url_file = "/run/secrets/ferrofed/store-url"   # or url = "...": the connection string, a secret
-ca_file = "/etc/ferrofed/store-ca.pem"         # optional: the CA the database's certificate is verified by
 max_connections = 4                            # 1 to 64
 timeout = "10s"                             # one connection, or one statement
 sweep_interval = "1min"                          # how often expired rows are deleted
@@ -74,8 +73,7 @@ sweep_interval = "1min"                          # how often expired rows are de
 
 | Key | Default | What it sets |
 |---|---|---|
-| `url`, `url_file` | none, one is required | the connection string, a URL (`postgres://ferrofed@db.example.org:5432/ferrofed?sslmode=require`) or libpq key/value pairs; a secret, read at boot and trimmed when it comes from the file, never both |
-| `ca_file` | the platform's trusted roots | a PEM file of the CA certificates the database's certificate is verified by, in place of the platform's roots |
+| `url`, `url_file` | none, one is required | the connection string, a URL (`postgres://ferrofed@db.example.org:5432/ferrofed?sslmode=verify-full&sslrootcert=/etc/ferrofed/store-ca.pem`) or libpq key/value pairs; a secret, read at boot and trimmed when it comes from the file, never both |
 | `max_connections` | `4` | how many connections the gateway opens, 1 to 64 |
 | `timeout` | `10s` | how long one connection, or one statement, may take, on the gateway and on the server alike; zero is refused |
 | `sweep_interval` | `1min` | how often the rows past their window are deleted; zero is refused |
@@ -89,21 +87,47 @@ connection string that does not parse is refused naming its key, never
 quoting the string. The startup banner, the log and `ferrofed report` never
 show the string. Changing `[store]` needs a restart.
 
-## TLS is required
+## The server is verified
 
-The store is reached over TLS under every profile, the development profile
-included. The connection string must set `sslmode=require`; a string that
-leaves `sslmode` unset or sets `disable` or `prefer` is refused by
-`config check`, the start and a reload, naming `store.url` or
-`store.url_file`:
+A store on a host on the network is reached over TLS with the server's
+certificate and host name verified, under every profile, the development
+profile included. The connection string sets `sslmode=verify-full` and
+`sslrootcert`, the PEM file of the CA certificates the database's
+certificate chains to, or `system` for the platform's roots:
 
 ```text
-store.url does not require TLS: FerroFED's store is reached over TLS under every profile; set sslmode=require
+postgres://ferrofed@db.example.org:5432/ferrofed?sslmode=verify-full&sslrootcert=/etc/ferrofed/store-ca.pem
+host=db.example.org user=ferrofed dbname=ferrofed sslmode=verify-full sslrootcert=system
 ```
 
-TLS uses rustls and always verifies the server's certificate, against
-`ca_file` when it is set and the platform's roots otherwise. A database that
-listens on a Unix socket alone cannot serve TLS, so give it a TCP listener.
+`require` encrypts but verifies nothing in libpq's terms, so a man in the
+middle who presents any certificate passes it (PostgreSQL 19
+documentation, section 32.19, Table 32.1). A string to a host on the
+network that leaves `sslmode` unset or sets `disable`, `prefer` or
+`require` is refused by `config check`, the start and a reload, naming
+`store.url` or `store.url_file` and the mode:
+
+```text
+store.url names sslmode=require, which does not verify the server's certificate and host name (PostgreSQL 19 documentation, section 32.19, Table 32.1); the production profile asks for sslmode=verify-full, a loopback host or a Unix socket, or the unverified-transport escape hatch to accept it
+```
+
+`verify-full` without `sslrootcert`, and an `sslrootcert` file that cannot
+be read or holds no PEM certificate, are refused the same way. `allow` and
+`verify-ca` are refused as a string the gateway does not read: its TLS,
+rustls, verifies a chain whenever it runs. A loopback host (`localhost`,
+`127.0.0.1`, `::1`) or a Unix socket crosses no network, so any `sslmode`
+is accepted for it. The rule and its message are the FerroHEALTH family's
+(`ferrohealth-config`); FerroFED applies it to the store under every
+profile and offers no escape hatch, so no switch accepts an unverified
+connection to a host on the network.
+
+`store.ca_file` is retired: `sslrootcert` names the CA. In 0.0.25 a
+configuration that still sets `store.ca_file` is refused naming its
+replacement:
+
+```text
+store.ca_file was replaced by the sslrootcert of store.url, the path of the PEM CA file (or system for the platform's roots) beside sslmode=verify-full
+```
 
 ## The session each connection opens
 
