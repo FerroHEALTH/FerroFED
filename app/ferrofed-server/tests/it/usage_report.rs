@@ -109,6 +109,7 @@ fn config(state_dir: &Path, endpoint: &str) -> Result<UsageReportSection, Box<dy
         endpoint: Endpoint::new(endpoint)?,
         state_dir: Some(state_dir.to_path_buf()),
         deployment: Deployment::Compose,
+        ..UsageReportSection::default()
     })
 }
 

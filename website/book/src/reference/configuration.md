@@ -2472,3 +2472,4 @@ The installation report to `FerroPULSE` (`[usage_report]`), on by default.
 | `endpoint` | string | `"https://report.ferropulse.eu/v1/report"` | `FERROFED__USAGE_REPORT__ENDPOINT` | The collector. |
 | `state_dir` | string | unset | `FERROFED__USAGE_REPORT__STATE_DIR` | The directory the instance id lives in; without one nothing is sent, since every restart would count as a new installation. |
 | `deployment` | `"helm"` or `"compose"` or `"binary"` or `"unknown"` | `"unknown"` | `FERROFED__USAGE_REPORT__DEPLOYMENT` | How the product is deployed. |
+| `min_version` | one of `"1.2"`, `"1.3"` | `"1.3"` | `FERROFED__USAGE_REPORT__MIN_VERSION` | The oldest TLS version the report speaks to the collector: `"1.3"` unless lowered to `"1.2"`, as for every other outbound table. |
