@@ -24,7 +24,8 @@
 //! the document list of the FHIR face (Regulation (EU) 2025/327 Annex II
 //! 2.1).
 //!
-//! Under MyHealth@EU transcoding the report meets [`MYHEALTH_EU_DISCHARGE`]:
+//! Under MyHealth@EU transcoding the report meets `eehrxf`'s
+//! [`MYHEALTH_EU_DISCHARGE`]:
 //! a procedure's code gains the SNOMED CT translation the terminology server
 //! returns, and one no translation reaches keeps its recorded coding beside
 //! the exceptional value [`OTHER`] (#2323).
@@ -34,8 +35,7 @@ use eehrxf::document::section::Section;
 use eehrxf::document::{Document, DocumentError};
 use eehrxf::mapping::Mapping;
 use eehrxf::mappings::HDR;
-use eehrxf::terminology::ehn::SNOMED_CT;
-use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE};
+use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_DISCHARGE};
 use ferrofed_registry::definition::{StoredDefinition, query_name};
 use fhir_types::r4::bundle::Bundle;
 use fhir_types::r4::coding::Coding;
@@ -78,10 +78,6 @@ const COURSE: &str = "sectionHospitalCourse";
 /// course the mapping carries (our own design).
 const COURSE_TEXT: &str = "The member's record holds no hospital course in a form the gateway writes; the member's own record holds the stay.";
 
-/// The IPS absent and unknown codes, which MyHealth@EU
-/// `eHDSIAbsentOrUnknownProcedure` draws on.
-const ABSENT_UNKNOWN: &str = "http://hl7.org/fhir/uv/ips/CodeSystem/absent-unknown-uv-ips";
-
 /// The HL7 v3 null flavors, which MyHealth@EU `eHDSIExceptionalValue` draws
 /// on.
 const NULL_FLAVOR: &str = "http://terminology.hl7.org/CodeSystem/v3-NullFlavor";
@@ -93,36 +89,30 @@ const NULL_FLAVOR: &str = "http://terminology.hl7.org/CodeSystem/v3-NullFlavor";
 // the v3-NullFlavor codes OTH, UNK and UNC; OTH is "the actual value is not a member of the set".
 pub const OTHER: (&str, &str, &str) = (NULL_FLAVOR, "OTH", "other");
 
-/// The binding of `Procedure.code`, required to
-/// `eHDSIProcedureWithExceptions`, whose members are SNOMED CT procedures,
-/// the IPS absent and unknown procedures and three null flavors.
-// NOTE: MyHealth@EU HDR 9.2.0 (build of 2026-12-04) composition-hdr-myhealtheu points its procedure
-// entries at Core 1.0.1 procedure-myhealtheu-core, which binds Procedure.code required to this set.
-pub const PROCEDURE_CODE: Binding = Binding {
-    element: "Procedure.code",
-    value_set: "http://fhir.ehdsi.eu/core/ValueSet/eHDSIProcedureWithExceptions",
-    systems: &[SNOMED_CT, ABSENT_UNKNOWN, NULL_FLAVOR],
-    targets: &[SNOMED_CT],
-};
-
-/// The required bindings a discharge report's codes are translated to meet:
-/// MyHealth@EU Core's, and [`PROCEDURE_CODE`].
-pub const MYHEALTH_EU_DISCHARGE: [Binding; 3] =
-    [MYHEALTH_EU_CORE[0], MYHEALTH_EU_CORE[1], PROCEDURE_CODE];
+/// The binding of `Procedure.code` in [`MYHEALTH_EU_DISCHARGE`], to
+/// `eHDSIProcedureWithExceptions`.
+fn procedure_binding() -> Option<&'static Binding> {
+    MYHEALTH_EU_DISCHARGE
+        .iter()
+        .find(|binding| binding.element == "Procedure.code")
+}
 
 /// Gives each procedure of `run` whose code carries no coding in a system
-/// [`PROCEDURE_CODE`] draws on the exceptional value [`OTHER`], beside
-/// its recorded coding, when `bindings` hold [`PROCEDURE_CODE`].
+/// the procedure binding of [`MYHEALTH_EU_DISCHARGE`] draws on, nor a null
+/// flavor, the exceptional value [`OTHER`] beside its recorded coding, when
+/// `bindings` hold that binding.
 fn exceptional(run: &mut Bundle, bindings: &[Binding]) {
-    if !bindings.contains(&PROCEDURE_CODE) {
+    let Some(binding) = procedure_binding().filter(|binding| bindings.contains(binding)) else {
         return;
-    }
+    };
+    // NOTE: eehrxf leaves the exceptional null flavors out of a binding's systems, since no source
+    // records a concept in them, and eHDSIProcedureWithExceptions holds them (MVC 9.1.0).
     let held = |coding: &Coding| {
         coding
             .system
             .as_ref()
             .and_then(|system| system.value.as_deref())
-            .is_some_and(|system| PROCEDURE_CODE.systems.contains(&system))
+            .is_some_and(|system| system == NULL_FLAVOR || binding.systems.contains(&system))
     };
     for entry in &mut run.entry {
         let Some(Resource::Procedure(procedure)) = entry.resource.as_mut() else {

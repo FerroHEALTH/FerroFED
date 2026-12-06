@@ -108,7 +108,7 @@ network that leaves `sslmode` unset or sets `disable`, `prefer` or
 `store.url` or `store.url_file` and the mode:
 
 ```text
-store.url names sslmode=require, which does not verify the server's certificate and host name (PostgreSQL 19 documentation, section 32.19, Table 32.1); the production profile asks for sslmode=verify-full, a loopback host or a Unix socket, or the unverified-transport escape hatch to accept it
+store.url names sslmode=require, which does not verify the server's certificate and host name; a host on the network asks for sslmode=verify-full (PostgreSQL 19 documentation, section 32.19, Table 32.1)
 ```
 
 `verify-full` without `sslrootcert`, and an `sslrootcert` file that cannot

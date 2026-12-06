@@ -43,9 +43,9 @@ use ferrohealth_smart::config::endpoint::{EndpointSection, RetrySection};
 use std::sync::Arc;
 
 use eehrxf::terminology::Terminology;
+use eehrxf::terminology::translation::MYHEALTH_EU_DISCHARGE;
 use eehrxf::terminology::translation::{Binding, MYHEALTH_EU_CORE, MYHEALTH_EU_LABORATORY};
 use ferrobridge_term::error::Error as TermError;
-use ferrofed_eehrxf::discharge::MYHEALTH_EU_DISCHARGE;
 use ferrofed_eehrxf::report::Written;
 use ferrofed_eehrxf::terminology::BridgeTerminology;
 use serde::{Deserialize, Serialize};
@@ -303,8 +303,8 @@ pub fn terminology(settings: Option<&TerminologySettings>) -> Result<Built, Term
 mod tests {
     use std::collections::BTreeMap;
 
+    use eehrxf::terminology::translation::MYHEALTH_EU_DISCHARGE;
     use eehrxf::terminology::translation::{MYHEALTH_EU_CORE, MYHEALTH_EU_LABORATORY};
-    use ferrofed_eehrxf::discharge::MYHEALTH_EU_DISCHARGE;
     use ferrofed_eehrxf::report::Written;
 
     use super::{TerminologyFault, Transcode, language_tag};
