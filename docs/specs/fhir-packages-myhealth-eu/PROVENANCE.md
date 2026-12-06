@@ -66,7 +66,7 @@ for their size (19 MB).
 - Licence: CC0-1.0: the license of the package manifest
 - Not redistributed: the script fetches it into `.vendor-cache/fhir-packages-myhealth-eu/`, which git
   ignores; this repository carries none of its content.
-- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU MVC package 10.1.0 and the Hospital Discharge Report 9.2.0 CI build of 2026-11-25 depend on.
+- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU MVC package 10.1.0 depends on.
 
 ### `hl7.fhir.uv.extensions.r4-5.4.1.tgz` (cache only, not redistributed)
 
@@ -76,7 +76,7 @@ for their size (19 MB).
 - Licence: CC0-1.0: the license of the package manifest
 - Not redistributed: the script fetches it into `.vendor-cache/fhir-packages-myhealth-eu/`, which git
   ignores; this repository carries none of its content.
-- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU Core 1.0.1 and Laboratory Report 9.2.0 CI builds of 2026-12-02 depend on.
+- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU Core 1.0.1 and Laboratory Report 9.2.0 CI builds of 2026-12-02 and the Hospital Discharge Report 9.2.0 CI build of 2026-12-04 depend on.
 
 ### `hl7.fhir.uv.xver-r5.r4-0.0.1-snapshot-2.tgz` (cache only, not redistributed)
 
