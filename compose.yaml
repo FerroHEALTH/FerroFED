@@ -1770,9 +1770,11 @@ configs:
         mkdir -p "/tls/$$service"
         cp -f "$$work/$$service.crt" "/tls/$$service/server.crt"
         cp -f "$$work/$$service.key" "/tls/$$service/server.key"
-        chown "$$owner" "/tls/$$service/server.crt" "/tls/$$service/server.key"
+        # chmod before chown: once postgres owns a file, root holds no CAP_FOWNER to
+        # change its mode.
         chmod 0644 "/tls/$$service/server.crt"
         chmod 0600 "/tls/$$service/server.key"
+        chown "$$owner" "/tls/$$service/server.crt" "/tls/$$service/server.key"
         echo "db-tls: a certificate for $$service"
       done
       cp -f "$$work/ca.pem" /ca/ca.pem
