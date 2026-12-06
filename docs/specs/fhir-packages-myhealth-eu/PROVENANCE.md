@@ -8,9 +8,9 @@ URL and the sha256 of its bytes. Never edit a file here: change the pins in
 the script and the pin-set digest in docs/VERSIONS.md, and re-run the script.
 
 - Pin-set digest (sha256 over the sorted `mode  file  url  sha256` lines of
-  the pins): `3268287edc16e49a0d28270787ec93fb8bd06ee3f0ef7f171ee437b1adfe2cee`
-- Fetched: 2026-11-25, with the User-Agent `ferrofed-vendor (scripts/vendor)`
-- Artefacts: 0 committed, 5 cache only, 0 needing
+  the pins): `3ba068611a2dcbc890f9b11a186aee60a0c0487520f90182d834a6f66b703275`
+- Fetched: 2026-12-06, with the User-Agent `ferrofed-vendor (scripts/vendor)`
+- Artefacts: 0 committed, 6 cache only, 0 needing
   manual retrieval
 - Files in this directory: 0 besides this one, each verbatim as the
   publisher serves it
@@ -66,7 +66,17 @@ for their size (19 MB).
 - Licence: CC0-1.0: the license of the package manifest
 - Not redistributed: the script fetches it into `.vendor-cache/fhir-packages-myhealth-eu/`, which git
   ignores; this repository carries none of its content.
-- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU Core 1.0.1, Laboratory Report 9.2.0 and Hospital Discharge Report 9.2.0 CI builds depend on.
+- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU MVC package 10.1.0 and the Hospital Discharge Report 9.2.0 CI build of 2026-11-25 depend on.
+
+### `hl7.fhir.uv.extensions.r4-5.4.1.tgz` (cache only, not redistributed)
+
+- Source: <https://packages.fhir.org/hl7.fhir.uv.extensions.r4/5.4.1>
+- Version: 5.4.1 (FHIR 4.0.1)
+- sha256: `6f8d9d176d3d84c7579892e3100fef8b51345e0f501bd6a85335a49ae4c761ac`
+- Licence: CC0-1.0: the license of the package manifest
+- Not redistributed: the script fetches it into `.vendor-cache/fhir-packages-myhealth-eu/`, which git
+  ignores; this repository carries none of its content.
+- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU Core 1.0.1 and Laboratory Report 9.2.0 CI builds of 2026-12-02 depend on.
 
 ### `hl7.fhir.uv.xver-r5.r4-0.0.1-snapshot-2.tgz` (cache only, not redistributed)
 
