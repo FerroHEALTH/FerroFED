@@ -388,9 +388,7 @@ services:
       - ferroehr-db-tls:/tls/ferroehr-postgres
       - ferropix-db-tls:/tls/ferropix-postgres
       - db-ca:/ca
-    read_only: true
-    tmpfs:
-      - /tmp
+    # NOT read_only: Compose refuses an inline config in a read-only service.
     cap_drop: [ALL]
     cap_add: [CHOWN]
     security_opt:
