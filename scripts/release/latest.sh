@@ -37,7 +37,7 @@ highest() {
 
 run() {
   local version="${1#v}" remote="${2:-origin}" refs top
-  printf '%s\n' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' || usage
+  grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<< "$version" || usage
   case "$version" in
   *-*)
     echo false

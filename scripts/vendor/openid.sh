@@ -56,7 +56,7 @@ for entry in "${documents[@]}"; do
   say "fetching $item"
   corpus_fetch_pinned "$item" "$tmp/$file"
   # The notice wraps differently in each rendering, so lines are joined first.
-  tr '\n' ' ' < "$tmp/$file" | grep -qF "$notice" \
+  grep -qF "$notice" < <(tr '\n' ' ' < "$tmp/$file") \
     || die "$item no longer carries the OpenID Foundation copyright licence"
   pin="$(corpus_pin_cell "$item")"
   rows="$rows

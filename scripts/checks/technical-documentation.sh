@@ -234,7 +234,7 @@ check_changes() {
   fi
   changed="$(git diff --name-only "$tag" -- "${COMPONENTS[@]}")"
   for component in "${PUBLISHED[@]}"; do
-    if git diff "$tag" -- Cargo.toml | grep -Eq "^[-+]$component = "; then
+    if grep -Eq "^[-+]$component = " < <(git diff "$tag" -- Cargo.toml); then
       changed="${changed:+$changed
 }Cargo.toml ($component)"
     fi
