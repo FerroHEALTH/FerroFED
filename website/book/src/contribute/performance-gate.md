@@ -265,14 +265,23 @@ so after 29,630 records the spool was full and FerroPIX refused every ITI-83.
 The quickstart now runs an audit sink beside FerroPIX
 ([The quickstart](../operate/container.md#the-quickstart)).
 
+When the head changes a sibling service, the base starts its own copy of
+that service's group beside the head's, so the runner carries two stacks.
+The gate then says, in its output, in the job summary and as a warning, that
+the run is not comparable with a run on one stack and names the base's own
+services. The head is still judged against the base, which met the same
+runner, but the absolute figures are not a capacity figure
+([#2313](https://github.com/FerroHEALTH/FerroFED/issues/2313)).
+
 The job summary names the base commit, the head's idle limits, and per
 metric the base, the head, their ratio, the tolerance, the floor, the
 threshold and in how many pairs the head breached. Requests the head
 answered other than expected fail the gate; those the base answered other
 than expected, such as a route the change adds, are notes. Each attempt
 uploads its reports as `perf-report-attempt-<n>`: the JSON reports under
-`target/perf/`, the four gateways' logs, the compose and seed logs, the base
-commit and `base.md`, the line naming the base, so `ferrohealth-perf compare --report target/perf/latest.json`
+`target/perf/`, the four gateways' logs, the compose and seed logs, the log
+of every FerroPIX and FerroEHR container from its start (cut at its end, and
+marked, past 64 MiB), the base commit and `base.md`, the line naming the base, so `ferrohealth-perf compare --report target/perf/latest.json`
 judges a report again without a gateway.
 
 The tool exits 0 for a pass, 1 for a breach or a request answered other
