@@ -121,13 +121,8 @@ is accepted for it. The rule and its message are the FerroHEALTH family's
 profile and offers no escape hatch, so no switch accepts an unverified
 connection to a host on the network.
 
-`store.ca_file` is retired: `sslrootcert` names the CA. In 0.0.25 a
-configuration that still sets `store.ca_file` is refused naming its
-replacement:
-
-```text
-store.ca_file was replaced by the sslrootcert of store.url, the path of the PEM CA file (or system for the platform's roots) beside sslmode=verify-full
-```
+`sslrootcert` names the CA. `store.ca_file`, which 0.0.25 retired, is an
+unknown key from 0.0.26 on, and the strict load refuses it as one.
 
 ## The session each connection opens
 

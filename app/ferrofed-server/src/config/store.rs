@@ -28,7 +28,6 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use ferrohealth_config::removed::Removed;
 use ferrohealth_secret::file::read_secret;
 use ferrohealth_secret::secret_url::SecretUrl;
 use serde::Deserialize;
@@ -64,10 +63,6 @@ pub struct Store {
     pub url: Option<SecretUrl>,
     /// A file holding [`Store::url`], read at boot.
     pub url_file: Option<PathBuf>,
-    /// Retired in 0.0.25: the connection string's `sslrootcert` names the
-    /// CA (`config::retired`).
-    #[cfg_attr(feature = "schema", schemars(skip))]
-    pub ca_file: Removed,
     /// How many connections the gateway opens to the database, 1 to
     /// [`MAX_CONNECTIONS`].
     pub max_connections: usize,
@@ -84,7 +79,6 @@ impl Default for Store {
         Self {
             url: None,
             url_file: None,
-            ca_file: Removed::default(),
             max_connections: 4,
             timeout: units::Duration::from_secs(10),
             sweep_interval: units::Duration::from_mins(1),
