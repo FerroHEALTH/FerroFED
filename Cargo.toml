@@ -353,9 +353,9 @@ ferrohealth-ui = "=0.6.11"
 # read from its standard claims, the SMART on openEHR grant rules over the
 # grammar it re-exports, the refusal statuses and challenges, and the onward
 # and service credentials. It checks tokens and never issues them. Required by
-# a caret range, as the IHE crates; 0.41.1 is the release on
-# ferrohealth-server 0.16 (#2303). Verified against crates.io on 2026-12-05.
-ferrohealth-smart = { version = "0.41.1", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
+# a caret range, as the IHE crates; 0.41.3 checks a token's signature
+# before it reads any segment of it. Verified against crates.io on 2026-12-07.
+ferrohealth-smart = { version = "0.41.3", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
 # The secret and redaction types of FerroHEALTH/FerroSYS (#1397): `Secret`,
 # `WriteOnly` and `SecretUrl`, which never render a credential, and the
 # key-or-file rule every `<key>_file` sibling is read by. Pinned exactly, as

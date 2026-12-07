@@ -1,1 +1,0 @@
-- The gateway takes the `openehr-*` crates at 0.8.1, `ihe-iti` and `nl-generic-functions` 0.38.1 and `ferrohealth-telemetry` 0.6.3, and its start banner names the `openehr-*` family at 0.8.1. The console joins the lines it queued at each wake into one write and drains them when it stops. `openehr-federation` moves to 0.0.73 with no change to its API.
