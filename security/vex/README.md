@@ -46,6 +46,7 @@ later.
 |---|---|---|
 | `rust-advisories.openvex.json` | The Rust dependency advisories the advisory gate accepts. Each statement carries a `ferrofed:reachability` block (our own extension; OpenVEX defines none) naming the crates the affected package is reached through. | **generated** |
 | `console-cookie.openvex.json` | GHSA-8wcq-xq25-7fhm (RUSTSEC-2026-0594) in `cookie` before 0.18.3, for the operator console images released before 0.0.21: not affected, since the console never forks (#1960). | by hand |
+| `serde-json.openvex.json` | RUSTSEC-2026-0649 and RUSTSEC-2026-0650 in `serde_json` before 1.0.157, for the server binary and both images up to 0.0.25: affected, since the `raw_value` feature is compiled in and an unverified bearer token reaches a `serde_json::Value` (#2349). The action is the upgrade to the next release. | by hand |
 
 There is no document for the base image's packages. The release scans have
 reported no finding in `gcr.io/distroless/static-debian13`; when one does, it
