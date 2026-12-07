@@ -14,7 +14,9 @@
 //! specification governs this: the family's rule of 2026-11-09, read through
 //! `ferrohealth_config::removed`.
 
-use ferrohealth_config::removed::{Removals, RemovedKeys, Retired};
+#[cfg(test)]
+use ferrohealth_config::removed::Retired;
+use ferrohealth_config::removed::{Removals, RemovedKeys};
 
 use crate::config::Config;
 
@@ -24,19 +26,11 @@ use crate::config::Config;
 /// (FerroHEALTH/FerroSYS#339). The workspace version moves only at the cut,
 /// so the first pull request after each cut moves this on, and
 /// `preparing_names_the_coming_release` fails until it does.
-pub const PREPARING: &str = "0.0.25";
-
-/// `[store] ca_file`, which the `sslrootcert` of the store's connection
-/// string replaced (#2324).
-pub const STORE_CA_FILE: Retired = Retired::replaced(
-    "store.ca_file",
-    "the sslrootcert of store.url, the path of the PEM CA file (or system for the platform's roots) beside sslmode=verify-full",
-    "0.0.25",
-);
+pub const PREPARING: &str = "0.0.26";
 
 /// Every declaration of this module, for the one-release check.
 #[cfg(test)]
-const ALL: &[Retired] = &[STORE_CA_FILE];
+const ALL: &[Retired] = &[];
 
 /// Refuses every retired key `config` sets, all at once.
 ///
@@ -44,12 +38,8 @@ const ALL: &[Retired] = &[STORE_CA_FILE];
 ///
 /// [`RemovedKeys`] naming each retired key the sources set with its
 /// replacement.
-pub fn check(config: &Config) -> Result<(), RemovedKeys> {
-    let mut removals = Removals::new();
-    if let Some(store) = &config.store {
-        removals.check(store.ca_file, &STORE_CA_FILE);
-    }
-    removals.finish()
+pub fn check(_config: &Config) -> Result<(), RemovedKeys> {
+    Removals::new().finish()
 }
 
 #[cfg(test)]

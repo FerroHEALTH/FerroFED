@@ -332,12 +332,9 @@ fn the_bounds_and_the_sslrootcert_are_held_to_their_rules() -> TestResult {
         )),
         &BTreeMap::new(),
     );
-    let refused = removed.err().ok_or("store.ca_file is refused at load")?;
     assert!(
-        matches!(&refused, ConfigError::Retired(keys)
-            if keys.removals().iter().any(|removal| removal.key() == "store.ca_file"
-                && removal.replacement().is_some_and(|by| by.contains("sslrootcert")))),
-        "store.ca_file is refused naming sslrootcert: {refused:?}"
+        removed.as_ref().err().and_then(crate::support::refused_key) == Some("store.ca_file"),
+        "store.ca_file, retired in 0.0.25, is an unknown key: {removed:?}"
     );
     assert_eq!(MAX_CONNECTIONS, held.max_connections.get());
     assert_eq!(Duration::from_millis(2500), held.timeout);
