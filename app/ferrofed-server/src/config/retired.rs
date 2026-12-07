@@ -6,7 +6,7 @@
 //!
 //! Each section keeps a retired key as a
 //! [`Removed`](ferrohealth_config::removed::Removed) field and this module
-//! declares it once as a [`Retired`],
+//! declares it once as a [`Retired`](ferrohealth_config::removed::Retired),
 //! with the release that retired it.
 //! [`check`] refuses every one the sources set, all at once, each naming
 //! its replacement. The release after it deletes the field and the
