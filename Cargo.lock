@@ -1127,12 +1127,12 @@ dependencies = [
 
 [[package]]
 name = "ehds-logging"
-version = "0.43.0"
+version = "0.44.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d53495ec5eb6705a4c887e3d3f7e195303c795266dd0eaca3ada96fc7b5b25cf"
+checksum = "3b600060d9c7bb78fa8d37eb1c6082d6492d1599a797c0954a0b8d291114b304"
 dependencies = [
  "async-trait",
- "ihe-atna",
+ "ihe-atna 0.44.1",
  "jiff 1.0.3",
  "schemars 1.2.3",
  "secrecy",
@@ -1418,7 +1418,7 @@ dependencies = [
  "ferrohealth-smart",
  "fhir-types",
  "http",
- "ihe-atna",
+ "ihe-atna 0.44.1",
  "ihe-iti",
  "jiff 1.0.3",
  "nl-generic-functions",
@@ -1503,7 +1503,7 @@ dependencies = [
  "ferrohealth-usage-report",
  "fhir-types",
  "http",
- "ihe-atna",
+ "ihe-atna 0.44.1",
  "ihe-iti",
  "ipnet",
  "jiff 1.0.3",
@@ -1574,7 +1574,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
- "ihe-atna",
+ "ihe-atna 0.44.1",
  "ihe-iti",
  "jiff 1.0.3",
  "jsonwebtoken",
@@ -2577,6 +2577,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ihe-atna"
+version = "0.44.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "33e2794875ec5818c857c75a928f484f6cccb0df25b3106fe68b1af8649f1992"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "crc32fast",
+ "ferrohealth-secret",
+ "fhir-types",
+ "http",
+ "jiff 1.0.3",
+ "quick-xml",
+ "rustls",
+ "secrecy",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "ihe-iti"
 version = "0.38.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2587,7 +2611,7 @@ dependencies = [
  "fhir-search",
  "fhir-types",
  "http",
- "ihe-atna",
+ "ihe-atna 0.43.0",
  "jiff 1.0.3",
  "quick-xml",
  "reqwest",
