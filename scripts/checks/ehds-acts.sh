@@ -24,7 +24,7 @@
 # `watched` when it rests on one of the WATCHED_ARTICLES.
 #
 # Have your say: every initiative the register finds for "European Health
-# Data Space", and the stage and the published publications of each one
+# Data Space" at any of FEEDBACK_STATUSES, and the stage and the published publications of each one
 # WATCHED_INITIATIVES records. An initiative the register lists that
 # KNOWN_INITIATIVES does not prints a NEW-INITIATIVE line, and a watched one
 # at another stage a MOVED line. A stage does not move when a draft opens
@@ -50,6 +50,9 @@ readonly UA=ferrofed-pin-check
 readonly SPARQL=https://publications.europa.eu/webapi/rdf/sparql
 readonly REGISTER=https://ec.europa.eu/info/law/better-regulation/brpapi
 readonly VENDOR_SCRIPT=scripts/vendor/eu.sh
+# The feedback statuses the register's search form offers. A keyword search
+# answers 406 without one, so the search is read once per status.
+readonly FEEDBACK_STATUSES="OPEN CLOSED UPCOMING DISABLED"
 
 # One "CELEX<TAB>label" record per line: a Regulation whose acts, amendments
 # and corrigenda are read, and the label a NEW-ACT line names it by.
@@ -409,13 +412,30 @@ else
   classify_acts "$(known_acts "$VENDOR_SCRIPT")" <<< "$acts" || status=1
 fi
 
-if ! search="$(curl --fail --silent --show-error --max-time 120 --get --user-agent "$UA" \
-  --data-urlencode 'text=European Health Data Space' --data-urlencode size=100 --data-urlencode language=EN \
-  "$REGISTER/searchInitiatives" \
-  | jq --raw-output --exit-status '.initiativeResultDtoPage
-      | if .totalElements > (.content | length) then error("the result spans more than one page") else . end
-      | .content[] | [(.id | floor | tostring), (.shortTitle // "-" | gsub("[\t\n]+"; " "))] | @tsv' 2>&1)"; then
-  printf 'UNREADABLE Have your say: the initiatives could not be read from %s (%s)\n' "$REGISTER" "$search"
+search=""
+unsearched=""
+for feedback in $FEEDBACK_STATUSES; do
+  # A feedback status outside FEEDBACK_STATUSES is one no search reads, so an
+  # initiative at it would be missing, not known to be absent.
+  if ! page="$(curl --fail --silent --show-error --max-time 120 --get --user-agent "$UA" \
+    --data-urlencode 'text=European Health Data Space' --data-urlencode size=100 --data-urlencode language=EN \
+    --data-urlencode "feedbackStatus=$feedback" "$REGISTER/searchInitiatives" \
+    | jq --raw-output --arg known "$FEEDBACK_STATUSES" '.initiativeResultDtoPage
+        | if .totalElements > (.content | length) then error("the result spans more than one page") else . end
+        | ([.content[].currentStatuses[]?.receivingFeedbackStatus // empty | select(. != "")] - ($known | split(" "))) as $other
+        | if ($other | length) > 0 then error("feedback status \($other | unique | join(", ")) is not searched") else . end
+        | .content[] | [(.id | floor | tostring), (.shortTitle // "-" | gsub("[\t\n]+"; " "))] | @tsv' 2>&1)"; then
+    unsearched="feedback status $feedback ($page)"
+    break
+  fi
+  search="$search$page"$'\n'
+done
+# A status with no initiative is an empty answer; all four empty is a search
+# that no longer reads the Regulation's initiatives.
+search="$(awk -F'\t' 'NF && !seen[$1]++' <<< "$search")"
+[[ -n "$unsearched" || -n "$search" ]] || unsearched="no feedback status returned an initiative"
+if [[ -n "$unsearched" ]]; then
+  printf 'UNREADABLE Have your say: the initiatives could not be read from %s, %s\n' "$REGISTER" "$unsearched"
   unreadable=1
 else
   records=""
