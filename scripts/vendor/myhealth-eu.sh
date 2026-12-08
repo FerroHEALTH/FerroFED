@@ -115,9 +115,9 @@ pinned_corpus ehdsi-laboratory "MyHealth@EU Laboratory Report" \
 from the HL7 Europe Laboratory Report, canonical
 \`http://fhir.ehdsi.eu/laboratory\`, committed under CC0-1.0." "" "$read_by"
 
-pin commit myhealth.eu.fhir.hdr-9.2.0.tgz "9.2.0, CI build (FHIR 4.0.1, 2026-12-04)" \
+pin commit myhealth.eu.fhir.hdr-9.2.0.tgz "9.2.0, CI build (FHIR 4.0.1, 2026-12-07)" \
   "$ci/hdr/package.tgz" \
-  a56f7bba0da6633ff5f96ebf352a98e551579506897726c83ebdb9fda92acf21 "$cc0" "$ci_build"
+  0e1e0f7c55e0756b6d6bae464384a5d879d7e01636accb97b9192568ff3f607e "$cc0" "$ci_build"
 pinned_corpus ehdsi-hdr "MyHealth@EU Hospital Discharge Report" \
   "the MyHealth@EU Hospital Discharge Report FHIR IG myhealth.eu.fhir.hdr" \
   "The MyHealth@EU Hospital Discharge Report service on FHIR, derived from the HL7 Europe Hospital Discharge Report, canonical
