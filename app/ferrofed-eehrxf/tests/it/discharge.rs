@@ -299,7 +299,7 @@ async fn a_written_discharge_report_conforms_to_bundle_eu_hdr() -> TestResult {
     Ok(())
 }
 
-// NOTE: MyHealth@EU HDR 9.2.0 (build of 2026-12-04) binds Procedure.code required to
+// NOTE: MyHealth@EU HDR 9.2.0 (build of 2026-12-07) binds Procedure.code required to
 // eHDSIProcedureWithExceptions, so the report the lane validates is the one transcoded for it.
 #[tokio::test]
 async fn a_report_transcoded_for_myhealth_eu_conforms_to_bundle_eu_hdr_and_is_emitted() -> TestResult

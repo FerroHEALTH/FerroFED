@@ -9,7 +9,7 @@ the script and the pin-set digest in docs/VERSIONS.md, and re-run the script.
 
 - Pin-set digest (sha256 over the sorted `mode  file  url  sha256` lines of
   the pins): `3ba068611a2dcbc890f9b11a186aee60a0c0487520f90182d834a6f66b703275`
-- Fetched: 2026-12-06, with the User-Agent `ferrofed-vendor (scripts/vendor)`
+- Fetched: 2026-12-08, with the User-Agent `ferrofed-vendor (scripts/vendor)`
 - Artefacts: 0 committed, 6 cache only, 0 needing
   manual retrieval
 - Files in this directory: 0 besides this one, each verbatim as the
@@ -76,7 +76,7 @@ for their size (19 MB).
 - Licence: CC0-1.0: the license of the package manifest
 - Not redistributed: the script fetches it into `.vendor-cache/fhir-packages-myhealth-eu/`, which git
   ignores; this repository carries none of its content.
-- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU Core 1.0.1 and Laboratory Report 9.2.0 CI builds of 2026-12-02 and the Hospital Discharge Report 9.2.0 CI build of 2026-12-04 depend on.
+- Note: The registry tarball as served, kept in the cache for its size. The version the MyHealth@EU Core 1.0.1 and Laboratory Report 9.2.0 CI builds of 2026-12-02 and the Hospital Discharge Report 9.2.0 CI build of 2026-12-07 depend on.
 
 ### `hl7.fhir.uv.xver-r5.r4-0.0.1-snapshot-2.tgz` (cache only, not redistributed)
 
