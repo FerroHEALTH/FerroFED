@@ -76,9 +76,9 @@ openehr-federation = { path = "crates/openehr-federation", version = "0.0.73" }
 # The shared audit library of the family, published from FerroHEALTH/FerroAUDIT
 # and required by a caret range: the ATNA ITI-20 sender and the BALP AuditEvent
 # (ihe-atna), and the EHDS logging component (ehds-logging), on the line
-# ihe-iti 0.39 builds on (#2357). Verified against crates.io on 2026-12-08.
-ihe-atna = { version = "0.44.1", default-features = false }
-ehds-logging = { version = "0.44.1", default-features = false }
+# ihe-iti 0.40 builds on (#2362). Verified against crates.io on 2026-12-08.
+ihe-atna = { version = "0.45.0", default-features = false }
+ehds-logging = { version = "0.45.0", default-features = false }
 # The European interoperability software component of Regulation (EU)
 # 2025/327 (Art 2(2)(n)), published from FerroHEALTH/FerroBRIDGE since the
 # owner decision of 2026-10-28 (#813). Like every FerroBRIDGE crate here it
@@ -256,12 +256,12 @@ openehr-mapping-core = "0.12.0"
 # The IHE identity profiles (PIXm, PDQm, mCSD, PMIR, XCPD, with their audit
 # records behind `balp` and `atna`), owned and published by FerroHEALTH/FerroPIX
 # since #367 and required by a caret range, at the release on
-# ferrohealth-smart 0.41 and ihe-atna 0.40 (#2303).
-ihe-iti = "0.39.1"
+# ihe-atna 0.45 (#2362).
+ihe-iti = "0.40.0"
 # The Dutch Generic Functions (NVI, Mitz, LRZa and the Nuts grant), owned and
 # published by FerroHEALTH/FerroPIX since #367 and required by a caret range, at
-# the release on ihe-iti 0.36 (#2303).
-nl-generic-functions = "0.39.1"
+# the release on ihe-iti 0.40 (#2362).
+nl-generic-functions = "0.40.0"
 # The FHIR package archive (an npm tarball, gzip over tar) the testkit reads
 # the vendored packages from (#684): flate2 on its pure-Rust backend, at the
 # version tower-http already locks, and tar without the extended attributes.
