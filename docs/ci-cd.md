@@ -543,13 +543,16 @@ The family holds every pull-request run and every merge-group run of
 request already ran the full suite on the same change, and queues of about
 ten entries fell out at the 60-minute check timeout when every group ran it
 again. In a merge group `ci.yml` runs `lint`, `guards`, `rustfmt`,
-`fuzz-lockfile`, `cargo-deny` and `test` in smoke mode: every test target
+`fuzz-lockfile`, `cargo-deny`, `clippy`, the feature lints and `test` in
+smoke mode: every test target
 of the workspace compiled with every feature in the dev profile, only the
 unit tests (`--lib --bins`) run, no integration suite or doctest. The
 compile stays in the queue: two pull requests that each passed alone can
-break a test binary together. Clippy, the binding tests, e2e, the conformance report,
-the FHIR Validator, release-compose, rustdoc, msrv, the feature lints, the
-console build, the journeys, the publish dry run and the performance gate
+break a test binary together, and clippy and the feature lints run there for
+the same reason (owner decision 2026-12-09, #2366, after two pull requests
+that each passed clippy put a lint failure on FerroEHR's `main`). The binding
+tests, e2e, the conformance report, the FHIR Validator, release-compose,
+rustdoc, msrv, the console build, the journeys, the publish dry run and the performance gate
 are skipped at job level, so they start no runner, and run on the pull
 request and on every push to `main`. `conclusion` keeps its name and reads
 a skipped lane as a pass, so it judges the merge group on the light set and
