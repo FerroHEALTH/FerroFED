@@ -95,10 +95,6 @@ pub(in crate::fhir) async fn dispense(asked: Asked, body: Bytes) -> Response {
 ///
 /// The answer to a category the deployment does not serve, a body that is
 /// no FHIR JSON text, or one [`unread_answer`] refuses.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) fn received<'a>(
     state: &AppState,
     headers: &http::HeaderMap,
@@ -154,10 +150,6 @@ static MPD: LazyLock<Result<Mpd, DatasetError>> = LazyLock::new(|| {
 ///
 /// The `400` answer of a header that is no list of endpoint ids, or that
 /// names one the registry does not hold, with nothing sent.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 fn targeted(
     federation: &Federation,
     headers: &http::HeaderMap,

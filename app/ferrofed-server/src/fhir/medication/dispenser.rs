@@ -54,10 +54,6 @@ pub(crate) const DISCARD_REFUSED: &str = "discard-refused";
 /// # Errors
 ///
 /// `403` [`UNPERMITTED`] with `ERROR_SEC_GENERIC`.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) fn may_dispense(caller: &Caller) -> Result<(), Response> {
     let Some(external) = caller.asserted() else {
         return Ok(());
@@ -125,10 +121,6 @@ pub(super) async fn record(
 ///
 /// `403` [`DISCARD_REFUSED`] with `ERROR_ED_DISCARD_FAILED`, and the
 /// internal error when the store cannot be asked.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) async fn may_discard(
     state: &AppState,
     caller: &Caller,

@@ -41,10 +41,6 @@ use crate::facade::receive::refusal::{self, refused};
 /// The [`Response`] of a composition that cannot carry the mark, or of a
 /// representative the token names by nothing, by the patient's identifier
 /// or by its own `sub`, with nothing sent to any member.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) fn mark(
     mut prepared: Prepared,
     (conveyance, caller): (&Conveyance, &Caller),
@@ -93,10 +89,6 @@ fn in_person(conveyance: &Conveyance) -> bool {
 /// The [`Response`] of a representative named by nothing, or by a value
 /// that names the patient: one of `withheld`, or for an actor the `Patient`
 /// token's own `sub`.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 fn representative(
     representation: &Representation,
     caller: &Caller,
