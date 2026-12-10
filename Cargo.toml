@@ -353,8 +353,9 @@ ferrohealth-ui = "=0.6.11"
 # grammar it re-exports, the refusal statuses and challenges, and the onward
 # and service credentials. It checks tokens and never issues them. Required by
 # a caret range, as the IHE crates; 0.41.3 checks a token's signature
-# before it reads any segment of it. Verified against crates.io on 2026-12-07.
-ferrohealth-smart = { version = "0.41.3", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
+# before it reads any segment of it, and 0.41.4 hands the listener's client
+# certificate to the gate. Verified against crates.io on 2026-12-10.
+ferrohealth-smart = { version = "0.41.4", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
 # The secret and redaction types of FerroHEALTH/FerroSYS (#1397): `Secret`,
 # `WriteOnly` and `SecretUrl`, which never render a credential, and the
 # key-or-file rule every `<key>_file` sibling is read by. Pinned exactly, as
@@ -373,9 +374,9 @@ ferrohealth-session = { version = "=0.39.0", default-features = false }
 # into one typed tree, with where each key came from and the merged table the
 # configuration revisions record. Pinned exactly, as a product pins every
 # family crate; 0.5.1 carries the family's PostgreSQL transport rule,
-# `libpq::judge_transport` (#2324), and 0.5.2 its refusal in a neutral
-# message (#2328).
-ferrohealth-config = "=0.5.2"
+# `libpq::judge_transport` (#2324), 0.5.2 its refusal in a neutral
+# message (#2328); 0.5.3 adds `libpq::judge_transport_strict`.
+ferrohealth-config = "=0.5.3"
 # The health family of FerroHEALTH/FerroSYS (#1397): the readiness
 # document, and with `registry` the indicators and the lifecycle the gateway
 # runs. Pinned exactly, at the version ferrohealth-server requires.
@@ -388,20 +389,21 @@ ferrohealth-health = { version = "=0.1.1", default-features = false }
 # revocation check of an eHDSI link. Pinned exactly, as a product pins every
 # family crate, at the release ferrohealth-smart 0.41 requires (#2303);
 # 0.16.3 asks the revocation sources over the family TLS and gives the
-# healthcheck its listener's versions.
-ferrohealth-server = { version = "=0.16.3", default-features = false }
+# healthcheck its listener's versions, and 0.16.5 installs the family TLS
+# provider as the process default in the run path.
+ferrohealth-server = { version = "=0.16.5", default-features = false }
 # The telemetry of FerroHEALTH/FerroSYS (#1397): the `[telemetry]` section,
 # the console, the panic line, the request log with the HTTP server metrics,
 # and the one OpenTelemetry provider read by Prometheus and pushed over OTLP.
 # Pinned exactly, as a product pins every family crate, at the release on
 # ferrohealth-config 0.5 (#2124).
-ferrohealth-telemetry = { version = "=0.6.3", default-features = false }
+ferrohealth-telemetry = { version = "=0.6.4", default-features = false }
 # The installation report of FerroHEALTH/FerroSYS to FerroPULSE (#1397): the
 # `[usage_report]` section, envelope v2, the instance id, the window and the
 # reporter. Pinned exactly, as a product pins every family crate, at the
-# release that speaks TLS 1.3 alone to the collector unless
-# `[usage_report] min_version` lowers it.
-ferrohealth-usage-report = { version = "=0.8.0", default-features = false }
+# release on ferrohealth-server 0.16.5; it speaks TLS 1.3 alone to the
+# collector unless `[usage_report] min_version` lowers it.
+ferrohealth-usage-report = { version = "=0.9.1", default-features = false }
 # The console's string catalogs (#1162): Project Fluent messages embedded at
 # build time from app/ferrofed-console/locales/, the crate and version
 # ferrohealth-ui catalogs its own words with, so one locale drives both.
