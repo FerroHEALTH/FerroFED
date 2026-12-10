@@ -1147,6 +1147,37 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # FerroFED's own PostgreSQL store once more on PostgreSQL 18, the oldest
+  # release the stores accept (FERROFED_E2E_POSTGRES): the e2e cases that
+  # start the store's database, budgets included; the e2e job runs them on
+  # 19, the default. No specification governs it: our own design.
+  e2e-pg18:
+    name: e2e (PostgreSQL 18 store)
+    needs: detect
+    if: github.event_name != 'merge_group' && needs.detect.outputs.cargo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      FERROFED_E2E: "1"
+      FERROFED_E2E_POSTGRES: "18"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-shared-key: e2e
+          cache-save-if: "false"
+      - uses: ./.github/actions/fhir-packages
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-nextest
+      - run: >-
+          cargo nextest run --profile ci --locked --workspace --all-features
+          -E 'test(/^e2e::(store|store_queue|stored_postgres|revisions_postgres|emergency|anomaly|dpop_replay|discard|face_ids|budget|loop_budget|national)::/)'
+
   # The differential run against the reference implementation (#94, #2279;
   # no specification governs it: our own design), on a runner of its own.
   # It compares answers under a four-second per-node timeout, so it does not
@@ -1803,6 +1834,7 @@ jobs:
       - binding-tests
       - e2e
       - e2e-differential
+      - e2e-pg18
       - perf
       - instructions
       - conformance-report

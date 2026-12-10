@@ -31,6 +31,7 @@ use ferrofed_operator_api::revision::{Current, Revision, RevisionId, Signed};
 
 use crate::revision::{Corruption, Draft, RevisionStore, Saved, StoreError, Swapped};
 use crate::store::connection::{Connection, Statement, Work};
+use crate::store::server_version;
 
 /// The table of revisions, qualified by its schema.
 pub const TABLE: &str = "ferrofed.config_revision";
@@ -323,10 +324,12 @@ fn prepare_revisions(client: &mut Client) -> Statement<'_, ()> {
     Box::pin(prepare(client))
 }
 
-/// Creates the tables when absent and records the layout's version, in one
-/// transaction under the advisory lock; a newer version is refused and the
-/// transaction rolled back.
+/// Refuses a server older than PostgreSQL 18, then creates the tables when
+/// absent and records the layout's version, in one transaction under the
+/// advisory lock; a newer version is refused and the transaction rolled
+/// back.
 async fn prepare(client: &mut Client) -> Result<(), store::StoreError> {
+    server_version::check(client).await?;
     let transaction = client.transaction().await.map_err(connection_backend)?;
     transaction
         .batch_execute(LOCK)

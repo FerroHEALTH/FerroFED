@@ -20,7 +20,7 @@ use std::path::Path;
 use testcontainers::core::{IntoContainerPort, WaitFor};
 use testcontainers::{ContainerAsync, ContainerRequest, CopyTargetOptions, GenericImage, ImageExt};
 
-use super::images::{FERROEHR_POSTGRES, POSTGRES, PinnedImage};
+use super::images::{FERROEHR_POSTGRES, PinnedImage, store_postgres};
 use super::retry;
 use super::{
     DatabaseServer, HarnessError, POSTGRES_PORT, names, postgres_health_check, role_password,
@@ -212,20 +212,22 @@ pub async fn postgres_tls(first: &str, others: &[&str]) -> Result<PostgresTls, H
 ///
 /// It holds the database `first` and one more for each of `others`, each
 /// owned by a login role of the same name whose development password is
-/// [`role_password`]. The server is [`POSTGRES`], the PostgreSQL release
-/// `docs/VERSIONS.md` pins for FerroFED's own store, one database per use.
+/// [`role_password`]. The server is the PostgreSQL release [`store_postgres`]
+/// chooses of the two `docs/VERSIONS.md` pins for FerroFED's own store, one
+/// database per use.
 ///
 /// # Errors
 ///
-/// Returns [`HarnessError::Container`] when Docker refuses the container or
-/// its port.
+/// Returns [`HarnessError::PostgresRelease`] when the release variable names
+/// no pinned release, and [`HarnessError::Container`] when Docker refuses
+/// the container or its port.
 pub async fn postgres(first: &str, others: &[&str]) -> Result<Postgres, HarnessError> {
     published(store_server(first, others, |request| request).await?).await
 }
 
 /// The host and the published port of `server`.
 async fn published(server: DatabaseServer) -> Result<Postgres, HarnessError> {
-    let image = POSTGRES.repository;
+    let image = server.image;
     let host = server
         .container
         .get_host()
@@ -240,7 +242,7 @@ async fn published(server: DatabaseServer) -> Result<Postgres, HarnessError> {
     Ok(Postgres { server, host, port })
 }
 
-/// Starts [`POSTGRES`] with the database `first` and one more for each of
+/// Starts the PostgreSQL [`store_postgres`] chooses with the database `first` and one more for each of
 /// `others`, each owned by a login role of the same name whose development
 /// password is [`role_password`], its container request first passed
 /// through `extra`.
@@ -253,7 +255,8 @@ async fn store_server(
         .chain(others.iter().copied())
         .collect::<Vec<_>>()
         .join(" ");
-    started(&POSTGRES, ("store", first), |request| {
+    let image = store_postgres()?;
+    started(&image, ("store", first), |request| {
         extra(
             request
                 .with_copy_to(
@@ -296,6 +299,7 @@ async fn started(
         container,
         network,
         host,
+        image: image.repository,
     })
 }
 

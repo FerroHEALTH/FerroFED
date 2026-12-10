@@ -9,6 +9,8 @@
 
 use testcontainers::GenericImage;
 
+use super::HarnessError;
+
 /// One container image, pinned by tag and by digest.
 ///
 /// The digest is what Docker resolves; the tag travels beside it so a reader
@@ -100,12 +102,52 @@ pub const FERROPIX_POSTGRES: PinnedImage = PinnedImage {
 };
 
 /// The PostgreSQL FerroFED's own store and its `postgres` stored-query
-/// backend are tested against: PostgreSQL 19, the family's release.
+/// backend are tested against by default: PostgreSQL 19, the family's
+/// release.
 pub const POSTGRES: PinnedImage = PinnedImage {
     repository: "postgres",
     tag: "19.0",
     digest: "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e",
 };
+
+/// PostgreSQL 18, the oldest release FerroFED's stores run on, which
+/// [`POSTGRES_RELEASE`] set to `18` starts in place of [`POSTGRES`].
+pub const POSTGRES_18: PinnedImage = PinnedImage {
+    repository: "postgres",
+    tag: "18.7",
+    digest: "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+};
+
+/// The environment variable that chooses the stores' PostgreSQL release:
+/// unset or `19` starts [`POSTGRES`], `18` starts [`POSTGRES_18`].
+pub const POSTGRES_RELEASE: &str = "FERROFED_E2E_POSTGRES";
+
+/// Returns the stores' PostgreSQL image that [`POSTGRES_RELEASE`] chooses.
+///
+/// # Errors
+///
+/// Returns [`HarnessError::PostgresRelease`] when the variable holds
+/// anything but `18` or `19`.
+pub fn store_postgres() -> Result<PinnedImage, HarnessError> {
+    match std::env::var(POSTGRES_RELEASE) {
+        Err(std::env::VarError::NotPresent) => Ok(POSTGRES),
+        Ok(value) => postgres_release(&value),
+        Err(std::env::VarError::NotUnicode(_)) => Err(HarnessError::PostgresRelease {
+            value: String::from("a value that is not UTF-8"),
+        }),
+    }
+}
+
+/// Returns the image of the PostgreSQL release `value` names.
+fn postgres_release(value: &str) -> Result<PinnedImage, HarnessError> {
+    match value {
+        "19" => Ok(POSTGRES),
+        "18" => Ok(POSTGRES_18),
+        other => Err(HarnessError::PostgresRelease {
+            value: other.to_owned(),
+        }),
+    }
+}
 
 /// SanteMPI, SanteSuite's open-source master patient index, which answers
 /// PIXm ITI-83 and takes the PMIR ITI-93 feed: the deployable PIX Manager
@@ -148,3 +190,30 @@ pub const KEYCLOAK: PinnedImage = PinnedImage {
     tag: "26.8.2",
     digest: "sha256:723b1d6e254c0fc96d5cffec860c7e0744d6a3277822b865bb538cf891575e41",
 };
+
+#[cfg(test)]
+mod tests {
+    use super::{POSTGRES, POSTGRES_18, postgres_release};
+    use crate::containers::HarnessError;
+
+    #[test]
+    fn the_store_release_is_18_or_19_and_nothing_else() {
+        assert_eq!(POSTGRES, postgres_release("19").unwrap());
+        assert_eq!(POSTGRES_18, postgres_release("18").unwrap());
+        for refused in ["", "17", "19.0", " 18"] {
+            assert!(
+                matches!(
+                    postgres_release(refused),
+                    Err(HarnessError::PostgresRelease { .. })
+                ),
+                "{refused:?} is refused"
+            );
+        }
+    }
+
+    #[test]
+    fn the_store_images_are_postgresql_19_and_18() {
+        assert!(POSTGRES.tag.starts_with("19."), "{}", POSTGRES.tag);
+        assert!(POSTGRES_18.tag.starts_with("18."), "{}", POSTGRES_18.tag);
+    }
+}

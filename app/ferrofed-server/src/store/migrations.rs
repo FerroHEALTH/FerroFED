@@ -21,6 +21,7 @@ use tokio_postgres::Client;
 use ferrofed_registry::definition::store::StoreError;
 
 use crate::store::connection::backend;
+use crate::store::server_version;
 
 /// The migrations, in the order they apply: version `n` is the `n`th.
 ///
@@ -130,10 +131,12 @@ pub enum MigrationError {
 ///
 /// # Errors
 ///
-/// [`StoreError::Backend`] with [`MigrationError::Newer`] for a database a
-/// newer FerroFED migrated, which is left as it was, and for a statement
-/// that fails.
+/// [`StoreError::Backend`] with [`server_version::UnsupportedServer`] for a
+/// server older than PostgreSQL 18, with [`MigrationError::Newer`] for a
+/// database a newer FerroFED migrated, which is left as it was, and for a
+/// statement that fails.
 pub async fn apply(client: &mut Client) -> Result<(), StoreError> {
+    server_version::check(client).await?;
     let transaction = client.transaction().await.map_err(backend)?;
     transaction.batch_execute(LOCK).await.map_err(backend)?;
     let found: i32 = transaction

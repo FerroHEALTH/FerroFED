@@ -43,6 +43,7 @@ pub mod ready;
 pub mod replay;
 #[cfg(feature = "test-seam")]
 pub mod seam;
+pub mod server_version;
 
 use std::sync::Arc;
 use std::time::Duration;

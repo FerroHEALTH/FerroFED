@@ -1953,7 +1953,7 @@ one is refused, never one silent winner:
   immutability rule with no race, and an unversioned insert reads the newest
   version and writes the next in one write transaction. `redb` is the family's embedded store
   (FerroBRIDGE's identity store, FerroTERM's concept store);
-- **PostgreSQL 19** (`backend = "postgres"`, over FerroFED's own store,
+- **PostgreSQL 19, or 18 at the oldest** (`backend = "postgres"`, over FerroFED's own store,
   `[store]`, where several gateway replicas run; built with #268 and moved
   onto `[store]` by #1636, which removed the server's `postgres` cargo
   feature, so the client is in every build): the same interface,

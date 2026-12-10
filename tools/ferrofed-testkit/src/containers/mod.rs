@@ -189,6 +189,12 @@ pub enum HarnessError {
     /// A harness file could not be written.
     #[error("a harness file could not be written")]
     Write(#[source] std::io::Error),
+    /// [`images::POSTGRES_RELEASE`] names a release the harness does not pin.
+    #[error("{} must be 18 or 19, got {value}", images::POSTGRES_RELEASE)]
+    PostgresRelease {
+        /// What the variable held.
+        value: String,
+    },
 }
 
 /// A started PostgreSQL server holding one database per node, on a network
@@ -201,6 +207,8 @@ struct DatabaseServer {
     network: String,
     /// The container name the nodes reach the server by.
     host: String,
+    /// The repository of the image the server runs.
+    image: &'static str,
 }
 
 /// A started CDR with its database, torn down when it is dropped.
