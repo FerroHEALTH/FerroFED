@@ -385,7 +385,8 @@ matrix_first() {
 # newest tag of a later line is still printed beside it.
 readonly HELD_LINES="\
 TEMURIN_JRE	the Java release the reference implementation's build declares (java.version 21)
-SANTEMPI_POSTGRES	the PostgreSQL line SanteMPI's own compose file was published against"
+SANTEMPI_POSTGRES	the PostgreSQL line SanteMPI's own compose file was published against
+POSTGRES_18	the oldest PostgreSQL line FerroFED's stores accept"
 
 # The container images pinned only in docs/VERSIONS.md, which a script reads
 # from there, one "matrix label<TAB>floating tag it follows" record per line.

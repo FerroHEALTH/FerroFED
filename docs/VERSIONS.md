@@ -614,20 +614,21 @@ an MSRV is only ever raised.
 
 A single gateway needs no database (`docs/architecture.md` §8). PostgreSQL is
 used only as FerroFED's own store, `[store]`, which a contact-point issuer
-and the stored-query registry's `postgres` backend need (#1636). Every PostgreSQL FerroFED itself tests against or
-documents is the latest release line. A member node in the test harness runs
+and the stored-query registry's `postgres` backend need (#1636). FerroFED itself tests against and
+documents the latest PostgreSQL release line and the one before it. A member node in the test harness runs
 its product's documented database image, which is part of the product under
 test (§13): FerroEHR's, and for the node profile's second product EHRbase's,
 built on PostgreSQL 16.2 (#549). The tests of FerroFED's own store and of the
 stored-query `postgres` backend run on PostgreSQL 19, the family's release,
-one database per use (#268), serving TLS under a CA the harness generates for
+and once more on PostgreSQL 18, the oldest release the stores accept
+(`FERROFED_E2E_POSTGRES=18`), one database per use (#268), serving TLS under a CA the harness generates for
 the run (#1636, #1941).
 The one other PostgreSQL image pinned is the database of the harness PIX
 Manager, SanteMPI, below (#622).
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| PostgreSQL | 19 | the tests of FerroFED's own store and the stored-query `postgres` backend, on the FerroFED store database image below; the store page of the book, `docs/architecture.md` |
+| PostgreSQL | 19 and 18 | the tests of FerroFED's own store and the stored-query `postgres` backend, on the FerroFED store database image below and its PostgreSQL 18 image, the oldest the stores accept; the store page of the book, `docs/architecture.md` |
 
 ## Container images
 
@@ -657,6 +658,7 @@ it.
 | EHRbase node database image | `ehrbase/ehrbase-v2-postgres:16.2@sha256:abe14e8f9ba33cabc9946c6c17c5aa95b64b35387f266cd20a894149203196d7` | the `EHRBASE_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroPIX PIX Manager image | `ghcr.io/ferrohealth/ferropix:0.0.62@sha256:32fdd4329693a462f28c1c8ab6c77de5507af5b5c9b5708c54a0870dfc1b6716` | `compose.yaml`, the `FERROPIX` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroFED store database image | `postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e` | the `POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
+| FerroFED store PostgreSQL 18 image | `postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328` | the `POSTGRES_18` constant in `tools/ferrofed-testkit/src/containers/images.rs`, which `FERROFED_E2E_POSTGRES=18` starts in CI's `e2e (PostgreSQL 18 store)` job |
 | FerroPIX database image | `postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e` | `compose.yaml`, the `FERROPIX_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Quickstart FerroPIX token issuer image | `ghcr.io/navikt/mock-oauth2-server:7.0.2@sha256:95966a61e512c003daa3c884623665c2bbf04f46f85ce97d7ee659384d804202` | `compose.yaml` |
 | Quickstart FerroPIX seed image | `curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93` | `compose.yaml` |

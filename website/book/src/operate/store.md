@@ -38,7 +38,11 @@ at a member CDR's database or role, and never at a schema inside a FerroEHR
 cluster's database, so a gateway credential never reaches clinical data.
 The tables live in the schema `ferrofed`. The role needs `CREATE` on the
 database to make the schema, or a `ferrofed` schema made for it on which it
-holds `CREATE` and `USAGE`. The store is tested against PostgreSQL 19.0.
+holds `CREATE` and `USAGE`. The store runs on PostgreSQL 18 or newer and
+is tested against PostgreSQL 19.0, the default, and 18.7; it refuses an
+older server before it migrates, and so does the shared revision store.
+The performance budgets are measured and enforced on 19; on 18 they are
+reported and not enforced (FerroHEALTH's own design).
 
 ## What it holds
 

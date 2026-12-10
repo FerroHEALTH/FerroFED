@@ -255,5 +255,6 @@ async fn database_server() -> Result<DatabaseServer, HarnessError> {
         container,
         network,
         host,
+        image: EHRBASE_POSTGRES.repository,
     })
 }

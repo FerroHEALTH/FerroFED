@@ -10,7 +10,7 @@
 //! with the stored-query registry on the `postgres` backend, and the
 //! document list of the FHIR face over two members that serve their own
 //! summaries, with its stable ids in the store; each store is a database on
-//! a real PostgreSQL 19, so the case runs only when `FERROFED_E2E=1` admits
+//! a real PostgreSQL 19 (or 18), so the case runs only when `FERROFED_E2E=1` admits
 //! the harness. The allocations are counted by `allocation-counter`, the
 //! global allocator of this test binary, on the polling thread alone; a
 //! store call is a trace event of `CALL_TARGET`, counted on every thread,
@@ -19,8 +19,11 @@
 //! [`MEASURED`] requests after [`WARM`] unmeasured ones, the least
 //! allocations and the most store calls are judged. The CPU instructions of
 //! the in-process work are counted apart by callgrind
-//! (`scripts/perf/instructions.sh`). No specification governs the cost of a
-//! request: our own design.
+//! (`scripts/perf/instructions.sh`). The ceilings are measured and enforced
+//! on PostgreSQL 19, the default; on PostgreSQL 18
+//! (`FERROFED_E2E_POSTGRES=18`) the cases run and write their figures to
+//! the job summary without failing ([`judge`]). No specification governs the
+//! cost of a request: FerroHEALTH's own design.
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -300,7 +303,25 @@ pub(super) fn judge(rows: &[(String, Cost, Cost)]) -> TestResult {
         }
     }
     println!("{report}");
-    assert!(over.is_empty(), "over budget: {over:?}\n{report}");
+    let release = containers::images::store_postgres()?;
+    if release == containers::images::POSTGRES {
+        assert!(over.is_empty(), "over budget: {over:?}\n{report}");
+        return Ok(());
+    }
+    // NOTE: FerroHEALTH's own design; the ceilings are measured and enforced on PostgreSQL 19,
+    // and on 18 the figures are reported, never judged.
+    if let Some(path) = std::env::var_os("GITHUB_STEP_SUMMARY") {
+        use std::io::Write as _;
+        let mut file = std::fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(path)?;
+        write!(
+            file,
+            "### Budgets on PostgreSQL {}, reported and not enforced (over a PostgreSQL 19 ceiling: {over:?})\n\n```text\n{report}```\n\n",
+            release.tag
+        )?;
+    }
     Ok(())
 }
 

@@ -1268,6 +1268,7 @@ if [[ -f "$harness" ]]; then
     "EHRbase node image|EHRBASE" \
     "EHRbase node database image|EHRBASE_POSTGRES" \
     "FerroFED store database image|POSTGRES" \
+    "FerroFED store PostgreSQL 18 image|POSTGRES_18" \
     "FerroPIX database image|FERROPIX_POSTGRES" \
     "SanteMPI PIX Manager image|SANTEMPI" \
     "SanteMPI database image|SANTEMPI_POSTGRES" \
