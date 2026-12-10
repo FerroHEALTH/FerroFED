@@ -72,7 +72,7 @@ openehr-am = "0.8.1"
 # the workspace and a version for its packaged manifest, moved with the member
 # (the Cargo reference, Specifying Dependencies, multiple locations); an app/*
 # member is never packaged, so it takes the path alone.
-openehr-federation = { path = "crates/openehr-federation", version = "0.0.73" }
+openehr-federation = { path = "crates/openehr-federation", version = "0.0.74" }
 # The shared audit library of the family, published from FerroHEALTH/FerroAUDIT
 # and required by a caret range: the ATNA ITI-20 sender and the BALP AuditEvent
 # (ihe-atna), and the EHDS logging component (ehds-logging), on the line
@@ -298,7 +298,7 @@ rustix = { version = "1.1.5", default-features = false, features = ["std", "proc
 # Test-only for the wire types (#33): schema validation of every emitted body
 # (draft 2020-12, the remote resolvers off) and property tests (#2183).
 # Verified against crates.io on 2026-11-30.
-jsonschema = { version = "0.63.2", default-features = false }
+jsonschema = { version = "0.64.1", default-features = false }
 proptest = "1.11.0"
 # Test-only for the wire types (#310): reads the vendored ITS-REST OpenAPI
 # YAML the result-set schema's ITS-REST subset is held to; a pure-Rust,
