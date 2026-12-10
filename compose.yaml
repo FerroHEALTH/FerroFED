@@ -573,7 +573,7 @@ services:
   # the quickstart's FerroPIX stops answering after about 30 000 audited
   # requests (#2286). It logs one line per record taken, never a body.
   ferropix-audit:
-    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    image: nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7
     restart: unless-stopped
     # The image's nginx user, so no process runs as root.
     user: "101:101"
