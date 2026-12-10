@@ -1610,9 +1610,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-config"
-version = "0.5.2"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e72d404f19e4a93e4ed9cda755dea62bb1466f5c76fcfedd985af7f8ca951ac4"
+checksum = "acc4868b07f85156de9fb33de53f1292abe463c1dd279484ee78e5385c6947db"
 dependencies = [
  "ferrohealth-secret",
  "percent-encoding",
@@ -1648,9 +1648,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-server"
-version = "0.16.3"
+version = "0.16.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83f1fbdaa12092fc85a2e10c87cb12b84e58ad4bbbffefba9f0a429aab72c36a"
+checksum = "979293dfb9b0ed8dbb6a5ef14214ddf8d82b873b0020a50699b1ec274c320667"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -1714,9 +1714,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-smart"
-version = "0.41.3"
+version = "0.41.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39e2d7cd42b4984bdfbf8f37668a16c83ee37fb8948c7ef0c6cd2d1a44520689"
+checksum = "93b3a98ed0142e26a3772e3ff3a6438ada1d5a2fce63e5b28db3ec90f1afbe48"
 dependencies = [
  "argon2",
  "aws-lc-rs",
@@ -1746,9 +1746,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-telemetry"
-version = "0.6.3"
+version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd5aec6778512d7775e05df0b83bb5a5c2f6f00556814b9c5fd77c38338daf98"
+checksum = "159293548ef9a879cd8607dd12a2d433da2932352e65633ed509fb58be484393"
 dependencies = [
  "axum",
  "ferrohealth-config",
@@ -1795,9 +1795,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-usage-report"
-version = "0.8.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70a93417f3f6ce781d881bb2cc22daadb3149b227160229650cc37c1f0c68e27"
+checksum = "faceb644acf27a842cf519d31b5e3639b84c6437f6be6eded1e7bbcb1351a11d"
 dependencies = [
  "ferrohealth-config",
  "ferrohealth-server",
@@ -4939,7 +4939,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
