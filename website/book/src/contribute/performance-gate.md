@@ -375,6 +375,12 @@ address, the base's refusals and the two plans' idle limits on any machine.
 
 ## The fixed budgets of the hot paths
 
+The budgets are measured and enforced on PostgreSQL 19, the default. On
+PostgreSQL 18, which FerroFED supports and CI's `e2e (PostgreSQL 18 store)`
+job tests functionally, the budget cases run and write their figures to the
+job summary without failing. This is FerroHEALTH's own design; no
+specification governs it.
+
 Beside the comparison with the base, each hot path has a fixed budget a
 change cannot exceed, whatever its base did:
 

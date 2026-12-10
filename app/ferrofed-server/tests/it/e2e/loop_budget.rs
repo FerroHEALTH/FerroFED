@@ -7,7 +7,7 @@
 //! ([`super::budget`]).
 //!
 //! The loops are the store's sweep of expired rows, over a real PostgreSQL
-//! 19, so the case runs only when `FERROFED_E2E=1` admits the harness; the
+//! 19 (or 18, where the figures are reported and not enforced), so the case runs only when `FERROFED_E2E=1` admits the harness; the
 //! registry reload of a registry document, as `SIGHUP` asks it; the PMIR
 //! subscription's check against a stub Patient Identity Registry; and the mCSD directory's refresh against a stub Care
 //! Services Directory, each in the steady state its loop runs in once warm.
