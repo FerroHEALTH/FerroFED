@@ -82,10 +82,6 @@ pub(super) struct Confined {
 /// # Errors
 ///
 /// The [`Response`] the request is refused with.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) fn admit<'a>(
     state: &'a AppState,
     (outbound, caller): (Option<Extension<OutboundId>>, Option<&'a Caller>),
@@ -122,10 +118,6 @@ impl Admitted<'_> {
     ///
     /// The [`Response`] of a caller that cannot be conveyed or a request
     /// that cannot be confined.
-    #[expect(
-        clippy::result_large_err,
-        reason = "the refusal is the handler's answer, returned at most once per request"
-    )]
     pub(super) async fn confine(&self) -> Result<Confined, Response> {
         let caller = Some(self.caller);
         let conveyance = conveyed::of(self.federation.signer(), caller)

@@ -138,10 +138,6 @@ pub(crate) async fn bind(
 /// patient (eHDSI SAML Profile 10.0.0 §4.3 makes the TRC's `subject-id`
 /// mandatory), and the `424` of a TRC patient that cannot be resolved, each
 /// answered under `request_id` and logged under `logged` with nothing sent.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(crate) async fn admitted(
     federation: &Federation,
     caller: Option<&Caller>,

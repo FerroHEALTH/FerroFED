@@ -93,10 +93,6 @@ impl Service {
 ///
 /// The `403` `trc-missing` refusal of a contact point whose token names no
 /// TRC patient, with nothing sent.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) fn binding<'a>(
     admitted: &Admitted<'_>,
     arrived: &Arrived<'a>,
@@ -115,10 +111,6 @@ pub(super) fn binding<'a>(
 ///
 /// `trc-missing`, or the [`no_data`] answer of `service` for another
 /// patient, recorded as a security event, or for a patient no member holds.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) fn named(
     admitted: &Admitted<'_>,
     arrived: &Arrived<'_>,
@@ -148,10 +140,6 @@ pub(super) fn named(
 /// `trc-missing`, or the [`no_data`] answer of `service` for a subject that
 /// names no identifier of the TRC patient, recorded as a security event, or
 /// for a TRC patient no member holds.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) fn subject(
     admitted: &Admitted<'_>,
     arrived: &Arrived<'_>,
@@ -184,10 +172,6 @@ pub(super) fn subject(
 ///
 /// `trc-missing`, or the [`no_data`] answer of `service` for a resource no
 /// pair of the TRC patient holds, recorded as a security event.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 pub(super) fn located(
     admitted: &Admitted<'_>,
     arrived: &Arrived<'_>,

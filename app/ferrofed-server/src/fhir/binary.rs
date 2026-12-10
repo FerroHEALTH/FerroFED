@@ -395,10 +395,6 @@ pub(super) async fn read(asked: Asked, Path(token): Path<String>) -> Response {
 /// gateway's own signature over it, the caller it was signed for, and a
 /// member that still holds the document's EHR, or the answer that says why
 /// it is not taken.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 fn taken(admitted: &admission::Admitted<'_>, token: &str) -> Result<(Chosen, Named), Response> {
     let (federation, fhir) = (&admitted.federation, admitted.fhir);
     let (request_id, logged) = (admitted.request_id, &admitted.logged);

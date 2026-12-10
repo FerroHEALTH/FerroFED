@@ -340,10 +340,6 @@ async fn owned(
 /// exact translation reaches, and the `502` of a terminology server that
 /// refuses or does not answer, each after the lookup `lookup`, with nothing
 /// written.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 async fn back_translated(
     (federation, fhir, arrived): (&Arc<Federation>, &FhirSettings, &Arrived<'_>),
     lookup: &Lookup<'_>,
@@ -431,10 +427,6 @@ fn held_to(
 /// held to name the same `{node, ehr_id}` set among `prescribing` by every
 /// other, with every value the outbound gate withholds; `None` when no
 /// member holds the patient or none may say so.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 async fn resolved(
     federation: &Arc<Federation>,
     arrived: &Arrived<'_>,

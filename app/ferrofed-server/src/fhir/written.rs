@@ -463,10 +463,6 @@ fn unbound(admitted: &Admitted<'_>, written: Written, unbound: &[Unbound]) {
 /// vaccination history, `body` is the version's `ORIGINAL_VERSION`, and a
 /// version that gives none is the `424` that says why; for every other
 /// report, `body` is the composition, attested by no one the report names.
-#[expect(
-    clippy::result_large_err,
-    reason = "the refusal is the handler's answer, returned at most once per request"
-)]
 fn versioned(
     admitted: &Admitted<'_>,
     written: Written,

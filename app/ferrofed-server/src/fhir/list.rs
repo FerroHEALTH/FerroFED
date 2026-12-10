@@ -359,10 +359,6 @@ fn listed(
 /// # Errors
 ///
 /// The `500` of a document that could not be named by a signed URL.
-#[expect(
-    clippy::result_large_err,
-    reason = "the answer is the handler's, returned at most once per request"
-)]
 fn entries(
     federation: &Federation,
     (fhir, caller): (&FhirSettings, &Caller),
@@ -477,10 +473,6 @@ fn entries(
 /// `outcome` entry saying the id is unknown or has expired (FHIR R4 search
 /// §3.1.1.7), a `400` when the gateway has no store, and a `500` when the
 /// store does not answer or its record does not open.
-#[expect(
-    clippy::result_large_err,
-    reason = "the answer is the handler's, returned at most once per request"
-)]
 async fn named(
     store: Option<&crate::store::Store>,
     fhir: &FhirSettings,
