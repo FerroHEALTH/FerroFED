@@ -113,5 +113,11 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    # nginx: the docs/VERSIONS.md row follows `stable-alpine`, the even-minor
+    # stable line, and scripts/checks/pin-freshness.sh reads it against that
+    # tag. Dependabot cannot tell the odd-minor mainline from it and proposes
+    # every mainline release, so the pin-freshness lane alone moves it (#2380).
+    ignore:
+      - dependency-name: "nginx"
     commit-message:
       prefix: "build"
