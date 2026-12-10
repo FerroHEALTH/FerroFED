@@ -414,15 +414,21 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash scripts/checks/copyright-holder.sh
 
+      # ---- apt-install -------------------------------------------------
+      # The apt install every job uses reads the Ubuntu sources under any name,
+      # writes one where a runner has none, and refuses without a keyring or a
+      # release (no specification governs this: our own design).
+      - name: apt-install
+        if: ${{ !cancelled() }}
+        run: bash scripts/lib/apt-install.sh --self-test
+
       # ---- ihe-citations -----------------------------------------------
       # Every IHE section the tree cites is a heading of the vendored text of that
       # profile and version. The RESTful ATNA supplement is a PDF, read with
       # pdftotext, so poppler-utils is installed from the runner's own archive.
       - name: ihe-citations / Install pdftotext
         if: ${{ !cancelled() }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends poppler-utils
+        run: bash scripts/lib/apt-install.sh poppler-utils
       - name: ihe-citations
         if: ${{ !cancelled() }}
         run: |
@@ -1301,7 +1307,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
       - name: Install valgrind
-        run: sudo apt-get update && sudo apt-get install -y valgrind
+        run: bash scripts/lib/apt-install.sh valgrind
       - run: bash scripts/perf/instructions.sh
 
   # The conformance report of section 16.4 (#92; no specification governs its
@@ -1468,9 +1474,7 @@ jobs:
           target: x86_64-unknown-linux-musl
       # musl needs its C toolchain for the link step.
       - name: Install the musl toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends musl-tools
+        run: bash scripts/lib/apt-install.sh musl-tools
       - run: cargo build --locked -p ferrofed-server --bin ferrofed --target x86_64-unknown-linux-musl
       - run: bash scripts/checks/release-compose.sh --self-test
       - run: bash scripts/checks/release-compose.sh target/x86_64-unknown-linux-musl/debug/ferrofed
