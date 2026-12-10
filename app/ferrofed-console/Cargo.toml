@@ -66,6 +66,8 @@ clap.workspace = true
 ferrohealth-config.workspace = true
 ferrohealth-health = { workspace = true, features = ["registry"] }
 ferrohealth-server = { workspace = true, features = ["console"] }
+# The process default provider the client of the gateway is built over.
+rustls.workspace = true
 ferrohealth-telemetry.workspace = true
 # Each request's body is read up to its limit before anything else reads it.
 http-body-util.workspace = true
@@ -87,8 +89,6 @@ ferrohealth-session = { workspace = true, features = ["axum", "test-clock"] }
 # The test OpenID Provider: an issuer whose key pair is generated at run
 # time, so no private key is committed, and the ID Tokens it signs.
 ferrofed-testkit.workspace = true
-# The key exchange groups a post-quantum test names.
-rustls.workspace = true
 jiff.workspace = true
 jsonwebtoken.workspace = true
 serde_json.workspace = true
