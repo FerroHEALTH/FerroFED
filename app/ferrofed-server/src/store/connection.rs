@@ -450,12 +450,11 @@ async fn connect(target: &Target, prepare: Prepare) -> Result<Client, StoreError
     Ok(client)
 }
 
-/// The TLS client configuration: rustls over aws-lc-rs, whose key exchange
-/// prefers X25519MLKEM768 (RFC 10024), verifying the server against the PEM
+/// The TLS client configuration: rustls over the family provider, whose key
+/// exchange offers X25519MLKEM768 first, then X25519 (RFC 10024), verifying the server against the PEM
 /// CA certificates `ca`, or the platform's roots when it is `None`.
 fn client_config(ca: Option<&str>) -> Result<ClientConfig, StoreError> {
-    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
-    let builder = ClientConfig::builder_with_provider(provider)
+    let builder = ClientConfig::builder_with_provider(ferrohealth_server::tls::provider())
         .with_safe_default_protocol_versions()
         .map_err(backend)?;
     let config = match ca {
@@ -626,7 +625,13 @@ mod tests {
 
     #[test]
     fn the_store_client_agrees_on_x25519_with_a_classical_only_peer() {
-        let peer = KxPeer::start(vec![kx_group::X25519]).expect("the peer starts");
+        // NOTE: rustls `server/hs.rs`; the peer takes the client's first group it supports.
+        let peer = KxPeer::start(vec![
+            kx_group::SECP384R1,
+            kx_group::X25519,
+            kx_group::SECP256R1,
+        ])
+        .expect("the peer starts");
         assert_eq!(Some(NamedGroup::X25519), agreed_by_the_store(&peer));
     }
 }

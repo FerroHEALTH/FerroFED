@@ -205,11 +205,11 @@ redb = { version = "5.0.1", default-features = false, features = ["std"] }
 # FerroFED's own PostgreSQL store (#268, #1636), in every build of the server:
 # the PostgreSQL client with
 # rustls for TLS, its crypto and roots the ones the node client already uses
-# (aws-lc-rs, the platform verifier), its key exchange preferring
-# X25519MLKEM768 (RFC 10024, #1991). Verified against crates.io on 2026-10-03.
+# (aws-lc-rs, the platform verifier), its key exchange the family provider's,
+# X25519MLKEM768 first (RFC 10024, #1991). Verified against crates.io on 2026-10-03.
 tokio-postgres = { version = "0.7.18", default-features = false, features = ["runtime"] }
 tokio-postgres-rustls = "0.14.0"
-rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12", "aws_lc_rs", "prefer-post-quantum"] }
+rustls = { version = "0.23.48", default-features = false, features = ["std", "tls12", "aws_lc_rs"] }
 rustls-platform-verifier = "0.7.1"
 # The ATNA audit repository connection (#418): ITI-20 syslog over TLS (RFC
 # 5425) behind ihe-iti's `atna` feature, at the version reqwest and
