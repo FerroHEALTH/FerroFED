@@ -24,6 +24,7 @@ use ferrohealth_smart::client::assertion::AssertionKey;
 use ferrohealth_smart::client::keys::KeyRing;
 use ferrohealth_smart::client::{ClientCredentials, Endpoint};
 use ferrohealth_smart::jws::algorithm::Algorithm as JwsAlgorithm;
+use ferrohealth_smart::scope::{ScopeError, ScopeSet};
 use jsonwebtoken::Algorithm;
 use openehr_its::rest::client::CredentialsProvider as _;
 use url::Url;
@@ -46,11 +47,11 @@ fn trusted_ring(endpoint: &TokenEndpoint) -> Result<Arc<KeyRing>, Box<dyn Error>
 }
 
 /// The `private_key_jwt` grant at `endpoint` over `keys`.
-fn grant(endpoint: Endpoint, keys: Arc<KeyRing>) -> ClientCredentials {
+fn grant(endpoint: Endpoint, keys: Arc<KeyRing>) -> Result<ClientCredentials, ScopeError> {
     let mut grant = ClientCredentials::with_key_ring(endpoint, CLIENT_ID.to_owned(), keys);
-    grant.scope = Some("system/aql-*.s".to_owned());
+    grant.scope = Some(ScopeSet::parse("system/aql-*.s")?);
     grant.timeout = Duration::from_secs(5);
-    grant
+    Ok(grant)
 }
 
 /// The `typ` header of the one client assertion `endpoint` received.
@@ -75,7 +76,7 @@ fn assertion_typ(endpoint: &TokenEndpoint) -> Result<Option<String>, Box<dyn Err
 async fn a_plain_grant_names_the_token_endpoint_under_jwt() -> TestResult {
     let endpoint = TokenEndpoint::start(CLIENT_ID, Some(300)).await;
     let keys = trusted_ring(&endpoint)?;
-    let grant = grant(Endpoint::Token(Url::parse(&endpoint.token_url())?), keys);
+    let grant = grant(Endpoint::Token(Url::parse(&endpoint.token_url())?), keys)?;
     endpoint.expect_assertion(Algorithm::ES384, &endpoint.token_url());
     UpstreamToken::new(grant)?.credentials().await?;
     assert_eq!(vec![Verdict::Issued], endpoint.issuance().verdicts());
@@ -94,7 +95,7 @@ async fn a_plain_grant_at_an_issuer_names_its_token_endpoint() -> TestResult {
     let endpoint = server.endpoint();
     let keys = trusted_ring(endpoint)?;
     endpoint.expect_assertion(Algorithm::ES384, &endpoint.token_url());
-    let grant = grant(Endpoint::Issuer(server.issuer()), keys);
+    let grant = grant(Endpoint::Issuer(server.issuer()), keys)?;
     UpstreamToken::new(grant)?.credentials().await?;
     assert_eq!(vec![Verdict::Issued], endpoint.issuance().verdicts());
     assert_eq!(Some("JWT".to_owned()), assertion_typ(endpoint)?);
@@ -109,7 +110,7 @@ async fn a_server_taking_only_its_issuer_refuses_the_token_endpoint() -> TestRes
     let endpoint = server.endpoint();
     let keys = trusted_ring(endpoint)?;
     endpoint.expect_assertion(Algorithm::ES384, &server.issuer());
-    let grant = grant(Endpoint::Issuer(server.issuer()), keys);
+    let grant = grant(Endpoint::Issuer(server.issuer()), keys)?;
     assert!(UpstreamToken::new(grant)?.credentials().await.is_err());
     assert_eq!(1, endpoint.issuance().verdicts().len());
     assert_eq!(0, endpoint.issuance().issued());

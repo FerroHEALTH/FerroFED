@@ -35,6 +35,7 @@ use ferrohealth_smart::client::{
     ClientAuth, ClientCredentials, Endpoint, PresentedTls, TokenError,
 };
 use ferrohealth_smart::kind::IssuerKind;
+use ferrohealth_smart::scope::ScopeSet;
 use ferrohealth_smart::sender::ClientCertificate;
 use jsonwebtoken::Algorithm;
 use openehr_federation::outcome::ErrorDetail;
@@ -152,7 +153,7 @@ impl Harness {
             self.presented()?,
             self_signed,
         );
-        grant.scope = Some(SCOPE.to_owned());
+        grant.scope = Some(ScopeSet::parse(SCOPE)?);
         grant.timeout = Duration::from_secs(5);
         Ok(grant)
     }

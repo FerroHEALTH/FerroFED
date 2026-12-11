@@ -43,6 +43,7 @@ use ferrohealth_smart::config::onward::OnwardSection;
 use ferrohealth_smart::jws::algorithm::Algorithm;
 use ferrohealth_smart::kind::{CallerKind, IssuerKind};
 use ferrohealth_smart::resource::Caller as SmartCaller;
+use ferrohealth_smart::scope::ScopeSet;
 use openehr_federation::outcome::ErrorDetail;
 use openehr_federation::status::EndpointStatus;
 use openehr_its::rest::client::ReqwestTransport;
@@ -135,7 +136,7 @@ fn grant(
         CLIENT_ID.to_owned(),
         keys,
     );
-    grant.scope = Some(SCOPE.to_owned());
+    grant.scope = Some(ScopeSet::parse(SCOPE)?);
     grant.timeout = Duration::from_secs(5);
     Ok(grant)
 }

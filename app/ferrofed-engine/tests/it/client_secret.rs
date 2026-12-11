@@ -22,6 +22,7 @@ use ferrofed_testkit::oauth::TokenEndpoint;
 use ferrohealth_smart::client::cache::{Clock, SystemClock};
 use ferrohealth_smart::client::{ClientAuth, ClientCredentials, Endpoint, TokenError};
 use ferrohealth_smart::config::credentials::OauthSection;
+use ferrohealth_smart::scope::ScopeSet;
 use openehr_its::rest::client::{Credentials, CredentialsProvider};
 use secrecy::SecretString;
 use url::Url;
@@ -52,7 +53,7 @@ fn grant_at(url: &str, method: ClientAuth) -> Result<ClientCredentials, Box<dyn 
         SecretString::from(SECRET),
     );
     grant.client_auth = method;
-    grant.scope = Some(SCOPE.to_owned());
+    grant.scope = Some(ScopeSet::parse(SCOPE)?);
     grant.timeout = Duration::from_secs(5);
     Ok(grant)
 }
@@ -231,15 +232,14 @@ fn a_scope_is_held_to_the_scope_token_grammar_alone() -> TestResult {
         .map(|section| section.resolve())
     };
     assert_eq!(
-        Some("*"),
-        resolve("*")?.ok().and_then(|grant| grant.scope).as_deref()
+        Some(ScopeSet::parse("*")?),
+        resolve("*")?.ok().and_then(|grant| grant.scope)
     );
     assert_eq!(
-        Some("patient/Patient.read openid"),
+        Some(ScopeSet::parse("patient/Patient.read openid")?),
         resolve("patient/Patient.read openid")?
             .ok()
             .and_then(|grant| grant.scope)
-            .as_deref()
     );
     for refused in ["say\"hi\"", "back\\slash", "caf\u{e9}", "a\tb"] {
         assert!(resolve(refused)?.is_err(), "{refused}");

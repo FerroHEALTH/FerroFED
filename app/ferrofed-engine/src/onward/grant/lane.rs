@@ -40,6 +40,7 @@ use ferrofed_registry::id::EndpointId;
 use ferrohealth_smart::client::onward::exchange::Onward;
 use ferrohealth_smart::client::onward::{OnwardError, SubjectToken as OnwardSubject, Target};
 use ferrohealth_smart::kind::{CallerKind, IssuerKind};
+use ferrohealth_smart::scope::{ScopeError, ScopeSet};
 use http::{HeaderValue, Method};
 use openehr_its::rest::client::{Credentials, CredentialsError, CredentialsProvider};
 use openehr_its::rest::routes::RouteMatch;
@@ -130,6 +131,10 @@ pub enum LaneError {
     /// server choose one (RFC 8693 §2.1); nothing was sent.
     #[error("no scope of the caller covers the operation, so its token was not exchanged")]
     NoScope,
+    /// The caller's granted scope holds a token outside the RFC 6749 §3.3
+    /// grammar, so it cannot be asked for; nothing was sent.
+    #[error("the caller's granted scope is not an RFC 6749 scope, so its token was not exchanged")]
+    Scope(#[source] ScopeError),
     /// The caller is of a kind the lane's issuer does not carry.
     #[error("a {caller} caller is never exchanged at a {issuer} issuer")]
     NotCarried {
@@ -163,7 +168,12 @@ impl LaneError {
     pub const fn is_refusal(&self) -> bool {
         matches!(
             self,
-            Self::Edge | Self::NoSubject | Self::NoScope | Self::NotCarried { .. } | Self::Withheld
+            Self::Edge
+                | Self::NoSubject
+                | Self::NoScope
+                | Self::Scope(_)
+                | Self::NotCarried { .. }
+                | Self::Withheld
         )
     }
 }
@@ -289,11 +299,7 @@ impl ForCaller {
         }
         // NOTE: RFC 8693 §2.1, a request without scope lets the authorization server
         // choose one, so the lane asks for the caller's covering scopes or nothing.
-        let scope = subject
-            .scope()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
+        let scope = ScopeSet::parse(subject.scope()).map_err(LaneError::Scope)?;
         if scope.is_empty() {
             return Err(LaneError::NoScope);
         }
