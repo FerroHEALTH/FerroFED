@@ -57,17 +57,17 @@ publish = false
 # require (#2209, #2057). 0.6.1 parses the list-less FROM ENDPOINT of
 # Federation Tier 1.1.0 (FerroEHR #6990, #2217), with `Directive::ids` an
 # Option.
-openehr-base = "0.8.1"
-openehr-rm = "0.8.1"
-openehr-query = { version = "0.8.1", features = ["federation"] }
-openehr-its = { version = "0.8.1", default-features = false }
+openehr-base = "0.13.1"
+openehr-rm = "0.13.1"
+openehr-query = { version = "0.13.1", features = ["federation"] }
+openehr-its = { version = "0.13.1", default-features = false }
 # The ADL parser and the OPT2 builder of the family, at its version: a map-mode
 # member's ADL 2 template is built into its operational template with them
 # (#1560). Verified against crates.io on 2026-12-01.
-openehr-adl = "0.8.1"
+openehr-adl = "0.13.1"
 # The archetype model the OPT2 builder writes, which a test hands the ADL 2
 # printer (#1581). Verified against crates.io on 2026-12-01.
-openehr-am = "0.8.1"
+openehr-am = "0.13.1"
 # Internal crates. A crates/* member another member depends on takes a path for
 # the workspace and a version for its packaged manifest, moved with the member
 # (the Cargo reference, Specifying Dependencies, multiple locations); an app/*
@@ -77,8 +77,8 @@ openehr-federation = { path = "crates/openehr-federation", version = "0.0.74" }
 # and required by a caret range: the ATNA ITI-20 sender and the BALP AuditEvent
 # (ihe-atna), and the EHDS logging component (ehds-logging), on the line
 # ihe-iti 0.40 builds on (#2362). Verified against crates.io on 2026-12-08.
-ihe-atna = { version = "0.45.0", default-features = false }
-ehds-logging = { version = "0.45.0", default-features = false }
+ihe-atna = { version = "0.46.0", default-features = false }
+ehds-logging = { version = "0.46.0", default-features = false }
 # The European interoperability software component of Regulation (EU)
 # 2025/327 (Art 2(2)(n)), published from FerroHEALTH/FerroBRIDGE since the
 # owner decision of 2026-10-28 (#813). Like every FerroBRIDGE crate here it
@@ -355,7 +355,7 @@ ferrohealth-ui = "=0.6.11"
 # a caret range, as the IHE crates; 0.41.3 checks a token's signature
 # before it reads any segment of it, and 0.41.4 hands the listener's client
 # certificate to the gate. Verified against crates.io on 2026-12-10.
-ferrohealth-smart = { version = "0.41.4", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
+ferrohealth-smart = { version = "0.42.0", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
 # The secret and redaction types of FerroHEALTH/FerroSYS (#1397): `Secret`,
 # `WriteOnly` and `SecretUrl`, which never render a credential, and the
 # key-or-file rule every `<key>_file` sibling is read by. Pinned exactly, as
@@ -368,7 +368,7 @@ ferrohealth-secret = "=0.2.2"
 # session store, the four sign-in routes and the middleware every page sits
 # behind, over ferrohealth-smart's relying party. Pinned exactly, as a product
 # pins every family crate, at the release on ferrohealth-smart 0.41 (#2303).
-ferrohealth-session = { version = "=0.39.0", default-features = false }
+ferrohealth-session = { version = "=0.40.0", default-features = false }
 # The configuration loader of FerroHEALTH/FerroSYS (#1397, #1408): the
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
