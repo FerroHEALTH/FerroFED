@@ -30,6 +30,7 @@ use ferrohealth_smart::client::{
     ClientAuth, ClientCredentials, Endpoint, PresentedTls, TokenError,
 };
 use ferrohealth_smart::config::onward::OnwardSection;
+use ferrohealth_smart::scope::ScopeSet;
 use openehr_federation::status::EndpointStatus;
 use openehr_its::rest::client::{CredentialsProvider as _, ReqwestTransport};
 use wiremock::matchers::{method, path};
@@ -121,7 +122,7 @@ impl Harness {
             false,
         )
         .with_certificate_binding();
-        grant.scope = Some(SCOPE.to_owned());
+        grant.scope = Some(ScopeSet::parse(SCOPE)?);
         grant.timeout = Duration::from_secs(5);
         let mut profile = Fapi2::new();
         for host in hosts {
@@ -368,7 +369,7 @@ fn a_grant_without_mutual_tls_takes_no_alias_host() -> TestResult {
         client_key()?,
     )
     .with_dpop(prover()?);
-    grant.scope = Some(SCOPE.to_owned());
+    grant.scope = Some(ScopeSet::parse(SCOPE)?);
     grant.profile = SecurityProfile::Fapi2(
         Fapi2::new().with_alias_host(AliasHost::parse("mtls.cdr-a.example.org")?),
     );

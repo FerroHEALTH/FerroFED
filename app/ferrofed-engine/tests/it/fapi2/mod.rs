@@ -41,6 +41,7 @@ use ferrohealth_smart::client::{CLIENT_AUTHENTICATION_TYP, ClientCredentials, En
 use ferrohealth_smart::config::onward::OnwardSection;
 use ferrohealth_smart::jws::algorithm::Algorithm as JwsAlgorithm;
 use ferrohealth_smart::kind::IssuerKind;
+use ferrohealth_smart::scope::ScopeSet;
 use jsonwebtoken::Algorithm;
 use openehr_federation::outcome::ErrorDetail;
 use openehr_federation::status::EndpointStatus;
@@ -124,7 +125,7 @@ fn grant(
         key,
     )
     .with_dpop(Arc::clone(prover));
-    grant.scope = Some(SCOPE.to_owned());
+    grant.scope = Some(ScopeSet::parse(SCOPE)?);
     grant.authorization_details = Some(AuthorizationDetails::parse(DETAILS)?);
     grant.profile = SecurityProfile::Fapi2(Fapi2::new());
     grant.timeout = Duration::from_secs(5);

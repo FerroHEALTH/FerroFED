@@ -27,6 +27,7 @@ use ferrohealth_smart::client::assertion::{AssertionError, AssertionKey};
 use ferrohealth_smart::client::keys::{KeyRing, KeyRingError};
 use ferrohealth_smart::client::{ClientCredentials, Endpoint};
 use ferrohealth_smart::jws::algorithm::Algorithm as JwsAlgorithm;
+use ferrohealth_smart::scope::ScopeSet;
 use jsonwebtoken::Algorithm;
 use jsonwebtoken::jwk::{Jwk, JwkSet, KeyAlgorithm};
 use openehr_its::rest::client::CredentialsProvider;
@@ -102,7 +103,7 @@ async fn an_es256_signing_key_signs_the_client_assertion_es256() -> TestResult {
         CLIENT_ID.to_owned(),
         Arc::clone(&keys),
     );
-    grant.scope = Some("system/aql-*.s".to_owned());
+    grant.scope = Some(ScopeSet::parse("system/aql-*.s")?);
     UpstreamToken::new(grant)?.credentials().await?;
     let [assertion] = endpoint
         .assertions()

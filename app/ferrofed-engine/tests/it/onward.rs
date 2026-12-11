@@ -32,6 +32,7 @@ use ferrohealth_smart::client::cache::Clock as TokenClock;
 use ferrohealth_smart::client::keys::{KeyRing, KeyRingError};
 use ferrohealth_smart::client::{ClientCredentials, Endpoint};
 use ferrohealth_smart::jws::algorithm::Algorithm as JwsAlgorithm;
+use ferrohealth_smart::scope::ScopeSet;
 use jsonwebtoken::Algorithm;
 use jsonwebtoken::jwk::JwkSet;
 use openehr_federation::outcome::ErrorDetail;
@@ -115,7 +116,7 @@ fn ring(current: AssertionKey) -> Arc<KeyRing> {
 fn grant_at(url: &str, keys: Arc<KeyRing>) -> Result<ClientCredentials, Box<dyn Error>> {
     let mut grant =
         ClientCredentials::with_key_ring(Endpoint::Token(Url::parse(url)?), CLIENT_ID.into(), keys);
-    grant.scope = Some(SCOPE.to_owned());
+    grant.scope = Some(ScopeSet::parse(SCOPE)?);
     grant.timeout = Duration::from_secs(5);
     Ok(grant)
 }
@@ -580,11 +581,12 @@ fn a_scope_outside_the_system_resource_grammar_is_refused() {
     assert!(Scope::parse("system/aql-*.s system/template-*.r").is_ok());
 }
 
-/// A configured scope travels as the configuration wrote it (RFC 6749 §3.3,
-/// §4.4.2), once it reads as resource scopes of the `system` compartment.
+/// A configured scope travels with every token the configuration wrote (RFC
+/// 6749 §3.3, §4.4.2), once it reads as resource scopes of the `system`
+/// compartment.
 // conformance: CP-17
 #[tokio::test]
-async fn the_token_request_carries_the_scope_as_written() -> TestResult {
+async fn the_token_request_carries_every_scope_written() -> TestResult {
     let endpoint = TokenEndpoint::start(CLIENT_ID, Some(300)).await;
     let clock: Arc<dyn TokenClock> = ManualClock::new();
     let keys = ring(key()?);
@@ -592,7 +594,7 @@ async fn the_token_request_carries_the_scope_as_written() -> TestResult {
     let written = "system/composition-*.rc system/aql-*.s";
     Scope::parse(written)?;
     let mut grant = grant(&endpoint, keys)?;
-    grant.scope = Some(written.to_owned());
+    grant.scope = Some(ScopeSet::parse(written)?);
     provider(grant, clock)?.credentials().await?;
 
     let forms = endpoint.issuance().forms();
@@ -602,8 +604,10 @@ async fn the_token_request_carries_the_scope_as_written() -> TestResult {
     let scope = form
         .iter()
         .find(|(name, _)| name == "scope")
-        .map(|(_, value)| value.as_str());
-    assert_eq!(Some(written), scope);
+        .map(|(_, value)| ScopeSet::parse(value))
+        .transpose()?;
+    // NOTE: RFC 6749 §3.3, the order of the space-delimited scope tokens does not matter.
+    assert_eq!(Some(ScopeSet::parse(written)?), scope);
     Ok(())
 }
 

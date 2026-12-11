@@ -33,6 +33,7 @@ use ferrohealth_smart::client::keys::KeyRing;
 use ferrohealth_smart::client::{ClientCredentials, Endpoint};
 use ferrohealth_smart::jws::algorithm::Algorithm;
 use ferrohealth_smart::kind::IssuerKind;
+use ferrohealth_smart::scope::ScopeSet;
 use openehr_federation::status::EndpointStatus;
 use openehr_its::rest::client::{Credentials, CredentialsProvider as _, ReqwestTransport};
 use url::Url;
@@ -87,7 +88,7 @@ async fn endpoint(keys: &KeyRing) -> Result<TokenEndpoint, Box<dyn Error>> {
 fn plain_at(url: &str, keys: Arc<KeyRing>) -> Result<ClientCredentials, Box<dyn Error>> {
     let mut grant =
         ClientCredentials::with_key_ring(Endpoint::Token(Url::parse(url)?), CLIENT_ID.into(), keys);
-    grant.scope = Some(SCOPE.to_owned());
+    grant.scope = Some(ScopeSet::parse(SCOPE)?);
     grant.timeout = Duration::from_secs(5);
     Ok(grant)
 }
