@@ -98,25 +98,14 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
-### To v0.0.25, from v0.0.24
+### To v0.0.26, from v0.0.25
 
-Change these before you upgrade: 0.0.25 refuses to start on a
-configuration that keeps either.
-
-- Every PostgreSQL connection string to a host on the network sets
-  `sslmode=verify-full` with `sslrootcert`, the PEM file of the CA the
-  database's certificate chains to, or `system` for the platform's roots.
-  `[store]` requires it under every profile, and `[config] url` under the
-  production profile. In a URL, replace `sslmode=require` with
-  `sslmode=verify-full&sslrootcert=<path>`; in key/value pairs, write
-  `sslmode=verify-full sslrootcert=<path>`. The server's certificate must
-  chain to that CA and name the host the string connects to. A loopback
-  host or a Unix socket keeps any mode
-  ([The server is verified](store.md#the-server-is-verified), #2324).
-- Remove `[store] ca_file` and move the file it named into the
-  `sslrootcert` of the store's connection string. 0.0.25 refuses
-  `ca_file` by name, naming `sslrootcert`; the next release refuses it as
-  an unknown key (#2324).
+A configuration that 0.0.25 accepts starts 0.0.26 unchanged: the release
+has no upgrade notes. `[store] ca_file`, which 0.0.25 refused by name, is now
+refused as an unknown key; `sslrootcert` in the store's connection string
+names the CA ([The server is verified](store.md#the-server-is-verified)).
+FerroFED's own store and the configuration revision store now run on
+PostgreSQL 18 as well as 19 ([FerroFED's own store](store.md)).
 
 ### Earlier releases
 

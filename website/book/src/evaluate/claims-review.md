@@ -78,6 +78,7 @@ fixed in the same change.
 | v0.0.23 | 2026-11-30 | [see its findings](claims-review-2026.md#findings-of-2026-11-30) | [108 and 109](claims-review-2026.md#findings-of-2026-11-30) | the v0.0.23 version bump |
 | v0.0.24 | 2026-12-04 | [see its findings](claims-review-2026.md#findings-of-2026-12-04) | [110 and 111](claims-review-2026.md#findings-of-2026-12-04) | the v0.0.24 version bump |
 | v0.0.25 | 2026-12-06 | [see its findings](claims-review-2026.md#findings-of-2026-12-06) | [112 to 114](claims-review-2026.md#findings-of-2026-12-06) | the v0.0.25 version bump |
+| v0.0.26 | 2026-12-12 | [see its findings](claims-review-2026.md#findings-of-2026-12-12) | [115 and 116](claims-review-2026.md#findings-of-2026-12-12) | the v0.0.26 version bump |
 
 ## Annex II, point 2.5
 

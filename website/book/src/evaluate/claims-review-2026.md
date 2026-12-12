@@ -806,3 +806,35 @@ Against Art 28(b), no limitation was left out:
   verifier is untested, and that neither is a release target.
 
 No text suggested a use outside the intended purpose, (c).
+
+## Findings of 2026-12-12
+
+The review at the v0.0.26 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet, the instructions for use, the Upgrading page, the
+store page and the assembled release notes. Every other page of the book,
+`SUPPORT.md`, `SECURITY.md`, `llms.txt` and `README.md` was searched for
+"v0.0.25", `ca_file`, "PostgreSQL 19", `P-384` and the component pins of
+earlier releases (`eehrxf` 0.65, `ferrohealth-smart` 0.41, `openehr-*` 0.8,
+`ehds-logging` 0.43 to 0.47).
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+115. The Upgrading page gave the notes of v0.0.25 alone. It now says a
+     configuration 0.0.25 accepts starts 0.0.26 unchanged, that
+     `[store] ca_file` is refused as an unknown key, and that the stores
+     run on PostgreSQL 18 as well as 19
+     ([#2349](https://github.com/FerroHEALTH/FerroFED/issues/2349),
+     [#2373](https://github.com/FerroHEALTH/FerroFED/issues/2373)).
+116. The deployment shape page said FerroFED's own store is a schema of a
+     PostgreSQL 19 database. The store runs on 18 as well; the page now
+     says 18 or 19
+     ([#2373](https://github.com/FerroHEALTH/FerroFED/issues/2373)).
+
+Against Art 28(b), no limitation was left out:
+- The store page says the store is tested against PostgreSQL 19.0 and
+  18.7 and refuses an older server.
+- The release notes say the hot-path and loop budgets are enforced on
+  PostgreSQL 19 alone, and only reported on 18.
+
+No text suggested a use outside the intended purpose, (c).

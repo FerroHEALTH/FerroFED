@@ -25,6 +25,77 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.26] - 2026-12-12
+
+Security fixes until 2031-12-12, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Changed
+
+- The gateway takes `ferrohealth-smart` 0.42.0 with `ferrohealth-session`
+  0.40.0, `ferrohealth-config` 0.5.3, `ferrohealth-server` 0.16.5,
+  `ferrohealth-telemetry` 0.6.4 and `ferrohealth-usage-report` 0.9.1. The
+  token check reads no segment of a bearer token into a JSON value before
+  its signature is checked, and refuses a segment longer than 16 KiB before
+  decoding it. An onward lane that asks for the caller's covering scopes
+  parses them as an RFC 6749 §3.3 scope and refuses, with nothing sent, a
+  granted scope that holds a token outside that grammar; a requested scope
+  travels with its tokens in byte order, which RFC 6749 §3.3 leaves free.
+  The console joins the lines it queued at each wake into one write and
+  drains them when it stops.
+- The gateway moves to the `openehr-*` crates 0.11.0, the line FerroBRIDGE's
+  `eehrxf` 0.66.0, `fhirconnect` 0.25, `openehr-mapping-core` 0.13,
+  `ferrobridge-term` 0.35 and `ferrobridge-validator` 0.36 build on, with
+  one copy of each in the graph. Its start banner names the `openehr-*`
+  family at 0.11.0. `openehr-federation` moves to 0.0.75 for its rendered
+  requirements, with no change to its API.
+- The gateway takes `ihe-atna` and `ehds-logging` 0.48.0, the FerroAUDIT
+  release on the `openehr-*` 0.14 line, with FerroPIX's `ihe-iti` and
+  `nl-generic-functions` 0.42.0 built on it, one copy of each. The audit
+  spool on disk wakes its writer thread only when the writer waits for a
+  message. The gateway turns on neither the `witness` nor the
+  `proof-rfc9980` feature of `ehds-logging`, so no record it writes changes.
+- FerroFED's own store (`[store]`) and the shared revision store run on
+  PostgreSQL 18 as well as 19, and each refuses a server older than 18
+  before it migrates, naming the release it found. PostgreSQL 19 stays the
+  default of the quickstart and the test suite; CI runs the store's
+  container cases on 18 as well.
+- The hot-path and loop budgets are measured and enforced on PostgreSQL 19;
+  on PostgreSQL 18 their cases run and report their figures to the job
+  summary without failing.
+- The quickstart runs FerroPIX 0.0.62, where it ran 0.0.59.
+- The lock moves `serde` to 1.0.230, off the yanked 1.0.229.
+
+### Removed
+
+- The refusal of `[store] ca_file` by name, the removal aid 0.0.25 shipped
+  for one release, is deleted under the one-release rule, and
+  `config::retired::PREPARING` moves to 0.0.26. A configuration that still
+  sets `store.ca_file` is now refused as setting an unknown key;
+  `sslrootcert` in `store.url` names the CA.
+
+### Fixed
+
+- A client FerroFED builds over the rustls defaults (the store's PostgreSQL
+  client, the Nuts grant, the conformance run and the console's client of
+  the gateway) falls back to X25519 again with a peer that lacks
+  X25519MLKEM768. rustls 0.23.48 orders its default groups P-384 before
+  X25519, so these clients had agreed on P-384. The store takes the
+  `ferrohealth-server` provider, and both binaries install it as the rustls
+  process default.
+
+### Security
+
+Shipped with functional changes because: the release after 0.0.25 must delete the `store.ca_file` removal aid under the one-release rule whatever else it carries, so a security-only release would carry that deletion too; the changes that followed the fix, the dependency moves, PostgreSQL 18 and the X25519 fallback, change no configuration key and no part of the federation surface.
+
+- FerroFED takes `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649 and
+  RUSTSEC-2026-0650 (`security/vex/serde-json.openvex.json`). Through
+  1.0.156, with the `raw_value` feature compiled in, a `RawValue` read from a
+  `Map` was not validated as one JSON value, and an input that nests the
+  `$serde_json::private::RawValue` key bypassed the nesting limit of 128, so
+  reading it into a `Value` could overflow the stack and abort the gateway.
+  `ferrohealth-smart` reads a bearer token into a `Value` before it checks
+  the signature, so 0.0.25 and the earlier releases are judged affected.
+
 ## [0.0.25] - 2026-12-06
 
 Security fixes until 2031-12-06, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -8193,7 +8264,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.25...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.26...HEAD
+[0.0.26]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.25...v0.0.26
 [0.0.25]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.24...v0.0.25
 [0.0.24]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.23...v0.0.24
 [0.0.23]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.22...v0.0.23

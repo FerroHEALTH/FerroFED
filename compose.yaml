@@ -189,7 +189,7 @@ x-ferroehr-definitions: &ferroehr-definitions
 
 services:
   ferrofed:
-    image: ghcr.io/ferrohealth/ferrofed:${FERROFED_VERSION:-0.0.25}
+    image: ghcr.io/ferrohealth/ferrofed:${FERROFED_VERSION:-0.0.26}
     container_name: ferrofed
     restart: unless-stopped
     # In the issuer's network namespace, so the issuer is on loopback (THE
