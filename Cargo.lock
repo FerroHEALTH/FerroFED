@@ -1127,9 +1127,9 @@ dependencies = [
 
 [[package]]
 name = "ehds-logging"
-version = "0.46.0"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10322117ef78057b040f9d7bea706287d110b06932eaf91b6b43138ba814cf53"
+checksum = "96dadcfcc62a3e54106db4b8f0da59b8f4a8fa83618840f8e8e650a580d4fb78"
 dependencies = [
  "async-trait",
  "ihe-atna",
@@ -2545,9 +2545,9 @@ dependencies = [
 
 [[package]]
 name = "ihe-atna"
-version = "0.46.0"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d383d510fa0f7c920995411fc013731d269222ed859de5a97d8dda596b64d7f7"
+checksum = "7d6cddd6eff364fa61b45cfa08c4b38abe0a7ac030ae8eaebaa2cf1952d7c8f0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2569,9 +2569,9 @@ dependencies = [
 
 [[package]]
 name = "ihe-iti"
-version = "0.41.0"
+version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "067acb9a7d02ba206064f2fe98e75370dcd05bc9a1ea6e218776680342bd1a4c"
+checksum = "cf901228c37b1e6df0a3a02d75a72d066c11701e8f061e4f3d2c3703f5a3c043"
 dependencies = [
  "async-trait",
  "ferrohealth-smart",
@@ -3099,9 +3099,9 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "nl-generic-functions"
-version = "0.41.0"
+version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "baffd09c27c2fc8df302fc34d36d1c845f21e73863c2870c3d72b95552afe897"
+checksum = "686f85952c0011f603a3ab9d8205d274ca08caa7c512f027dce9ebafcf308bba"
 dependencies = [
  "base64 0.23.1",
  "ferrohealth-smart",
@@ -4938,7 +4938,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

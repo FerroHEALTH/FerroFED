@@ -96,7 +96,7 @@ the ground for each, and `scripts/checks/versions.sh` holds the two in step.
 
 The `openehr-*` rows are the lockstep 0.11.0, whose `openehr-query` parses the
 list-less `FROM ENDPOINT` of Federation Tier 1.1.0 (#2217), on the line the published
-`eehrxf` 0.66.0, `fhirconnect` 0.25.0 and `ehds-logging` 0.46.0 require (#813, #1581, #1722, #1742, #1754, #1799, #1805, #1785, #1891, #1895, #1899, #1915, #1946, #2173, #2183, #2209, #2057, #2249, #2303, #2328, #2382). The
+`eehrxf` 0.66.0 and `fhirconnect` 0.25.0 require (#813, #1581, #1722, #1742, #1754, #1799, #1805, #1785, #1891, #1895, #1899, #1915, #1946, #2173, #2183, #2209, #2057, #2249, #2303, #2328, #2382). The
 gaps FerroEHR #3505 to #3514 closed in 0.0.74, which v0.0.2 coded against,
 0.0.76 closes FerroEHR #3526, the open ITS-REST `Error`, 0.0.77 closes
 FerroEHR #3529, the function classification the rewrite reads, 0.0.78
