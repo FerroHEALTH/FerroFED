@@ -326,7 +326,7 @@ NEW-PUBLICATION 17513/26762: REG_IMPL_DRAFT published 2026/11/19 16:17:10, feedb
       17512 26799 REG_IMPL_DRAFT OPEN '2026/11/23 09:17:20' '2026/12/21 23:59:59' \
       17513 22663 INIT_PLANNED DISABLED '2026/03/30 18:08:17' - \
       17513 26762 REG_IMPL_DRAFT OPEN '2026/11/19 16:17:10' '2026/12/17 23:59:59')" \
-      "$(grep -v REG_IMPL_DRAFT <<< "$WATCHED_PUBLICATIONS" | grep -v '^18579')")" \
+      "$(grep -v REG_IMPL_DRAFT <<< "$WATCHED_PUBLICATIONS" | grep -v -E '^(18579|20039)')")" \
     "the drafts of 17512 and 17513 against a record of their planning publications alone"
 
   [[ "$failed" -eq 0 ]] || exit 1
