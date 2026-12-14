@@ -1,16 +1,18 @@
 # SPDX-FileCopyrightText: Cadasto B.V.
 # SPDX-License-Identifier: BUSL-1.1
 #
-# The DocumentReference, Immunization and MedicationRequest search parameters of the
+# The Bundle, DocumentReference, Immunization and MedicationRequest search parameters of the
 # MyHealth@EU NCPeH API (myhealth.eu.fhir.ncp-api 10.0.0-ci,
 # CapabilityStatementMyHealthEu), one row each, keyed by resource and
-# parameter, with its expectation, whether the gateway's document list,
-# immunisation search or prescription search answers it or refuses it, and the test that shows it
-# (#1952, #2407, #2408). FerroFED's own reading and
+# parameter, with its expectation, whether the gateway's document search,
+# document list, immunisation search or prescription search answers it or refuses it, and the test that shows it
+# (#1952, #2407, #2408, #2409). FerroFED's own reading and
 # self-test, no MyHealth@EU test result. scripts/checks/myhealth-eu.sh holds
 # the rows to the CapabilityStatement and the evidence to the tree, and
 # scripts/conformance/myhealth-eu.sh renders the badge from them.
 resource	parameter	expectation	status	evidence
+Bundle	identifier	-	answered	app/ferrofed-server/tests/it/fhir/receive/bundles.rs#each_fhir_document_the_list_names_is_answered_and_identifier_selects_one
+Bundle	patient	-	answered	app/ferrofed-server/tests/it/e2e/face_ids.rs#with_the_store_a_patient_id_finds_its_immunisations_and_documents
 DocumentReference	_id	-	answered	app/ferrofed-server/tests/it/fhir/list/document.rs#every_entry_keeps_its_id_and_id_beside_the_patient_selects_it
 DocumentReference	anatomical-region	SHOULD	answered	app/ferrofed-server/tests/it/fhir/list/parameters.rs#each_parameter_selects_the_report_it_describes
 DocumentReference	category	SHALL	answered	app/ferrofed-server/tests/it/fhir/list/parameters.rs#each_parameter_selects_the_report_it_describes
@@ -23,7 +25,7 @@ DocumentReference	period	SHOULD	answered	app/ferrofed-server/tests/it/fhir/list/
 DocumentReference	status	SHOULD	answered	app/ferrofed-server/tests/it/fhir/list/parameters.rs#each_parameter_selects_the_report_it_describes
 DocumentReference	type	SHOULD	answered	app/ferrofed-server/tests/it/fhir/list/mod.rs#a_type_other_than_the_patient_summary_matches_nothing_and_nothing_is_sent
 Immunization	date	SHALL	answered	app/ferrofed-server/tests/it/fhir/receive/immunization.rs#each_immunisation_of_a_written_history_is_answered_and_selected_by_its_parameters
-Immunization	patient	SHALL	answered	app/ferrofed-server/tests/it/e2e/face_ids.rs#with_the_store_an_immunisation_is_found_by_patient_and_read_by_its_id
+Immunization	patient	SHALL	answered	app/ferrofed-server/tests/it/e2e/face_ids.rs#with_the_store_a_patient_id_finds_its_immunisations_and_documents
 Immunization	patient.identifier	SHALL	answered	app/ferrofed-server/tests/it/fhir/receive/immunization.rs#each_immunisation_of_a_written_history_is_answered_and_selected_by_its_parameters
 Immunization	status	SHALL	answered	app/ferrofed-server/tests/it/fhir/receive/immunization.rs#each_immunisation_of_a_written_history_is_answered_and_selected_by_its_parameters
 Immunization	target-disease	MAY	answered	app/ferrofed-eehrxf/src/immunizations.rs#each_parameter_selects_the_immunisation_it_describes

@@ -58,6 +58,7 @@ use crate::state::AppState;
 
 mod admission;
 mod binary;
+mod bundles;
 pub mod errors;
 mod face_id;
 mod immunization;
@@ -91,7 +92,7 @@ fn table() -> [(&'static str, MethodRouter<Arc<AppState>>); 16] {
         (PATIENTS, get(lookup::patients)),
         (crate::face_path::MATCH, post(lookup::matched)),
         (SUMMARY, get(summary_get).post(summary_post)),
-        (BUNDLE, post(bundle_post)),
+        (BUNDLE, get(bundles::search).post(bundle_post)),
         (DOCUMENTS, get(list::documents)),
         (crate::face_path::DOCUMENT, get(list::document)),
         (binary::ROUTE, get(binary::read)),

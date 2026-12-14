@@ -218,9 +218,17 @@ async fn the_capability_statement_names_the_categories_received() -> TestResult 
     )?;
     let (status, text) = call(app, metadata()?).await?;
     assert_eq!(StatusCode::OK, status, "{text}");
-    assert!(
-        bundle(&text).is_err(),
-        "FHIR R4 capabilitystatement: with no receiving member, no Bundle create is declared: {text}"
+    let unreceived = bundle(&text)?;
+    let codes: Vec<&str> = unreceived["interaction"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|interaction| interaction["code"].as_str())
+        .collect();
+    assert_eq!(
+        codes,
+        ["search-type"],
+        "FHIR R4 capabilitystatement: with no receiving member, no Bundle create is declared, the document search alone: {text}"
     );
     Ok(())
 }

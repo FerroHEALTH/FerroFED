@@ -79,8 +79,11 @@ struct Issue {
 /// The MyHealth@EU service of a patient-data request to `path` with the
 /// query `query`, or `None` for a path of the face that carries no patient
 /// data, the identification lookup among them.
-fn service(face: FacePath, query: Option<&str>) -> Option<Service> {
+fn service(face: FacePath, method: &Method, query: Option<&str>) -> Option<Service> {
     match face {
+        // NOTE: a search of documents reads what the list names, a summary among them, and a
+        // POST of a Bundle receives a document, which carries no patient data back.
+        FacePath::Bundle if *method == Method::GET => Some(Service::PatientSummary),
         // NOTE: Regulation (EU) 2025/327 recital 25: vaccination status is part of a patient
         // summary, whose service an immunisation is answered under (A126).
         FacePath::Summary
@@ -129,7 +132,7 @@ pub async fn outcomes(
         .to_owned();
     let face = state.fhir().and_then(|fhir| classify(fhir, &path));
     let under = face.is_some();
-    let patient_data = face.and_then(|face| service(face, request.uri().query()));
+    let patient_data = face.and_then(|face| service(face, request.method(), request.uri().query()));
     let head = request.method() == Method::HEAD;
     let response = next.run(request).await;
     // NOTE: no specification governs this: our own design; the gate admits the caller
