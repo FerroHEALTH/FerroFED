@@ -294,8 +294,7 @@ pub fn browser_of(headers: &http::HeaderMap) -> Locale {
     headers
         .get(http::header::ACCEPT_LANGUAGE)
         .and_then(|value| value.to_str().ok())
-        .map(Locale::negotiate)
-        .unwrap_or_default()
+        .map_or_default(Locale::negotiate)
 }
 
 /// The locale of a request whose headers are `headers`, on the console

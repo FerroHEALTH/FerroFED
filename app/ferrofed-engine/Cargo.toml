@@ -59,15 +59,9 @@ secrecy.workspace = true
 http.workspace = true
 # The wall clock the claims of an onward client assertion are dated by (#81).
 jiff.workspace = true
-# The ES256 or ES384 client assertion of the onward grant and conveyance, and
-# the published JWKS (#81, #513).
-jsonwebtoken.workspace = true
 # Accept and Content-Type composed from the operation's listed media types
 # (#261).
 mime.workspace = true
-# The certificate a mutual-TLS grant binds its tokens to, read from the PEM
-# chain the endpoint presents (RFC 8705 §3.1, #492).
-pem.workspace = true
 # The claims of an onward client assertion and the token endpoint answer (#81).
 serde.workspace = true
 # The result cells the versions a node holds are read from (§12.2, #64).
@@ -88,6 +82,8 @@ url.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+# The algorithm and claims of the client assertions the tests decode (#81).
+jsonwebtoken.workspace = true
 ferrofed-testkit.workspace = true
 jsonschema.workspace = true
 # The NVI client the Nuts grant's authorizer is tested in (#539).

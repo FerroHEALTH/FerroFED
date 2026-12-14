@@ -106,8 +106,7 @@ async fn another_patients_query_is_a_security_event_naming_pseudonyms_alone()
         fields
             .get(name)
             .and_then(Value::as_str)
-            .map(str::to_owned)
-            .unwrap_or_default()
+            .map_or_default(str::to_owned)
     };
     let (asked, bound) = (pseudonym("asked"), pseudonym("bound"));
     for value in [&asked, &bound] {

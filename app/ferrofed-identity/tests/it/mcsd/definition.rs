@@ -309,10 +309,7 @@ fn the_reader_takes_the_defined_value_type_and_no_other() -> TestResult {
             let mut chars = kind.chars();
             let member = format!(
                 "value{}{}",
-                chars
-                    .next()
-                    .map(|c| c.to_ascii_uppercase())
-                    .unwrap_or_default(),
+                chars.next().map_or_default(|c| c.to_ascii_uppercase()),
                 chars.as_str()
             );
             let read = read(&directory(extension.url, &member, sample)?, extension.url)?;

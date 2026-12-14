@@ -110,8 +110,7 @@ mod tests {
     fn a_refusal_never_quotes_the_value() {
         let message = of(&headers(&["synthetic-12345"]))
             .err()
-            .map(|error| error.to_string())
-            .unwrap_or_default();
+            .map_or_default(|error| error.to_string());
         assert!(
             !message.is_empty() && !message.contains("synthetic-12345"),
             "{message}"

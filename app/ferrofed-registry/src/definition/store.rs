@@ -395,8 +395,7 @@ impl Definitions {
     pub fn versions(&self, name: &QualifiedQueryName) -> Vec<Arc<StoredDefinition>> {
         self.read()
             .get(name)
-            .map(|versions| versions.values().map(Arc::clone).collect())
-            .unwrap_or_default()
+            .map_or_default(|versions| versions.values().map(Arc::clone).collect())
     }
 
     /// How many definitions are held, every version counted.

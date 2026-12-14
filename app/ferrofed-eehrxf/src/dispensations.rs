@@ -230,8 +230,7 @@ pub fn read(text: &str, mpd: &Mpd) -> Result<Received, Unread> {
         patient: dispense
             .subject
             .as_ref()
-            .map(|subject| patient(subject, &dispense.contained))
-            .unwrap_or_default(),
+            .map_or_default(|subject| patient(subject, &dispense.contained)),
         named,
         identifier,
         unevaluated: conformance.unevaluated().to_vec(),

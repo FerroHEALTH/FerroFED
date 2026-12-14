@@ -78,9 +78,8 @@ pub fn attestation(pending: bool) -> String {
 /// or with none.
 #[must_use]
 pub fn original_version(uid: &str, attestations: Option<&str>) -> String {
-    let attestations = attestations
-        .map(|attestations| format!(r#""attestations": {attestations},"#))
-        .unwrap_or_default();
+    let attestations =
+        attestations.map_or_default(|attestations| format!(r#""attestations": {attestations},"#));
     format!(
         r#"{{
   "_type": "ORIGINAL_VERSION",

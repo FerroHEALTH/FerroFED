@@ -80,9 +80,7 @@ pub(crate) fn lane(issuer: &str, kind: Option<&str>, extra: &str) -> String {
         client = CLIENT_ID,
         key = toml::Value::String(crate::support::signing_key_file().to_owned()),
         onward = ISSUER,
-        kind = kind
-            .map(|kind| format!("kind = \"{kind}\"\n"))
-            .unwrap_or_default(),
+        kind = kind.map_or_default(|kind| format!("kind = \"{kind}\"\n")),
         node = NODE,
         extra = extra,
     )

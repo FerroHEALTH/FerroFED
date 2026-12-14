@@ -215,8 +215,7 @@ impl Walker<'_> {
             description: place
                 .described
                 .or_else(|| node.get("description").and_then(Value::as_str))
-                .map(|text| clean(paragraph(text)))
-                .unwrap_or_default(),
+                .map_or_default(|text| clean(paragraph(text))),
             keys,
         });
         for child in children {
@@ -394,8 +393,7 @@ fn first_paragraph(member: &Value) -> String {
     member
         .get("description")
         .and_then(Value::as_str)
-        .map(|text| clean(paragraph(text)))
-        .unwrap_or_default()
+        .map_or_default(|text| clean(paragraph(text)))
 }
 
 /// The first paragraph of `text`.

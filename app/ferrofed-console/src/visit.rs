@@ -237,8 +237,7 @@ impl Visit {
     pub fn replicas(&self) -> Vec<String> {
         self.settings
             .as_ref()
-            .map(|settings| settings.replicas.clone())
-            .unwrap_or_default()
+            .map_or_default(|settings| settings.replicas.clone())
     }
 
     /// The console's state, when the visit is a request the console serves.

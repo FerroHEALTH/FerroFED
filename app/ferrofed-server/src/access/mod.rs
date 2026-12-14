@@ -675,8 +675,7 @@ pub async fn record(State(gate): State<Arc<Gate>>, request: Request, next: Next)
     let logged = request
         .extensions()
         .get::<OutboundId>()
-        .map(ToString::to_string)
-        .unwrap_or_default();
+        .map_or_default(ToString::to_string);
     let request_id = request_id::of(request.headers())
         .unwrap_or_default()
         .to_owned();

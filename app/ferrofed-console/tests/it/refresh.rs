@@ -85,9 +85,7 @@ async fn answers(
     lifetime: u64,
     rotated: Option<&str>,
 ) {
-    let rotated = rotated
-        .map(|token| format!(r#","refresh_token":"{token}""#))
-        .unwrap_or_default();
+    let rotated = rotated.map_or_default(|token| format!(r#","refresh_token":"{token}""#));
     Mock::given(method("POST"))
         .and(path("/token"))
         .and(body_string_contains("grant_type=refresh_token"))

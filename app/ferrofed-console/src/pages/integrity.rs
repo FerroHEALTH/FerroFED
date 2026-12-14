@@ -92,7 +92,7 @@ fn integrity(
     outcome: Option<ClearOutcome>,
 ) -> Html {
     let replicas = crate::visit::with(crate::visit::Visit::replicas);
-    let held = read.as_ref().map(Incidents::held).unwrap_or_default();
+    let held = read.as_ref().map_or_default(Incidents::held);
     let clear = (!replicas.is_empty()).then(|| clear_form(&replicas, &held));
     let heading = page_heading(
         &current(),

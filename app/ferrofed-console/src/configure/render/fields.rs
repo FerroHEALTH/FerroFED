@@ -196,8 +196,7 @@ impl Shown<'_> {
             || settings::build::shown(self.held, key),
             |_| {
                 self.posted(key)
-                    .map(|setting| setting.value.clone())
-                    .unwrap_or_default()
+                    .map_or_default(|setting| setting.value.clone())
             },
         )
     }
@@ -208,8 +207,7 @@ impl Shown<'_> {
             || settings::build::listed(self.held, key),
             |_| {
                 self.posted(key)
-                    .map(|setting| setting.values.clone())
-                    .unwrap_or_default()
+                    .map_or_default(|setting| setting.values.clone())
             },
         )
     }

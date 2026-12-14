@@ -634,9 +634,9 @@ fn authority(
         .ok_or_else(|| SanteMpiError::NotAnOid {
             system: system.to_owned(),
         })?;
-    let assigner = assigner
-        .map(|assigner| format!("<assigningApplication>{assigner}</assigningApplication>"))
-        .unwrap_or_default();
+    let assigner = assigner.map_or_default(|assigner| {
+        format!("<assigningApplication>{assigner}</assigningApplication>")
+    });
     Ok(format!(
         "<resource xsi:type=\"AssigningAuthority\"><id>{id}</id><name>{name}</name>\
          <domainName>{name}</domainName><oid>{oid}</oid><url>{system}</url>\

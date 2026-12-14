@@ -259,11 +259,7 @@ async fn a_name_and_birth_date_the_binding_does_not_hold_are_written_absent() ->
     let [patient] = of_type(&bundle, "Patient")[..] else {
         return Err("one Patient".into());
     };
-    let [name] = patient["name"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-    else {
+    let [name] = patient["name"].as_array().map_or_default(Vec::as_slice) else {
         return Err(format!("one name: {patient}").into());
     };
     assert_eq!(name["extension"][0]["url"], DATA_ABSENT_REASON, "{patient}");

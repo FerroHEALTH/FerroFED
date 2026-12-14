@@ -87,7 +87,7 @@ async fn sign_in_redirects_with_the_code_grant_and_an_s256_challenge() -> Result
         )
     );
     let query = redirect.query();
-    let pair = |name: &str| query.get(name).map(String::as_str).unwrap_or_default();
+    let pair = |name: &str| query.get(name).map_or_default(String::as_str);
     // RFC 6749 §3.1: the query the endpoint already carries is kept.
     assert_eq!("example", pair("kc_idp_hint"));
     assert_eq!("code", pair("response_type"));
