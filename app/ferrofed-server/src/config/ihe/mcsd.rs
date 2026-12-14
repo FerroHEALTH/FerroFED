@@ -8,6 +8,14 @@
 //! `ferrohealth-smart`'s `EndpointSection`: the directory's FHIR base, its
 //! TLS, the timeout and retries of each call, and its credentials.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use ferrohealth_config::units;
 use ferrohealth_server::tls_client::TlsClient;
 use ferrohealth_smart::config::endpoint::EndpointSection;

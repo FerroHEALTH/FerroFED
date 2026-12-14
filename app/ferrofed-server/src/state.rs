@@ -499,6 +499,10 @@ impl AppState {
 
     /// Returns the PMIR identity feed, when `[pmir]` is set.
     #[must_use]
+    #[expect(
+        clippy::same_name_method,
+        reason = "the inherent method is the type's own API, and the trait implementation forwards to it so a caller can hold the type behind the trait"
+    )]
     pub fn identity_feed(&self) -> Option<&Arc<crate::binding::ihe::pmir::IdentityFeed>> {
         self.processes().ihe.identity_feed.as_ref()
     }

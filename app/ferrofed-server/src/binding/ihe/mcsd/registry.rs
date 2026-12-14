@@ -216,6 +216,10 @@ impl DirectoryRegistry {
     }
 
     /// Refreshes the registry every interval until the process ends.
+    #[expect(
+        clippy::infinite_loop,
+        reason = "the task runs until it is dropped, and an async fn cannot return `!`"
+    )]
     pub async fn keep_in_step<S: RegistrySink>(self: Arc<Self>, sink: Arc<S>) {
         let start = tokio::time::Instant::now() + self.interval;
         let mut ticks = tokio::time::interval_at(start, self.interval);

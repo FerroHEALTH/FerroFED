@@ -105,6 +105,10 @@ pub enum MarkError {
 ///
 /// Returns [`MarkError`] when the request reaches no answer or the node does
 /// not record the restriction.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub async fn restrict(origin: &str, ehr_id: Uuid, vo_id: Uuid) -> Result<(), MarkError> {
     let answer = reqwest::Client::new()
         .post(format!(

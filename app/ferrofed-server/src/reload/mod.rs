@@ -614,6 +614,10 @@ impl Reloader {
     }
 
     /// The configuration file a reload reads, when one is named.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the configuration file's path is named in the environment before the configuration tree exists"
+    )]
     fn source(&self) -> Option<PathBuf> {
         self.config
             .clone()

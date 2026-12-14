@@ -277,6 +277,10 @@ fn every_golden_case_has_its_adjudicated_outcome() {
 /// Compares the passing cases with the pass list: a listed case that no longer
 /// passes fails in every mode, and under `FERROFED_CONFORMANCE_UPDATE=1` the
 /// list is rewritten, else an unlisted pass or a moved total fails.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 fn hold_the_pass_list(passed: &BTreeSet<String>, total: usize) {
     let text = std::fs::read_to_string(PASS_LIST).expect("the pass list is readable");
     let mut listed = BTreeSet::new();

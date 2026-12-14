@@ -576,7 +576,8 @@ pub(crate) fn injected(text: &str) -> String {
         Injection {
             resolver: Arc::new(move |snapshot| {
                 let resolver = fixture.resolver(snapshot)?;
-                let localizer: Arc<dyn Localizer> = resolver.clone();
+                let localizer: Arc<dyn Localizer> =
+                    Arc::<ferrofed_testkit::crossref::StaticResolver>::clone(&resolver);
                 Ok(ResolverSeam {
                     resolver,
                     localizer: Some((localizer, MODE)),

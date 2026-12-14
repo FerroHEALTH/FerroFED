@@ -385,6 +385,10 @@ fn a_grant_without_mutual_tls_takes_no_alias_host() -> TestResult {
 /// `private_key_jwt` needs a client key, and a token exchange needs one to
 /// sign its actor token with; a grant without one cannot be built.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_grant_without_the_key_it_signs_with_cannot_be_built() -> TestResult {
     let harness = Harness::start().await?;
     let mut unsigned = harness.grant()?;

@@ -180,6 +180,10 @@ impl Store {
 
 /// Runs [`Store::sweep`] every `every` until the task is dropped, logging
 /// each sweep that deleted a row and each one that failed.
+#[expect(
+    clippy::infinite_loop,
+    reason = "the task runs until it is dropped, and an async fn cannot return `!`"
+)]
 pub async fn sweeping(store: Arc<Store>, every: Duration) {
     let mut ticks = tokio::time::interval(every);
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);

@@ -46,6 +46,10 @@ pub(crate) type Body = Result<Bytes, hyper::Error>;
 
 /// Accepts connections on `listener` until the task is dropped, each request
 /// read whole and answered by `handle` with the device's `shared` state.
+#[expect(
+    clippy::infinite_loop,
+    reason = "the listener accepts until its task is dropped, and an async fn cannot return `!`"
+)]
 pub(crate) async fn accept<S, H, F>(listener: TcpListener, shared: Arc<S>, handle: H)
 where
     S: Send + Sync + 'static,

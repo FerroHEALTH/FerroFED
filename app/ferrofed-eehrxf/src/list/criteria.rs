@@ -442,6 +442,10 @@ mod tests {
     use fhir_types::codec::Value;
     use jiff::Timestamp;
 
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn document() -> Value {
         Value::from_serde_json(serde_json::json!({
             "resourceType": "DocumentReference",
@@ -513,6 +517,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn an_id_selects_the_entry_it_names() {
         let named = Value::from_serde_json(serde_json::json!({"id": "abc"}));
         for (value, selected) in [("abc", true), ("x,abc", true), ("abd", false)] {
@@ -533,6 +541,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_document_without_the_element_matches_no_value() {
         let mut criteria = Criteria::default();
         assert_eq!(criteria.read("period", "2026"), Ok(true));
@@ -548,6 +560,10 @@ mod tests {
         assert_eq!(criteria.read("subject", "x"), Ok(false));
     }
 
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn categorised(code: &str, value: &str) -> bool {
         let document = Value::from_serde_json(serde_json::json!({
             "category": [{"coding": [

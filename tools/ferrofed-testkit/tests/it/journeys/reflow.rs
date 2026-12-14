@@ -69,6 +69,10 @@ pub(crate) const PAGES: [&str; 33] = [
 ///
 /// The window is a desktop one: a phone's emulation zooms a page wider than
 /// the screen out until it fits, which would hide the overflow under test.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn narrow(browser: &Browser) -> Result<(), Box<dyn Error>> {
     browser
         .driver()
@@ -188,6 +192,10 @@ return wrong.join('; ');
 // wrapping (FerroHEALTH/FerroUI#388) and a row menu on the row's first line
 // (FerroHEALTH/FerroUI#391); a console member's removal sits in its cell.
 #[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_row_removal_wraps_its_sentence_on_a_phone() -> Result<(), Box<dyn Error>> {
     if !journeys_enabled() {
         return Ok(());

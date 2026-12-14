@@ -51,6 +51,10 @@ impl Revisions {
     /// [`RevisionError::Refused`] when the file's configuration, or the
     /// running revision beside the file's core, is refused, and the store's
     /// errors.
+    #[expect(
+        clippy::same_name_method,
+        reason = "the inherent method is the type's own API, and the trait implementation forwards to it so a caller can hold the type behind the trait"
+    )]
     pub fn file_loaded(&self, tree: &toml::Table) -> Result<FileLoaded, RevisionError> {
         let (core, rest) = split(tree);
         *self.core.lock().unwrap_or_else(PoisonError::into_inner) = core;
@@ -142,6 +146,10 @@ impl Revisions {
     /// # Errors
     ///
     /// The store's errors.
+    #[expect(
+        clippy::same_name_method,
+        reason = "the inherent method is the type's own API, and the trait implementation forwards to it so a caller can hold the type behind the trait"
+    )]
     pub fn file_applied(
         &self,
         file: FileRevision,

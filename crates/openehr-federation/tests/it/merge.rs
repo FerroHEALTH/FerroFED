@@ -453,6 +453,10 @@ fn equal_keys_across_nodes_are_tie_broken_on_the_endpoint_then_the_uid() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn quantities_order_by_magnitude_never_by_their_text() {
     let quantity =
         |magnitude: f64| json!({"_type": "DV_QUANTITY", "magnitude": magnitude, "units": "kg"});

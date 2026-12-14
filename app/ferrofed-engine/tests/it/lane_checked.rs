@@ -284,6 +284,10 @@ pub(crate) async fn sent(lane: &Lane, conveyance: &Conveyance) -> Result<String,
 /// as its RFC 8707 resource, and the issued token naming the same person
 /// and the gateway as its client is what the node is sent.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn the_standards_profile_exchanges_the_person_for_the_node_as_its_resource() -> TestResult {
     let issued = issued_for(PERSON);
     let server = issuing(&issued).await;
@@ -360,6 +364,10 @@ async fn keycloak_refuses_a_caller_token_without_the_gateway_in_its_audience() -
 /// assertion with the node's scope, and the issued token naming the same
 /// `oid` and `tid` is what the node is sent.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn entra_exchanges_the_person_on_behalf_of() -> TestResult {
     let issued = issued_for(PERSON);
     let server = issuing(&issued).await;
@@ -392,6 +400,10 @@ async fn entra_exchanges_the_person_on_behalf_of() -> TestResult {
 /// A same-organisation exchange answered with a token for another person
 /// is refused before use, so the node is sent nothing.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_token_for_another_person_is_refused_before_use() -> TestResult {
     let server = issuing(&issued_for("synthetic-clinician-0099")).await;
     let lane = persons_lane(&server, "rfc9068", json!({"indicators": [NODE]}))?;
@@ -410,6 +422,10 @@ async fn a_token_for_another_person_is_refused_before_use() -> TestResult {
 
 /// A token another authorization server issued is refused before use.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_token_from_another_authorization_server_is_refused_before_use() -> TestResult {
     let mut issued = issued_for(PERSON);
     issued["iss"] = json!("https://as.elsewhere.example.org");
@@ -431,6 +447,10 @@ async fn a_token_from_another_authorization_server_is_refused_before_use() -> Te
 /// The lane of the node's `federation` issuer, which maps the partner's
 /// professionals by their `hp_identifier` claim and reads its own tokens
 /// as IHE IUA.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn federation_lane(server: &Server) -> Result<Lane, Box<dyn Error>> {
     let section = json!({
         "issuer": FEDERATION, "kind": "federation",
@@ -482,6 +502,10 @@ pub(crate) fn federation_token(professional: &str) -> serde_json::Value {
 }
 
 /// The partner's professional, whose token names [`HP_IDENTIFIER`].
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn partner_call() -> Result<Conveyance, Box<dyn Error>> {
     let fields = BTreeMap::from([(
         Field::ProfessionalHpIdentifier,
@@ -498,6 +522,10 @@ pub(crate) fn partner_call() -> Result<Conveyance, Box<dyn Error>> {
 /// A partner's professional relayed by a contact point, whose identity
 /// assertion and treatment confirmation windows end `ida` and `trc`
 /// seconds from now.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn contact_call(ida: i64, trc: i64) -> Result<Conveyance, Box<dyn Error>> {
     let fields = BTreeMap::from([
         (

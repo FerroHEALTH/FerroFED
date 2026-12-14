@@ -359,6 +359,10 @@ fn listed(
 /// # Errors
 ///
 /// The `500` of a document that could not be named by a signed URL.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 fn entries(
     federation: &Federation,
     (fhir, caller): (&FhirSettings, &Caller),
@@ -473,6 +477,10 @@ fn entries(
 /// `outcome` entry saying the id is unknown or has expired (FHIR R4 search
 /// §3.1.1.7), a `400` when the gateway has no store, and a `500` when the
 /// store does not answer or its record does not open.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 async fn named(
     store: Option<&crate::store::Store>,
     fhir: &FhirSettings,

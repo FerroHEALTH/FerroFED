@@ -22,6 +22,14 @@
 //! threshold of zero is refused too, because §2.5 has every country provide
 //! emergency access.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use ferrohealth_config::units;
 use std::num::NonZeroU32;
 use std::time::Duration;

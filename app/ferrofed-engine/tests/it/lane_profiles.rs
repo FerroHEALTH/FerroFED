@@ -91,6 +91,10 @@ fn profile_keys(profile: &str) -> serde_json::Value {
 /// route that carries `correlation` when one is given: a lane that opts in
 /// reads the organisation's identifier, and one that does not reads its
 /// professionals as IHE IUA.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn federation_lane(
     server: &Server,
     profile: &str,
@@ -281,6 +285,10 @@ async fn an_unmapped_subject_issuer_is_refused_under_each_profile() -> TestResul
 
 /// The partner's organisation, whose token names the gateway in `aud` and
 /// carries the correlation claim when `correlated`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn organisation_call(correlated: bool) -> Result<Conveyance, Box<dyn Error>> {
     let fields = BTreeMap::from([(
         Field::ProviderHealthcareProviderIdentifier,
@@ -365,6 +373,10 @@ async fn an_organisation_reaches_the_node_read_only_under_each_profile() -> Test
 /// Under each profile, a token endpoint that refuses the exchange fails the
 /// call with its status, and the gateway's own token never stands in.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_refused_exchange_fails_the_call_under_each_profile() -> TestResult {
     for profile in PROFILES {
         let server = Server::start().await;
@@ -389,6 +401,10 @@ async fn a_refused_exchange_fails_the_call_under_each_profile() -> TestResult {
 /// Under each profile, a system caller is refused and never sent the
 /// gateway's own token, and only the gateway's own request carries it.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn only_the_gateways_own_request_carries_its_token_under_each_profile() -> TestResult {
     for profile in PROFILES {
         let server = issuing(&for_every_profile(federation_token(HP_IDENTIFIER), true)).await;

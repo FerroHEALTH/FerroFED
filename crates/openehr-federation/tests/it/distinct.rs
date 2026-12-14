@@ -167,6 +167,10 @@ fn date_times_are_one_value_only_as_one_instant_written_one_way() {
 
 // conformance: CP-8
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_data_value_is_one_value_whatever_the_order_of_its_members() {
     let order = ResultOrder::new(Vec::new(), Vec::new(), None).with_distinct(vec![0]);
     let a: Cell = serde_json::from_str(r#"{"_type":"DV_QUANTITY","magnitude":72.5,"units":"kg"}"#)

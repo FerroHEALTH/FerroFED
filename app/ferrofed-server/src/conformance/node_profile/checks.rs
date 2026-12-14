@@ -299,6 +299,10 @@ async fn subjectless_read(
 /// # Errors
 ///
 /// Returns [`CheckError`] when a request reaches no answer.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 pub async fn errors_passed_through(interface: &Interface) -> Result<Finding, CheckError> {
     let unknown = Uuid::new_v4();
     let mut seen = Vec::new();

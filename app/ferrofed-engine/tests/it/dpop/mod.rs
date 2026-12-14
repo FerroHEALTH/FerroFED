@@ -439,6 +439,10 @@ async fn an_exchanged_token_is_dpop_bound() -> TestResult {
 
 /// The onward lane at `endpoint` whose grant over `keys` binds its tokens to
 /// `prover`'s key and names the gateway as the actor.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn dpop_lane(
     endpoint: &TokenEndpoint,
     keys: Arc<KeyRing>,

@@ -75,6 +75,10 @@ impl ManualClock {
 
     /// The instant the clock reads, for the engine's clock and the token
     /// cache's alike.
+    #[expect(
+        clippy::same_name_method,
+        reason = "the test double's inherent method and its trait method answer alike, so either call reads the same"
+    )]
     pub(crate) fn now(&self) -> Instant {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -392,7 +396,7 @@ async fn a_rotation_publishes_both_keys_for_the_overlap_window() -> TestResult {
     let old = key()?;
     let before = ring(old.clone());
     endpoint.trust(serde_json::from_value(before.published())?);
-    provider(grant(&endpoint, before)?, clock.clone())?
+    provider(grant(&endpoint, before)?, Arc::<ManualClock>::clone(&clock))?
         .credentials()
         .await?;
     let signed_by_old = endpoint
@@ -453,7 +457,7 @@ async fn a_token_is_cached_until_thirty_seconds_before_it_expires() -> TestResul
     let clock = ManualClock::new();
     let keys = ring(key()?);
     endpoint.trust(serde_json::from_value(keys.published())?);
-    let provider = provider(grant(&endpoint, keys)?, clock.clone())?;
+    let provider = provider(grant(&endpoint, keys)?, Arc::<ManualClock>::clone(&clock))?;
 
     let first = bearer(&provider.credentials().await?)?;
     assert_eq!(first, bearer(&provider.credentials().await?)?);
@@ -485,7 +489,7 @@ async fn a_token_shorter_than_the_margin_is_reused_for_half_its_lifetime() -> Te
     let clock = ManualClock::new();
     let keys = ring(key()?);
     endpoint.trust(serde_json::from_value(keys.published())?);
-    let provider = provider(grant(&endpoint, keys)?, clock.clone())?;
+    let provider = provider(grant(&endpoint, keys)?, Arc::<ManualClock>::clone(&clock))?;
     provider.credentials().await?;
     clock.advance(Duration::from_secs(9))?;
     provider.credentials().await?;

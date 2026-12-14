@@ -8,6 +8,14 @@
 //! surface, and `[server.tls]` and `[metrics.tls]` their TLS. No
 //! specification governs the configuration: our own design.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use std::num::NonZeroUsize;
 
 use ferrohealth_server::section::{ClientAuth, ServerSection, TlsSection};

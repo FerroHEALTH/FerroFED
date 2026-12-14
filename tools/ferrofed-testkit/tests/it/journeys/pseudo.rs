@@ -33,6 +33,10 @@ const OUT: &str = "../../target/console-screenshots/pseudo";
 
 /// Makes the window `width` CSS pixels wide and `height` tall (the Chrome
 /// `DevTools` Protocol, `Emulation.setDeviceMetricsOverride`).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn window(
     browser: &crate::journeys::browser::Browser,
     width: u32,
@@ -98,6 +102,14 @@ fn output(path: &str, width: u32) -> PathBuf {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 async fn every_page_fits_in_the_pseudo_locale_at_1440_and_390_pixels() -> Result<(), Box<dyn Error>>
 {
     if !journeys_enabled() {

@@ -367,6 +367,10 @@ pub async fn start(
 /// metadata at both well-known places (RFC 8414 §3, OpenID Connect
 /// Discovery 1.0 §4), naming its token endpoint and key set, the key set,
 /// and the consumer's client credentials token at the token endpoint.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn serve_issuer(documents: &Server, issuer: &Issuer) -> Result<(), HarnessError> {
     let name = issuer.name();
     let metadata = serde_json::json!({

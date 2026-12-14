@@ -371,6 +371,10 @@ mod tests {
 
     /// A `Parameters` body holding `patient` with `onlyCertainMatches`
     /// set to `certain`.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn body(patient: &impl serde::Serialize, certain: bool) -> Vec<u8> {
         serde_json::to_vec(&serde_json::json!({
             "resourceType": "Parameters",
@@ -384,6 +388,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn the_pid_attributes_name_the_person() {
         let patient = serde_json::json!({
             "resourceType": "Patient",
@@ -413,6 +421,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn every_other_form_is_refused() {
         let named =
             serde_json::json!({"resourceType": "Patient", "name": [{"family": "Synthetic"}]});
@@ -457,6 +469,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_refusal_names_no_value() {
         let patient = serde_json::json!({"resourceType": "Patient", "name": [{"family": "SYNTHETIC-4r"}], "telecom": [{"value": "SYNTHETIC-4r"}]});
         let refused = MatchRequest::from_body(&body(&patient, true)).unwrap_err();

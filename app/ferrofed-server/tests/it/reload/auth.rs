@@ -182,6 +182,10 @@ async fn a_reload_that_drops_an_issuer_refuses_its_tokens_after_it() -> TestResu
 }
 
 #[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_request_being_admitted_finishes_on_the_issuers_it_started_with() -> TestResult {
     let keys = Server::start().await;
     let slow = Issuer::new(keys.uri())?;

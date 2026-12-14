@@ -166,6 +166,10 @@ const MODULES: &str = "*/ferrohealth-ui/*/scripts/*";
 
 /// Refuses the browser every script module of FerroUI from now on (the
 /// Chrome `DevTools` Protocol, `Network.setBlockedURLs`).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn withhold_the_modules(browser: &Browser) -> Result<(), Box<dyn Error>> {
     let cdp = browser.driver().cdp();
     cdp.send_raw("Network.enable", json!({})).await?;

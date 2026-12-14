@@ -39,6 +39,14 @@
 //! is held to the protected-payload policy of [`transport`]. No specification
 //! governs the shape of the table: our own design.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use ferrohealth_config::units;
 use ferrohealth_server::tls_client::TlsClient;
 use ferrohealth_smart::config::endpoint::EndpointSection;

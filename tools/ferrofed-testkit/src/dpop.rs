@@ -220,6 +220,14 @@ impl Holder {
     /// # Errors
     ///
     /// Returns [`HolderError`] when the proof cannot be signed.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a fixture id is non-key randomness, a random version 4 UUID"
+    )]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub fn prove(&self, method: &str, htu: &str, token: &str) -> Result<String, HolderError> {
         let mut header = jsonwebtoken::Header::new(Algorithm::ES256);
         header.typ = Some(String::from("dpop+jwt"));

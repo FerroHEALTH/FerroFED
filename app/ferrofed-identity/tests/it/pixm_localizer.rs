@@ -200,7 +200,8 @@ fn caller(subject: &str) -> OnBehalfOf {
 
 /// The PIXm resolver over `server`, recording every exchange in `kept`.
 fn audited(server: &Server, kept: &std::sync::Arc<Kept>) -> PixmResolver {
-    let recorder: std::sync::Arc<dyn ihe_atna::balp::AuditRecorder> = kept.clone();
+    let recorder: std::sync::Arc<dyn ihe_atna::balp::AuditRecorder> =
+        std::sync::Arc::<Kept>::clone(kept);
     pixm(server).audited(&recorder)
 }
 

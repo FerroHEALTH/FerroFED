@@ -167,6 +167,10 @@ impl Provider {
 
 /// The ID Token `issuer` signs as the provider `name` for the sign-in that
 /// sent `nonce`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn id_token(issuer: &Issuer, name: &str, nonce: &str) -> Result<String, Box<dyn Error>> {
     let now = jiff::Timestamp::now().as_second();
     let payload = serde_json::json!({
@@ -198,6 +202,10 @@ struct Authorize {
 }
 
 impl Respond for Authorize {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a fixture id is non-key randomness, a random version 4 UUID"
+    )]
     fn respond(&self, request: &Request) -> ResponseTemplate {
         let pairs: BTreeMap<String, String> = request.url.query_pairs().into_owned().collect();
         let field = |name: &str| pairs.get(name).map(String::as_str);
@@ -250,6 +258,10 @@ struct Token {
 }
 
 impl Respond for Token {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn respond(&self, request: &Request) -> ResponseTemplate {
         let form: BTreeMap<String, String> = url::form_urlencoded::parse(&request.body)
             .into_owned()

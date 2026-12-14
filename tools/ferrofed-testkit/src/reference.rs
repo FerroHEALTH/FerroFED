@@ -587,6 +587,10 @@ fn undownloaded(log: &str) -> bool {
 
 /// Whether Maven runs offline: [`MAVEN_OFFLINE_VARIABLE`] is `1` and a
 /// repository was given to run offline against.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 fn offline(repository: Option<&str>) -> bool {
     repository.is_some()
         && std::env::var_os(MAVEN_OFFLINE_VARIABLE).is_some_and(|value| value == "1")
@@ -594,6 +598,10 @@ fn offline(repository: Option<&str>) -> bool {
 
 /// Returns the host directory [`MAVEN_REPOSITORY_VARIABLE`] names, created
 /// if it is missing, or `None` when the variable is unset or empty.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 fn repository() -> Result<Option<String>, ReferenceError> {
     let Some(path) = std::env::var_os(MAVEN_REPOSITORY_VARIABLE).filter(|path| !path.is_empty())
     else {

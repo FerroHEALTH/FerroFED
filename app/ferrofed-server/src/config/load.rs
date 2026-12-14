@@ -117,6 +117,10 @@ impl Config {
     /// file a refusal of its content sits in, and
     /// [`RevisionsFault::ConsoleKeyInFile`] when
     /// a source sets a resource the operator console owns.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the configuration file's path is named in the environment before the configuration tree exists"
+    )]
     pub fn load(sources: &ConfigArgs) -> Result<Loaded<Self>, Error> {
         let loader = loader()?;
         let file = sources

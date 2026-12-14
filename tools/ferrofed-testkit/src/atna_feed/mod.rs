@@ -111,6 +111,10 @@ impl Answer {
     /// The answer to a Send Audit Bundle Request: every record kept and a
     /// `batch-response` of one `201 Created` per entry (ITI TF-2
     /// §3.20.4.5.2), or `400` for a body that is no `batch` Bundle.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn batch(&self, body: &[u8]) -> ResponseTemplate {
         let Ok(batch) = serde_json::from_slice::<Batch<'_>>(body) else {
             return ResponseTemplate::new(400);

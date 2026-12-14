@@ -193,6 +193,10 @@ impl Issuer {
     ///
     /// # Errors
     /// Returns [`IssuerError::Json`] when the set cannot be written.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub async fn publish(&self, server: &Server) -> Result<(), IssuerError> {
         server.reset().await;
         let metadata = serde_json::json!({
@@ -478,6 +482,10 @@ impl Claims {
     /// Returns the default claims of a token `issuer` issues for `audience`,
     /// valid for ten minutes from now.
     #[must_use]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a fixture id is non-key randomness, a random version 4 UUID"
+    )]
     pub fn new(issuer: &str, audience: &str) -> Self {
         let now = jiff::Timestamp::now().as_second();
         Self {

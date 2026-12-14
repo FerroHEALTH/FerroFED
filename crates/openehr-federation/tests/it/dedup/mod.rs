@@ -267,6 +267,10 @@ fn every_row_of_the_dropped_copy_is_suppressed_and_every_row_of_the_kept_one_sta
 
 // conformance: CP-9
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_version_uid_of_the_wrong_form_is_a_node_defect() {
     for wrong in [
         json!("8849a2f0-1d3c-4e5f-9a7b-000000000001"),

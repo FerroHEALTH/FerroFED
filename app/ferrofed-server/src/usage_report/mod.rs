@@ -113,6 +113,10 @@ impl Usage {
     /// The report starts once the gateway serves and never holds boot or
     /// readiness: the crate logs the boot line and returns `None` when the
     /// report is off.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a CI provider's variables name the run, and are no configuration"
+    )]
     pub async fn start(self, state: Arc<AppState>, started: Instant) -> Option<JoinHandle<()>> {
         let ci = ci_of(|name| std::env::var(name).ok());
         let window = Arc::clone(state.metrics().usage());

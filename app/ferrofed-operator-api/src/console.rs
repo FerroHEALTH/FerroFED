@@ -11,6 +11,14 @@
 //! `GET /admin/config/resources`, naming the [`Owner`] of every member and
 //! stored query. No specification governs this: our own design.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use std::fmt;
 
 use serde::{Deserialize, Serialize};

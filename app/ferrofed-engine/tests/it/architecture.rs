@@ -202,6 +202,10 @@ fn dependents(package: &str, target: &str) -> Result<BTreeSet<String>, Box<dyn E
 /// home's, which an offline, frozen resolution only reads (the Cargo book,
 /// "Cargo Home"). It never cleans the cache it borrows
 /// (`cache.auto-clean-frequency`).
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 fn cargo_tree(package: &str, arguments: &[&str]) -> Result<String, Box<dyn Error>> {
     let home = tempfile::tempdir()?;
     let shared = match std::env::var_os("CARGO_HOME") {

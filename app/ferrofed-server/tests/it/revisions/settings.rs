@@ -21,6 +21,10 @@ async fn running(gateway: &Gateway) -> Result<RunningConfig, Box<dyn std::error:
 }
 
 /// Saves `settings` on `base` as the operator.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn save(
     gateway: &Gateway,
     base: u64,

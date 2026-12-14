@@ -411,6 +411,10 @@ async fn an_assertion_grant_without_a_key_sends_nothing() -> TestResult {
 /// N26).
 // conformance: CP-16 CP-17
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn token_exchange_composes_with_mutual_tls() -> TestResult {
     let harness = Harness::start().await?;
     let keys = exchange::keys()?;

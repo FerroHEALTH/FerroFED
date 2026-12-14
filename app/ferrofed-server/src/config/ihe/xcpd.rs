@@ -44,6 +44,14 @@
 //! binding, and SAML Profile 10.0.0 §2.1 bounds the identity assertion to 4
 //! hours, `sender-vouches`.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use ferrohealth_config::units;
 use ferrohealth_smart::config::credentials::CredentialsSection;
 use ferrohealth_smart::config::endpoint::EndpointSection;

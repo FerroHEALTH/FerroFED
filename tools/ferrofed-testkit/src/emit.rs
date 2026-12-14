@@ -74,6 +74,10 @@ impl Lane {
 /// `name` is empty or holds anything but ASCII letters, digits, `-` and
 /// `_`, and the error of the file system when the directory or the file
 /// cannot be written.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 pub fn document(lane: Lane, name: &str, text: &str) -> io::Result<Option<PathBuf>> {
     if name.is_empty()
         || !name

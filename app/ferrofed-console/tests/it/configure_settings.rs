@@ -141,6 +141,10 @@ async fn the_edit_is_a_plain_form_with_a_control_for_each_editable_setting()
 }
 
 #[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_save_sends_only_the_settings_the_operator_changed() -> Result<(), Box<dyn Error>> {
     let listener = listener().await;
     running(&listener, RUNNING).await;

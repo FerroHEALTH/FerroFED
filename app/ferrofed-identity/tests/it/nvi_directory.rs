@@ -35,6 +35,10 @@ const PSEUDONYM: &str = "pbsn-synthetic-0002";
 
 /// The registry where `org-a` carries the URAs `a` and `org-region` the URAs
 /// `region`, beside their registry ids.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn registry(a: &[&str], region: &[&str]) -> Result<RegistrySnapshot, Box<dyn Error>> {
     let mut bundle = fhir();
     for (index, id, uras) in [(ORG_A, "org-a", a), (ORG_REGION, "org-region", region)] {

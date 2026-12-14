@@ -86,6 +86,10 @@ async fn scenario() -> Result<(Server, Server), Box<dyn Error>> {
 
 // conformance: CP-9
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn by_default_the_imported_composition_comes_back_twice() -> TestResult {
     let (a, b) = scenario().await?;
     let snapshot = federation(&[("node-a-pub", &a.uri()), ("node-b-pub", &b.uri())])?;
@@ -110,6 +114,10 @@ async fn by_default_the_imported_composition_comes_back_twice() -> TestResult {
 /// #66.
 // conformance: CP-9
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn under_version_identity_the_originating_copy_is_kept_and_the_copy_named() -> TestResult {
     let (a, b) = scenario().await?;
     let snapshot = federation(&[("node-a-pub", &a.uri()), ("node-b-pub", &b.uri())])?;
@@ -146,6 +154,10 @@ async fn under_version_identity_the_originating_copy_is_kept_and_the_copy_named(
 
 // conformance: CP-9
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_failing_424_envelope_records_the_mode() -> TestResult {
     let (a, _) = scenario().await?;
     let failing = node(json(500, r#"{"message":"synthetic failure"}"#)).await;
@@ -171,6 +183,10 @@ async fn a_failing_424_envelope_records_the_mode() -> TestResult {
 
 // conformance: CP-9
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_failing_504_envelope_records_the_mode() -> TestResult {
     let (a, _) = scenario().await?;
     let slow =

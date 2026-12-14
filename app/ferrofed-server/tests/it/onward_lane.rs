@@ -133,6 +133,10 @@ fn onward_token() -> Result<String, Box<dyn Error>> {
 
 /// An authorization server issuing the gateway its own token, and, for a
 /// token exchange, `exchanged` with `status`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) async fn authorization_server(exchanged: &str, status: u16) -> Server {
     let server = Server::start().await;
     let answer = if status == 200 {
