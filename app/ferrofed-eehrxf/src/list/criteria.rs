@@ -125,6 +125,8 @@ enum Criterion {
     VaccineCode(Vec<Token>),
     /// `target-disease`: `Immunization.protocolApplied.targetDisease`.
     TargetDisease(Vec<Token>),
+    /// `identifier`: `Bundle.identifier` (FHIR R4 `Bundle-identifier`).
+    BundleIdentifier(Vec<Token>),
 }
 
 /// The resource a search's parameters are read for.
@@ -137,6 +139,8 @@ enum Searched {
     Prescriptions,
     /// `Immunization`, the immunisation search's.
     Immunizations,
+    /// `Bundle`, the document search's.
+    Bundles,
 }
 
 /// Every evaluated parameter a search gives: of the document list by
@@ -153,6 +157,7 @@ impl std::fmt::Debug for Criteria {
             Searched::Documents => "DocumentReference",
             Searched::Prescriptions => "MedicationRequest",
             Searched::Immunizations => "Immunization",
+            Searched::Bundles => "Bundle",
         };
         f.debug_struct("Criteria")
             .field("searched", &searched)
@@ -184,6 +189,16 @@ impl Criteria {
         }
     }
 
+    /// The criteria of a document search: `identifier`, over a document
+    /// `Bundle` (FHIR R4 `Bundle-identifier`).
+    #[must_use]
+    pub fn bundles() -> Self {
+        Self {
+            searched: Searched::Bundles,
+            criteria: Vec::new(),
+        }
+    }
+
     /// Reads the parameter `name` with the value `value` into the criteria.
     ///
     /// Returns `Ok(false)` when `name` is no parameter the gateway
@@ -196,6 +211,12 @@ impl Criteria {
         match self.searched {
             Searched::Prescriptions => return self.read_prescription(name, value),
             Searched::Immunizations => return self.read_immunization(name, value),
+            Searched::Bundles if name == "identifier" => {
+                self.criteria
+                    .push(Criterion::BundleIdentifier(tokens(value, "identifier")?));
+                return Ok(true);
+            }
+            Searched::Bundles => return Ok(false),
             Searched::Documents => {}
         }
         let criterion = match name {
@@ -347,6 +368,13 @@ impl Criterion {
                 .is_some_and(|target| values.iter().any(|value| dated(value, target, now))),
             Self::VaccineCode(tokens) => concepts(document.get("vaccineCode").into_iter())
                 .any(|coding| coded(tokens, coding)),
+            Self::BundleIdentifier(tokens) => {
+                document.get("identifier").is_some_and(|identifier| {
+                    let system = identifier.get("system").and_then(Value::as_str);
+                    let value = identifier.get("value").and_then(Value::as_str);
+                    tokens.iter().any(|token| names(token, system, value))
+                })
+            }
             Self::TargetDisease(tokens) => concepts(
                 items(document, "protocolApplied")
                     .flat_map(|applied| items(applied, "targetDisease")),
@@ -900,5 +928,31 @@ mod tests {
         assert!(criteria.read("authoredon", "2026-13").is_err());
         assert!(criteria.read("status", "|").is_err());
         assert_eq!(criteria.read("intent", "order"), Ok(false));
+    }
+
+    #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
+    fn a_bundle_identifier_selects_the_document_it_names() {
+        let document = Value::from_serde_json(serde_json::json!({
+            "resourceType": "Bundle",
+            "identifier": {"system": "urn:ietf:rfc:3986", "value": "urn:uuid:1"}
+        }));
+        for (value, selected) in [
+            ("urn:ietf:rfc:3986|urn:uuid:1", true),
+            ("urn:uuid:1", true),
+            ("urn:ietf:rfc:3986|urn:uuid:2", false),
+        ] {
+            let mut criteria = Criteria::bundles();
+            assert_eq!(criteria.read("identifier", value), Ok(true));
+            assert_eq!(
+                criteria.selects(&document, Timestamp::UNIX_EPOCH),
+                selected,
+                "{value}"
+            );
+        }
+        assert_eq!(Criteria::bundles().read("type", "document"), Ok(false));
     }
 }

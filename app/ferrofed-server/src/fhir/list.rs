@@ -189,7 +189,7 @@ pub(in crate::fhir) fn ungathered(
 /// The documents the list names beside the summaries, as the deployment
 /// declares them.
 #[derive(Debug, Clone)]
-struct Lists {
+pub(in crate::fhir) struct Lists {
     /// Whether it lists laboratory reports.
     laboratory: bool,
     /// Whether it lists discharge reports.
@@ -202,7 +202,7 @@ struct Lists {
 
 impl Lists {
     /// The documents the deployment `asked` runs under lists.
-    fn declared(asked: &Asked) -> Self {
+    pub(in crate::fhir) fn declared(asked: &Asked) -> Self {
         let fhir = asked.state.fhir();
         // NOTE: no specification governs this: our own design; a member declared native for the
         // category serves its reports itself, with or without the gateway's own mapping.
@@ -229,7 +229,7 @@ impl Lists {
 
     /// The documents the search `read` asks the members for beside the
     /// summaries: of each kind the list names, the types it admits.
-    fn wanted(&self, read: &ListRequest) -> Wanted {
+    pub(in crate::fhir) fn wanted(&self, read: &ListRequest) -> Wanted {
         let types = |listed: bool, codes: &[&'static str]| {
             if listed { codes.to_vec() } else { Vec::new() }
         };
@@ -260,7 +260,7 @@ impl Lists {
 /// The list `gathered` gives for `patient` on the request `admitted` that
 /// `arrived`, the patient's id recorded in `store` first, since the list
 /// names it.
-async fn found(
+pub(in crate::fhir) async fn found(
     store: Option<&crate::store::Store>,
     (admitted, arrived): (&super::admission::Admitted<'_>, Arrived<'_>),
     (gathered, read, mode): (&Gathered, &ListRequest, Mode),

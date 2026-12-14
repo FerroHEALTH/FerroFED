@@ -343,7 +343,9 @@ async fn every_interaction_and_operation_the_statement_declares_is_served() -> T
     .await?;
     assert!(declared.len() >= 7, "{declared:?}");
     assert!(
-        !declared.iter().any(|(kind, _)| kind == "Bundle"),
+        !declared
+            .iter()
+            .any(|(kind, code)| kind == "Bundle" && code == "create"),
         "with no [[fhir.receive]], no Bundle create is declared: {declared:?}"
     );
     Ok(())

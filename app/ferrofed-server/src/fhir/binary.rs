@@ -337,63 +337,80 @@ pub(super) async fn read(asked: Asked, Path(token): Path<String>) -> Response {
             Ok(member) => ControlFlow::Continue(member),
             Err(refused) => ControlFlow::Break(refused),
         },
-        async |admitted, arrived, (member, named)| {
-            let federation = &admitted.federation;
-            let (request_id, outbound) = (admitted.request_id, admitted.outbound);
-            let service = match named {
-                Named::Summary => Service::PatientSummary,
-                Named::Composition(..) | Named::Own(..) => Service::OriginalDocument,
-            };
-            let mut response = async {
-                // NOTE: eHDSI XCA Profile 8.0.1 §4.2.2: a contact point reads only documents of its
-                // TRC patient, held before the member is asked.
-                let pair = (&member.node, &member.ehr_id);
-                if let Err(refused) = super::trc::located(admitted, &arrived, pair, service) {
-                    return refused;
-                }
-                match named {
-                    Named::Summary => {}
-                    Named::Composition(written, composition) => {
-                        return super::written::read(
-                            admitted,
-                            &arrived,
-                            (&member, written, &composition),
-                        )
-                        .await;
-                    }
-                    Named::Own(kind, binary) => {
-                        return super::own::read(admitted, &arrived, (&member, kind, &binary))
-                            .await;
-                    }
-                }
-                // NOTE: §5.4.1, N33; the read names no patient, so the gate withholds nothing beyond
-                // what it reads of every request, and the member is located by its ehr_id alone.
-                let asked = native::asked(
-                    federation,
-                    &arrived,
-                    vec![member],
-                    Arc::new(Withheld::default()),
-                )
-                .await;
-                let natives = match asked {
-                    Ok(natives) => natives,
-                    Err(failure) => return failure.respond(request_id, outbound),
-                };
-                let Some(native) = natives.first() else {
-                    return crate::error::fixed(Code::Internal, request_id);
-                };
-                let mut response = answered(native);
-                attach(&mut response, accessed(federation, native));
-                response
-            }
-            .await;
-            // NOTE: Requirements Catalogue 10.0.0 §1.25: the document's own service names
-            // the no-data answer a contact point is given ([`super::errors::outcomes`]).
-            response.extensions_mut().insert(service);
-            response
-        },
+        async |admitted, arrived, (member, named)| served(admitted, arrived, (member, named)).await,
     )
     .await
+}
+
+/// The answer to the read of the document `named` at `member`, for the
+/// request `admitted` and `arrived` carry, once its URL was taken.
+async fn served(
+    admitted: &admission::Admitted<'_>,
+    arrived: crate::facade::request::Arrived<'_>,
+    (member, named): (Chosen, Named),
+) -> Response {
+    let federation = &admitted.federation;
+    let (request_id, outbound) = (admitted.request_id, admitted.outbound);
+    let service = match named {
+        Named::Summary => Service::PatientSummary,
+        Named::Composition(..) | Named::Own(..) => Service::OriginalDocument,
+    };
+    let mut response = async {
+        // NOTE: eHDSI XCA Profile 8.0.1 §4.2.2: a contact point reads only documents of its
+        // TRC patient, held before the member is asked.
+        let pair = (&member.node, &member.ehr_id);
+        if let Err(refused) = super::trc::located(admitted, &arrived, pair, service) {
+            return refused;
+        }
+        match named {
+            Named::Summary => {}
+            Named::Composition(written, composition) => {
+                return super::written::read(admitted, &arrived, (&member, written, &composition))
+                    .await;
+            }
+            Named::Own(kind, binary) => {
+                return super::own::read(admitted, &arrived, (&member, kind, &binary)).await;
+            }
+        }
+        // NOTE: §5.4.1, N33; the read names no patient, so the gate withholds nothing beyond
+        // what it reads of every request, and the member is located by its ehr_id alone.
+        let asked = native::asked(
+            federation,
+            &arrived,
+            vec![member],
+            Arc::new(Withheld::default()),
+        )
+        .await;
+        let natives = match asked {
+            Ok(natives) => natives,
+            Err(failure) => return failure.respond(request_id, outbound),
+        };
+        let Some(native) = natives.first() else {
+            return crate::error::fixed(Code::Internal, request_id);
+        };
+        let mut response = answered(native);
+        attach(&mut response, accessed(federation, native));
+        response
+    }
+    .await;
+    // NOTE: Requirements Catalogue 10.0.0 §1.25: the document's own service names
+    // the no-data answer a contact point is given ([`super::errors::outcomes`]).
+    response.extensions_mut().insert(service);
+    response
+}
+
+/// The answer to the read of the document the URL `token` names, for the
+/// request `admitted` and `arrived` carry, as `GET {fhir-base}/Binary/{token}`
+/// answers it.
+pub(super) async fn resolved(
+    admitted: &admission::Admitted<'_>,
+    arrived: crate::facade::request::Arrived<'_>,
+    token: &str,
+) -> Response {
+    match taken(admitted, token) {
+        Ok(member) => served(admitted, arrived, member).await,
+        Err(refused) => refused,
+    }
 }
 
 /// The member the URL `token` names, for the caller `admitted` names: the

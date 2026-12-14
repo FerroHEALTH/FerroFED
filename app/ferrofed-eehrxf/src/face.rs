@@ -202,9 +202,16 @@ pub fn capability(
     let mut resource = vec![patient(identification), documents(recorded), binary()];
     // NOTE: FHIR R4 `capabilitystatement.html`: the statement describes what the server
     // supports, so `Bundle` create is declared only when a member receives a category.
-    if !receivers.is_empty() {
-        resource.push(bundle(receivers));
-    }
+    let mut documents_found = if receivers.is_empty() {
+        CapabilityStatementRestResource {
+            r#type: crate::bundles::RESOURCE.into(),
+            ..CapabilityStatementRestResource::default()
+        }
+    } else {
+        bundle(receivers)
+    };
+    searched_bundles(&mut documents_found, recorded);
+    resource.push(documents_found);
     resource.extend(serving.resources(recorded));
     // NOTE: FHIR R4 capabilitystatement.html: the statement describes what the server supports,
     // and an immunisation is answered only from a vaccination history the gateway writes.
@@ -446,6 +453,36 @@ fn evaluated() -> [CapabilityStatementRestResourceSearchParam; 9] {
             "context.period",
         ),
     ]
+}
+
+/// Adds the search of the patient's document `Bundle`s to `resource`, after
+/// the MyHealth@EU `NCPeH` API (`CapabilityStatementMyHealthEu`), with
+/// `patient` when the gateway keeps its ids `recorded`.
+fn searched_bundles(resource: &mut CapabilityStatementRestResource, recorded: bool) {
+    resource.interaction.push(CapabilityStatementRestResourceInteraction {
+        code: "search-type".into(),
+        documentation: Some(
+            "The FHIR documents the document list names for the patient, each read at the URL its entry names; a document whose read failed is named in an outcome entry.".into(),
+        ),
+        ..CapabilityStatementRestResourceInteraction::default()
+    });
+    resource.search_param.push(search_parameter(
+        ("patient.identifier", "token"),
+        None,
+        "The patient, as system|value; one patient alone, or patient instead; a search names its patient.",
+    ));
+    if recorded {
+        resource.search_param.push(search_parameter(
+            ("patient", "reference"),
+            None,
+            "The Patient a lookup answered, by its id: a document whose first entry is a Composition about that patient (FerroFED's own reading, after Bundle-composition).",
+        ));
+    }
+    resource.search_param.push(search_parameter(
+        ("identifier", "token"),
+        Some("http://hl7.org/fhir/SearchParameter/Bundle-identifier"),
+        "Bundle.identifier, evaluated by the gateway on every document.",
+    ));
 }
 
 /// The `Immunization` resource of the capability statement: the search and

@@ -8,7 +8,8 @@
 //! window, asks for the search again (an `outcome` entry, FHIR R4 search
 //! §3.1.1.7, or a `404` for a read), with no member asked;
 //! `patient=Patient/<id>` lists the patient's prescriptions (#2407); and an
-//! immunisation a search named is read by its id (#2408).
+//! immunisation a search named is read by its id (#2408), and `patient=` finds
+//! the patient's document `Bundle`s (#2409).
 
 use ferrofed_testkit::containers::{self, database};
 use http::StatusCode;
@@ -118,7 +119,7 @@ async fn with_the_store_a_document_is_read_by_its_id_until_it_expires() -> TestR
     clippy::disallowed_types,
     reason = "the test seam: the read immunisation is compared as a JSON value"
 )]
-async fn with_the_store_an_immunisation_is_found_by_patient_and_read_by_its_id() -> TestResult {
+async fn with_the_store_a_patient_id_finds_its_immunisations_and_documents() -> TestResult {
     if !containers::e2e_enabled() {
         return Ok(());
     }
@@ -162,6 +163,15 @@ async fn with_the_store_an_immunisation_is_found_by_patient_and_read_by_its_id()
         ids(&by_patient),
         first,
         "patient= names the same immunisations"
+    );
+    let documents = listed(
+        &app,
+        get(&format!("Bundle?patient={}", patient.replace('/', "%2F")))?,
+    )
+    .await?;
+    assert!(
+        !entries(&documents, "match").is_empty(),
+        "patient= names the patient's documents: {documents}"
     );
     let never = "a".repeat(52);
     let (status, text) = call(app, get(&format!("Immunization/{never}"))?).await?;

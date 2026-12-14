@@ -176,3 +176,40 @@ longer. A member that writes its summary anew on every request answers
 bytes whose hash differs from the one the list gave. Every read that
 reached a member writes one access record, naming the member's endpoint and
 the `ehr_id`, and the patient behind it as the record gate finds them.
+
+## Searching the documents as Bundles
+
+The MyHealth@EU NCPeH API 10.0.0-ci (`CapabilityStatementMyHealthEu`)
+lists a `Bundle` search with `identifier` and `patient` and defines
+neither. The gateway answers it with the patient's FHIR documents:
+
+```http
+GET {fhir-base}/Bundle?patient.identifier=urn:oid:2.999.1|SYNTHETIC-1
+Authorization: Bearer <token>
+```
+
+- The patient is named by `patient.identifier`, or, with `[store]`, by
+  `patient`, the id the lookup answered, exactly as for the list above. A
+  search that names no patient is a `400`, since the gateway holds no
+  document of its own to find one in.
+- The gateway lists the patient's documents as the list above does and
+  reads each at the URL its entry names, as you would: the summary written
+  on request through `Patient/$summary`, every other document through
+  `Binary/{token}`. Each read is held to the same checks and the same TRC.
+- The answer is a `searchset` of every document `Bundle` among them whose
+  first entry is a `Composition` with a `subject`. An original document,
+  such as a PDF, is no `Bundle` and is left out. A read that failed is
+  named in an `outcome` entry, beside the list's own.
+- `identifier`, a token, selects by `Bundle.identifier` (FHIR R4
+  `Bundle-identifier`), evaluated by the gateway on every document.
+- `patient` follows FHIR R4 `Bundle-composition` chained to the
+  composition's subject: the documents are those the list names for the
+  patient. This reading is FerroFED's own; the guide defines no parameter.
+- `_count` and `-offset` are refused, since the search does not page, and
+  any other parameter or modifier is a `400`. The request's one access
+  record names every member the list and each read reached.
+
+`metadata` declares the `Bundle` `search-type` with these parameters
+whether or not a member receives documents; `create` stays declared only
+when one does. A `Bundle` is not read by id: each document is read at the
+URL its list entry names.

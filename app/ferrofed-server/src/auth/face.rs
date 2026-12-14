@@ -35,13 +35,14 @@ pub fn requirement(face: FacePath, method: &Method) -> Requirement {
             resource: Resource::Sections,
         },
         // NOTE: no specification governs this: our own design; the list names the summary and
-        // carries the members' own ones, and an immunisation is read from the vaccination history
-        // it lists, so each takes what a summary takes.
+        // carries the members' own ones, and an immunisation or a document Bundle is read from
+        // what it lists, so each takes what a summary takes.
         FacePath::Documents
         | FacePath::Document
         | FacePath::Binary
         | FacePath::Immunizations
         | FacePath::Immunization
+        | FacePath::Bundle
             if *method == Method::GET =>
         {
             Requirement::Scope {

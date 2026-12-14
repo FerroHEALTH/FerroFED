@@ -185,15 +185,17 @@ async fn a_variant_of_the_bundle_path_is_refused_at_the_gate() -> TestResult {
         let (status, text) = call(app.clone(), request).await?;
         assert_eq!(StatusCode::FORBIDDEN, status, "{path}: {text}");
     }
+    // NOTE: NCPeH API 10.0.0-ci CapabilityStatementMyHealthEu: a GET of the end-point is the
+    // document search, which names its patient, so one that names none is refused, asking no one.
     let (status, text) = call(
         app,
         Request::get(format!("{FHIR}/Bundle")).body(Body::empty())?,
     )
     .await?;
     assert_eq!(
-        StatusCode::FORBIDDEN,
+        StatusCode::BAD_REQUEST,
         status,
-        "a read of the end-point: {text}"
+        "a search of the end-point naming no patient: {text}"
     );
     assert!(untouched(&a, &b).await?);
     Ok(())

@@ -365,6 +365,14 @@ fn exercising(kind: &str, code: &str) -> Result<Option<Request<Body>>, Box<dyn E
         ("Binary", "read") => {
             Request::get(format!("{FHIR}/Binary/synthetic-token")).body(Body::empty())?
         }
+        ("Bundle", "search-type") => {
+            Request::get(format!("{FHIR}/Bundle?patient.identifier={patient}"))
+                .body(Body::empty())?
+        }
+        ("Immunization", "search-type") => {
+            Request::get(format!("{FHIR}/Immunization?patient.identifier={patient}"))
+                .body(Body::empty())?
+        }
         ("Bundle", "create") => {
             fhir_json(http::Method::POST, "/Bundle", super::receive::document())?
         }

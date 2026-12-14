@@ -10,6 +10,7 @@
 
 #[cfg(feature = "binding-ihe")]
 mod audit;
+mod bundles;
 mod check;
 mod contact_point_reports;
 mod discharge;

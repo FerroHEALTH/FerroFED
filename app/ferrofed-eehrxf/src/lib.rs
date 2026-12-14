@@ -74,6 +74,7 @@
 #![doc(test(attr(deny(warnings))))]
 
 pub mod back_translation;
+pub mod bundles;
 pub mod discharge;
 pub mod dispensations;
 pub mod face;
