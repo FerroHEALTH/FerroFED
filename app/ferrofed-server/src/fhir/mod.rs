@@ -158,13 +158,12 @@ async fn metadata(State(state): State<Arc<AppState>>) -> Response {
 fn identification(state: &AppState) -> Identification {
     state
         .federation()
-        .map(|federation| Identification {
+        .map_or_default(|federation| Identification {
             systems: federation.identifier_systems().to_vec(),
             matches: federation
                 .demographics()
                 .is_some_and(|step| step.step().finds()),
         })
-        .unwrap_or_default()
 }
 
 /// `GET {fhir-base}/Patient/$summary`.

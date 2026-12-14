@@ -141,7 +141,7 @@ fn refusal(
     logs: &str,
 ) -> Result<(StatusCode, String, Option<String>), Box<dyn Error>> {
     let (status, _, text) = answered;
-    let code = error_body(text).map(|body| body.code).unwrap_or_default();
+    let code = error_body(text).map_or_default(|body| body.code);
     let detection = incidents(logs)?
         .into_iter()
         .rfind(|incident| incident.kind == "EhrIdCollision")

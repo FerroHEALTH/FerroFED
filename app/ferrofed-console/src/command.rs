@@ -29,7 +29,6 @@ pub const EXIT_CONFIG: u8 = 78;
 ///
 /// `args` is the whole argument vector, the program name included, so the
 /// command-line parser reports usage under the right name.
-#[must_use]
 #[expect(
     clippy::print_stderr,
     reason = "a refused configuration is reported before any log subscriber exists"

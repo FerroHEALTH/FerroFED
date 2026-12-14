@@ -397,7 +397,7 @@ fn merged_settings(
     settings: Settings,
 ) -> Result<(String, Vec<String>), Refused> {
     let table = settings::build::held(held.and_then(|held| held.settings.as_deref()))?;
-    let slots = held.map(|held| held.secrets.as_slice()).unwrap_or_default();
+    let slots = held.map_or_default(|held| held.secrets.as_slice());
     match settings {
         Settings::Credentials(grant, rows) => {
             let text = settings::build::credentials(&table, grant, &rows)?;

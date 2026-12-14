@@ -157,20 +157,18 @@ pub(crate) fn schema_members(
     let mut properties: Vec<String> = object
         .get("properties")
         .and_then(Value::as_object)
-        .map(|properties| properties.keys().cloned().collect())
-        .unwrap_or_default();
+        .map_or_default(|properties| properties.keys().cloned().collect());
     properties.sort();
     let mut required: Vec<String> = object
         .get("required")
         .and_then(Value::as_array)
-        .map(|required| {
+        .map_or_default(|required| {
             required
                 .iter()
                 .filter_map(Value::as_str)
                 .map(str::to_owned)
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     required.sort();
     Ok((properties, required))
 }

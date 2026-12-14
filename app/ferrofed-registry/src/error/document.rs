@@ -227,8 +227,7 @@ fn classify(message: &str, reading: &Reading<'_>) -> Problem {
             refused,
             expected: first
                 .rsplit_once(", expected ")
-                .map(|(_, expected)| unquoted(expected))
-                .unwrap_or_default(),
+                .map_or_default(|(_, expected)| unquoted(expected)),
         };
     }
     if reading.written && is_syntax(first) {

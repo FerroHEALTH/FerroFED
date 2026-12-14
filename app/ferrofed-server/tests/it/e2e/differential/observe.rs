@@ -284,7 +284,7 @@ fn result_set(observed: &mut Observed, reply: &Reply, body: &Value, ordered: boo
     let columns: Vec<String> = body
         .get("columns")
         .and_then(Value::as_array)
-        .map(|columns| {
+        .map_or_default(|columns| {
             columns
                 .iter()
                 .map(|column| {
@@ -293,14 +293,12 @@ fn result_set(observed: &mut Observed, reply: &Reply, body: &Value, ordered: boo
                     format!("{name}({path})")
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     observed.set("columns", list(&columns));
     let mut rows: Vec<String> = body
         .get("rows")
         .and_then(Value::as_array)
-        .map(|rows| rows.iter().map(Value::to_string).collect())
-        .unwrap_or_default();
+        .map_or_default(|rows| rows.iter().map(Value::to_string).collect());
     if !ordered {
         rows.sort();
     }
@@ -396,8 +394,7 @@ fn meta(observed: &mut Observed, body: &Value) {
     let records = federation
         .get("endpoints")
         .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+        .map_or_default(Vec::as_slice);
     let (mut in_scope, mut out_of_scope): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
     for record in records {
         let status = record.get("status").and_then(Value::as_str).unwrap_or("?");
@@ -518,14 +515,13 @@ fn options(observed: &mut Observed, reply: &Reply, body: &Value) {
     let mut ids: Vec<String> = body
         .get("endpoints")
         .and_then(Value::as_array)
-        .map(|endpoints| {
+        .map_or_default(|endpoints| {
             endpoints
                 .iter()
                 .filter_map(|endpoint| endpoint.get("id").and_then(Value::as_str))
                 .map(str::to_owned)
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     ids.sort();
     observed.set("options.endpoints ids", list(&ids));
 }

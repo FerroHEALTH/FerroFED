@@ -116,13 +116,11 @@ pub(super) fn report(managed: &Managed) -> Result<Vec<SectionResource>, Revision
             owner: Owner::File,
             state: None,
             settings: None,
-            secrets: value_at(&head_table, resource)
-                .map(slots)
-                .unwrap_or_default(),
+            secrets: value_at(&head_table, resource).map_or_default(slots),
         });
     }
-    let running_console = running.map(|revision| revision.console).unwrap_or_default();
-    let head_console = head.map(|revision| revision.console).unwrap_or_default();
+    let running_console = running.map_or_default(|revision| revision.console);
+    let head_console = head.map_or_default(|revision| revision.console);
     for resource in &head_console {
         let Some(value) = value_at(&head_table, resource) else {
             continue;
@@ -148,9 +146,7 @@ pub(super) fn report(managed: &Managed) -> Result<Vec<SectionResource>, Revision
                 owner: Owner::Console,
                 state: Some(ConsoleState::Removing),
                 settings: None,
-                secrets: value_at(&running_table, resource)
-                    .map(slots)
-                    .unwrap_or_default(),
+                secrets: value_at(&running_table, resource).map_or_default(slots),
             });
         }
     }

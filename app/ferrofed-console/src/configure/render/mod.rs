@@ -188,10 +188,7 @@ impl Loaded<'_> {
     /// The revision a new change is saved on, as a form sends it.
     #[must_use]
     pub fn base(&self) -> String {
-        self.standing
-            .head
-            .map(|head| head.to_string())
-            .unwrap_or_default()
+        self.standing.head.map_or_default(|head| head.to_string())
     }
 
     /// The number the next saved revision takes, as the save button names

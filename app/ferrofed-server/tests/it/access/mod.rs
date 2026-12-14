@@ -242,15 +242,12 @@ pub(crate) fn accesses(records: &[String]) -> Result<Vec<Value>, Box<dyn Error>>
 
 /// The entities of `record` named `name`.
 pub(crate) fn named<'a>(record: &'a Value, name: &str) -> Vec<&'a Value> {
-    record["entity"]
-        .as_array()
-        .map(|entities| {
-            entities
-                .iter()
-                .filter(|entity| entity["name"] == name)
-                .collect()
-        })
-        .unwrap_or_default()
+    record["entity"].as_array().map_or_default(|entities| {
+        entities
+            .iter()
+            .filter(|entity| entity["name"] == name)
+            .collect()
+    })
 }
 
 /// The data entity of `record`: the one entity in the role of a domain

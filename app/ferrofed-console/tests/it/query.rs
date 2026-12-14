@@ -191,8 +191,7 @@ async fn a_query_over_two_nodes_shows_the_rows_every_endpoint_and_complete()
     let answer = html
         .split_once("query-answer-title")
         .and_then(|(_, rest)| rest.split_once("</main>"))
-        .map(|(answer, _)| answer)
-        .unwrap_or_default();
+        .map_or_default(|(answer, _)| answer);
     assert!(!answer.contains(PATIENT), "{answer}");
     Ok(())
 }
@@ -386,8 +385,7 @@ async fn a_form_that_cannot_be_sent_is_refused_without_quoting_it() -> Result<()
         let answer = html
             .split_once("query-answer-title")
             .and_then(|(_, rest)| rest.split_once("</main>"))
-            .map(|(answer, _)| answer)
-            .unwrap_or_default();
+            .map_or_default(|(answer, _)| answer);
         assert!(!answer.contains(PATIENT), "{body}: {answer}");
     }
     let asked = gateway
@@ -686,8 +684,7 @@ async fn every_value_a_node_wrote_reaches_the_answer_escaped() -> Result<(), Box
     let answer = html
         .split_once("query-answer-title")
         .and_then(|(_, rest)| rest.split_once("</main>"))
-        .map(|(answer, _)| answer)
-        .unwrap_or_default();
+        .map_or_default(|(answer, _)| answer);
     for escaped in [
         "&#60;script&#62;alert(1)&#60;/script&#62;",
         "&#60;img src=x onerror=alert(1)&#62;",

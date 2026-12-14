@@ -121,10 +121,7 @@ mod tests {
     fn a_refusal_never_quotes_the_value() {
         let error = of(&headers(&["synthetic-12345"]), true);
         assert_eq!(error, Err(CompletenessError::Value));
-        let message = error
-            .err()
-            .map(|error| error.to_string())
-            .unwrap_or_default();
+        let message = error.err().map_or_default(|error| error.to_string());
         assert!(!message.contains("synthetic-12345"), "{message}");
     }
 }

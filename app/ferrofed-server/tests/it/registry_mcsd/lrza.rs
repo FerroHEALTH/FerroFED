@@ -196,10 +196,7 @@ fn a_custodians_table_that_disagrees_with_the_directory_refuses_to_boot() -> Tes
     )?;
     let table = "\n[nl_gf.nvi.custodians]\n\"ura-test-0001\" = \"node-b\"\n\"ura-test-0002\" = \"node-a\"\n";
     let booted = Gateway::boot_from(&config(&harness.base(), &nvi.base(), table));
-    let refusal = booted
-        .err()
-        .map(|error| format!("{error:?}"))
-        .unwrap_or_default();
+    let refusal = booted.err().map_or_default(|error| format!("{error:?}"));
     assert!(
         refusal.contains("CustodiansDisagree"),
         "the two maps are never merged: {refusal}"

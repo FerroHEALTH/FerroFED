@@ -98,8 +98,7 @@ pub async fn options_now() -> Result<QueryOptions, Stop> {
         .report::<OptionsRoot>(&token)
         .await
         .ok()
-        .map(|description| QueryOptions::of(&description))
-        .unwrap_or_default())
+        .map_or_default(|description| QueryOptions::of(&description)))
 }
 
 /// The console with `form` filled in, on the Stored query tab when

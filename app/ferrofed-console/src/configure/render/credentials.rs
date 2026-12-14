@@ -342,7 +342,7 @@ pub(super) fn credential_form(
     };
     let table = settings::build::held(held.and_then(|held| held.settings.as_deref()))
         .map_err(|refused| refused.refusal)?;
-    let slots = held.map(|held| held.secrets.as_slice()).unwrap_or_default();
+    let slots = held.map_or_default(|held| held.secrets.as_slice());
     let posted = loaded
         .drafted(&["save-credentials"])
         .filter(|form| endpoint.is_none_or(|endpoint| form.endpoint == endpoint));

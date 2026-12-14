@@ -75,9 +75,7 @@ pub fn refused_view(refused: &Refusal) -> Html {
         }
         Refusal::Invalid { reason } => (None, reason.clone(), None),
     };
-    let issues = code
-        .map(|code| vec![Issue::new(Severity::Error, code)])
-        .unwrap_or_default();
+    let issues = code.map_or_default(|code| vec![Issue::new(Severity::Error, code)]);
     let sign_in = matches!(refused, Refusal::NotAuthenticated { .. }).then(|| {
         Html::raw(format!(
             "<p><a href=\"{}\" rel=\"external\">{}</a></p>",
@@ -154,14 +152,11 @@ pub fn param_of(path: &str, name: &str) -> String {
         (Some("organisations"), "tab") => 3,
         _ => return String::new(),
     };
-    parts
-        .get(at)
-        .map(|segment| {
-            percent_encoding::percent_decode_str(segment)
-                .decode_utf8_lossy()
-                .into_owned()
-        })
-        .unwrap_or_default()
+    parts.get(at).map_or_default(|segment| {
+        percent_encoding::percent_decode_str(segment)
+            .decode_utf8_lossy()
+            .into_owned()
+    })
 }
 
 /// The value of the query parameter `name` of the address, if it has one.

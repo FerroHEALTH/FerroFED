@@ -274,8 +274,7 @@ pub(super) fn export(loaded: &Loaded<'_>) -> Html {
 pub(super) fn import(loaded: &Loaded<'_>) -> Html {
     let posted = loaded
         .drafted(&["import"])
-        .map(|form| form.toml.clone())
-        .unwrap_or_default();
+        .map_or_default(|form| form.toml.clone());
     let body = Html::join([
         hidden("action", String::from("import")),
         hidden("base", loaded.base()),

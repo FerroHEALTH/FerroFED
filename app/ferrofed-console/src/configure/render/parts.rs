@@ -192,7 +192,7 @@ pub(crate) fn trail((label, href): (String, &'static str), current: String) -> H
 /// The reason field every change ends with, holding the reason the
 /// operator posted when the page draws their form again.
 pub(crate) fn reason() -> Html {
-    let posted = posted().map(|draft| draft.form.reason).unwrap_or_default();
+    let posted = posted().map_or_default(|draft| draft.form.reason);
     text(
         (crate::configure::plan::REASON, "form[reason]"),
         tr(Msg::Reason),

@@ -130,14 +130,13 @@ fn details(outcome: &Value) -> Vec<String> {
     outcome
         .pointer("/issue/0/details/coding")
         .and_then(Value::as_array)
-        .map(|codings| {
+        .map_or_default(|codings| {
             codings
                 .iter()
                 .filter_map(|coding| coding.get("code").and_then(Value::as_str))
                 .map(str::to_owned)
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 /// The three servers: node A, node B and the PDQm Supplier.
@@ -380,8 +379,7 @@ async fn a_mismatch_is_a_security_event_naming_the_professional_and_pseudonyms()
         fields
             .get(name)
             .and_then(Value::as_str)
-            .map(str::to_owned)
-            .unwrap_or_default()
+            .map_or_default(str::to_owned)
     };
     let (asked, bound) = (pseudonym("asked"), pseudonym("bound"));
     for value in [&asked, &bound] {

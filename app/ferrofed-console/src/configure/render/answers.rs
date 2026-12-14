@@ -97,16 +97,12 @@ pub fn applied_view(answer: &ReplicaAnswer<Applied>, what: &str) -> Html {
 
 /// What a replica reports of an apply or a rollback.
 fn applied_line(replica: &str, line: &Applied) -> Html {
-    let restored = line
-        .revision
-        .restores
-        .map(|restored| {
-            tr_with(
-                Msg::RestoringContentRevision,
-                &[("restored", (restored).to_string().into())],
-            )
-        })
-        .unwrap_or_default();
+    let restored = line.revision.restores.map_or_default(|restored| {
+        tr_with(
+            Msg::RestoringContentRevision,
+            &[("restored", (restored).to_string().into())],
+        )
+    });
     let awaits = line
         .current
         .awaiting

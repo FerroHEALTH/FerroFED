@@ -243,7 +243,7 @@ fn a_threshold_above_five_is_refused_naming_section_2_5() {
         ),
         "{refused:?}"
     );
-    let message = refused.map(|error| error.to_string()).unwrap_or_default();
+    let message = refused.map_or_default(|error| error.to_string());
     assert!(message.contains("§2.5"), "{message}");
     assert!(message.contains("emergency.threshold"), "{message}");
 }
@@ -262,7 +262,7 @@ fn a_window_longer_than_24_hours_is_refused_naming_section_2_5() {
         ),
         "{refused:?}"
     );
-    let message = refused.map(|error| error.to_string()).unwrap_or_default();
+    let message = refused.map_or_default(|error| error.to_string());
     assert!(message.contains("§2.5"), "{message}");
     assert!(message.contains("emergency.window"), "{message}");
 }

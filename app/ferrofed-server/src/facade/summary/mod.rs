@@ -761,19 +761,17 @@ pub(crate) fn organisation(snapshot: &RegistrySnapshot, node: &NodeId) -> Organi
             |held| held.id().as_str().to_owned(),
         ),
         name: held.and_then(|held| held.name().map(str::to_owned)),
-        identifiers: held
-            .map(|held| {
-                held.identifiers()
-                    .iter()
-                    .map(|identifier| {
-                        (
-                            identifier.system().to_owned(),
-                            identifier.value().to_owned(),
-                        )
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
+        identifiers: held.map_or_default(|held| {
+            held.identifiers()
+                .iter()
+                .map(|identifier| {
+                    (
+                        identifier.system().to_owned(),
+                        identifier.value().to_owned(),
+                    )
+                })
+                .collect()
+        }),
     }
 }
 

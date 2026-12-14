@@ -82,7 +82,7 @@ pub enum StateError {
     /// The stored-query registry's store cannot be opened or read.
     #[error(
         "the {backend} stored-query store{} could not be opened",
-        path.as_ref().map(|path| format!(" {}", path.display())).unwrap_or_default()
+        path.as_ref().map_or_default(|path| format!(" {}", path.display()))
     )]
     StoredQueries {
         /// The backend `stored_queries.backend` names.
@@ -310,8 +310,7 @@ impl AppState {
     pub fn dependencies(&self) -> ferrofed_operator_api::health::DependencyReport {
         let mut report = self
             .federation()
-            .map(|federation| federation.dependencies().report())
-            .unwrap_or_default();
+            .map_or_default(|federation| federation.dependencies().report());
         report.bindings.extend(
             self.processes
                 .indicate()

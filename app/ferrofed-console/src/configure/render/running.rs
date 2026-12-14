@@ -351,8 +351,7 @@ fn control(row: usize, setting: &Setting, posted: Option<&str>) -> Html {
     let described = described_by(&id, false, true);
     let label = tr(words(&setting.key).0);
     let described = described
-        .map(|described| format!(" aria-describedby=\"{}\"", Html::text(described)))
-        .unwrap_or_default();
+        .map_or_default(|described| format!(" aria-describedby=\"{}\"", Html::text(described)));
     let option = |value: &str, words: &str, chosen: bool| {
         Html::raw(format!(
             "<option value=\"{}\"{}>{}</option>",
