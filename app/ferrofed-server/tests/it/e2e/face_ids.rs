@@ -14,12 +14,13 @@ use http::StatusCode;
 
 use super::TestResult;
 use super::store::{executed, store_toml};
-use crate::facade::{EHR_A, EHR_B, NAMESPACE, PATIENT};
+use crate::facade::{NAMESPACE, PATIENT};
 use crate::fhir::list::document::{get, ids, interactions};
 use crate::fhir::list::patient::{SUMMARY_TYPE, declared, listed, patient_id, search, unknown};
 use crate::fhir::list::{DOCUMENT_A, DOCUMENT_B, Members, entries, fhir_document, list};
 use crate::fhir::prescriptions::{self, RX_A2, RX_B};
 use crate::support::call;
+use ferrofed_testkit::pdqm_stub::{self, Entry};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn with_the_store_a_patient_id_lists_its_documents_until_it_expires() -> TestResult {
@@ -131,8 +132,14 @@ async fn with_the_store_a_patient_id_lists_its_prescriptions() -> TestResult {
     .await?;
     let dir = tempfile::tempdir()?;
     let store = store_toml(&server, "prescription_id", dir.path())?;
-    let rows = [("node-a", EHR_A), ("node-b", EHR_B)];
-    let app = tokio::task::block_in_place(|| members.gateway(dir.path(), &rows, ("", &store)))?;
+    let known = Entry::new(&[(NAMESPACE, PATIENT)]).named(
+        ("SENTINEL-FAMILY-p2407", "SENTINEL-GIVEN-p2407"),
+        Some("1970-01-01"),
+    );
+    let pdq =
+        pdqm_stub::answering(std::slice::from_ref(&known), std::slice::from_ref(&known)).await;
+    let supplier = pdqm_stub::base_url(&pdq);
+    let app = tokio::task::block_in_place(|| members.supplied(dir.path(), &supplier, &store))?;
     let identifier = format!("{}%7C{PATIENT}", NAMESPACE.replace(':', "%3A"));
     let looked_up = listed(&app, get(&format!("Patient?identifier={identifier}"))?).await?;
     let id = prescriptions::entries(&looked_up, "match")

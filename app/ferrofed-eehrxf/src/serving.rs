@@ -238,15 +238,7 @@ fn prescriptions(recorded: bool) -> CapabilityStatementRestResource {
 /// by id when the gateway keeps its ids `recorded`, and the parameters the
 /// gateway evaluates on every prescription it lists.
 fn prescription_parameters(recorded: bool) -> Vec<CapabilityStatementRestResourceSearchParam> {
-    let parameter = |(name, kind): (&str, &str), definition: Option<&str>, documentation: &str| {
-        CapabilityStatementRestResourceSearchParam {
-            name: name.into(),
-            definition: definition.map(Into::into),
-            r#type: kind.into(),
-            documentation: Some(documentation.into()),
-            ..CapabilityStatementRestResourceSearchParam::default()
-        }
-    };
+    let parameter = crate::face::search_parameter;
     let mut parameters = vec![parameter(
         ("patient.identifier", "token"),
         None,

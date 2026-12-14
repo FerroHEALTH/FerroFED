@@ -42,6 +42,10 @@ const BODY_SITE: &str =
 /// BCP 13 media types (FHIR R4 `mimetypes`).
 const MEDIA_TYPES: &str = "urn:ietf:bcp:13";
 
+/// The implicit system of `MedicationRequest.status` (FHIR R4
+/// `medicationrequest-status`).
+const PRESCRIPTION_STATUS: &str = "http://hl7.org/fhir/CodeSystem/medicationrequest-status";
+
 /// The implicit system of `DocumentReference.status` (FHIR R4
 /// `document-reference-status`).
 const STATUS: &str = "http://hl7.org/fhir/document-reference-status";
@@ -100,23 +104,60 @@ enum Criterion {
     Date(Vec<DateValue>),
     /// `period`: `DocumentReference.context.period`.
     Period(Vec<DateValue>),
+    /// `authoredon`: `MedicationRequest.authoredOn`.
+    AuthoredOn(Vec<DateValue>),
+    /// `status`: `MedicationRequest.status`.
+    PrescriptionStatus(Vec<Token>),
+    /// `identifier`: `MedicationRequest.identifier`.
+    Identifier(Vec<Token>),
+    /// `medication`: `MedicationRequest.medicationReference`, each value
+    /// the `Medication` id it names.
+    Medication(Vec<String>),
 }
 
-/// Every evaluated parameter a document search gives.
+/// The resource a search's parameters are read for.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Searched {
+    /// `DocumentReference`, the document list's.
+    #[default]
+    Documents,
+    /// `MedicationRequest`, the prescription search's.
+    Prescriptions,
+}
+
+/// Every evaluated parameter a search gives: of the document list by
+/// default, or of the prescription search ([`Criteria::prescriptions`]).
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Criteria {
+    searched: Searched,
     criteria: Vec<Criterion>,
 }
 
 impl std::fmt::Debug for Criteria {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let searched = match self.searched {
+            Searched::Documents => "DocumentReference",
+            Searched::Prescriptions => "MedicationRequest",
+        };
         f.debug_struct("Criteria")
+            .field("searched", &searched)
             .field("criteria", &self.criteria.len())
             .finish()
     }
 }
 
 impl Criteria {
+    /// The criteria of a prescription search: `authoredon`, `status`,
+    /// `identifier` and `medication` (`myhealth.eu.fhir.ncp-api` 10.0.0-ci,
+    /// `CapabilityStatementMyHealthEu`), over a `MedicationRequest`.
+    #[must_use]
+    pub fn prescriptions() -> Self {
+        Self {
+            searched: Searched::Prescriptions,
+            criteria: Vec::new(),
+        }
+    }
+
     /// Reads the parameter `name` with the value `value` into the criteria.
     ///
     /// Returns `Ok(false)` when `name` is no parameter the gateway
@@ -126,6 +167,9 @@ impl Criteria {
     ///
     /// A [`CriterionError`] when a value is outside its parameter's grammar.
     pub fn read(&mut self, name: &str, value: &str) -> Result<bool, CriterionError> {
+        if self.searched == Searched::Prescriptions {
+            return self.read_prescription(name, value);
+        }
         let criterion = match name {
             "_id" => Criterion::Id(ids(value)?),
             "category" => Criterion::Category(tokens(value, "category")?),
@@ -142,8 +186,28 @@ impl Criteria {
         Ok(true)
     }
 
-    /// Returns whether `document`, a `DocumentReference` as JSON, meets
-    /// every criterion, the instant `now` deciding an `ap` date.
+    /// Reads the prescription search parameter `name` with the value
+    /// `value`, as [`Criteria::read`] does.
+    fn read_prescription(&mut self, name: &str, value: &str) -> Result<bool, CriterionError> {
+        let criterion = match name {
+            "authoredon" => Criterion::AuthoredOn(dates(value, "authoredon")?),
+            "status" => Criterion::PrescriptionStatus(tokens(value, "status")?),
+            "identifier" => Criterion::Identifier(tokens(value, "identifier")?),
+            "medication" => Criterion::Medication(
+                split(value, ',')
+                    .iter()
+                    .map(|reference| named_medication(reference).to_owned())
+                    .collect(),
+            ),
+            _ => return Ok(false),
+        };
+        self.criteria.push(criterion);
+        Ok(true)
+    }
+
+    /// Returns whether `document`, a `DocumentReference` as JSON (or a
+    /// `MedicationRequest` for a prescription search), meets every
+    /// criterion, the instant `now` deciding an `ap` date.
     #[must_use]
     pub fn selects(&self, document: &Value, now: Timestamp) -> bool {
         self.criteria
@@ -196,8 +260,46 @@ impl Criterion {
                 .and_then(|context| context.get("period"))
                 .and_then(period)
                 .is_some_and(|target| values.iter().any(|value| dated(value, target, now))),
+            Self::AuthoredOn(values) => document
+                .get("authoredOn")
+                .and_then(Value::as_str)
+                .and_then(point)
+                .is_some_and(|target| values.iter().any(|value| dated(value, target, now))),
+            Self::PrescriptionStatus(tokens) => document
+                .get("status")
+                .and_then(Value::as_str)
+                .is_some_and(|status| {
+                    tokens
+                        .iter()
+                        .any(|token| code_matches(token, PRESCRIPTION_STATUS, status, false))
+                }),
+            Self::Identifier(tokens) => items(document, "identifier").any(|identifier| {
+                let system = identifier.get("system").and_then(Value::as_str);
+                let value = identifier.get("value").and_then(Value::as_str);
+                tokens.iter().any(|token| names(token, system, value))
+            }),
+            Self::Medication(ids) => document
+                .get("medicationReference")
+                .and_then(|reference| reference.get("reference"))
+                .and_then(Value::as_str)
+                .filter(|reference| !reference.starts_with('#'))
+                .is_some_and(|reference| {
+                    let held = named_medication(reference);
+                    ids.iter().any(|id| id == held)
+                }),
         }
     }
+}
+
+/// The `Medication` id a reference names: the part after its last
+/// `Medication/`, or the reference itself when it names no type (FHIR R4
+/// search §3.1.1.4.11: `[id]`, `[type]/[id]` or an absolute URL).
+// NOTE: no specification governs this: our own design; a member's absolute base is not the
+// face's, so a reference is compared by the Medication id it ends in.
+fn named_medication(reference: &str) -> &str {
+    reference
+        .rsplit_once("Medication/")
+        .map_or(reference, |(_, id)| id)
 }
 
 /// The ids of one occurrence of `_id`, each unescaped.
@@ -209,7 +311,7 @@ fn ids(value: &str) -> Result<Vec<String>, CriterionError> {
 }
 
 /// The token values of one occurrence of `name`.
-pub(crate) fn tokens(value: &str, name: &'static str) -> Result<Vec<Token>, CriterionError> {
+fn tokens(value: &str, name: &'static str) -> Result<Vec<Token>, CriterionError> {
     split(value, ',')
         .iter()
         .map(|part| Token::parse(part).map_err(|source| CriterionError::Token { name, source }))
@@ -217,7 +319,7 @@ pub(crate) fn tokens(value: &str, name: &'static str) -> Result<Vec<Token>, Crit
 }
 
 /// The date values of one occurrence of `name`.
-pub(crate) fn dates(value: &str, name: &'static str) -> Result<Vec<DateValue>, CriterionError> {
+fn dates(value: &str, name: &'static str) -> Result<Vec<DateValue>, CriterionError> {
     split(value, ',')
         .iter()
         .map(|part| DateValue::parse(part).map_err(|source| CriterionError::Date { name, source }))
@@ -225,7 +327,7 @@ pub(crate) fn dates(value: &str, name: &'static str) -> Result<Vec<DateValue>, C
 }
 
 /// The members of the array `name` of `value`, none when it has none.
-pub(crate) fn items<'a>(value: &'a Value, name: &str) -> impl Iterator<Item = &'a Value> {
+fn items<'a>(value: &'a Value, name: &str) -> impl Iterator<Item = &'a Value> {
     value
         .get(name)
         .and_then(Value::as_array)
@@ -318,7 +420,7 @@ pub(super) fn widened_category(value: &str) -> String {
 }
 
 /// Whether the coding with `system` and `code` meets `token`.
-pub(crate) fn names(token: &Token, system: Option<&str>, code: Option<&str>) -> bool {
+fn names(token: &Token, system: Option<&str>, code: Option<&str>) -> bool {
     match token {
         Token::Code(wanted) => code == Some(wanted.as_str()),
         Token::SystemCode {
@@ -333,7 +435,7 @@ pub(crate) fn names(token: &Token, system: Option<&str>, code: Option<&str>) -> 
 /// Whether the `code` element `code`, whose system is the implicit
 /// `system` of its binding, meets `token` (§3.1.1.4.10), ignoring ASCII
 /// case when `folded`.
-pub(crate) fn code_matches(token: &Token, system: &str, code: &str, folded: bool) -> bool {
+fn code_matches(token: &Token, system: &str, code: &str, folded: bool) -> bool {
     let same = |wanted: &str| {
         if folded {
             wanted.eq_ignore_ascii_case(code)
@@ -355,7 +457,7 @@ pub(crate) fn code_matches(token: &Token, system: &str, code: &str, folded: bool
 /// The span `[from, until)` a target element covers on the UTC time line,
 /// each end open when `None`.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Span {
+struct Span {
     from: Option<Timestamp>,
     until: Option<Timestamp>,
 }
@@ -363,7 +465,7 @@ pub(crate) struct Span {
 /// The span of a FHIR `instant`, `dateTime` or `date` at its precision.
 // NOTE: FHIR R4 search §3.1.1.4.7: a time without an offset is read in the server's zone, and
 // the gateway's is UTC; an element outside the date form spans nothing and matches no value.
-pub(crate) fn point(text: &str) -> Option<Span> {
+fn point(text: &str) -> Option<Span> {
     let instants = SearchDate::parse(text)
         .ok()?
         .instants(&TimeZone::UTC)
@@ -395,7 +497,7 @@ fn period(period: &Value) -> Option<Span> {
 
 /// Whether `target` meets the date value `value` by its prefix
 /// (§3.1.1.4.5), `now` deciding an `ap` margin.
-pub(crate) fn dated(value: &DateValue, target: Span, now: Timestamp) -> bool {
+fn dated(value: &DateValue, target: Span, now: Timestamp) -> bool {
     let Ok(search) = value.date().instants(&TimeZone::UTC) else {
         return false;
     };
@@ -648,5 +750,90 @@ mod tests {
         ] {
             assert_eq!(asked, super::widened_category(given), "{given}");
         }
+    }
+
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
+    fn prescription() -> Value {
+        Value::from_serde_json(serde_json::json!({
+            "resourceType": "MedicationRequest",
+            "status": "active",
+            "authoredOn": "2026-10-21T08:00:00Z",
+            "identifier": [{"system": "urn:oid:2.999.5", "value": "rx-1"}],
+            "medicationReference": {"reference": "Medication/med-1"}
+        }))
+    }
+
+    fn prescribed(query: &[(&str, &str)]) -> bool {
+        let mut criteria = Criteria::prescriptions();
+        for (name, value) in query {
+            assert_eq!(criteria.read(name, value), Ok(true), "{name}");
+        }
+        criteria.selects(&prescription(), Timestamp::UNIX_EPOCH)
+    }
+
+    #[test]
+    fn each_prescription_parameter_selects_the_prescription_it_describes() {
+        for query in [
+            [("authoredon", "2026-10-21")],
+            [("authoredon", "ge2026-10")],
+            [("status", "active")],
+            [(
+                "status",
+                "http://hl7.org/fhir/CodeSystem/medicationrequest-status|active",
+            )],
+            [("status", "stopped,active")],
+            [("identifier", "urn:oid:2.999.5|rx-1")],
+            [("identifier", "rx-1")],
+            [("medication", "Medication/med-1")],
+            [("medication", "med-1")],
+            [(
+                "medication",
+                "https://fhir.example.org/base/Medication/med-1",
+            )],
+        ] {
+            assert!(prescribed(&query), "{query:?}");
+        }
+    }
+
+    #[test]
+    fn each_prescription_parameter_excludes_a_prescription_it_does_not_describe() {
+        for query in [
+            [("authoredon", "lt2026-10-21")],
+            [("status", "completed")],
+            [("status", "http://snomed.info/sct|active")],
+            [("identifier", "urn:oid:2.999.6|rx-1")],
+            [("medication", "Medication/med-2")],
+        ] {
+            assert!(!prescribed(&query), "{query:?}");
+        }
+    }
+
+    #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
+    fn a_contained_or_coded_medication_matches_no_reference() {
+        for medication in [
+            serde_json::json!({"medicationReference": {"reference": "#med-1"}}),
+            serde_json::json!({"medicationCodeableConcept": {"coding": [{"code": "med-1"}]}}),
+        ] {
+            let mut criteria = Criteria::prescriptions();
+            assert_eq!(criteria.read("medication", "med-1"), Ok(true));
+            let held = Value::from_serde_json(medication);
+            assert!(!criteria.selects(&held, Timestamp::UNIX_EPOCH));
+        }
+    }
+
+    #[test]
+    fn prescription_repetitions_are_anded_and_a_malformed_value_is_refused() {
+        assert!(!prescribed(&[("status", "active"), ("authoredon", "2025")]));
+        let mut criteria = Criteria::prescriptions();
+        assert!(criteria.read("authoredon", "2026-13").is_err());
+        assert!(criteria.read("status", "|").is_err());
+        assert_eq!(criteria.read("intent", "order"), Ok(false));
     }
 }

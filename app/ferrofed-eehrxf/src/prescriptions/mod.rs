@@ -13,7 +13,7 @@
 //! `patient`, the id a lookup answered, as the document list does. The
 //! MyHealth@EU `NCPeH` API 10.0.0-ci parameters beside the patient,
 //! `authoredon`, `status`, `identifier` and `medication`, are evaluated by
-//! the gateway on every prescription it lists ([`criteria`]). Each
+//! the gateway on every prescription it lists ([`Criteria::prescriptions`]). Each
 //! member that serves prescriptions is asked at its own endpoint, in the HL7
 //! Europe Medication Prescription and Dispense 1.0.0 profiles, and each
 //! prescription it answers is passed through as an equal JSON value, every
@@ -35,14 +35,13 @@
 //! `docs/specs/fhir-r4/http.html`.
 
 pub mod conform;
-pub mod criteria;
 pub mod mapped;
 pub mod page;
 pub mod searchset;
 
 use crate::face::FHIR_JSON;
 use crate::list::Subject;
-use crate::list::criteria::CriterionError;
+use crate::list::criteria::{Criteria, CriterionError};
 
 /// The resource type searched.
 pub const RESOURCE: &str = "MedicationRequest";
@@ -72,7 +71,7 @@ const JSON_FORMATS: [&str; 3] = ["json", "application/json", FHIR_JSON];
 #[derive(Clone, PartialEq, Eq)]
 pub struct SearchRequest {
     subject: Subject,
-    criteria: criteria::Criteria,
+    criteria: Criteria,
     evaluated: Vec<(String, String)>,
     count: Option<usize>,
     offset: usize,
@@ -159,7 +158,7 @@ impl SearchRequest {
         let pairs = url::form_urlencoded::parse(query.unwrap_or_default().as_bytes());
         let mut subject = None;
         let (mut count, mut offset) = (None, None);
-        let mut criteria = criteria::Criteria::default();
+        let mut criteria = Criteria::prescriptions();
         let mut evaluated = Vec::new();
         for (name, value) in pairs {
             match &*name {

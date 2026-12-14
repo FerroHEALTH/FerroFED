@@ -241,6 +241,29 @@ impl Members {
         )
     }
 
+    /// The gateway over the members, the patient known at both, the
+    /// patient's demographics asked of the PDQm Supplier at `pdq`, with the
+    /// tables `tables` after the serving table.
+    pub(crate) fn supplied(
+        &self,
+        dir: &Path,
+        pdq: &str,
+        tables: &str,
+    ) -> Result<Router, Box<dyn Error>> {
+        let members = format!(
+            "{}{}",
+            own_endpoint("node-a-mpd", ("node-a", "org-a"), self.proxy_a.origin()),
+            own_endpoint("node-b-mpd", ("node-b", "org-b"), self.proxy_b.origin())
+        );
+        supplied(
+            dir,
+            (&self.a.uri(), &self.b.uri(), pdq),
+            &[("node-a", EHR_A), ("node-b", EHR_B)],
+            &members,
+            ("", &format!("{SERVED}{tables}")),
+        )
+    }
+
     /// The gateway over the members, the patient known at both.
     fn both(&self, dir: &Path) -> Result<Router, Box<dyn Error>> {
         self.gateway(dir, &[("node-a", EHR_A), ("node-b", EHR_B)], ("", ""))
@@ -267,13 +290,25 @@ fn built(
     members: &str,
     (federation, tables): (&str, &str),
 ) -> Result<Router, Box<dyn Error>> {
-    let text = text_registered(
+    supplied(
         dir,
         (a, b, UNREACHED_SUPPLIER),
         rows,
         members,
         (federation, tables),
-    )?;
+    )
+}
+
+/// The gateway of [`built`], the patient's demographics asked of the PDQm
+/// Supplier at `pdq`.
+fn supplied(
+    dir: &Path,
+    (a, b, pdq): (&str, &str, &str),
+    rows: &[(&str, &str)],
+    members: &str,
+    (federation, tables): (&str, &str),
+) -> Result<Router, Box<dyn Error>> {
+    let text = text_registered(dir, (a, b, pdq), rows, members, (federation, tables))?;
     let settings =
         Config::from_sources(Some(&crate::support::signed(&text)), &BTreeMap::new())?.resolve()?;
     let state = Arc::new(AppState::build(&settings)?);
