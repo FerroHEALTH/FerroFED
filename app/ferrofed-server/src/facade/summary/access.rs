@@ -19,7 +19,7 @@ use openehr_federation::status::EndpointStatus;
 use secrecy::SecretString;
 
 use super::written::recorded;
-use super::{Gathered, LIST, LOOKUP, OPERATION, Scope};
+use super::{Gathered, IMMUNIZATIONS, LIST, LOOKUP, OPERATION, Scope};
 use crate::access::{Accessed, Asked};
 use crate::facade::mapped::Answered;
 use crate::facade::native::{self};
@@ -82,6 +82,11 @@ pub(crate) fn accessed(
             Evidence::reached(Basis::Returned, objects),
             Evidence::constructed,
         ),
+        // NOTE: Regulation (EU) 2025/327 recital 25: vaccination status is part of a patient
+        // summary, so an immunisation search reaches that category (A126).
+        Scope::Immunizations => {
+            Evidence::reached(Basis::Returned, objects).constructed(Category::PatientSummary)
+        }
         // NOTE: openEHR RM EHR; a lookup reaches the fact that the patient's EHRs exist, and no
         // composition, so it holds data of no category.
         Scope::Lookup => Evidence::resource(ResourceKind::Ehr),
@@ -129,6 +134,10 @@ pub(crate) fn accessed(
         Scope::Summary => (OPERATION, format!("identifier={system}|{value}")),
         Scope::List => (LIST, format!("patient.identifier={system}|{value}")),
         Scope::Lookup => (LOOKUP, format!("identifier={system}|{value}")),
+        Scope::Immunizations => (
+            IMMUNIZATIONS,
+            format!("patient.identifier={system}|{value}"),
+        ),
     };
     let documents = documents(gathered, natives_delivered);
     Some(Accessed {

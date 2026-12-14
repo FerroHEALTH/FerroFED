@@ -46,6 +46,10 @@ const MEDIA_TYPES: &str = "urn:ietf:bcp:13";
 /// `medicationrequest-status`).
 const PRESCRIPTION_STATUS: &str = "http://hl7.org/fhir/CodeSystem/medicationrequest-status";
 
+/// The implicit system of `Immunization.status` (FHIR R4
+/// `immunization-status`, drawn from `event-status`).
+const EVENT_STATUS: &str = "http://hl7.org/fhir/event-status";
+
 /// The implicit system of `DocumentReference.status` (FHIR R4
 /// `document-reference-status`).
 const STATUS: &str = "http://hl7.org/fhir/document-reference-status";
@@ -113,6 +117,14 @@ enum Criterion {
     /// `medication`: `MedicationRequest.medicationReference`, each value
     /// the `Medication` id it names.
     Medication(Vec<String>),
+    /// `status`: `Immunization.status`.
+    ImmunizationStatus(Vec<Token>),
+    /// `date`: `Immunization.occurrence` (FHIR R4 `clinical-date`).
+    Occurrence(Vec<DateValue>),
+    /// `vaccine-code`: `Immunization.vaccineCode`.
+    VaccineCode(Vec<Token>),
+    /// `target-disease`: `Immunization.protocolApplied.targetDisease`.
+    TargetDisease(Vec<Token>),
 }
 
 /// The resource a search's parameters are read for.
@@ -123,6 +135,8 @@ enum Searched {
     Documents,
     /// `MedicationRequest`, the prescription search's.
     Prescriptions,
+    /// `Immunization`, the immunisation search's.
+    Immunizations,
 }
 
 /// Every evaluated parameter a search gives: of the document list by
@@ -138,6 +152,7 @@ impl std::fmt::Debug for Criteria {
         let searched = match self.searched {
             Searched::Documents => "DocumentReference",
             Searched::Prescriptions => "MedicationRequest",
+            Searched::Immunizations => "Immunization",
         };
         f.debug_struct("Criteria")
             .field("searched", &searched)
@@ -158,6 +173,17 @@ impl Criteria {
         }
     }
 
+    /// The criteria of an immunisation search: `_id`, `status`, `date`,
+    /// `vaccine-code` and `target-disease` (`myhealth.eu.fhir.ncp-api`
+    /// 10.0.0-ci, `CapabilityStatementMyHealthEu`), over an `Immunization`.
+    #[must_use]
+    pub fn immunizations() -> Self {
+        Self {
+            searched: Searched::Immunizations,
+            criteria: Vec::new(),
+        }
+    }
+
     /// Reads the parameter `name` with the value `value` into the criteria.
     ///
     /// Returns `Ok(false)` when `name` is no parameter the gateway
@@ -167,8 +193,10 @@ impl Criteria {
     ///
     /// A [`CriterionError`] when a value is outside its parameter's grammar.
     pub fn read(&mut self, name: &str, value: &str) -> Result<bool, CriterionError> {
-        if self.searched == Searched::Prescriptions {
-            return self.read_prescription(name, value);
+        match self.searched {
+            Searched::Prescriptions => return self.read_prescription(name, value),
+            Searched::Immunizations => return self.read_immunization(name, value),
+            Searched::Documents => {}
         }
         let criterion = match name {
             "_id" => Criterion::Id(ids(value)?),
@@ -180,6 +208,21 @@ impl Criteria {
             "creation" => Criterion::Creation(dates(value, "creation")?),
             "date" => Criterion::Date(dates(value, "date")?),
             "period" => Criterion::Period(dates(value, "period")?),
+            _ => return Ok(false),
+        };
+        self.criteria.push(criterion);
+        Ok(true)
+    }
+
+    /// Reads the immunisation search parameter `name` with the value
+    /// `value`, as [`Criteria::read`] does.
+    fn read_immunization(&mut self, name: &str, value: &str) -> Result<bool, CriterionError> {
+        let criterion = match name {
+            "_id" => Criterion::Id(ids(value)?),
+            "status" => Criterion::ImmunizationStatus(tokens(value, "status")?),
+            "date" => Criterion::Occurrence(dates(value, "date")?),
+            "vaccine-code" => Criterion::VaccineCode(tokens(value, "vaccine-code")?),
+            "target-disease" => Criterion::TargetDisease(tokens(value, "target-disease")?),
             _ => return Ok(false),
         };
         self.criteria.push(criterion);
@@ -287,6 +330,28 @@ impl Criterion {
                     let held = named_medication(reference);
                     ids.iter().any(|id| id == held)
                 }),
+            Self::ImmunizationStatus(tokens) => document
+                .get("status")
+                .and_then(Value::as_str)
+                .is_some_and(|status| {
+                    tokens
+                        .iter()
+                        .any(|token| code_matches(token, EVENT_STATUS, status, false))
+                }),
+            // NOTE: FHIR R4 clinical-date reads Immunization.occurrence; an occurrenceString is no
+            // date, so it matches no value.
+            Self::Occurrence(values) => document
+                .get("occurrenceDateTime")
+                .and_then(Value::as_str)
+                .and_then(point)
+                .is_some_and(|target| values.iter().any(|value| dated(value, target, now))),
+            Self::VaccineCode(tokens) => concepts(document.get("vaccineCode").into_iter())
+                .any(|coding| coded(tokens, coding)),
+            Self::TargetDisease(tokens) => concepts(
+                items(document, "protocolApplied")
+                    .flat_map(|applied| items(applied, "targetDisease")),
+            )
+            .any(|coding| coded(tokens, coding)),
         }
     }
 }

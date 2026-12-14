@@ -281,6 +281,20 @@ impl fmt::Debug for Accessed {
 }
 
 impl Accessed {
+    /// This access with what `inner`, an access the same request served on
+    /// its way, asked: its origins, each with what it showed, the members
+    /// whose denial it set aside and the transformations it applied, so the
+    /// request's one record names every member it reached.
+    // NOTE: Regulation (EU) 2025/327 Annex II 3.2: every access event is logged, and one request
+    // that reads several documents on its way is one event naming each member it reached.
+    #[must_use]
+    pub(crate) fn absorbing(mut self, inner: Accessed) -> Self {
+        self.origins.extend(inner.origins);
+        self.consent_set_aside.extend(inner.consent_set_aside);
+        self.transformations.extend(inner.transformations);
+        self
+    }
+
     /// The record of this access by `caller`, from `address`, under the
     /// gateway's `outbound` id, answered with `status`.
     fn record(
@@ -528,6 +542,8 @@ impl Gate {
                 crate::face_path::FacePath::Patients => "Patient",
                 crate::face_path::FacePath::Match => "Patient/$match",
                 crate::face_path::FacePath::Binary => "Binary",
+                crate::face_path::FacePath::Immunizations
+                | crate::face_path::FacePath::Immunization => "Immunization",
                 crate::face_path::FacePath::Bundle => "Bundle",
                 crate::face_path::FacePath::Medication(
                     crate::face_path::Addressed::Prescriptions

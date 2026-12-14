@@ -30,7 +30,7 @@ mod native;
 mod patient_grant;
 pub(crate) mod prescriptions;
 mod receipt;
-mod receive;
+pub(crate) mod receive;
 mod refusals;
 mod reload;
 mod serving;

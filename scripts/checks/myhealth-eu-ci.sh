@@ -40,7 +40,7 @@ readonly VALIDATION=conformance/myhealth-eu-validation.tsv
 readonly NCP_API=docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz
 readonly RENDER=scripts/conformance/myhealth-eu.sh
 # The resources whose search parameters the record holds.
-readonly SEARCHED='DocumentReference MedicationRequest'
+readonly SEARCHED='DocumentReference Immunization MedicationRequest'
 readonly BANNED='certified|compliant|conformant'
 
 failed=0

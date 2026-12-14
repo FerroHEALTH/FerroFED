@@ -34,9 +34,16 @@ pub fn requirement(face: FacePath, method: &Method) -> Requirement {
             permission: Permission::Search,
             resource: Resource::Sections,
         },
-        // NOTE: no specification governs this: our own design; the list names the summary
-        // and carries the members' own ones, so it takes what a summary takes.
-        FacePath::Documents | FacePath::Document | FacePath::Binary if *method == Method::GET => {
+        // NOTE: no specification governs this: our own design; the list names the summary and
+        // carries the members' own ones, and an immunisation is read from the vaccination history
+        // it lists, so each takes what a summary takes.
+        FacePath::Documents
+        | FacePath::Document
+        | FacePath::Binary
+        | FacePath::Immunizations
+        | FacePath::Immunization
+            if *method == Method::GET =>
+        {
             Requirement::Scope {
                 family: ResourceFamily::Aql,
                 permission: Permission::Search,
@@ -72,6 +79,8 @@ pub fn requirement(face: FacePath, method: &Method) -> Requirement {
         | FacePath::Documents
         | FacePath::Document
         | FacePath::Binary
+        | FacePath::Immunizations
+        | FacePath::Immunization
         | FacePath::Other => Requirement::Refused,
     }
 }

@@ -40,8 +40,8 @@ pub mod page;
 pub mod searchset;
 
 use crate::face::FHIR_JSON;
-use crate::list::Subject;
 use crate::list::criteria::{Criteria, CriterionError};
+use crate::list::{Subject, Unnamed};
 
 /// The resource type searched.
 pub const RESOURCE: &str = "MedicationRequest";
@@ -88,11 +88,21 @@ impl std::fmt::Debug for SearchRequest {
     }
 }
 
+impl From<Unnamed> for SearchRefusal {
+    fn from(unnamed: Unnamed) -> Self {
+        match unnamed {
+            Unnamed::Several => Self::Several,
+            Unnamed::Unqualified => Self::Unqualified,
+        }
+    }
+}
+
 /// Why a prescription search is refused, naming no value it carries.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum SearchRefusal {
-    /// The search names neither `patient.identifier` nor `patient`.
+    /// The search names neither `patient.identifier` nor `patient`, nor,
+    /// where the search takes `_id`, one resource by it.
     #[error(
         "the search names the patient by patient.identifier=system|value or patient=Patient/id"
     )]
@@ -103,13 +113,14 @@ pub enum SearchRefusal {
     /// The identifier has no system or no value.
     #[error("the identifier names its system and its value as system|value")]
     Unqualified,
-    /// `_count` or `-offset` is no whole number, or is given twice.
-    #[error("_count and -offset are each one whole number")]
+    /// `_count` or `-offset` is no whole number, or is given twice, or the
+    /// search pages nothing.
+    #[error("_count and -offset are each one whole number, on a search that pages")]
     Paging,
     /// The search carries a parameter or a modifier the face does not take.
     #[error(
-        "the search takes patient.identifier, patient, authoredon, status, identifier, medication, \
-         _count, -offset and _format alone, with no modifier"
+        "the search takes the patient, the parameters its resource's search names in the \
+         capability statement and _format alone, with no modifier"
     )]
     Parameter,
     /// A value is outside its parameter's grammar.
@@ -155,28 +166,32 @@ impl SearchRequest {
     ///
     /// The [`SearchRefusal`] the search is answered with.
     pub fn from_query(query: Option<&str>) -> Result<Self, SearchRefusal> {
+        Self::over(query, (Criteria::prescriptions(), true))
+    }
+
+    /// Reads the search of another resource of the patient from the query
+    /// string `query` of a `GET`, its parameters beside the patient read
+    /// by `criteria`, and `_count` and `-offset` taken when it is `paged`.
+    /// One `_id` of one value with no patient names the resource's patient
+    /// through the record of the id, as a read by id does.
+    ///
+    /// # Errors
+    ///
+    /// The [`SearchRefusal`] the search is answered with.
+    pub fn over(
+        query: Option<&str>,
+        (mut criteria, paged): (Criteria, bool),
+    ) -> Result<Self, SearchRefusal> {
         let pairs = url::form_urlencoded::parse(query.unwrap_or_default().as_bytes());
         let mut subject = None;
         let (mut count, mut offset) = (None, None);
-        let mut criteria = Criteria::prescriptions();
         let mut evaluated = Vec::new();
         for (name, value) in pairs {
             match &*name {
                 PATIENT_IDENTIFIER | PATIENT => {
-                    // NOTE: FHIR R4 search, several values; a comma separates the values a
-                    // parameter ORs, so a value holding one names several patients.
-                    if value.contains(',') {
-                        return Err(SearchRefusal::Several);
-                    }
-                    let named = if name == PATIENT {
-                        Subject::Patient(value.into_owned())
-                    } else {
-                        identified(&value)?
-                    };
-                    if subject.replace(named).is_some() {
-                        return Err(SearchRefusal::Several);
-                    }
+                    Subject::read(&mut subject, &name, &value)?;
                 }
+                COUNT | OFFSET if !paged => return Err(SearchRefusal::Paging),
                 COUNT => once(&mut count, &value)?,
                 OFFSET => once(&mut offset, &value)?,
                 "_format" => {
@@ -192,12 +207,40 @@ impl SearchRequest {
                 }
             }
         }
+        // NOTE: no specification governs this: our own design; one `_id` of one value names the
+        // resource's patient through the record of the id, as a read by id does.
+        let subject = match (subject, evaluated.as_slice()) {
+            (Some(subject), _) => subject,
+            (None, [(name, id)]) if name == "_id" && !id.contains(',') => {
+                Subject::Document(id.clone())
+            }
+            (None, _) => return Err(SearchRefusal::NoPatient),
+        };
         Ok(Self {
-            subject: subject.ok_or(SearchRefusal::NoPatient)?,
+            subject,
             criteria,
             evaluated,
             count,
             offset: offset.unwrap_or_default(),
+        })
+    }
+
+    /// The search a read of the resource `id` runs, its parameters read by
+    /// `criteria`: its patient named by the id, and the resource the id
+    /// names selected.
+    ///
+    /// # Errors
+    ///
+    /// [`SearchRefusal::Value`] when `id` is no `_id` value.
+    pub fn read(id: &str, mut criteria: Criteria) -> Result<Self, SearchRefusal> {
+        let escaped = fhir_search::escape::escape(id);
+        criteria.read("_id", &escaped)?;
+        Ok(Self {
+            subject: Subject::Document(id.to_owned()),
+            criteria,
+            evaluated: vec![("_id".to_owned(), escaped)],
+            count: None,
+            offset: 0,
         })
     }
 
@@ -226,20 +269,6 @@ impl SearchRequest {
         }
         query.finish()
     }
-}
-
-/// The patient `identifier`, a `patient.identifier` value, names.
-fn identified(identifier: &str) -> Result<Subject, SearchRefusal> {
-    let (system, value) = identifier
-        .split_once('|')
-        .ok_or(SearchRefusal::Unqualified)?;
-    if system.is_empty() || value.is_empty() {
-        return Err(SearchRefusal::Unqualified);
-    }
-    Ok(Subject::Identifier {
-        system: system.to_owned(),
-        value: value.to_owned(),
-    })
 }
 
 /// Reads `value` into `slot` as a whole number, once.

@@ -78,6 +78,7 @@ pub mod discharge;
 pub mod dispensations;
 pub mod face;
 pub mod imaging;
+pub mod immunizations;
 pub mod laboratory;
 pub mod list;
 pub mod lookup;

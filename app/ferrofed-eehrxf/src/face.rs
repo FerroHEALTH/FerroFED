@@ -196,7 +196,7 @@ pub fn capability(
     product: &str,
     version: &str,
     date: &str,
-    (receivers, serving): (&Receivers, &Serving),
+    (receivers, serving, vaccination): (&Receivers, &Serving, bool),
     (recorded, identification): (bool, &Identification),
 ) -> CapabilityStatement {
     let mut resource = vec![patient(identification), documents(recorded), binary()];
@@ -206,6 +206,11 @@ pub fn capability(
         resource.push(bundle(receivers));
     }
     resource.extend(serving.resources(recorded));
+    // NOTE: FHIR R4 capabilitystatement.html: the statement describes what the server supports,
+    // and an immunisation is answered only from a vaccination history the gateway writes.
+    if vaccination {
+        resource.push(immunizations(recorded));
+    }
     CapabilityStatement {
         status: "active".into(),
         date: date.into(),
@@ -441,6 +446,79 @@ fn evaluated() -> [CapabilityStatementRestResourceSearchParam; 9] {
             "context.period",
         ),
     ]
+}
+
+/// The `Immunization` resource of the capability statement: the search and
+/// the read of the immunisations of the vaccination histories the gateway
+/// writes, after the MyHealth@EU `NCPeH` API (`CapabilityStatementMyHealthEu`),
+/// with `patient` when the gateway keeps its ids `recorded`, and the read
+/// only then.
+fn immunizations(recorded: bool) -> CapabilityStatementRestResource {
+    let mut search_param = vec![search_parameter(
+        ("patient.identifier", "token"),
+        None,
+        "The patient, as system|value; one patient alone, or patient instead.",
+    )];
+    if recorded {
+        search_param.push(search_parameter(
+            ("patient", "reference"),
+            Some("http://hl7.org/fhir/SearchParameter/clinical-patient"),
+            "The Patient a lookup answered, by its id; an id the gateway no longer holds answers an outcome entry asking for the lookup again.",
+        ));
+    }
+    let on_entry = |(name, kind): (&str, &str), definition: &str, element: &str| {
+        search_parameter(
+            (name, kind),
+            Some(definition),
+            &format!("{element}, evaluated by the gateway on every immunisation."),
+        )
+    };
+    search_param.extend([
+        on_entry(
+            ("status", "token"),
+            "http://hl7.org/fhir/SearchParameter/Immunization-status",
+            "Immunization.status",
+        ),
+        on_entry(
+            ("date", "date"),
+            "http://hl7.org/fhir/SearchParameter/clinical-date",
+            "Immunization.occurrence",
+        ),
+        on_entry(
+            ("vaccine-code", "token"),
+            "http://hl7.org/fhir/SearchParameter/Immunization-vaccine-code",
+            "Immunization.vaccineCode",
+        ),
+        on_entry(
+            ("target-disease", "token"),
+            "http://hl7.org/fhir/SearchParameter/Immunization-target-disease",
+            "Immunization.protocolApplied.targetDisease",
+        ),
+    ]);
+    let mut interaction = vec![CapabilityStatementRestResourceInteraction {
+        code: "search-type".into(),
+        documentation: Some(
+            "The immunisations of the vaccination histories the gateway writes from the members' records, each named by an id of the face's; a history that cannot be written is named in an outcome entry.".into(),
+        ),
+        ..CapabilityStatementRestResourceInteraction::default()
+    }];
+    // NOTE: FHIR R4 capabilitystatement.html: an id resolves to its patient only through the
+    // store's record of it, so the read is declared only when the gateway keeps one.
+    if recorded {
+        interaction.push(CapabilityStatementRestResourceInteraction {
+            code: "read".into(),
+            documentation: Some(
+                "The read of an immunisation by the id a search gave, while the gateway holds its record.".into(),
+            ),
+            ..CapabilityStatementRestResourceInteraction::default()
+        });
+    }
+    CapabilityStatementRestResource {
+        r#type: crate::immunizations::RESOURCE.into(),
+        interaction,
+        search_param,
+        ..CapabilityStatementRestResource::default()
+    }
 }
 
 /// One search parameter of the statement: its name and type, its

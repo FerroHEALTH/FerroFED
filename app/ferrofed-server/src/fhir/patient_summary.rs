@@ -309,6 +309,7 @@ pub(super) fn refused(
         Scope::Summary => "summary",
         Scope::List => "list",
         Scope::Lookup => "lookup",
+        Scope::Immunizations => "immunisation search",
     };
     match unsummarised {
         Unsummarised::Failure(failure) => failure.respond(request_id, outbound),

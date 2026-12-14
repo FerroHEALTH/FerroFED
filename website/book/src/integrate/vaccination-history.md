@@ -94,3 +94,42 @@ A version no person attested, or a patient with no name or birth date,
 answers `424` with the reason. Each list and read is recorded in the access
 log under `Patient-Summaries`, since Regulation (EU) 2025/327 recital 25
 counts vaccination status as part of a patient summary.
+
+## Searching the immunisations
+
+The MyHealth@EU NCPeH API 10.0.0-ci (`CapabilityStatementMyHealthEu`) also
+asks for the immunisations themselves:
+
+```http
+GET {fhir-base}/Immunization?patient.identifier=urn:oid:2.999.1|SYNTHETIC-1
+Authorization: Bearer <token>
+```
+
+The gateway gathers the patient's vaccination histories as the document
+list does, writes each as its read does, and answers every `Immunization`
+of them in one `searchset`. Each carries an id of the face's, derived from
+its history and its place in it, under the full URL
+`{fhir-base}/Immunization/{id}`, and its `patient` is `Patient/{id}`, the
+patient's stable id. A history that cannot be written (no person attested
+the version, or the patient has no name or birth date) and a member that
+did not answer are each named in an `outcome` entry. Taking the
+immunisations from the written histories is FerroFED's own design: no
+specification says where a contact point finds them.
+
+- `patient.identifier` names the patient, or, with `[store]`, `patient`
+  names it by the id the lookup answered, as for the document list.
+- `status` (a token in `http://hl7.org/fhir/event-status`), `date` (a date
+  with an optional prefix, on `occurrenceDateTime`; an `occurrenceString` is
+  no date and matches none), `vaccine-code` and `target-disease` (tokens on
+  `vaccineCode` and `protocolApplied.targetDisease`) and `_id` are
+  evaluated by the gateway on every immunisation. Repetitions must all
+  match and the comma-separated values of one are alternatives.
+- With `[store]`, `GET {fhir-base}/Immunization/{id}` reads one
+  immunisation a search named, while the store holds its id; an id it does
+  not hold is a `404`, and without `[store]` the read is a `400`.
+
+Any other parameter or modifier, or a value outside its grammar, is a
+`400`. A search is held to the TRC and recorded in the access log under
+`Patient-Summaries`, as the history is. Without `[fhir.vaccination]` the
+gateway writes no history, `metadata` lists no `Immunization`, and a search
+is a `404` that asks no member.

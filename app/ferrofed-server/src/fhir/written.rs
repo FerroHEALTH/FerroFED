@@ -72,6 +72,9 @@ use crate::fhir_wire::fhir_json;
 /// `fullUrl`.
 pub(super) type Listed = (Vec<(String, Match)>, Vec<(String, OperationOutcome)>);
 
+/// The outcome entries of a list or a search, each by its `fullUrl`.
+pub(super) type Outcomes = Vec<(String, OperationOutcome)>;
+
 /// A fresh `urn:uuid:` URN, the `fullUrl` of a list entry.
 #[expect(
     clippy::disallowed_methods,
@@ -99,20 +102,9 @@ pub(super) fn listed(
     (listing, subject): (Listing<'_>, Option<&Result<(), String>>),
 ) -> Result<Listed, ferrohealth_smart::jws::JwsError> {
     let snapshot = federation.snapshot();
-    let (mut matches, mut outcomes): Listed = (Vec::new(), Vec::new());
-    for (written, endpoint, held) in once(federation, gathered) {
-        let Some(chosen) = member(federation, gathered, &endpoint) else {
-            continue;
-        };
-        if written == Written::Vaccination
-            && let Some(reason) = unwritable(&held, subject)
-        {
-            outcomes.push((
-                minted_urn(),
-                list::unavailable(endpoint.as_str(), written.named(), &reason),
-            ));
-            continue;
-        }
+    let mut matches = Vec::new();
+    let (writable, outcomes) = writable(federation, gathered, (subject, None));
+    for (written, endpoint, held, chosen) in writable {
         let Ok(version) = ObjectVersionId::new(&held.uid) else {
             continue;
         };
@@ -160,7 +152,65 @@ pub(super) fn listed(
             Match::Written(Box::new(described)),
         ));
     }
-    for (endpoint, answered) in gathered.written.values().flatten() {
+    Ok((matches, outcomes))
+}
+
+/// Every vaccination history `gathered` holds, once, each its member and
+/// the full version id of its composition, and an `OperationOutcome` for
+/// each that cannot be written, because `subject` says why the patient
+/// cannot be its subject or no person attested the record, and for each
+/// member that did not answer the query.
+pub(super) fn histories(
+    federation: &Federation,
+    gathered: &Gathered,
+    subject: Option<&Result<(), String>>,
+) -> (Vec<(Chosen, String)>, Outcomes) {
+    let (writable, outcomes) =
+        writable(federation, gathered, (subject, Some(Written::Vaccination)));
+    let histories = writable
+        .into_iter()
+        .map(|(_, _, held, chosen)| (chosen, held.uid))
+        .collect();
+    (histories, outcomes)
+}
+
+/// Every composition of the written categories `gathered` holds, of the
+/// category `only` when it is given, once, with its member, and an
+/// `OperationOutcome` for each vaccination history that cannot be written,
+/// because `subject` says why the patient cannot be its subject or no
+/// person attested the record, and for each member that did not answer a
+/// category's query.
+fn writable(
+    federation: &Federation,
+    gathered: &Gathered,
+    (subject, only): (Option<&Result<(), String>>, Option<Written>),
+) -> (Vec<(Written, EndpointId, Held, Chosen)>, Outcomes) {
+    let (mut writable, mut outcomes) = (Vec::new(), Vec::new());
+    let wanted = |written: &Written| only.is_none_or(|only| only == *written);
+    for (written, endpoint, held) in once(federation, gathered) {
+        if !wanted(&written) {
+            continue;
+        }
+        let Some(chosen) = member(federation, gathered, &endpoint) else {
+            continue;
+        };
+        if written == Written::Vaccination
+            && let Some(reason) = unwritable(&held, subject)
+        {
+            outcomes.push((
+                minted_urn(),
+                list::unavailable(endpoint.as_str(), written.named(), &reason),
+            ));
+            continue;
+        }
+        writable.push((written, endpoint, held, chosen));
+    }
+    let answers = gathered
+        .written
+        .iter()
+        .filter(|(written, _)| wanted(written))
+        .flat_map(|(_, answers)| answers);
+    for (endpoint, answered) in answers {
         if let Answered::Silent { status, .. } = answered {
             outcomes.push((
                 minted_urn(),
@@ -168,7 +218,7 @@ pub(super) fn listed(
             ));
         }
     }
-    Ok((matches, outcomes))
+    (writable, outcomes)
 }
 
 /// Why the vaccination history of `held` cannot be written, when it cannot:
