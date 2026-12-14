@@ -195,7 +195,8 @@ async fn a_search_naming_no_patient_or_another_parameter_is_refused_and_nothing_
     for query in [
         String::from("_count=1"),
         format!("patient.identifier={PATIENT}"),
-        format!("patient.identifier=urn%3Aoid%3A2.999.1%7C{PATIENT}&status=active"),
+        // NOTE: NCPeH API 10.0.0-ci takes status; intent is no parameter it names.
+        format!("patient.identifier=urn%3Aoid%3A2.999.1%7C{PATIENT}&intent=order"),
         format!("patient.identifier=urn%3Aoid%3A2.999.1%7C{PATIENT}&_count=x"),
     ] {
         let request =

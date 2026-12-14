@@ -205,7 +205,7 @@ pub fn capability(
     if !receivers.is_empty() {
         resource.push(bundle(receivers));
     }
-    resource.extend(serving.resources());
+    resource.extend(serving.resources(recorded));
     CapabilityStatement {
         status: "active".into(),
         date: date.into(),
@@ -445,7 +445,7 @@ fn evaluated() -> [CapabilityStatementRestResourceSearchParam; 9] {
 
 /// One search parameter of the statement: its name and type, its
 /// definition and what it searches.
-fn search_parameter(
+pub(crate) fn search_parameter(
     (name, kind): (&str, &str),
     definition: Option<&str>,
     documentation: &str,

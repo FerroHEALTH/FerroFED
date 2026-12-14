@@ -19,6 +19,7 @@ pub(crate) mod dispenser;
 mod mapped;
 mod mapped_dispense;
 mod paging;
+mod parameters;
 mod read;
 mod resolution;
 mod restricted;
@@ -120,10 +121,10 @@ fn relays(text: &str, resource: &str, at: (&str, &str)) -> Result<bool, Box<dyn 
 }
 
 /// Node A's second prescription, on its second page.
-const RX_A2: &str = r#"{"resourceType":"MedicationRequest","language":"en","text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Synthetic prescription</p></div>"},"id":"rx-a2","identifier":[{"system":"urn:oid:2.999.5.1","value":"SYNTHETIC-RX-A2"}],"status":"completed","intent":"order","subject":{"reference":"Patient/p-a"},"medicationCodeableConcept":{"text":"Synthetic medicine A2"},"authoredOn":"2026-11-01","requester":{"display":"Synthetic prescriber"}}"#;
+pub(crate) const RX_A2: &str = r#"{"resourceType":"MedicationRequest","language":"en","text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Synthetic prescription</p></div>"},"id":"rx-a2","identifier":[{"system":"urn:oid:2.999.5.1","value":"SYNTHETIC-RX-A2"}],"status":"completed","intent":"order","subject":{"reference":"Patient/p-a"},"medicationCodeableConcept":{"text":"Synthetic medicine A2"},"authoredOn":"2026-11-01","requester":{"display":"Synthetic prescriber"}}"#;
 
 /// Node B's prescription.
-const RX_B: &str = r#"{"resourceType":"MedicationRequest","language":"en","text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Synthetic prescription</p></div>"},"id":"rx-b1","identifier":[{"system":"urn:oid:2.999.5.2","value":"SYNTHETIC-RX-B1"}],"status":"active","intent":"order","subject":{"reference":"Patient/p-b"},"medicationCodeableConcept":{"text":"Synthetic medicine B"},"authoredOn":"2026-11-01","requester":{"display":"Synthetic prescriber"}}"#;
+pub(crate) const RX_B: &str = r#"{"resourceType":"MedicationRequest","language":"en","text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Synthetic prescription</p></div>"},"id":"rx-b1","identifier":[{"system":"urn:oid:2.999.5.2","value":"SYNTHETIC-RX-B1"}],"status":"active","intent":"order","subject":{"reference":"Patient/p-b"},"medicationCodeableConcept":{"text":"Synthetic medicine B"},"authoredOn":"2026-11-01","requester":{"display":"Synthetic prescriber"}}"#;
 
 /// Node B's prescription under the identifier node A's carries.
 const RX_B_SAME: &str = r#"{"resourceType":"MedicationRequest","language":"en","text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Synthetic prescription</p></div>"},"id":"rx-b9","identifier":[{"system":"urn:oid:2.999.5.1","value":"SYNTHETIC-RX-WITHHELD-A1"}],"status":"active","intent":"order","subject":{"reference":"Patient/p-b"},"medicationCodeableConcept":{"text":"Synthetic medicine A"},"authoredOn":"2026-11-01","requester":{"display":"Synthetic prescriber"}}"#;
@@ -134,7 +135,7 @@ pub(super) const RX_BARE: &str = r#"{"resourceType":"MedicationRequest","id":"rx
 
 /// A `searchset` of the prescriptions `resources`, each under a `fullUrl`
 /// at `base`, with the `next` link `next` when given.
-fn searchset(base: &str, resources: &[&str], next: Option<&str>) -> String {
+pub(crate) fn searchset(base: &str, resources: &[&str], next: Option<&str>) -> String {
     let entries: Vec<String> = resources
         .iter()
         .enumerate()
@@ -155,7 +156,7 @@ fn searchset(base: &str, resources: &[&str], next: Option<&str>) -> String {
 }
 
 /// A member's answer of the `searchset` `body`.
-fn page(body: String) -> ResponseTemplate {
+pub(crate) fn page(body: String) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_raw(body.into_bytes(), "application/fhir+json")
 }
 
@@ -183,7 +184,7 @@ async fn own(first: ResponseTemplate) -> Server {
 
 /// Both members: each Query API endpoint, which must stay unasked, and each
 /// own endpoint behind a capturing proxy.
-struct Members {
+pub(crate) struct Members {
     a: Server,
     b: Server,
     own_a: Server,
@@ -195,7 +196,10 @@ struct Members {
 impl Members {
     /// The members, node A's own endpoint answering with `a` and node B's
     /// with `b`.
-    async fn start(a: ResponseTemplate, b: ResponseTemplate) -> Result<Self, Box<dyn Error>> {
+    pub(crate) async fn start(
+        a: ResponseTemplate,
+        b: ResponseTemplate,
+    ) -> Result<Self, Box<dyn Error>> {
         let (own_a, own_b) = (own(a).await, own(b).await);
         Self::over(own_a, own_b).await
     }
@@ -217,7 +221,7 @@ impl Members {
     /// The gateway over the members, the patient known at the members
     /// `rows` names, with the `[federation]` keys `federation` and the
     /// tables `tables` after the serving table.
-    fn gateway(
+    pub(crate) fn gateway(
         &self,
         dir: &Path,
         rows: &[(&str, &str)],
@@ -234,6 +238,29 @@ impl Members {
             rows,
             &members,
             (federation, &format!("{SERVED}{tables}")),
+        )
+    }
+
+    /// The gateway over the members, the patient known at both, the
+    /// patient's demographics asked of the PDQm Supplier at `pdq`, with the
+    /// tables `tables` after the serving table.
+    pub(crate) fn supplied(
+        &self,
+        dir: &Path,
+        pdq: &str,
+        tables: &str,
+    ) -> Result<Router, Box<dyn Error>> {
+        let members = format!(
+            "{}{}",
+            own_endpoint("node-a-mpd", ("node-a", "org-a"), self.proxy_a.origin()),
+            own_endpoint("node-b-mpd", ("node-b", "org-b"), self.proxy_b.origin())
+        );
+        supplied(
+            dir,
+            (&self.a.uri(), &self.b.uri(), pdq),
+            &[("node-a", EHR_A), ("node-b", EHR_B)],
+            &members,
+            ("", &format!("{SERVED}{tables}")),
         )
     }
 
@@ -263,13 +290,25 @@ fn built(
     members: &str,
     (federation, tables): (&str, &str),
 ) -> Result<Router, Box<dyn Error>> {
-    let text = text_registered(
+    supplied(
         dir,
         (a, b, UNREACHED_SUPPLIER),
         rows,
         members,
         (federation, tables),
-    )?;
+    )
+}
+
+/// The gateway of [`built`], the patient's demographics asked of the PDQm
+/// Supplier at `pdq`.
+fn supplied(
+    dir: &Path,
+    (a, b, pdq): (&str, &str, &str),
+    rows: &[(&str, &str)],
+    members: &str,
+    (federation, tables): (&str, &str),
+) -> Result<Router, Box<dyn Error>> {
+    let text = text_registered(dir, (a, b, pdq), rows, members, (federation, tables))?;
     let settings =
         Config::from_sources(Some(&crate::support::signed(&text)), &BTreeMap::new())?.resolve()?;
     let state = Arc::new(AppState::build(&settings)?);
@@ -287,7 +326,7 @@ pub(super) fn search(extra: &str) -> Result<Request<Body>, http::Error> {
 }
 
 /// The resources of the entries of `bundle` whose search mode is `mode`.
-fn entries<'a>(bundle: &'a Value, mode: &str) -> Vec<&'a Value> {
+pub(crate) fn entries<'a>(bundle: &'a Value, mode: &str) -> Vec<&'a Value> {
     bundle["entry"]
         .as_array()
         .into_iter()

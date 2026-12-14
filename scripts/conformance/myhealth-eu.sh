@@ -20,7 +20,7 @@
 # the README caption under the badge heading says it once (owner decision,
 # 2026-11-25). Beside it, on the MyHealth@EU
 # CI line (#1952), one badge per NAME of BADGES: the NCPeH API
-# DocumentReference search parameters the gateway answers, from conformance/myhealth-eu-search.tsv, and the
+# DocumentReference and MedicationRequest search parameters the gateway answers, from conformance/myhealth-eu-search.tsv, and the
 # documents valid against MyHealth@EU Core, Laboratory Report, Hospital
 # Discharge Report, Vaccination, Patient Summary, ePrescription and
 # eDispensation, and Medical Imaging Report, from
@@ -110,7 +110,7 @@ held() {
 data() {
   local file="$1"
   [[ -f "$file" ]] || die "$file is missing"
-  awk -F'\t' '/^#/ || /^$/ { next } NR == 1 || $1 == "guide" || $1 == "parameter" { next } { print }' "$file"
+  awk -F'\t' '/^#/ || /^$/ { next } NR == 1 || $1 == "guide" || $1 == "resource" { next } { print }' "$file"
 }
 
 # version PACKAGE: the version the package manifest of PACKAGE names.
@@ -127,7 +127,7 @@ ci_badge() {
   IFS=$'\t' read -r _ package title suffix <<< "$record"
   label="$title $(version "$package")$suffix"
   if [[ "$name" == search ]]; then
-    message="$(data "$SEARCH" | awk -F'\t' '{ n++ } $3 == "answered" { a++ } END { printf "%d/%d answered", a, n }')"
+    message="$(data "$SEARCH" | awk -F'\t' '{ n++ } $4 == "answered" { a++ } END { printf "%d/%d answered", a, n }')"
   else
     message="$(data "$VALIDATION" | awk -F'\t' -v guide="$name" '$1 == guide { n++; if ($3 == "valid") v++ } END { printf "%d/%d valid", v, n }')"
   fi
