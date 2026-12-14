@@ -87,10 +87,35 @@ value sets, and the gateway checks the `MedicationRequest` alone.
 `GET {fhir-base}/MedicationRequest?patient.identifier=system|value` names
 the patient by an identifier with its system, as `$summary` does, and takes
 the `composition-` search scope over every template
-(`user/composition-*.s`, for example). The search takes `patient.identifier`,
-`_count` and `_format` alone, and `-offset` on a page the gateway linked;
-any other parameter, or a second patient, is a `400`
-(`fhir/prescriptions/restricted.rs`:
+(`user/composition-*.s`, for example). With `[store]` you may name the
+patient instead by `patient`, the id the patient lookup answered, as
+`Patient/{id}`, `{id}` or `{fhir-base}/Patient/{id}`, exactly as for the
+document list; an id the store does not hold answers the empty `searchset`
+with an `outcome` entry asking you to repeat the lookup, and without
+`[store]` a `patient` search is a `400`.
+
+Beside the patient the search takes the MyHealth@EU NCPeH API 10.0.0-ci
+parameters (`CapabilityStatementMyHealthEu`), which the gateway evaluates on
+every prescription it lists, whichever member holds it, before it pages the
+answer:
+
+- `authoredon`, a date with an optional prefix, reads
+  `MedicationRequest.authoredOn`.
+- `status`, a token, reads `MedicationRequest.status` in the system
+  `http://hl7.org/fhir/CodeSystem/medicationrequest-status`.
+- `identifier`, a token, reads `MedicationRequest.identifier`.
+- `medication`, a reference, reads `medicationReference` and matches by the
+  `Medication` id it names, `Medication/{id}`, `{id}` or an absolute URL
+  ending in `Medication/{id}`; a contained or coded medication matches no
+  value. Comparing by the id is FerroFED's own design, since a member's base
+  is not the face's.
+
+Repetitions must all match, the comma-separated values of one are
+alternatives, and a prescription without the element a parameter reads does
+not match it (`fhir/prescriptions/parameters.rs`). No member is asked with
+these parameters. `_count` and `_format` are taken too, and `-offset` on a
+page the gateway linked; any other parameter or modifier, or a second
+patient, is a `400` (`fhir/prescriptions/restricted.rs`:
 `a_search_naming_no_patient_or_another_parameter_is_refused_and_nothing_is_sent`).
 
 The gateway resolves the patient once, then asks each declared member that
@@ -384,7 +409,7 @@ and another method on any of these paths is refused `403`
 | search | `200` | The `searchset`, empty for a patient no declared member holds or none may say anything about. |
 | read | `200` | The member's prescription or dispensation, with the headers [Reading one prescription](#reading-one-prescription) names. |
 | receipt | `201 Created` | The owner created the dispensation. `Location` names it by its locator id, `{fhir-base}/MedicationDispense/{id}`, with `/_history/{version}` when the member named a version that is a FHIR `id`, which the [version read](#reading-a-version) takes, and the `OperationOutcome` names the member and every profile constraint the check did not evaluate. |
-| search | `400` | A parameter other than `patient.identifier`, `_count`, `-offset` and `_format`, no patient, or two. |
+| search | `400` | A parameter other than `patient.identifier`, `patient`, `authoredon`, `status`, `identifier`, `medication`, `_count`, `-offset` and `_format`, a modifier, a value outside its parameter's grammar, `patient` without `[store]`, no patient, or two. |
 | receipt | `400` | A body that is no `MedicationDispense` or no UTF-8 text; or an `openEHR-federation-endpoint` header naming another member's endpoint, or one the registry does not hold. |
 | every route | `403` | No granted scope covers the route, or a `patient/` grant reaches beyond its patient (`patient-confinement`). |
 | every route | `404` `not-supported` | No member is declared for the route's category. |
@@ -503,7 +528,9 @@ members hold also raises the integrity incident
 `GET {fhir-base}/metadata` lists `MedicationRequest` only when a member is
 declared for `Electronic-Prescriptions`, with the profile
 `MedicationRequest-eu-mpd`, the `search-type`, `read` and `vread`
-interactions and the `patient.identifier` search parameter. It lists
+interactions and the `patient.identifier`, `authoredon`, `status`,
+`identifier` and `medication` search parameters, with `patient` when the
+gateway keeps `[store]`. It lists
 `MedicationDispense` only when a member is declared for
 `Electronic-Dispensations`, with the profile `MedicationDispense-eu-mpd` and
 the `create`, `read`, `vread` and `update` interactions, the last only as

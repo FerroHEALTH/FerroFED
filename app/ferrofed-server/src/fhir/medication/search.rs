@@ -26,15 +26,18 @@ use crate::federation::Federation;
 use crate::fhir_wire::fhir_json;
 
 use crate::fhir::admission::Asked;
+use crate::fhir::list::Mode;
 use crate::fhir::{admission, attach, refusal};
 use crate::fhir_wire::locator::Locator;
 
 use super::{not_served, serves};
 use crate::face_path::PRESCRIPTIONS;
 
-/// `GET {fhir-base}/MedicationRequest?patient.identifier=system|value`: a
-/// patient's prescriptions, at every member that serves them
-/// ([`crate::facade::prescriptions`]).
+/// `GET {fhir-base}/MedicationRequest?patient.identifier=system|value`, or
+/// `patient=Patient/{id}` with `[store]`: a patient's prescriptions, at
+/// every member that serves them ([`crate::facade::prescriptions`]), each
+/// held to `authoredon`, `status`, `identifier` and `medication` when the
+/// search gives them.
 ///
 /// A patient no member serving prescriptions holds, and one none may say
 /// anything about, both answer the same empty `searchset` (FHIR R4 search
@@ -67,7 +70,13 @@ pub(in crate::fhir) async fn search(asked: Asked, uri: Uri) -> Response {
             .serving
             .members_of(Category::Prescription)
             .unwrap_or(&none);
-        let patient = (read.system(), read.value());
+        let store = asked.state.store().map(AsRef::as_ref);
+        let (system, value) =
+            match crate::fhir::list::named(store, fhir, (read.subject(), Mode::Search)).await {
+                Ok(named) => named,
+                Err(answer) => return answer,
+            };
+        let patient = (system.as_str(), value.as_str());
         // NOTE: eHDSI XCA Profile 8.0.1 §4.2.1: a contact point's patient is its TRC's.
         if let Err(refused) =
             crate::fhir::trc::named(admitted, &arrived, patient, crate::fhir::trc::Service::Prescription)
@@ -86,7 +95,7 @@ pub(in crate::fhir) async fn search(asked: Asked, uri: Uri) -> Response {
         .await;
         let (request_id, outbound) = (admitted.request_id, admitted.outbound);
         match searched {
-            Ok(prescribed) => listed(federation, fhir, (&read, &prescribed)),
+            Ok(prescribed) => listed(federation, fhir, (&read, &prescribed), patient),
             Err(Unprescribed::NotFound(prescribed)) => {
                 let mut response = listed_none(fhir, &read);
                 let accessed = prescribed.and_then(|prescribed| {
@@ -124,7 +133,9 @@ fn listed(
     federation: &Federation,
     fhir: &FhirSettings,
     (read, prescribed): (&SearchRequest, &Prescribed),
+    patient: (&str, &str),
 ) -> Response {
+    let now = jiff::Timestamp::now();
     let snapshot = federation.snapshot();
     let found: Vec<(&prescriptions::Member, Organisation, Vec<Page>)> = prescribed
         .members
@@ -133,7 +144,7 @@ fn listed(
             Held::Found(pages) => Some((
                 member,
                 organisation(snapshot, &member.chosen.node),
-                named(fhir, member, pages),
+                selected(named(fhir, member, pages), read, now),
             )),
             Held::Unusable { .. } | Held::Silent(_) | Held::Unanswered { .. } => None,
         })
@@ -161,14 +172,21 @@ fn listed(
         .collect();
     let assembled = written(fhir, read, (&answered, &silent));
     let mut response = fhir_json(StatusCode::OK, &assembled.searchset);
-    let accessed = prescriptions::accessed(
-        federation,
-        prescribed,
-        (read.system(), read.value()),
-        Some(&assembled),
-    );
+    let accessed = prescriptions::accessed(federation, prescribed, patient, Some(&assembled));
     attach(&mut response, accessed);
     response
+}
+
+/// The `pages` with only the prescriptions every parameter of `read` beside
+/// the patient selects, the instant `now` deciding an `ap` date.
+// NOTE: MyHealth@EU NCPeH API 10.0.0-ci CapabilityStatementMyHealthEu; the gateway evaluates each
+// parameter on every prescription it lists, whichever member holds it, as it does for documents.
+fn selected(mut pages: Vec<Page>, read: &SearchRequest, now: jiff::Timestamp) -> Vec<Page> {
+    for page in &mut pages {
+        page.prescriptions
+            .retain(|prescription| read.selects(&prescription.kept.resource, now));
+    }
+    pages
 }
 
 /// The pages `pages` of the member `member`, each prescription named by the
