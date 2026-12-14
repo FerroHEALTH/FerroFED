@@ -273,7 +273,7 @@ fn nothing(mode: Mode) -> Response {
 /// What a list answers: the `searchset` of a search, or the one entry a
 /// read by id names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Mode {
+pub(in crate::fhir) enum Mode {
     /// `GET {fhir-base}/DocumentReference?...`.
     Search,
     /// `GET {fhir-base}/DocumentReference/{id}`.
@@ -483,7 +483,7 @@ fn entries(
     clippy::disallowed_methods,
     reason = "a random version 4 UUID here is non-key randomness"
 )]
-async fn named(
+pub(in crate::fhir) async fn named(
     store: Option<&crate::store::Store>,
     fhir: &FhirSettings,
     (subject, mode): (&Subject, Mode),

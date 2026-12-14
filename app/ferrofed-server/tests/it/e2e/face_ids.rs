@@ -6,16 +6,19 @@
 //! documents, `_id` alone and `GET DocumentReference/{id}` answer a listed
 //! document, and an id the store does not hold, never recorded or past its
 //! window, asks for the search again (an `outcome` entry, FHIR R4 search
-//! §3.1.1.7, or a `404` for a read), with no member asked.
+//! §3.1.1.7, or a `404` for a read), with no member asked; and
+//! `patient=Patient/<id>` lists the patient's prescriptions (#2407).
 
 use ferrofed_testkit::containers::{self, database};
 use http::StatusCode;
 
 use super::TestResult;
 use super::store::{executed, store_toml};
+use crate::facade::{EHR_A, EHR_B, NAMESPACE, PATIENT};
 use crate::fhir::list::document::{get, ids, interactions};
 use crate::fhir::list::patient::{SUMMARY_TYPE, declared, listed, patient_id, search, unknown};
 use crate::fhir::list::{DOCUMENT_A, DOCUMENT_B, Members, entries, fhir_document, list};
+use crate::fhir::prescriptions::{self, RX_A2, RX_B};
 use crate::support::call;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -104,5 +107,60 @@ async fn with_the_store_a_document_is_read_by_its_id_until_it_expires() -> TestR
         members.proxy_a.journal().is_empty() && members.proxy_b.journal().is_empty(),
         "an expired id asks no member"
     );
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn with_the_store_a_patient_id_lists_its_prescriptions() -> TestResult {
+    if !containers::e2e_enabled() {
+        return Ok(());
+    }
+    let server = database::postgres_tls("prescription_id", &[]).await?;
+    let members = prescriptions::Members::start(
+        prescriptions::page(prescriptions::searchset(
+            "https://cdr-a.example.org",
+            &[RX_A2],
+            None,
+        )),
+        prescriptions::page(prescriptions::searchset(
+            "https://cdr-b.example.org",
+            &[RX_B],
+            None,
+        )),
+    )
+    .await?;
+    let dir = tempfile::tempdir()?;
+    let store = store_toml(&server, "prescription_id", dir.path())?;
+    let rows = [("node-a", EHR_A), ("node-b", EHR_B)];
+    let app = tokio::task::block_in_place(|| members.gateway(dir.path(), &rows, ("", &store)))?;
+    let identifier = format!("{}%7C{PATIENT}", NAMESPACE.replace(':', "%3A"));
+    let looked_up = listed(&app, get(&format!("Patient?identifier={identifier}"))?).await?;
+    let id = prescriptions::entries(&looked_up, "match")
+        .first()
+        .and_then(|patient| patient["id"].as_str())
+        .ok_or("the Patient the lookup answered")?
+        .to_owned();
+    let by_identifier = listed(
+        &app,
+        get(&format!(
+            "MedicationRequest?patient.identifier={identifier}"
+        ))?,
+    )
+    .await?;
+    let by_id = listed(
+        &app,
+        get(&format!("MedicationRequest?patient=Patient%2F{id}"))?,
+    )
+    .await?;
+    assert_eq!(ids(&by_id).len(), 2, "{by_id}");
+    assert_eq!(ids(&by_id), ids(&by_identifier));
+    let never = "a".repeat(52);
+    unknown(
+        &listed(
+            &app,
+            get(&format!("MedicationRequest?patient=Patient%2F{never}"))?,
+        )
+        .await?,
+    )?;
     Ok(())
 }

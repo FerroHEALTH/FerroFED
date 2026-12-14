@@ -191,16 +191,18 @@ impl Serving {
     /// `MedicationDispense` when dispensations are, and neither otherwise.
     ///
     /// The interactions are those the face serves for each: the search by
-    /// the patient's identifier and the read of `MedicationRequest`, after
+    /// the patient's identifier, by the patient's id when the gateway keeps
+    /// its ids `recorded`, and by the MyHealth@EU `NCPeH` API 10.0.0-ci
+    /// parameters, and the read of `MedicationRequest`, after
     /// the HL7 Europe EU Health Data API `EEHRxF-ResourceAccessProvider`, the
     /// create, the read and the update of `MedicationDispense`, the update
     /// only as a withdrawal, and for both the vread of the version the
     /// member holds now (FHIR R4 `http.html` §3.1.0.3, §3.1.0.4).
     #[must_use]
-    pub fn resources(&self) -> Vec<CapabilityStatementRestResource> {
+    pub fn resources(&self, recorded: bool) -> Vec<CapabilityStatementRestResource> {
         let mut resources = Vec::new();
         if self.serves(Category::Prescription) {
-            resources.push(prescriptions());
+            resources.push(prescriptions(recorded));
         }
         if self.serves(Category::Dispensation) {
             resources.push(dispensations());
@@ -209,8 +211,9 @@ impl Serving {
     }
 }
 
-/// The `MedicationRequest` resource of the capability statement.
-fn prescriptions() -> CapabilityStatementRestResource {
+/// The `MedicationRequest` resource of the capability statement, with the
+/// `patient` parameter when the gateway keeps its ids `recorded`.
+fn prescriptions(recorded: bool) -> CapabilityStatementRestResource {
     let interaction = |code: &str| CapabilityStatementRestResourceInteraction {
         code: code.into(),
         ..CapabilityStatementRestResourceInteraction::default()
@@ -226,14 +229,64 @@ fn prescriptions() -> CapabilityStatementRestResource {
             interaction("read"),
             interaction("vread"),
         ],
-        search_param: vec![CapabilityStatementRestResourceSearchParam {
-            name: "patient.identifier".into(),
-            r#type: "token".into(),
-            documentation: Some("The patient, as system|value; required, and one patient alone.".into()),
-            ..CapabilityStatementRestResourceSearchParam::default()
-        }],
+        search_param: prescription_parameters(recorded),
         ..CapabilityStatementRestResource::default()
     }
+}
+
+/// The `MedicationRequest` search parameters: the patient by identifier,
+/// by id when the gateway keeps its ids `recorded`, and the parameters the
+/// gateway evaluates on every prescription it lists.
+fn prescription_parameters(recorded: bool) -> Vec<CapabilityStatementRestResourceSearchParam> {
+    let parameter = |(name, kind): (&str, &str), definition: Option<&str>, documentation: &str| {
+        CapabilityStatementRestResourceSearchParam {
+            name: name.into(),
+            definition: definition.map(Into::into),
+            r#type: kind.into(),
+            documentation: Some(documentation.into()),
+            ..CapabilityStatementRestResourceSearchParam::default()
+        }
+    };
+    let mut parameters = vec![parameter(
+        ("patient.identifier", "token"),
+        None,
+        "The patient, as system|value; one patient alone, or patient instead.",
+    )];
+    // NOTE: FHIR R4 capabilitystatement.html: an id resolves to its patient only through the
+    // store's record of it, so patient is declared only when the gateway keeps one.
+    if recorded {
+        parameters.push(parameter(
+            ("patient", "reference"),
+            Some("http://hl7.org/fhir/SearchParameter/clinical-patient"),
+            "The Patient a lookup answered, by its id; an id the gateway no longer holds answers an outcome entry asking for the lookup again.",
+        ));
+    }
+    let on_entry = "evaluated by the gateway on every listed prescription.";
+    parameters.extend([
+        parameter(
+            ("authoredon", "date"),
+            Some("http://hl7.org/fhir/SearchParameter/MedicationRequest-authoredon"),
+            &format!("MedicationRequest.authoredOn, {on_entry}"),
+        ),
+        parameter(
+            ("status", "token"),
+            Some("http://hl7.org/fhir/SearchParameter/medications-status"),
+            &format!("MedicationRequest.status, {on_entry}"),
+        ),
+        parameter(
+            ("identifier", "token"),
+            Some("http://hl7.org/fhir/SearchParameter/clinical-identifier"),
+            &format!("MedicationRequest.identifier, {on_entry}"),
+        ),
+        parameter(
+            ("medication", "reference"),
+            Some("http://hl7.org/fhir/SearchParameter/medications-medication"),
+            &format!(
+                "MedicationRequest.medicationReference, by the Medication id it names, {on_entry}"
+            ),
+        ),
+    ]);
+    parameters
 }
 
 /// The `MedicationDispense` resource of the capability statement.
@@ -275,7 +328,7 @@ mod tests {
             serving.unserved().collect::<Vec<_>>()
         );
         assert_eq!(
-            serving.resources(),
+            serving.resources(false),
             Vec::<fhir_types::r4::capability_statement::CapabilityStatementRestResource>::new()
         );
     }
@@ -299,11 +352,43 @@ mod tests {
             members
         );
         let types: Vec<String> = serving
-            .resources()
+            .resources(false)
             .into_iter()
             .map(|resource| resource.r#type.value.unwrap_or_default())
             .collect();
         assert_eq!(vec!["MedicationRequest", "MedicationDispense"], types);
+        for (recorded, expected) in [
+            (
+                false,
+                vec![
+                    "patient.identifier",
+                    "authoredon",
+                    "status",
+                    "identifier",
+                    "medication",
+                ],
+            ),
+            (
+                true,
+                vec![
+                    "patient.identifier",
+                    "patient",
+                    "authoredon",
+                    "status",
+                    "identifier",
+                    "medication",
+                ],
+            ),
+        ] {
+            let resources = serving.resources(recorded);
+            let names: Vec<String> = resources
+                .first()
+                .into_iter()
+                .flat_map(|prescriptions| prescriptions.search_param.iter())
+                .map(|parameter| parameter.name.value.clone().unwrap_or_default())
+                .collect();
+            assert_eq!(expected, names, "recorded: {recorded}");
+        }
     }
 
     #[test]

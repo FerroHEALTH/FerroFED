@@ -209,7 +209,7 @@ fn ids(value: &str) -> Result<Vec<String>, CriterionError> {
 }
 
 /// The token values of one occurrence of `name`.
-fn tokens(value: &str, name: &'static str) -> Result<Vec<Token>, CriterionError> {
+pub(crate) fn tokens(value: &str, name: &'static str) -> Result<Vec<Token>, CriterionError> {
     split(value, ',')
         .iter()
         .map(|part| Token::parse(part).map_err(|source| CriterionError::Token { name, source }))
@@ -217,7 +217,7 @@ fn tokens(value: &str, name: &'static str) -> Result<Vec<Token>, CriterionError>
 }
 
 /// The date values of one occurrence of `name`.
-fn dates(value: &str, name: &'static str) -> Result<Vec<DateValue>, CriterionError> {
+pub(crate) fn dates(value: &str, name: &'static str) -> Result<Vec<DateValue>, CriterionError> {
     split(value, ',')
         .iter()
         .map(|part| DateValue::parse(part).map_err(|source| CriterionError::Date { name, source }))
@@ -225,7 +225,7 @@ fn dates(value: &str, name: &'static str) -> Result<Vec<DateValue>, CriterionErr
 }
 
 /// The members of the array `name` of `value`, none when it has none.
-fn items<'a>(value: &'a Value, name: &str) -> impl Iterator<Item = &'a Value> {
+pub(crate) fn items<'a>(value: &'a Value, name: &str) -> impl Iterator<Item = &'a Value> {
     value
         .get(name)
         .and_then(Value::as_array)
@@ -318,7 +318,7 @@ pub(super) fn widened_category(value: &str) -> String {
 }
 
 /// Whether the coding with `system` and `code` meets `token`.
-fn names(token: &Token, system: Option<&str>, code: Option<&str>) -> bool {
+pub(crate) fn names(token: &Token, system: Option<&str>, code: Option<&str>) -> bool {
     match token {
         Token::Code(wanted) => code == Some(wanted.as_str()),
         Token::SystemCode {
@@ -333,7 +333,7 @@ fn names(token: &Token, system: Option<&str>, code: Option<&str>) -> bool {
 /// Whether the `code` element `code`, whose system is the implicit
 /// `system` of its binding, meets `token` (§3.1.1.4.10), ignoring ASCII
 /// case when `folded`.
-fn code_matches(token: &Token, system: &str, code: &str, folded: bool) -> bool {
+pub(crate) fn code_matches(token: &Token, system: &str, code: &str, folded: bool) -> bool {
     let same = |wanted: &str| {
         if folded {
             wanted.eq_ignore_ascii_case(code)
@@ -355,7 +355,7 @@ fn code_matches(token: &Token, system: &str, code: &str, folded: bool) -> bool {
 /// The span `[from, until)` a target element covers on the UTC time line,
 /// each end open when `None`.
 #[derive(Debug, Clone, Copy)]
-struct Span {
+pub(crate) struct Span {
     from: Option<Timestamp>,
     until: Option<Timestamp>,
 }
@@ -363,7 +363,7 @@ struct Span {
 /// The span of a FHIR `instant`, `dateTime` or `date` at its precision.
 // NOTE: FHIR R4 search §3.1.1.4.7: a time without an offset is read in the server's zone, and
 // the gateway's is UTC; an element outside the date form spans nothing and matches no value.
-fn point(text: &str) -> Option<Span> {
+pub(crate) fn point(text: &str) -> Option<Span> {
     let instants = SearchDate::parse(text)
         .ok()?
         .instants(&TimeZone::UTC)
@@ -395,7 +395,7 @@ fn period(period: &Value) -> Option<Span> {
 
 /// Whether `target` meets the date value `value` by its prefix
 /// (§3.1.1.4.5), `now` deciding an `ap` margin.
-fn dated(value: &DateValue, target: Span, now: Timestamp) -> bool {
+pub(crate) fn dated(value: &DateValue, target: Span, now: Timestamp) -> bool {
     let Ok(search) = value.date().instants(&TimeZone::UTC) else {
         return false;
     };

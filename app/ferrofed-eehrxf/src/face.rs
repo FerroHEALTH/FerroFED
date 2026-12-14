@@ -205,7 +205,7 @@ pub fn capability(
     if !receivers.is_empty() {
         resource.push(bundle(receivers));
     }
-    resource.extend(serving.resources());
+    resource.extend(serving.resources(recorded));
     CapabilityStatement {
         status: "active".into(),
         date: date.into(),
