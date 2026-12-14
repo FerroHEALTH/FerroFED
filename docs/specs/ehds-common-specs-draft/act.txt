@@ -1,0 +1,389 @@
+                                                                               Ref. Ares(2026)11533642 - 09/12/2026
+
+
+
+
+                              EUROPEAN
+                              COMMISSION
+
+
+
+
+                                                       Brussels, XXX
+                                                       […](2026) XXX draft
+
+
+
+
+                 COMMISSION IMPLEMENTING REGULATION (EU) …/...
+
+                                             of XXX
+
+     on common specifications for the harmonised software components of electronic health
+     record systems in respect of the essential requirements set out in Annex II to Regulation
+                 (EU) 2025/327 of the European Parliament and of the Council
+
+                                    (Text with EEA relevance)
+
+
+
+
+        This draft has not been adopted or endorsed by the European Commission. Any
+        views expressed are the preliminary views of the Commission services and may not
+        in any circumstances be regarded as stating an official position of the Commission.
+
+
+
+
+EN                                                                                                      EN
+                  COMMISSION IMPLEMENTING REGULATION (EU) …/...
+
+                                                    of XXX
+
+     on common specifications for the harmonised software components of electronic health
+     record systems in respect of the essential requirements set out in Annex II to Regulation
+                 (EU) 2025/327 of the European Parliament and of the Council
+
+                                         (Text with EEA relevance)
+
+
+     THE EUROPEAN COMMISSION,
+     Having regard to the Treaty on the Functioning of the European Union,
+     Having regard to Regulation (EU) 2025/327 of the European Parliament and of the Council of
+     11 February 2025 on the European Health Data Space and amending Directive 2011/24/EU
+     and Regulation (EU) 2024/2847(1), and in particular Article 36(1) thereof,
+     Whereas:
+     (1)    Regulation (EU) 2025/327 seeks to improve natural persons’ access to and control
+            over their personal electronic health data and to facilitate the exchange of personal
+            electronic health data in the context of the primary use of those data. To this end,
+            Article 36 of that Regulation empowers the Commission to adopt common
+            specifications for the harmonised software components of electronic health record
+            systems (‘EHR systems’) in respect of the essential requirements set out in Annex II to
+            that Regulation. Moreover, it provides that where relevant, the common specifications
+            are to take into account the specificities of medical devices and high-risk AI systems
+            referred to in Article 27(1) and (2) of Regulation (EU) 2025/327, including the state-
+            of-the-art standards for health informatics and the European electronic health record
+            exchange format set out in Commission Implementing Regulation (EU) … [the
+            implementing act adopted pursuant to Article 15 of Regulation (EU) 2025/327]2.
+     (2)    For the purposes of organising, delivering and financing healthcare systems at national
+            level, Member States may mandate specific rules or criteria for the procurement or
+            financing of, or reimbursement for, EHR systems, pursuant to Article 29 of Regulation
+            (EU) 2025/327. These could include the use of specific infrastructure components and
+            capabilities, such as the use of specific identification or authentication tools, or natural
+            person lookup tools, that are in conformity with the requirements of this Regulation.
+     (3)    The common specifications set out in this Regulation aim to facilitate the seamless
+            exchange of personal electronic health data and support the implementation of the
+            rights of natural persons and health professionals under Regulation (EU) 2025/327. To
+            this end, EHR systems placed on the market ought to comply with the common
+            specifications set out in this Regulation to ensure the secure and free movement of
+            personal electronic health data across the Union.
+
+     1
+            OJ L, 2025/327, 5.3.2025, ELI: http://data.europa.eu/eli/reg/2025/327/oj.
+     2
+            Commission Implementing Regulation (EU) … of … (OJ                          L,   …,   …,   ELI:
+            http://data.europa.eu/eli/reg_impl/.../.../oj).
+
+
+
+
+EN                                                      1                                                     EN
+     (4)   The common specifications set out in this Regulation should not apply to EHR
+           systems which execute data operations only involving personal details, contact
+           information and insurance information or which are used solely for administrative,
+           logistical or financial purposes, to avoid imposing disproportionate specifications on
+           EHR systems relative to their operations. The common specifications set out in this
+           Regulation should not apply to national contact points for digital health referred to in
+           Article 23(1) of Regulation (EU) 2025/327, as the requirements for the use of cross-
+           border infrastructure for primary use of personal electronic health data by national
+           contact points for digital health have been set out in Commission Implementing
+           Regulation (EU) 2026/2083(3).
+     (5)   Systems that are used to support the storage or exchange of personal electronic health
+           data as part of national or regional health data infrastructure, as well as systems
+           designated by a Member State as an electronic health data access service referred to in
+           Article 4(1) of Regulation (EU) 2025/327 or as a health professional access service
+           referred to in Article 12 of that Regulation are considered EHR systems and are to
+           comply with certain requirements set out in Regulation (EU) 2025/327. Where such
+           systems are not placed on the market and are operated by a public authority, or under
+           the oversight of a public authority, as part of the provision of a public service, they
+           should not be subject to the common specifications set out in this Regulation.
+           Voluntary compliance with the common specifications set out in this Regulation is,
+           however, not precluded.
+     (6)   Feeder systems that only generate raw measurements relating to human health, or
+           parameters, values and indicators obtained through their analysis, should not be
+           subject to the common specifications set out in this Regulation. Such systems include
+           physiological measurement devices, bedside monitoring equipment, laboratory
+           analysers and instruments measuring biological specimens. The common
+           distinguishing feature of such feeder systems is that they generate raw data at the point
+           of measurement or analysis; specifically they produce uncontextualised data, which
+           need to be fed into a downstream system to be processed, contextualised, and rendered
+           actionable for healthcare purposes. Imposing the common specifications set out in this
+           Regulation on such systems would be disproportionate and technically inappropriate.
+     (7)   To ensure proportionality and practicability, the common specifications for the
+           harmonised software components of EHR systems should be set out with reference to
+           a classification of EHR systems based on data operations. EHR system classes are not
+           mutually exclusive, in the sense that an EHR system could fall under multiple classes,
+           depending on the data operations intended by its manufacturer. An EHR system
+           should comply with the respective common specifications for each of the classes it
+           falls under. Where an EHR system executes different data operations for different
+           priority categories of personal electronic health data, its classification should be
+           determined separately for each of the classes it falls under.
+     (8)   The common specifications set out in this Regulation should allow EHR systems to
+           use existing capabilities such as mapping and terminology tools and technologies,
+           identification and authentication services or authorisation servers. Where EHR
+           systems rely on capabilities that are not, as such, integral components of the EHR
+           system itself, use of those capabilities should not modify or adversely affect the
+
+     3
+           Commission Implementing Regulation (EU) 2026/2083 of 18 September 2026 on MyHealth@EU (OJ
+           L, 2026/2083, 21.9.2026, ELI: http://data.europa.eu/eli/reg_impl/2026/2083/oj).
+
+
+
+
+EN                                                 2                                                   EN
+            harmonised software components. Moreover, it should be clearly indicated which
+            infrastructure or capabilities the system is leveraging and configured for in the
+            technical documentation, information sheet and EU declaration of conformity. The
+            manufacturer of the EHR system remains responsible for the harmonised software
+            components.
+     (9)    EHR systems should allow natural person lookups to be performed to identify natural
+            persons whose data are being processed. To fulfil the requirements set out in
+            Article 13(3) of Regulation (EU) 2025/327, data should be stored using, as a
+            minimum, healthcare attributes defined by the Member State of affiliation, as set out
+            in Commission Implementing Regulation (EU) 2026/2099. Other healthcare attributes,
+            such as those defined by the Member State of treatment, may be used as well. Natural
+            person lookup and identity matching tools may be provided by national infrastructure
+            or external services.
+     (10)   To facilitate the uniform and effective implementation of the common specifications,
+            the Commission should, in cooperation with the European Health Data Space Board
+            (‘the EHDS Board’) and relevant stakeholders, such as EHR system manufacturers
+            and standardisation organisations, develop an implementation guide providing further
+            technical guidance for the application of the common specifications. That
+            implementation guide should take into account the implementation guide endorsed by
+            the EHDS Board to support the use of the European electronic health record exchange
+            format and requirements for registration under the implementing act adopted pursuant
+            to Article 13 of Regulation (EU) 2025/327. Where appropriate, the implementation
+            guide should take into account relevant international standards. It should also set out
+            proportionate and reusable test methods, as well as the evidence necessary to
+            demonstrate conformity with the common specifications. In view of the technical
+            nature of that guide and the need to ensure its broad acceptance, the EHDS Board
+            should endorse that guide before its publication by the Commission.
+     (11)   Annex V to this Regulation sets out the common template for the technical
+            documentation of EHR systems. Manufacturers can use it to identify the EHR system,
+            to provide a detailed description of the data operations it performs, to determine the
+            classes into which it falls on the basis of the classification set out in Annex I, and to
+            indicate which of the common specifications set out in Annexes II to IV it complies
+            with. The template also contains sections indicating whether the EHR system falls
+            within the scope of other Union legislation, as well as fields for the information sheet,
+            the technical documentation and the EU declaration of conformity referred to in
+            Regulation (EU) 2025/327.
+     (12)   The European Data Protection Supervisor has been consulted in accordance with
+            Article 42(1) of Regulation (EU) 2018/1725 of the European Parliament and of the
+            Council4 and delivered an opinion on XXX.
+     (13)   This Regulation introduces binding requirements for cross-border digital public
+            services within the meaning of Regulation (EU) 2024/903 of the European Parliament
+
+
+     4
+            Regulation (EU) 2018/1725 of the European Parliament and of the Council of 23 October 2018 on the
+            protection of natural persons with regard to the processing of personal data by the Union institutions,
+            bodies, offices and agencies and on the free movement of such data and repealing Regulation (EC)
+            No 45/2001 and Decision No 1247/2002/EC (OJ L 295, 21.11.2018, p. 39, ELI:
+            http://data.europa.eu/eli/reg/2018/1725/oj).
+
+
+
+
+EN                                                        3                                                           EN
+            and of the Council(5). Accordingly, an interoperability assessment has been carried out
+            and the resulting report is to be published on the Interoperable Europe portal.
+     (14)   The measures provided for in this Regulation are in accordance with the opinion of the
+            committee established by Article 98(1) of Regulation (EU) 2025/327.
+     (15)   In line with Regulation (EU) 2025/327 and to leave sufficient time for manufacturers
+            of EHR systems to prepare, it is appropriate that this Regulation should apply from 26
+            March 2029 to EHR systems intended by their manufacturer to process the priority
+            categories of personal electronic health data referred to in Article 14(1), points (a), (b)
+            and (c), of Regulation (EU) 2025/327; and from 26 March 2031 to EHR systems
+            intended by their manufacturer to process the priority categories of personal electronic
+            health data referred to in Article 14(1), points (d), (e) and (f), of that Regulation.
+     HAS ADOPTED THIS REGULATION:
+
+                                                   Article 1
+                                           Subject matter and scope
+     1.      This Regulation sets out:
+             (a)    in Annexes I to IV the common specifications for the harmonised software
+                    components of EHR systems in respect of the essential requirements set out in
+                    Annex II to Regulation (EU) 2025/327;
+             (b)    in Annex V a common template for the technical documentation of EHR
+                    systems set out in Annex III to Regulation (EU) 2025/327.
+     2.      The common specifications referred to in paragraph 1, point (a) do not apply to:
+             (a)    the national contact points for digital health referred to in Article 23(1) of
+                    Regulation (EU) 2025/327;
+             (b)    feeder systems;
+             (c)    EHR systems that are not placed on the market and are operated by a public
+                    authority or under the oversight of a public authority as part of the provision of
+                    a public service, to the extent that such systems are:
+                    (1)    used to support the storage or exchange of personal electronic health data
+                           as part of national or regional health data infrastructure;
+                    (2)    designated by a Member State as an electronic health data access service
+                           referred to in Article 4(1) of Regulation (EU) 2025/327;
+                    (3)    designated by a Member State as a health professional access service
+                           referred to in Article 12 of Regulation (EU) 2025/327.
+             (d)    EHR systems which execute data operations only involving one or more of the
+                    following main characteristics of electronic health data listed in Annex I to
+                    Regulation (EU) 2025/327:
+                    (1)    personal details;
+                    (2)    contact information;
+
+     5
+            Regulation (EU) 2024/903 of the European Parliament and of the Council of 13 March 2024 laying
+            down measures for a high level of public sector interoperability across the Union (Interoperable Europe
+            Act) (OJ L, 2024/903, 22.3.2024, ELI: http://data.europa.eu/eli/reg/2024/903/oj).
+
+
+
+
+EN                                                        4                                                           EN
+                    (3)    information on insurance.
+
+                                                    Article 2
+                                                   Definitions
+     For the purposes of this Regulation, the following definitions apply:
+     (1)     ‘feeder system’ means an EHR system that meets the following requirements:
+             (a)    it automatically acquires or generates personal electronic health data that
+                    belong to the priority categories referred to in Article 14(1) of Regulation (EU)
+                    2025/327;
+             (b)    it only retains data strictly necessary for the immediate transmission of results
+                    to a receiving system;
+     (2)     ‘healthcare attributes’ means healthcare attributes as defined in Article 2, point (1),
+             of Commission Implementing Regulation (EU) 2026/2099(6);
+     (3)     ‘identity matching’ means identity matching as defined in Article 3, point (55), of
+             Regulation (EU) No 910/2014 of the European Parliament and of the Council (7);
+     (4)     ‘common specifications implementation guide’ means machine-readable technical
+             documentation used to assist manufacturers with the implementation of the common
+             specifications set out in this Regulation;
+     (5)     ‘application programming interface’ or ‘API’ means a set of functions, procedures,
+             definitions and protocols for machine-to-machine exchange of data;
+     (6)     ‘“store” data operation’ means retaining personal electronic health data belonging to
+             the priority categories referred to in Article 14(1) of Regulation (EU) 2025/327 in a
+             repository from which they can be retrieved, excluding temporary buffering;
+     (7)     ‘“export” data operation’ means the transfer of personal electronic health data
+             belonging to the priority categories referred to in Article 14(1) of Regulation (EU)
+             2025/327 from an EHR system to another EHR system through an API;
+     (8)     ‘“import from an EHR system” data operation’ means the receipt and acceptance of
+             personal electronic health data belonging to the priority categories referred to in
+             Article 14(1) of Regulation (EU) 2025/327 from another EHR system through an
+             API;
+     (9)     ‘“import from a natural person” data operation’ means the receipt and acceptance of
+             personal electronic health data belonging to the priority categories referred to in
+             Article 14(1) of Regulation (EU) 2025/327 through an upload by a natural person;
+     (10)    ‘“intermediate” data operation’ means the transfer or exchange of personal electronic
+             health data belonging to the priority categories referred to in Article 14(1) of
+             Regulation (EU) 2025/327 between EHR systems, including, where necessary, the
+
+     6
+            Commission Implementing Regulation (EU) 2026/2099 of 21 September 2026 on an interoperable,
+            cross-border identification and authentication mechanism for natural persons, health professionals and
+            healthcare providers for the purposes of the cross-border exchange of personal electronic health data
+            (OJ L, 2026/2099, 22.9.2026, ELI: http://data.europa.eu/eli/reg_impl/2026/2099/oj).
+     7
+            Regulation (EU) No 910/2014 of the European Parliament and of the Council of 23 July 2014 on
+            electronic identification and trust services for electronic transactions in the internal market and
+            repealing       Directive      1999/93/EC      (OJ     L       257,     28.8.2014,     p. 73,     ELI:
+            http://data.europa.eu/eli/reg/2014/910/oj).
+
+
+
+
+EN                                                       5                                                           EN
+            temporary storage of personal electronic health data for the purposes of facilitating
+            such transfers or exchanges, without modifying the data in any way;
+     (11)   ‘“convert” data operation’ means the transformation of personal electronic health
+            data belonging to the priority categories referred to in Article 14(1) of Regulation
+            (EU) 2025/327 for the purposes of ensuring interoperability between EHR systems;
+     (12)   ‘“edit” data operation’ means the registration or modification of personal electronic
+            health data belonging to the priority categories referred to in Article 14(1) of
+            Regulation (EU) 2025/327;
+     (13)   ‘“view” data operation’ means the display of personal electronic health data that
+            belong to the priority categories referred to in Article 14(1) of Regulation (EU)
+            2025/327 on the screen of a device or on another medium such that the data may be
+            viewed by the user;
+     (14)   ‘producer EHR system’ means an EHR system that generates or converts personal
+            electronic health data belonging to the priority categories referred to in Article 14 of
+            Regulation (EU) 2025/327;
+     (15)   ‘push’ means the transmission of personal electronic health data belonging to the
+            priority categories referred to in Article 14(1) of Regulation (EU) 2025/327 where
+            the producer EHR system initiates the transmission;
+     (16)   ‘pull’ means the transmission of personal electronic health data belonging to the
+            priority categories referred to in Article 14(1) of Regulation (EU) 2025/327 where
+            the consumer EHR system initiates the transmission;
+     (17)   ‘consumer EHR system’ means an EHR system that imports or views personal
+            electronic health data belonging to the priority categories referred to in Article 14 of
+            Regulation (EU) 2025/327 from another EHR system;
+     (18)   ‘document’ means document as defined in Article 2(5) of the Implementing
+            Regulation (EU) [the implementing act adopted pursuant to Article 15 of Regulation
+            (EU) 2025/327];
+     (19)   ‘data group’ means data group as defined in Article 2(6) of Implementing Regulation
+            (EU) [the implementing act adopted pursuant to Article 15 of Regulation (EU)
+            2025/327].
+
+                                              Article 3
+                                  Classification of EHR systems
+     1.     EHR systems’ manufacturers shall classify their EHR systems in accordance with the
+            table in Annex I. They shall base their classifications on the data operations for
+            which the EHR systems are intended.
+     2.     Where an EHR system falls under the scope of more than one class, it shall comply
+            with all the common specifications applicable to the classes it falls under.
+
+                                           Article 4
+                                      Common specifications
+     1.     Annex II to this Regulation sets out common specifications for the harmonised
+            software components of EHR systems in respect of the general requirements set out
+            in Annex II to Regulation (EU) 2025/327.
+
+
+
+EN                                                6                                                    EN
+     2.       Annex III to this Regulation sets out common specifications for the harmonised
+              software components of EHR systems in respect of the requirements for
+              interoperability set out in Annex II to Regulation (EU) 2025/327.
+     3.       Annex IV to this Regulation sets out common specifications for the harmonised
+              software components of EHR systems in respect of the requirements for security and
+              logging set out in Annex II to Regulation (EU) 2025/327.
+     4.       The Commission shall, in cooperation with the EHDS Board and relevant
+              stakeholders, such as EHR system manufacturers and standardisation organisations,
+              develop a common specifications implementation guide providing technical
+              guidance. That implementation guide shall cover as a minimum:
+              (a)   the APIs that may be used to implement the data operations referred to in
+                    Annex I to this Regulation;
+              (b)   the technical specifications that may be used to implement the common
+                    specifications set out in Annexes II to IV.
+     5.       The EHDS Board shall endorse the common specifications implementation guide.
+              The Commission shall publish the common specifications implementation guide
+              endorsed by the EHDS Board in machine-readable format. The implementation guide
+              shall be made publicly available.
+
+                                                Article 5
+                                    Entry into force and application
+     This Regulation shall enter into force on the twentieth day following that of its publication in
+     the Official Journal of the European Union.
+     It shall apply from 26 March 2029 regarding EHR systems that process the categories of
+     personal electronic health data referred to in Article 14(1), points (a), (b) and (c) of
+     Regulation (EU) 2025/327.
+     It shall apply from 26 March 2031 regarding EHR systems that process the categories of
+     personal electronic health data referred to in Article 14(1), points (d), (e) and (f) of Regulation
+     (EU) 2025/327.
+     This Regulation shall be binding in its entirety and directly applicable in all Member States.
+     Done at Brussels,
+
+
+
+                                                   For the Commission
+                                                   The President
+
+
+
+
+EN                                                   7                                                     EN
+
