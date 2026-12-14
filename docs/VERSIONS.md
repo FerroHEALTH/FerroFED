@@ -279,11 +279,11 @@ are rows of the proxy table.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| MyHealth@EU Core | pin-set digest `7523aab256830c9073d5a454d161893e1591d199d1315cc60d166f28fc6729a1`, package `myhealth.eu.fhir.core` 1.0.1, the CI build `build-fhir.ehdsi.eu` serves (2026-12-02), tarball sha256 `c04dc85a1f7105ae33ccd801a823b1b43b73dbbea0a90729799f30165be2aeaa`, beside 1.0.0, the version the guides with no newer CI build depend on, tarball sha256 `d40b9979dd971a76fc39452aee4091a5f79a9d46192ece7c28e70b4d429a9270` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-core/PROVENANCE.md` |
+| MyHealth@EU Core | pin-set digest `6b59b2d01736ca61053c5e857293bc0904f12f13115d6971c55365e696113963`, package `myhealth.eu.fhir.core` 1.0.1, the CI build `build-fhir.ehdsi.eu` serves (2026-12-10), tarball sha256 `4bb5cebbc7b8cad8f3add99e40db0cfbdec9d170c69485b49a8c2bcaed4ad810`, beside 1.0.0, the version the guides with no newer CI build depend on, tarball sha256 `d40b9979dd971a76fc39452aee4091a5f79a9d46192ece7c28e70b4d429a9270` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-core/PROVENANCE.md` |
 | MyHealth@EU Patient Summary | package `myhealth.eu.fhir.eps` 1.0.0-poc and its rendered home page (CC-BY-4.0), pin-set digest `0dc5b4f7bc3bc4770c7e2673420eeb945366524a2324abd205c16a851c457c85`, tarball sha256 `34c49509890f6b41f5ffcb788f04cbeefb5379ba92c2a1f486f4295ee58fdb62` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-eps/PROVENANCE.md` |
 | MyHealth@EU ePrescription and eDispensation | package `myhealth.eu.fhir.epd` 1.0.0-poc and its rendered home page (CC-BY-4.0), pin-set digest `27781c1e57be144cd78fccd659f8f27eead8e70c29149dbdde0b9774a2de95d4`, tarball sha256 `5e9e01171e70cb62d523c64c7e47238584bdde3c43875dd09fd2dbb5eaed1d5e` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-epd/PROVENANCE.md` |
 | MyHealth@EU Laboratory Report | package `myhealth.eu.fhir.laboratory` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-12-02), pin-set digest `8525f2fbadaad5e50df7466f098f0a33e8ed57768f54738f65f34e7459c8a002`, tarball sha256 `7616810e4e473aea9a849c45b96736dcf9ab89edf71374f886f940063f2953be` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-laboratory/PROVENANCE.md` |
-| MyHealth@EU Hospital Discharge Report | package `myhealth.eu.fhir.hdr` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-12-07), pin-set digest `72e6e21fe94a9f76bec0600bf11e4513b64984ce529b9cbf8b3b799c68bd64fd`, tarball sha256 `0e1e0f7c55e0756b6d6bae464384a5d879d7e01636accb97b9192568ff3f607e` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-hdr/PROVENANCE.md` |
+| MyHealth@EU Hospital Discharge Report | package `myhealth.eu.fhir.hdr` 9.2.0, the CI build `build-fhir.ehdsi.eu` serves (2026-12-10), pin-set digest `2aa5df42a16980527cf4d86b4d5d3ee6311cfc788114b9eb4e2d0721cc9eaa5f`, tarball sha256 `3e1c7802d2a390ee2fe8d164221f7913a0faea0aac6550749a7082ab1b4049df` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-hdr/PROVENANCE.md` |
 | MyHealth@EU Medical Imaging Report | pin-set digest `28478270f5ca1df8358480a8b18a004e141f5ed1d710975b82306e2e2c25b6d2`, package `myhealth.eu.fhir.imaging` 9.1.1 (the build `fhir.ehdsi.eu` serves, 2026-05-05), tarball sha256 `286eebc30bc4be9c95b2478152e1dce95a6f23bc31f42f4587fd846ae04a982d` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-imaging/PROVENANCE.md` |
 | MyHealth@EU Vaccination | package `myhealth.eu.fhir.euvac` 10.0.0-preview (CC-BY-4.0), pin-set digest `c4ad39ad2bdbcd4f4061ca49be293dee7a5064403758d031d7d075d5f2d605e5`, tarball sha256 `96bf16bc13cf01b1c9a7642aef20704cb210c4900d83ae4ec6511081535fe3f6` | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-euvac/PROVENANCE.md` |
 | eHDSI CDA reference test documents | pin-set digest `5f358affe656663017a0f806d54791dce590497aa3db325429cbfb956b2e9147`, `code.europa.eu/ehdsi/ehdsi-general-repository` branch `main` commit `e521266708aac6e47a1e78f243c178bc0eb7d3b2`, cache only (no licence statement) | `scripts/vendor/myhealth-eu.sh`, `docs/specs/ehdsi-cda-test-documents/PROVENANCE.md` |
@@ -586,11 +586,11 @@ so each digest was taken on 2026-12-06 of a download whose MD5 equals the
 | Item | Pin | Repeated in |
 |---|---|---|
 | `thirtyfour` | 0.38.1 | the root `Cargo.toml` `[workspace.dependencies]` |
-| Chrome for Testing (Chrome and chromedriver) | 158.0.8127.107 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `6cd5523dce2a8fe69e1578f36602afcee2ddda3d89ca8030abe25d60929353f7` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `e4d6b2ed13ff288fc7500bb6e7398a20c173e74457f8514c0fb930811952f300` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `704dba58d8bc7a1f9d1492e8fe7a9f843edb49550f7488cb543e8226f9286e26` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `922f9ebd7929d3b82196294e359725edbf5ebae99a6dcd7d6f171a8a581be4e2` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing (Chrome and chromedriver) | 159.0.8154.59 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `90a50ae501264dcba9ebacf3986475a8ca4fc42c455d06e431da85bea4cca423` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `f5ee4cd641f1c3b0b15ec3f5126881fc08a9bf61a35c84b869379c842b6da0b4` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `2c0b1f0fb3d0cbbdbb53616616c28826126e50edf83ef6f52f2688278f8c5c17` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `18a07cb9cc5585c70dd4fabd5b490825a74e43b73f49fda4e7881956a3d1da07` | `scripts/release/journey-tools.sh` |
 
 ## Language and runtime
 
@@ -654,7 +654,7 @@ it.
 | Container base image | `gcr.io/distroless/static-debian13:nonroot@sha256:d62067879de890a1def9da0e7766b7d20810a5e5555cef8506b752437d7a3e88` | `docker/Dockerfile` `FROM`, `docker/console/Dockerfile` `FROM` |
 | FerroEHR node image | `ghcr.io/ferrohealth/ferroehr:5.7.0@sha256:44c9268cb8a154df118a10ffe84329633f22923ea2cc54261ff0cea57a2ee7e7` | `compose.yaml`, the `FERROEHR` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroEHR node database image | `ghcr.io/ferrohealth/ferroehr-postgres:5.7.0@sha256:3b7dbfce603b4ff3c8a29366655f195baf2bfeaf903a1bf1be851ba69293743a` | `compose.yaml`, the `FERROEHR_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| EHRbase node image | `ehrbase/ehrbase:2.39.0@sha256:ffc2c879b9c770f0b49357881a07778a37ae3fb2c6c4e1c9c58a2212f7427976` | the `EHRBASE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
+| EHRbase node image | `ehrbase/ehrbase:2.40.0@sha256:d2c1452b3456a3f3c8bb99db5b6b2c203388246a9b6667376033b9ed365ca732` | the `EHRBASE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | EHRbase node database image | `ehrbase/ehrbase-v2-postgres:16.2@sha256:abe14e8f9ba33cabc9946c6c17c5aa95b64b35387f266cd20a894149203196d7` | the `EHRBASE_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroPIX PIX Manager image | `ghcr.io/ferrohealth/ferropix:0.0.62@sha256:32fdd4329693a462f28c1c8ab6c77de5507af5b5c9b5708c54a0870dfc1b6716` | `compose.yaml`, the `FERROPIX` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | FerroFED store database image | `postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e` | the `POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
@@ -682,9 +682,9 @@ test suite always run the same nodes. The weekly
 
 The node profile also runs against a second CDR product, EHRbase (#549), so a
 finding can be told apart as the product's or the check's. Its rows pin the
-current stable release, 2.39.0, and the database image EHRbase's own compose
-file documents beside it (unchanged at 2.39.0), the node image resolved on
-2026-11-30 and the database image on 2026-11-12, each from the registry by
+current stable release, 2.40.0, and the database image EHRbase's own compose
+file documents beside it (unchanged at 2.40.0), the node image resolved on
+2026-12-14 and the database image on 2026-11-12, each from the registry by
 the digest of its image index. EHRbase is published under the Apache License
 2.0, and both images are public and need no credential to pull. No specification governs which products the
 harness runs: our own design.

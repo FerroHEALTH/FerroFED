@@ -69,8 +69,8 @@ pub const FERROEHR_POSTGRES: PinnedImage = PinnedImage {
 /// node profile runs against beside FerroEHR.
 pub const EHRBASE: PinnedImage = PinnedImage {
     repository: "ehrbase/ehrbase",
-    tag: "2.39.0",
-    digest: "sha256:ffc2c879b9c770f0b49357881a07778a37ae3fb2c6c4e1c9c58a2212f7427976",
+    tag: "2.40.0",
+    digest: "sha256:d2c1452b3456a3f3c8bb99db5b6b2c203388246a9b6667376033b9ed365ca732",
 };
 
 /// The database image EHRbase documents beside that release, which creates
