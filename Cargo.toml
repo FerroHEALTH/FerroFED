@@ -57,17 +57,17 @@ publish = false
 # require (#2209, #2057). 0.6.1 parses the list-less FROM ENDPOINT of
 # Federation Tier 1.1.0 (FerroEHR #6990, #2217), with `Directive::ids` an
 # Option.
-openehr-base = "0.11.0"
-openehr-rm = "0.11.0"
-openehr-query = { version = "0.11.0", features = ["federation"] }
-openehr-its = { version = "0.11.0", default-features = false }
+openehr-base = "0.18.0"
+openehr-rm = "0.18.0"
+openehr-query = { version = "0.18.0", features = ["federation"] }
+openehr-its = { version = "0.18.0", default-features = false }
 # The ADL parser and the OPT2 builder of the family, at its version: a map-mode
 # member's ADL 2 template is built into its operational template with them
 # (#1560). Verified against crates.io on 2026-12-01.
-openehr-adl = "0.11.0"
+openehr-adl = "0.18.0"
 # The archetype model the OPT2 builder writes, which a test hands the ADL 2
 # printer (#1581). Verified against crates.io on 2026-12-01.
-openehr-am = "0.11.0"
+openehr-am = "0.18.0"
 # Internal crates. A crates/* member another member depends on takes a path for
 # the workspace and a version for its packaged manifest, moved with the member
 # (the Cargo reference, Specifying Dependencies, multiple locations); an app/*
@@ -88,7 +88,7 @@ ehds-logging = { version = "0.48.0", default-features = false }
 # a patient summary section's empty reason in HL7 Data Absent Reason, takes
 # a composition's language from the resource, and runs on fhir-types 0.8 and
 # ferrobridge-term 0.32 (#2303). Verified against crates.io on 2026-12-05.
-eehrxf = { version = "=0.66.0", default-features = false }
+eehrxf = { version = "=0.66.1", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
@@ -347,7 +347,7 @@ ferrohealth-ui = "=0.6.11"
 # a caret range, as the IHE crates; 0.41.3 checks a token's signature
 # before it reads any segment of it, and 0.41.4 hands the listener's client
 # certificate to the gate. Verified against crates.io on 2026-12-10.
-ferrohealth-smart = { version = "0.42.0", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
+ferrohealth-smart = { version = "0.44.0", default-features = false, features = ["fetch", "axum", "openehr", "server-tls"] }
 # The secret and redaction types of FerroHEALTH/FerroSYS (#1397): `Secret`,
 # `WriteOnly` and `SecretUrl`, which never render a credential, and the
 # key-or-file rule every `<key>_file` sibling is read by. Pinned exactly, as
@@ -360,7 +360,7 @@ ferrohealth-secret = "=0.2.2"
 # session store, the four sign-in routes and the middleware every page sits
 # behind, over ferrohealth-smart's relying party. Pinned exactly, as a product
 # pins every family crate, at the release on ferrohealth-smart 0.41 (#2303).
-ferrohealth-session = { version = "=0.40.0", default-features = false }
+ferrohealth-session = { version = "=0.42.0", default-features = false }
 # The configuration loader of FerroHEALTH/FerroSYS (#1397, #1408): the
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
@@ -383,19 +383,19 @@ ferrohealth-health = { version = "=0.1.1", default-features = false }
 # 0.16.3 asks the revocation sources over the family TLS and gives the
 # healthcheck its listener's versions, and 0.16.5 installs the family TLS
 # provider as the process default in the run path.
-ferrohealth-server = { version = "=0.16.5", default-features = false }
+ferrohealth-server = { version = "=0.17.0", default-features = false }
 # The telemetry of FerroHEALTH/FerroSYS (#1397): the `[telemetry]` section,
 # the console, the panic line, the request log with the HTTP server metrics,
 # and the one OpenTelemetry provider read by Prometheus and pushed over OTLP.
 # Pinned exactly, as a product pins every family crate, at the release on
 # ferrohealth-config 0.5 (#2124).
-ferrohealth-telemetry = { version = "=0.6.4", default-features = false }
+ferrohealth-telemetry = { version = "=0.6.5", default-features = false }
 # The installation report of FerroHEALTH/FerroSYS to FerroPULSE (#1397): the
 # `[usage_report]` section, envelope v2, the instance id, the window and the
 # reporter. Pinned exactly, as a product pins every family crate, at the
 # release on ferrohealth-server 0.16.5; it speaks TLS 1.3 alone to the
 # collector unless `[usage_report] min_version` lowers it.
-ferrohealth-usage-report = { version = "=0.9.1", default-features = false }
+ferrohealth-usage-report = { version = "=0.10.0", default-features = false }
 # The console's string catalogs (#1162): Project Fluent messages embedded at
 # build time from app/ferrofed-console/locales/, the crate and version
 # ferrohealth-ui catalogs its own words with, so one locale drives both.
