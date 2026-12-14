@@ -23,6 +23,7 @@
 pub mod criteria;
 pub mod written;
 
+use eehrxf::document::metadata::MHD_IDENTIFIER_TYPE;
 use fhir_types::codec::Value;
 use fhir_types::r4::attachment::Attachment;
 use fhir_types::r4::bundle::Bundle;
@@ -177,6 +178,15 @@ impl std::fmt::Debug for Subject {
     }
 }
 
+impl From<Unnamed> for ListRefusal {
+    fn from(unnamed: Unnamed) -> Self {
+        match unnamed {
+            Unnamed::Several => Self::Several,
+            Unnamed::Unqualified => Self::Unqualified,
+        }
+    }
+}
+
 /// Why a document search is refused, naming no value it carries.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
@@ -298,20 +308,8 @@ impl ListRequest {
         let mut ids = Vec::new();
         for (name, value) in pairs {
             match &*name {
-                // NOTE: FHIR R4 search, several values; a comma separates the values a parameter
-                // ORs, so a value holding one names several patients.
                 "patient.identifier" | "patient" => {
-                    if value.contains(',') {
-                        return Err(ListRefusal::Several);
-                    }
-                    let named = if name == "patient" {
-                        Subject::Patient(value.into_owned())
-                    } else {
-                        identified(&value)?
-                    };
-                    if subject.replace(named).is_some() {
-                        return Err(ListRefusal::Several);
-                    }
+                    Subject::read(&mut subject, &name, &value)?;
                 }
                 // NOTE: FHIR R4 search, several values; repeated parameters are ANDed and the
                 // values of one ORed, so every repetition must admit the summary type.
@@ -380,16 +378,48 @@ impl ListRequest {
     }
 }
 
-/// The patient `identifier`, a `patient.identifier` value, names.
-fn identified(identifier: &str) -> Result<Subject, ListRefusal> {
-    let (system, value) = identifier.split_once('|').ok_or(ListRefusal::Unqualified)?;
-    if system.is_empty() || value.is_empty() {
-        return Err(ListRefusal::Unqualified);
+/// Why the patient a search names is refused, naming no value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unnamed {
+    /// The patient is named more than once, or several patients are.
+    Several,
+    /// The identifier has no system or no value.
+    Unqualified,
+}
+
+impl Subject {
+    /// Reads the search parameter `name` with the value `value` into
+    /// `subject` when it names the patient, `patient.identifier` as
+    /// `system|value` or `patient` by reference, and returns whether it
+    /// did.
+    ///
+    /// # Errors
+    ///
+    /// [`Unnamed::Several`] when the patient is named a second time or the
+    /// value names several, and [`Unnamed::Unqualified`] for an identifier
+    /// with no system or no value.
+    pub fn read(subject: &mut Option<Self>, name: &str, value: &str) -> Result<bool, Unnamed> {
+        let named = match name {
+            "patient" => Self::Patient(value.to_owned()),
+            "patient.identifier" => {
+                let (system, value) = value.split_once('|').ok_or(Unnamed::Unqualified)?;
+                if system.is_empty() || value.is_empty() {
+                    return Err(Unnamed::Unqualified);
+                }
+                Self::Identifier {
+                    system: system.to_owned(),
+                    value: value.to_owned(),
+                }
+            }
+            _ => return Ok(false),
+        };
+        // NOTE: FHIR R4 search, several values; a comma separates the values a parameter ORs, so
+        // a value holding one names several patients.
+        if value.contains(',') || subject.replace(named).is_some() {
+            return Err(Unnamed::Several);
+        }
+        Ok(true)
     }
-    Ok(Subject::Identifier {
-        system: system.to_owned(),
-        value: value.to_owned(),
-    })
 }
 
 /// Whether the token `token` matches the document type `kind`, a LOINC
@@ -539,7 +569,18 @@ pub(super) fn entry(
             profile: vec![DOCUMENT_REFERENCE_PROFILE.into()],
             ..Meta::default()
         }),
+        // NOTE: IHE MHD 4.2.3 UniqueIdIdentifier, which EehrxfMhdDocumentReference's masterIdentifier
+        // takes: use `usual` and type MHDIdentifierType#uniqueId, as the written reports carry.
         master_identifier: Some(Identifier {
+            r#use: Some("usual".into()),
+            r#type: Some(CodeableConcept {
+                coding: vec![Coding {
+                    system: Some(MHD_IDENTIFIER_TYPE.into()),
+                    code: Some("uniqueId".into()),
+                    ..Coding::default()
+                }],
+                ..CodeableConcept::default()
+            }),
             system: Some(system.into()),
             value: Some(value.into()),
             ..Identifier::default()

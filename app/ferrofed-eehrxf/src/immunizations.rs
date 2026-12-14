@@ -13,265 +13,35 @@
 //! evaluated by the gateway on every immunisation ([`Criteria`]), as for
 //! documents and prescriptions. Taking the immunisations from the written
 //! histories, and naming each by its history and its place in it, are our
-//! own design: no specification governs them.
+//! own design: no specification governs them. The parameters are read by
+//! [`Criteria::immunizations`].
 
-use fhir_search::date::DateValue;
-use fhir_search::token::Token;
 use fhir_types::codec::Value;
-use jiff::Timestamp;
 
-use crate::face::FHIR_JSON;
-use crate::list::Subject;
-use crate::list::criteria::{
-    CriterionError, code_matches, coded, concepts, dated, dates, ids, items, point, tokens,
-};
+use crate::list::criteria::Criteria;
+use crate::prescriptions::{SearchRefusal, SearchRequest};
 
 /// The resource type searched and read.
 pub const RESOURCE: &str = "Immunization";
 
-/// The implicit system of `Immunization.status` (FHIR R4
-/// `immunization-status`, drawn from `event-status`).
-const STATUS: &str = "http://hl7.org/fhir/event-status";
-
-/// The `_format` values that ask for FHIR JSON.
-const JSON_FORMATS: [&str; 3] = ["json", "application/json", FHIR_JSON];
-
-/// One parameter the gateway evaluates, with the values one occurrence ORs.
-#[derive(Clone, PartialEq, Eq)]
-enum Criterion {
-    /// `_id`: the immunisation's id on the face.
-    Id(Vec<String>),
-    /// `status`: `Immunization.status`.
-    Status(Vec<Token>),
-    /// `date`: `Immunization.occurrence` (FHIR R4 `clinical-date`).
-    Date(Vec<DateValue>),
-    /// `vaccine-code`: `Immunization.vaccineCode`.
-    VaccineCode(Vec<Token>),
-    /// `target-disease`: `Immunization.protocolApplied.targetDisease`.
-    TargetDisease(Vec<Token>),
+/// Reads an immunisation search from the query string `query` of a
+/// `GET`: the patient, and `_id`, `status`, `date`, `vaccine-code` and
+/// `target-disease`; it pages nothing.
+///
+/// # Errors
+///
+/// The [`SearchRefusal`] the search is answered with.
+pub fn search(query: Option<&str>) -> Result<SearchRequest, SearchRefusal> {
+    SearchRequest::over(query, (Criteria::immunizations(), false))
 }
 
-/// Every evaluated parameter an immunisation search gives.
-#[derive(Clone, Default, PartialEq, Eq)]
-pub struct Criteria {
-    criteria: Vec<Criterion>,
-}
-
-impl std::fmt::Debug for Criteria {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Criteria")
-            .field("criteria", &self.criteria.len())
-            .finish()
-    }
-}
-
-impl Criteria {
-    /// Reads the parameter `name` with the value `value` into the criteria.
-    ///
-    /// Returns `Ok(false)` when `name` is no parameter the gateway
-    /// evaluates, so the caller decides what it means.
-    ///
-    /// # Errors
-    ///
-    /// A [`CriterionError`] when a value is outside its parameter's grammar.
-    pub fn read(&mut self, name: &str, value: &str) -> Result<bool, CriterionError> {
-        let criterion = match name {
-            "_id" => Criterion::Id(ids(value)?),
-            "status" => Criterion::Status(tokens(value, "status")?),
-            "date" => Criterion::Date(dates(value, "date")?),
-            "vaccine-code" => Criterion::VaccineCode(tokens(value, "vaccine-code")?),
-            "target-disease" => Criterion::TargetDisease(tokens(value, "target-disease")?),
-            _ => return Ok(false),
-        };
-        self.criteria.push(criterion);
-        Ok(true)
-    }
-
-    /// Returns whether `immunization`, an `Immunization` as JSON, meets
-    /// every criterion, the instant `now` deciding an `ap` date.
-    #[must_use]
-    pub fn selects(&self, immunization: &Value, now: Timestamp) -> bool {
-        self.criteria
-            .iter()
-            .all(|criterion| criterion.selects(immunization, now))
-    }
-}
-
-impl Criterion {
-    /// Whether `immunization` meets one of the values.
-    fn selects(&self, immunization: &Value, now: Timestamp) -> bool {
-        match self {
-            Self::Id(ids) => immunization
-                .get("id")
-                .and_then(Value::as_str)
-                .is_some_and(|id| ids.iter().any(|wanted| wanted == id)),
-            Self::Status(tokens) => immunization
-                .get("status")
-                .and_then(Value::as_str)
-                .is_some_and(|status| {
-                    tokens
-                        .iter()
-                        .any(|token| code_matches(token, STATUS, status, false))
-                }),
-            // NOTE: FHIR R4 clinical-date reads Immunization.occurrence; an occurrenceString is no
-            // date, so it matches no value.
-            Self::Date(values) => immunization
-                .get("occurrenceDateTime")
-                .and_then(Value::as_str)
-                .and_then(point)
-                .is_some_and(|target| values.iter().any(|value| dated(value, target, now))),
-            Self::VaccineCode(tokens) => concepts(immunization.get("vaccineCode").into_iter())
-                .any(|coding| coded(tokens, coding)),
-            Self::TargetDisease(tokens) => concepts(
-                items(immunization, "protocolApplied")
-                    .flat_map(|applied| items(applied, "targetDisease")),
-            )
-            .any(|coding| coded(tokens, coding)),
-        }
-    }
-}
-
-/// The patient an immunisation search names, and the parameters beside it.
-#[derive(Clone, PartialEq, Eq)]
-pub struct SearchRequest {
-    subject: Subject,
-    criteria: Criteria,
-}
-
-impl std::fmt::Debug for SearchRequest {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SearchRequest")
-            .field("subject", &self.subject)
-            .field("criteria", &self.criteria)
-            .finish()
-    }
-}
-
-/// Why an immunisation search is refused, naming no value it carries.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[non_exhaustive]
-pub enum SearchRefusal {
-    /// The search names neither `patient.identifier` nor `patient`, nor
-    /// one immunisation by `_id`.
-    #[error(
-        "the search names the patient by patient.identifier=system|value or patient=Patient/id, \
-         or one immunisation by _id"
-    )]
-    NoPatient,
-    /// The patient is named more than once, or several patients are.
-    #[error("the search names one patient")]
-    Several,
-    /// The identifier has no system or no value.
-    #[error("the identifier names its system and its value as system|value")]
-    Unqualified,
-    /// The search carries a parameter or a modifier the face does not take.
-    #[error(
-        "the search takes patient.identifier, patient, _id, status, date, vaccine-code, \
-         target-disease and _format alone, with no modifier"
-    )]
-    Parameter,
-    /// A value is outside its parameter's grammar.
-    #[error(transparent)]
-    Value(#[from] CriterionError),
-    /// The `_format` asks for something other than FHIR JSON.
-    #[error("the face answers application/fhir+json alone")]
-    Format,
-}
-
-impl SearchRequest {
-    /// Returns how the search names its patient.
-    #[must_use]
-    pub fn subject(&self) -> &Subject {
-        &self.subject
-    }
-
-    /// Returns whether `immunization`, an `Immunization` as JSON, meets
-    /// every parameter the search gives beside the patient.
-    #[must_use]
-    pub fn selects(&self, immunization: &Value, now: Timestamp) -> bool {
-        self.criteria.selects(immunization, now)
-    }
-
-    /// Reads the search from the query string `query` of a `GET`.
-    ///
-    /// # Errors
-    ///
-    /// The [`SearchRefusal`] the search is answered with.
-    pub fn from_query(query: Option<&str>) -> Result<Self, SearchRefusal> {
-        let pairs = url::form_urlencoded::parse(query.unwrap_or_default().as_bytes());
-        let mut subject = None;
-        let mut criteria = Criteria::default();
-        let mut named_ids = Vec::new();
-        for (name, value) in pairs {
-            match &*name {
-                // NOTE: FHIR R4 search, several values; a comma separates the values a parameter
-                // ORs, so a value holding one names several patients.
-                "patient.identifier" | "patient" => {
-                    if value.contains(',') {
-                        return Err(SearchRefusal::Several);
-                    }
-                    let named = if name == "patient" {
-                        Subject::Patient(value.into_owned())
-                    } else {
-                        identified(&value)?
-                    };
-                    if subject.replace(named).is_some() {
-                        return Err(SearchRefusal::Several);
-                    }
-                }
-                "_format" => {
-                    if !JSON_FORMATS.contains(&&*value) {
-                        return Err(SearchRefusal::Format);
-                    }
-                }
-                other => {
-                    if other == "_id" {
-                        named_ids.push(value.clone().into_owned());
-                    }
-                    if !criteria.read(other, &value)? {
-                        return Err(SearchRefusal::Parameter);
-                    }
-                }
-            }
-        }
-        // NOTE: no specification governs this: our own design; one `_id` of one value names the
-        // immunisation's patient through the record of the id, as a read by id does.
-        let subject = match (subject, named_ids.as_slice()) {
-            (Some(subject), _) => subject,
-            (None, [id]) if !id.contains(',') => Subject::Document(id.clone()),
-            (None, _) => return Err(SearchRefusal::NoPatient),
-        };
-        Ok(Self { subject, criteria })
-    }
-
-    /// The search a read of the immunisation `id` runs: its patient named by
-    /// the id, and the immunisation the id names selected.
-    ///
-    /// # Errors
-    ///
-    /// [`SearchRefusal::Value`] when `id` is no `_id` value.
-    pub fn read(id: &str) -> Result<Self, SearchRefusal> {
-        let mut criteria = Criteria::default();
-        criteria.read("_id", &fhir_search::escape::escape(id))?;
-        Ok(Self {
-            subject: Subject::Document(id.to_owned()),
-            criteria,
-        })
-    }
-}
-
-/// The patient `identifier`, a `patient.identifier` value, names.
-fn identified(identifier: &str) -> Result<Subject, SearchRefusal> {
-    let (system, value) = identifier
-        .split_once('|')
-        .ok_or(SearchRefusal::Unqualified)?;
-    if system.is_empty() || value.is_empty() {
-        return Err(SearchRefusal::Unqualified);
-    }
-    Ok(Subject::Identifier {
-        system: system.to_owned(),
-        value: value.to_owned(),
-    })
+/// The search a read of the immunisation `id` runs.
+///
+/// # Errors
+///
+/// [`SearchRefusal::Value`] when `id` is no `_id` value.
+pub fn read(id: &str) -> Result<SearchRequest, SearchRefusal> {
+    SearchRequest::read(id, Criteria::immunizations())
 }
 
 /// Every `Immunization` of the vaccination history `bundle`, a document
@@ -279,7 +49,11 @@ fn identified(identifier: &str) -> Result<Subject, SearchRefusal> {
 /// them.
 #[must_use]
 pub fn of_history(bundle: &Value) -> Vec<(usize, Value)> {
-    items(bundle, "entry")
+    bundle
+        .get("entry")
+        .and_then(Value::as_array)
+        .unwrap_or_default()
+        .iter()
         .filter_map(|entry| entry.get("resource"))
         .filter(|resource| resource.get("resourceType").and_then(Value::as_str) == Some(RESOURCE))
         .cloned()
@@ -304,7 +78,8 @@ pub fn named(immunization: &mut Value, id: &str, patient: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Criteria, SearchRefusal, SearchRequest, Subject, named, of_history};
+    use super::{Criteria, SearchRefusal, named, of_history, search};
+    use crate::list::Subject;
     use fhir_types::codec::Value;
     use jiff::Timestamp;
 
@@ -324,7 +99,7 @@ mod tests {
     }
 
     fn selects(query: &[(&str, &str)]) -> bool {
-        let mut criteria = Criteria::default();
+        let mut criteria = Criteria::immunizations();
         for (name, value) in query {
             assert_eq!(criteria.read(name, value), Ok(true), "{name}");
         }
@@ -361,7 +136,7 @@ mod tests {
 
     #[test]
     fn the_search_reads_its_patient_and_refuses_every_other_form() {
-        let read = SearchRequest::from_query(Some(
+        let read = search(Some(
             "patient.identifier=urn%3Aoid%3A2.999.1%7Cs-1&status=completed",
         ))
         .unwrap();
@@ -372,7 +147,7 @@ mod tests {
                 value: "s-1".to_owned()
             }
         );
-        let alone = SearchRequest::from_query(Some("_id=imm-1")).unwrap();
+        let alone = search(Some("_id=imm-1")).unwrap();
         assert_eq!(alone.subject(), &Subject::Document("imm-1".to_owned()));
         for (query, refusal) in [
             ("", SearchRefusal::NoPatient),
@@ -382,15 +157,12 @@ mod tests {
             ("patient=a&lot-number=1", SearchRefusal::Parameter),
             ("patient=a&status:not=completed", SearchRefusal::Parameter),
             ("patient=a&_format=xml", SearchRefusal::Format),
+            ("patient=a&_count=2", SearchRefusal::Paging),
         ] {
-            assert_eq!(
-                SearchRequest::from_query(Some(query)),
-                Err(refusal),
-                "{query}"
-            );
+            assert_eq!(search(Some(query)), Err(refusal), "{query}");
         }
         assert!(matches!(
-            SearchRequest::from_query(Some("patient=a&date=2026-13")),
+            search(Some("patient=a&date=2026-13")),
             Err(SearchRefusal::Value(_))
         ));
     }

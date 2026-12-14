@@ -322,7 +322,8 @@ mod tests {
         assert_eq!(
             UNSERVED.as_str(),
             "the FHIR face serves metadata, Patient, Patient/$match, Patient/$summary, Bundle, DocumentReference, \
-             DocumentReference/{id}, Binary/{token}, MedicationRequest, MedicationRequest/{id}, \
+             DocumentReference/{id}, Binary/{token}, Immunization, Immunization/{id}, \
+             MedicationRequest, MedicationRequest/{id}, \
              MedicationRequest/{id}/_history/{vid}, MedicationDispense, MedicationDispense/{id}, \
              MedicationDispense/{id}/_history/{vid} alone"
         );

@@ -26,8 +26,9 @@ use std::time::Instant;
 use axum::extract::Path;
 use axum::response::Response;
 use ferrofed_eehrxf::face;
-use ferrofed_eehrxf::immunizations::{self, RESOURCE, SearchRefusal, SearchRequest};
+use ferrofed_eehrxf::immunizations::{self, RESOURCE};
 use ferrofed_eehrxf::list;
+use ferrofed_eehrxf::prescriptions::{SearchRefusal, SearchRequest};
 use ferrofed_eehrxf::report::Written;
 use fhir_types::codec::Value;
 use fhir_types::r4::operation_outcome::OperationOutcome;
@@ -42,7 +43,7 @@ use super::{UNADMITTED, attach, outcome};
 use crate::access::{Accessed, NoAccess};
 use crate::facade::request::Arrived;
 use crate::facade::summary::own::Wanted;
-use crate::facade::summary::{self as gathered, Gathered, Scope, Unsummarised};
+use crate::facade::summary::{self as gathered, Gathered, Scope};
 use crate::fhir_wire::fhir_json;
 
 /// The most bytes of a written vaccination history the search reads.
@@ -52,13 +53,13 @@ const HISTORY_LIMIT: usize = 16 * 1024 * 1024;
 
 /// `GET {fhir-base}/Immunization`.
 pub(super) async fn search(asked: Asked, uri: Uri) -> Response {
-    answered(asked, SearchRequest::from_query(uri.query()), Mode::Search).await
+    answered(asked, immunizations::search(uri.query()), Mode::Search).await
 }
 
 /// `GET {fhir-base}/Immunization/{id}`: the immunisation the search of the
 /// patient the id stands for names by `id`.
 pub(super) async fn read(asked: Asked, Path(id): Path<String>) -> Response {
-    answered(asked, SearchRequest::read(&id), Mode::Read).await
+    answered(asked, immunizations::read(&id), Mode::Read).await
 }
 
 /// The answer to the immunisation search `read` in the mode `mode`.
@@ -91,17 +92,18 @@ async fn answered(
         async |read, admitted, arrived| {
             let federation = &admitted.federation;
             let store = asked.state.store().map(AsRef::as_ref);
-            let (system, value) =
-                match super::list::named(store, admitted.fhir, (read.subject(), mode)).await {
-                    Ok(named) => named,
-                    Err(answer) => return answer,
-                };
-            let patient = (system.as_str(), value.as_str());
-            if let Err(refused) =
-                super::trc::named(admitted, &arrived, patient, Service::PatientSummary)
+            let (system, value) = match super::list::patient_of(
+                store,
+                (admitted, &arrived),
+                (read.subject(), mode),
+                Service::PatientSummary,
+            )
+            .await
             {
-                return refused;
-            }
+                Ok(named) => named,
+                Err(answer) => return answer,
+            };
+            let patient = (system.as_str(), value.as_str());
             let wanted = Wanted {
                 written: BTreeSet::from([Written::Vaccination]),
                 ..Wanted::default()
@@ -117,31 +119,11 @@ async fn answered(
                 Ok(gathered) => {
                     found(store, (admitted, arrived), (&gathered, read, mode), patient).await
                 }
-                // NOTE: FHIR R4 search, Federation Tier §11.3: a patient no member holds has no
-                // immunisation, and answers as one no member may disclose does.
-                Err(unsummarised) if unsummarised.reaches_no_member() => {
-                    let mut response = nothing(mode);
-                    response.extensions_mut().insert(NoAccess);
-                    response
-                }
-                Err(Unsummarised::NotFound(gathered)) => {
-                    let mut response = nothing(mode);
-                    let accessed = gathered.and_then(|gathered| {
-                        gathered::access::accessed(
-                            federation,
-                            &gathered,
-                            patient,
-                            (Scope::Immunizations, None),
-                        )
-                    });
-                    attach(&mut response, accessed);
-                    response
-                }
-                Err(unsummarised) => super::patient_summary::refused(
+                Err(unsummarised) => super::list::ungathered(
                     federation,
-                    (unsummarised, Scope::Immunizations),
-                    patient,
-                    (admitted.request_id, admitted.outbound),
+                    unsummarised,
+                    (patient, Scope::Immunizations),
+                    (|| nothing(mode), (admitted.request_id, admitted.outbound)),
                 ),
             }
         },

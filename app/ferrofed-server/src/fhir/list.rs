@@ -37,6 +37,7 @@ use ferrofed_eehrxf::list::{
     self, Fetched, IMAGING_STUDY, ListRefusal, ListRequest, Listing, Match, Subject,
 };
 use ferrofed_eehrxf::report::Written;
+use ferrofed_engine::outbound_id::OutboundId;
 use ferrofed_engine::single_node::forward::Forwarded;
 use ferrofed_engine::single_node::native as engine;
 use http::{StatusCode, Uri, header};
@@ -97,19 +98,23 @@ async fn answered(asked: Asked, read: Result<ListRequest, ListRefusal>, mode: Mo
         async |read, admitted, arrived| {
             let federation = &admitted.federation;
             let store = asked.state.store().map(AsRef::as_ref);
-            let (system, value) = match named(store, admitted.fhir, (read.subject(), mode)).await {
-                Ok(named) => named,
-                Err(answer) => return answer,
-            };
-            let patient = (system.as_str(), value.as_str());
             let service = if read.admits_summaries() {
                 Service::PatientSummary
             } else {
                 Service::OriginalDocument
             };
-            if let Err(refused) = super::trc::named(admitted, &arrived, patient, service) {
-                return refused;
-            }
+            let (system, value) = match patient_of(
+                store,
+                (admitted, &arrived),
+                (read.subject(), mode),
+                service,
+            )
+            .await
+            {
+                Ok(named) => named,
+                Err(answer) => return answer,
+            };
+            let patient = (system.as_str(), value.as_str());
             let wanted = lists.wanted(read);
             match gathered::gather(
                 Arc::clone(federation),
@@ -122,36 +127,63 @@ async fn answered(asked: Asked, read: Result<ListRequest, ListRefusal>, mode: Mo
                 Ok(gathered) => {
                     found(store, (admitted, arrived), (&gathered, read, mode), patient).await
                 }
-                // NOTE: FHIR R4 search, Federation Tier §11.3: a patient no member holds matches no
-                // document, and answers as one no member may disclose does.
-                Err(unsummarised) if unsummarised.reaches_no_member() => {
-                    let mut response = nothing(mode);
-                    response.extensions_mut().insert(NoAccess);
-                    response
-                }
-                Err(Unsummarised::NotFound(gathered)) => {
-                    let mut response = nothing(mode);
-                    let accessed = gathered.and_then(|gathered| {
-                        gathered::access::accessed(
-                            federation,
-                            &gathered,
-                            patient,
-                            (Scope::List, None),
-                        )
-                    });
-                    attach(&mut response, accessed);
-                    response
-                }
-                Err(unsummarised) => refused(
+                Err(unsummarised) => ungathered(
                     federation,
-                    (unsummarised, Scope::List),
-                    patient,
-                    (admitted.request_id, admitted.outbound),
+                    unsummarised,
+                    (patient, Scope::List),
+                    (|| nothing(mode), (admitted.request_id, admitted.outbound)),
                 ),
             }
         },
     )
     .await
+}
+
+/// The patient `subject` names, resolved as [`named`] resolves it and held
+/// to the caller's TRC for `service`, or the answer that says why not.
+pub(in crate::fhir) async fn patient_of(
+    store: Option<&crate::store::Store>,
+    (admitted, arrived): (&super::admission::Admitted<'_>, &Arrived<'_>),
+    (subject, mode): (&Subject, Mode),
+    service: Service,
+) -> Result<(String, String), Response> {
+    let (system, value) = named(store, admitted.fhir, (subject, mode)).await?;
+    super::trc::named(admitted, arrived, (&system, &value), service)?;
+    Ok((system, value))
+}
+
+/// The answer of a search over the patient's documents when the members
+/// gave nothing to list, `unsummarised`: `empty`, recorded when a member
+/// was reached, or the refusal that says why.
+pub(in crate::fhir) fn ungathered(
+    federation: &Federation,
+    unsummarised: Unsummarised,
+    (patient, scope): ((&str, &str), Scope),
+    (empty, (request_id, outbound)): (impl Fn() -> Response, (&str, OutboundId)),
+) -> Response {
+    match unsummarised {
+        // NOTE: FHIR R4 search, Federation Tier §11.3: a patient no member holds matches nothing,
+        // and answers as one no member may disclose does.
+        unsummarised if unsummarised.reaches_no_member() => {
+            let mut response = empty();
+            response.extensions_mut().insert(NoAccess);
+            response
+        }
+        Unsummarised::NotFound(gathered) => {
+            let mut response = empty();
+            let accessed = gathered.and_then(|gathered| {
+                gathered::access::accessed(federation, &gathered, patient, (scope, None))
+            });
+            attach(&mut response, accessed);
+            response
+        }
+        unsummarised => refused(
+            federation,
+            (unsummarised, scope),
+            patient,
+            (request_id, outbound),
+        ),
+    }
 }
 
 /// The documents the list names beside the summaries, as the deployment

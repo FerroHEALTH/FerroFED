@@ -205,7 +205,7 @@ pub fn capability(
     if !receivers.is_empty() {
         resource.push(bundle(receivers));
     }
-    resource.extend(serving.resources());
+    resource.extend(serving.resources(recorded));
     // NOTE: FHIR R4 capabilitystatement.html: the statement describes what the server supports,
     // and an immunisation is answered only from a vaccination history the gateway writes.
     if vaccination {
@@ -523,7 +523,7 @@ fn immunizations(recorded: bool) -> CapabilityStatementRestResource {
 
 /// One search parameter of the statement: its name and type, its
 /// definition and what it searches.
-fn search_parameter(
+pub(crate) fn search_parameter(
     (name, kind): (&str, &str),
     definition: Option<&str>,
     documentation: &str,

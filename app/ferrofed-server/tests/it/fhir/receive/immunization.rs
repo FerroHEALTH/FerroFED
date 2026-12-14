@@ -104,6 +104,35 @@ async fn each_immunisation_of_a_written_history_is_answered_and_selected_by_its_
             .collect();
         assert_eq!(ids.contains(&id.as_str()), selected, "{extra}: {found}");
     }
+    let (_, metadata) = call(
+        app.clone(),
+        Request::get("/fhir/metadata").body(Body::empty())?,
+    )
+    .await?;
+    let statement: Value = serde_json::from_str(&metadata)?;
+    let immunization = statement["rest"][0]["resource"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|resource| resource["type"] == "Immunization")
+        .ok_or("metadata lists Immunization")?;
+    let declared: Vec<&str> = immunization["searchParam"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|parameter| parameter["name"].as_str())
+        .collect();
+    assert_eq!(
+        declared,
+        [
+            "patient.identifier",
+            "status",
+            "date",
+            "vaccine-code",
+            "target-disease"
+        ],
+        "no [store], so no patient"
+    );
     wire(&a).await?.assert_withholds(
         &[PATIENT, PATIENT_TAIL],
         "N33: no patient identifier reaches node A",

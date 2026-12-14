@@ -7,8 +7,9 @@
 # It holds:
 #
 #   the search     conformance/myhealth-eu-search.tsv has one row for every
-#                  DocumentReference search parameter of the pinned NCPeH
-#                  API's CapabilityStatementMyHealthEu, with its expectation,
+#                  search parameter of the resources of SEARCHED in the
+#                  pinned NCPeH API's CapabilityStatementMyHealthEu, keyed by
+#                  resource and parameter, with its expectation,
 #                  `answered` or `refused`, and a test function of the tree
 #                  as evidence;
 #   the verdicts   conformance/myhealth-eu-validation.tsv holds guide,
@@ -38,6 +39,8 @@ readonly SEARCH=conformance/myhealth-eu-search.tsv
 readonly VALIDATION=conformance/myhealth-eu-validation.tsv
 readonly NCP_API=docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz
 readonly RENDER=scripts/conformance/myhealth-eu.sh
+# The resources whose search parameters the record holds.
+readonly SEARCHED='DocumentReference Immunization MedicationRequest'
 readonly BANNED='certified|compliant|conformant'
 
 failed=0
@@ -52,23 +55,27 @@ rows() {
   awk -F'\t' '/^#/ || /^$/ { next } !header { header = 1; next } { print }' "$file"
 }
 
-# capability_parameters: every DocumentReference search parameter of the
-# pinned NCPeH API's server CapabilityStatement, one per line, sorted.
+# capability_parameters: every search parameter of a resource of SEARCHED
+# in the pinned NCPeH API's server CapabilityStatement, one
+# "resource<TAB>parameter" per line, sorted.
 capability_parameters() {
   tar -xzOf "$NCP_API" package/CapabilityStatement-CapabilityStatementMyHealthEu.json |
-    jq -r '.rest[].resource[] | select(.type == "DocumentReference") | .searchParam[].name' | sort
+    jq -r --arg searched "$SEARCHED" \
+      '.rest[].resource[] | select(.type as $t | $searched | split(" ") | index($t)) | .type + "\t" + .searchParam[].name' |
+    sort
 }
 
 # check_search: the search record against the CapabilityStatement and the tree.
 check_search() {
-  local parameter expectation status evidence file name
+  local resource parameter expectation status evidence file name
   [[ -f "$SEARCH" ]] || {
     fail "$SEARCH is missing."
     return
   }
-  diff -q <(capability_parameters) <(rows "$SEARCH" | cut -f1 | sort) > /dev/null ||
-    fail "$SEARCH does not hold exactly the DocumentReference search parameters of $NCP_API."
-  while IFS=$'\t' read -r parameter expectation status evidence; do
+  diff -q <(capability_parameters) <(rows "$SEARCH" | cut -f1,2 | sort) > /dev/null ||
+    fail "$SEARCH does not hold exactly the search parameters of $SEARCHED in $NCP_API."
+  while IFS=$'\t' read -r resource parameter expectation status evidence; do
+    parameter="$resource $parameter"
     case "$status" in
     answered | refused) ;;
     *) fail "$SEARCH: $parameter has status '$status', not answered or refused." ;;
