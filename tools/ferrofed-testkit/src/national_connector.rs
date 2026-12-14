@@ -17,7 +17,7 @@
 //! (IHE PDQm 3.2.0 §2:3.78), then looks the patient up, asks
 //! `Patient/$summary`, the document list, the prescription list and read,
 //! and posts a dispensation, each with a correlation identifier of its own.
-//! The `NCPeH` API IG 9.1.1-ci puts the interface with the national connector
+//! The `NCPeH` API IG 10.0.0-ci puts the interface with the national connector
 //! out of scope, so no specification governs the device: our own design.
 //!
 //! The attributes travel under the `ehdsi` claim, each at its field name,

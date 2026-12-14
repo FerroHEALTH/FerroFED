@@ -93,7 +93,7 @@ const PINNED: &[(&str, &str, &[&str])] = &[
         "CC0-1.0",
         "4.0.1",
         &[
-            "ehdsi/myhealth.eu.fhir.ncp-api-9.1.1-ci.tgz",
+            "ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz",
             "ehdsi-core/myhealth.eu.fhir.core-1.0.0.tgz",
             "ehdsi-core/myhealth.eu.fhir.core-1.0.1.tgz",
             "ehdsi-laboratory/myhealth.eu.fhir.laboratory-9.2.0.tgz",
@@ -113,7 +113,8 @@ const PINNED: &[(&str, &str, &[&str])] = &[
             "ehdsi-eps/myhealth.eu.fhir.eps-1.0.0-poc.tgz",
             "ehdsi-epd/myhealth.eu.fhir.epd-1.0.0-poc.tgz",
             "ehdsi-euvac/myhealth.eu.fhir.euvac-10.0.0-preview.tgz",
-            "ihe-mhd/ihe.iti.mhd-4.2.2.tgz",
+            "ihe-mhd/ihe.iti.mhd-4.2.3.tgz",
+            "ihe-mado/ihe.rad.mado-1.0.0.tgz",
         ],
     ),
     (
@@ -133,7 +134,7 @@ const PINNED: &[(&str, &str, &[&str])] = &[
 /// loads is held with its whole closure (no specification governs this: our
 /// own design, #1313).
 const CLOSURE_ROOTS: &[&str] = &[
-    "ehdsi/myhealth.eu.fhir.ncp-api-9.1.1-ci.tgz",
+    "ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz",
     "ehdsi-core/myhealth.eu.fhir.core-1.0.1.tgz",
     "ehdsi-eps/myhealth.eu.fhir.eps-1.0.0-poc.tgz",
     "ehdsi-epd/myhealth.eu.fhir.epd-1.0.0-poc.tgz",
@@ -275,9 +276,19 @@ fn the_myhealth_guides_derive_from_the_vendored_versions() -> TestResult {
             "2.0.1",
         ),
         (
-            "ehdsi/myhealth.eu.fhir.ncp-api-9.1.1-ci.tgz",
+            "ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz",
             "myhealth.eu.fhir.mvc-package",
             "9.1.0",
+        ),
+        (
+            "ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz",
+            "ihe.rad.mado",
+            "1.0.0",
+        ),
+        (
+            "ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz",
+            "ihe.iti.mhd",
+            "4.2.3",
         ),
         (
             "ehdsi-laboratory/myhealth.eu.fhir.laboratory-9.2.0.tgz",
@@ -313,12 +324,12 @@ fn the_myhealth_guides_derive_from_the_vendored_versions() -> TestResult {
 
 #[test]
 fn the_ncpeh_api_build_keeps_the_national_side_out_of_scope() -> TestResult {
-    // The scope (home page) and the pre-requisites (Document Retrieval) of the 9.1.1-ci build.
+    // The scope (home page) and the pre-requisites (Document Retrieval) of the 10.0.0-ci build.
     let home = text("ehdsi/ehdsi-ncp-api-index.html")?;
     assert!(home.contains(
         "It is out of scope of this guide to define the interfaces with the National Connector and/or between the National Connector and National Infrastructure."
     ));
-    assert!(home.contains("9.1.1-ci"));
+    assert!(home.contains("10.0.0-ci"));
     let retrieval = text("ehdsi/ehdsi-ncp-api-sequence-doc.html")?;
     assert!(retrieval.contains(
         "The Myhealth@EU general architecture requires that no assumptions are made on the way the service is implemented at the national level."

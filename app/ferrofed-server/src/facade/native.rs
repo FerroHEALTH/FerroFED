@@ -20,7 +20,7 @@ use ehds_logging::category::Category;
 use ehds_logging::classify::{Basis, Evidence};
 use ehds_logging::record::{EhrAt, PatientLookup};
 use ferrofed_eehrxf::face::EPS_COMPOSITION;
-use ferrofed_eehrxf::summary::document::{self, Unusable};
+use ferrofed_eehrxf::summary::document::{self, Heading, Unusable};
 use ferrofed_engine::dispatch::Contact;
 use ferrofed_engine::dispatch::DispatchOptions;
 use ferrofed_engine::fanout::{Completion, FanOutError};
@@ -56,22 +56,22 @@ pub(crate) struct Chosen {
 }
 
 /// A member's own document: its bytes as it sent them, and the
-/// `Bundle.identifier` they carry (FHIR R4 `bdl-9`).
+/// `Bundle.identifier` and `Bundle.timestamp` they carry (FHIR R4 `bdl-9`,
+/// `bdl-10`).
 ///
 /// `Debug` shows the answer's status and sizes and the identifier's system,
 /// never the body or the identifier's value.
 pub(crate) struct Document {
     forwarded: Forwarded,
-    system: String,
-    value: String,
+    heading: Heading,
 }
 
 impl std::fmt::Debug for Document {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Document")
             .field("forwarded", &self.forwarded)
-            .field("system", &self.system)
-            .finish_non_exhaustive()
+            .field("heading", &self.heading)
+            .finish()
     }
 }
 
@@ -84,7 +84,12 @@ impl Document {
     /// Returns the system and the value of the document's
     /// `Bundle.identifier`.
     pub(crate) fn identifier(&self) -> (&str, &str) {
-        (&self.system, &self.value)
+        (&self.heading.system, &self.heading.value)
+    }
+
+    /// Returns the document's `Bundle.timestamp`, a FHIR `instant`.
+    pub(crate) fn timestamp(&self) -> &str {
+        &self.heading.timestamp
     }
 }
 
@@ -96,7 +101,8 @@ pub(crate) enum Answer {
     /// member's document, as it sent it.
     Document(Document),
     /// A success, of the status `status`, that is no FHIR document `Bundle`
-    /// whose identifier has a system and a value (FHIR R4 `bdl-9`), so it
+    /// whose identifier has a system and a value and whose timestamp is an
+    /// instant (FHIR R4 `bdl-9`, `bdl-10`), so it
     /// says nothing about the patient.
     Unusable {
         /// The member's status.
@@ -114,12 +120,8 @@ impl From<engine::Answer> for Answer {
         let engine::Answer::Success(forwarded) = answer else {
             return Self::Unread(answer);
         };
-        match document::identifier(forwarded.body()) {
-            Ok((system, value)) => Self::Document(Document {
-                forwarded,
-                system,
-                value,
-            }),
+        match document::heading(forwarded.body()) {
+            Ok(heading) => Self::Document(Document { forwarded, heading }),
             Err(reason) => Self::Unusable {
                 status: forwarded.status(),
                 reason,

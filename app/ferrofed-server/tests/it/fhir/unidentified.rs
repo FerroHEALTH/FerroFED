@@ -4,7 +4,9 @@
 //! A member whose own answer is no FHIR document `Bundle` with an
 //! identifier that has a system and a value (FHIR R4 `bdl-9`), which the
 //! HL7 Europe EU Health Data API `EehrxfMhdDocumentReference` takes as its
-//! required `masterIdentifier`: the list never names its answer as a
+//! required `masterIdentifier`, or with no timestamp (`bdl-10`), which
+//! MyHealth@EU `DocumentReference-minimal-myhealtheu` 10.0.0-ci takes as its
+//! required `content.attachment.creation`: the list never names its answer as a
 //! document, fails under all-or-nothing as for a member that did not answer,
 //! and names the member in an `outcome` entry under `partial` (§11.1,
 //! §11.3, §11.4); and `Binary` refuses such an answer alike.
@@ -29,6 +31,9 @@ const NO_SYSTEM: &[u8] = b"{\"resourceType\":\"Bundle\",\"identifier\":{\"value\
 
 /// A document whose identifier has a system and no value.
 const NO_VALUE: &[u8] = b"{\"resourceType\":\"Bundle\",\"identifier\":{\"system\":\"urn:oid:2.999.4.3\"},\"type\":\"document\",\"entry\":[]}";
+
+/// A document whose identifier is whole and that carries no timestamp.
+const NO_TIMESTAMP: &[u8] = b"{\"resourceType\":\"Bundle\",\"identifier\":{\"system\":\"urn:oid:2.999.4.3\",\"value\":\"synthetic-doc-x\"},\"type\":\"document\",\"entry\":[]}";
 
 /// Answers that are no FHIR document at all: no JSON, another resource, and
 /// a `Bundle` of another type, each with an identifier.
@@ -138,6 +143,11 @@ async fn a_document_whose_identifier_has_no_value_fails_the_list() -> TestResult
 }
 
 #[tokio::test]
+async fn a_document_with_no_timestamp_fails_the_list() -> TestResult {
+    fails_the_list(fhir_document(NO_TIMESTAMP)).await
+}
+
+#[tokio::test]
 async fn an_answer_that_is_no_fhir_document_fails_the_list() -> TestResult {
     for answer in NOT_DOCUMENTS {
         fails_the_list(fhir_document(answer)).await?;
@@ -167,6 +177,11 @@ async fn under_partial_a_document_whose_identifier_has_no_system_is_named() -> T
 #[tokio::test]
 async fn under_partial_a_document_whose_identifier_has_no_value_is_named() -> TestResult {
     names_it_under_partial(fhir_document(NO_VALUE)).await
+}
+
+#[tokio::test]
+async fn under_partial_a_document_with_no_timestamp_is_named() -> TestResult {
+    names_it_under_partial(fhir_document(NO_TIMESTAMP)).await
 }
 
 #[tokio::test]
@@ -214,6 +229,11 @@ async fn a_read_of_a_document_with_no_identifier_is_refused() -> TestResult {
 async fn a_read_of_a_document_whose_identifier_has_no_system_or_value_is_refused() -> TestResult {
     refuses_the_read(NO_SYSTEM).await?;
     refuses_the_read(NO_VALUE).await
+}
+
+#[tokio::test]
+async fn a_read_of_a_document_with_no_timestamp_is_refused() -> TestResult {
+    refuses_the_read(NO_TIMESTAMP).await
 }
 
 #[tokio::test]

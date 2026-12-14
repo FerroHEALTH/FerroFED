@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! A member's own patient summary, read for what the face needs of it: that
-//! it is a FHIR document `Bundle`, and the system and value of its
-//! `Bundle.identifier` (FHIR R4 `bdl-9`).
+//! A member's own patient summary, read for what the face needs of it.
+//!
+//! That is: that it is a FHIR document `Bundle`, the system and value of
+//! its `Bundle.identifier` (FHIR R4 `bdl-9`), and its `Bundle.timestamp`
+//! (`bdl-10`), which its list entry names as its creation.
 //!
 //! The engine forwards the member's bytes unchanged and reads none of them;
 //! this reader walks them as the `fhir-types` value tree by the element
@@ -40,17 +42,40 @@ pub enum Unusable {
     /// (FHIR R4 `bdl-9`).
     #[error("the document carries no identifier with a system and a value (bdl-9)")]
     NoIdentifier,
+    /// The document carries no timestamp in the FHIR `instant` form (FHIR
+    /// R4 `bdl-10`).
+    #[error("the document carries no timestamp that is an instant (bdl-10)")]
+    NoTimestamp,
 }
 
-/// The system and the value of the `Bundle.identifier` of `body`, a member's
-/// answer, once it reads as a FHIR document `Bundle`.
+/// What the face reads of a member's document.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Heading {
+    /// The system of its `Bundle.identifier`.
+    pub system: String,
+    /// The value of its `Bundle.identifier`.
+    pub value: String,
+    /// Its `Bundle.timestamp`, a FHIR `instant`.
+    pub timestamp: String,
+}
+
+impl std::fmt::Debug for Heading {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Heading")
+            .field("system", &self.system)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The [`Heading`] of `body`, a member's answer, once it reads as a FHIR
+/// document `Bundle`.
 ///
 /// # Errors
 ///
 /// The [`Unusable`] that says why `body` is no FHIR document `Bundle` whose
-/// identifier has a system and a value, which FHIR R4 `bdl-9` requires of
-/// every document.
-pub fn identifier(body: &[u8]) -> Result<(String, String), Unusable> {
+/// identifier has a system and a value and whose timestamp is an instant,
+/// which FHIR R4 `bdl-9` and `bdl-10` require of every document.
+pub fn heading(body: &[u8]) -> Result<Heading, Unusable> {
     let resource: Value = serde_json::from_slice(body).map_err(Unusable::Unreadable)?;
     if resource.as_object().is_none() {
         return Err(Unusable::Kind { element: "Bundle" });
@@ -72,12 +97,20 @@ pub fn identifier(body: &[u8]) -> Result<(String, String), Unusable> {
     };
     let system = text(identifier, "system", "Bundle.identifier.system")?;
     let value = text(identifier, "value", "Bundle.identifier.value")?;
-    match (system, value) {
+    let (system, value) = match (system, value) {
         (Some(system), Some(value)) if !system.is_empty() && !value.is_empty() => {
-            Ok((system.to_owned(), value.to_owned()))
+            (system.to_owned(), value.to_owned())
         }
-        _ => Err(Unusable::NoIdentifier),
-    }
+        _ => return Err(Unusable::NoIdentifier),
+    };
+    let timestamp = text(&resource, "timestamp", "Bundle.timestamp")?
+        .filter(|stamped| stamped.parse::<jiff::Timestamp>().is_ok())
+        .ok_or(Unusable::NoTimestamp)?;
+    Ok(Heading {
+        system,
+        value,
+        timestamp: timestamp.to_owned(),
+    })
 }
 
 /// The string member `name` of `held`, `None` when it is absent or `null`.
@@ -94,21 +127,47 @@ fn text<'a>(
 
 #[cfg(test)]
 mod tests {
-    use super::{Unusable, identifier};
+    use super::{Heading, Unusable, heading};
 
     const IDENTIFIED: &str =
         "\"identifier\":{\"system\":\"urn:oid:2.999.4.3\",\"value\":\"synthetic-doc-x\"}";
 
     #[test]
-    fn a_document_bundle_gives_its_identifier_and_any_other_element_is_left_unread() {
+    fn a_document_bundle_gives_its_heading_and_any_other_element_is_left_unread() {
         let body = format!(
-            "{{\"resourceType\":\"Bundle\",\"type\":\"document\",{IDENTIFIED},\"entry\":[],\"unknownToR4\":{{\"a\":1}}}}"
+            "{{\"resourceType\":\"Bundle\",\"type\":\"document\",{IDENTIFIED},\"timestamp\":\"2026-11-20T09:30:00+01:00\",\"entry\":[],\"unknownToR4\":{{\"a\":1}}}}"
         );
-        let read = identifier(body.as_bytes()).expect("a document");
+        let read = heading(body.as_bytes()).expect("a document");
         assert_eq!(
-            ("urn:oid:2.999.4.3".to_owned(), "synthetic-doc-x".to_owned()),
+            Heading {
+                system: "urn:oid:2.999.4.3".to_owned(),
+                value: "synthetic-doc-x".to_owned(),
+                timestamp: "2026-11-20T09:30:00+01:00".to_owned(),
+            },
             read
         );
+    }
+
+    #[test]
+    fn a_document_with_no_timestamp_that_is_an_instant_is_unusable() {
+        for stamp in ["", ",\"timestamp\":null", ",\"timestamp\":\"2026-11-20\""] {
+            let body = format!(
+                "{{\"resourceType\":\"Bundle\",\"type\":\"document\",{IDENTIFIED}{stamp}}}"
+            );
+            assert!(
+                matches!(heading(body.as_bytes()), Err(Unusable::NoTimestamp)),
+                "{body}"
+            );
+        }
+        let wrong = format!(
+            "{{\"resourceType\":\"Bundle\",\"type\":\"document\",{IDENTIFIED},\"timestamp\":1}}"
+        );
+        assert!(matches!(
+            heading(wrong.as_bytes()),
+            Err(Unusable::Kind {
+                element: "Bundle.timestamp"
+            })
+        ));
     }
 
     #[test]
@@ -118,7 +177,7 @@ mod tests {
             "{\"resourceType\":\"Bundle\",\"type\":\"document\",\"identifier\":null}",
         ] {
             assert!(
-                matches!(identifier(body.as_bytes()), Err(Unusable::NoIdentifier)),
+                matches!(heading(body.as_bytes()), Err(Unusable::NoIdentifier)),
                 "{body}"
             );
         }
@@ -132,7 +191,7 @@ mod tests {
             "{\"resourceType\":\"Bundle\",\"type\":\"document\",\"identifier\":{\"system\":\"\",\"value\":\"synthetic-doc-x\"}}",
         ] {
             assert!(
-                matches!(identifier(body.as_bytes()), Err(Unusable::NoIdentifier)),
+                matches!(heading(body.as_bytes()), Err(Unusable::NoIdentifier)),
                 "{body}"
             );
         }
@@ -141,7 +200,7 @@ mod tests {
     #[test]
     fn an_answer_that_is_no_json_is_unreadable() {
         assert!(matches!(
-            identifier(b"synthetic text that is no FHIR resource"),
+            heading(b"synthetic text that is no FHIR resource"),
             Err(Unusable::Unreadable(_))
         ));
     }
@@ -165,7 +224,7 @@ mod tests {
             ),
         ] {
             assert!(
-                matches!(identifier(body.as_bytes()), Err(Unusable::Kind { element }) if element == named),
+                matches!(heading(body.as_bytes()), Err(Unusable::Kind { element }) if element == named),
                 "{body}"
             );
         }
@@ -175,13 +234,13 @@ mod tests {
     fn a_resource_other_than_a_document_bundle_is_unusable() {
         let patient = format!("{{\"resourceType\":\"Patient\",{IDENTIFIED}}}");
         assert!(matches!(
-            identifier(patient.as_bytes()),
+            heading(patient.as_bytes()),
             Err(Unusable::NotBundle)
         ));
         let collection =
             format!("{{\"resourceType\":\"Bundle\",\"type\":\"collection\",{IDENTIFIED}}}");
         assert!(matches!(
-            identifier(collection.as_bytes()),
+            heading(collection.as_bytes()),
             Err(Unusable::NotDocument)
         ));
     }
@@ -189,7 +248,7 @@ mod tests {
     #[test]
     fn no_refusal_names_a_value_the_answer_carries() {
         let body = "{\"resourceType\":\"Bundle\",\"type\":\"document\",\"identifier\":{\"system\":\"Qz7sys\",\"value\":7}}";
-        let refused = identifier(body.as_bytes()).expect_err("a value of the wrong kind");
+        let refused = heading(body.as_bytes()).expect_err("a value of the wrong kind");
         let shown = format!("{refused} {refused:?}");
         assert!(!shown.contains("Qz7sys"), "{shown}");
     }

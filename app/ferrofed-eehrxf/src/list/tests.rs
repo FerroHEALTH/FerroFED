@@ -24,7 +24,7 @@ fn the_summary_written_on_request_is_listed_as_an_on_demand_entry() {
     let [content] = entry.content.as_slice() else {
         panic!("one content");
     };
-    // MHD 4.2.2 ex-DocumentReferenceComprehensiveOnDemand: an On-Demand entry carries
+    // MHD 4.2.3 ex-DocumentReferenceComprehensiveOnDemand: an On-Demand entry carries
     // neither hash nor size, which only a written document has.
     assert!(content.attachment.hash.is_none() && content.attachment.size.is_none());
     assert!(content.attachment.url.is_some());
@@ -45,7 +45,7 @@ fn the_summary_entry_carries_the_draft_document_category_beside_the_priority_cat
     };
     let entry = super::on_demand(("entry-id", "urn:uuid:entry"), listing, &operator);
     let [category] = entry.category.as_slice() else {
-        panic!("one category, as IHE MHD 4.2.2 Minimal holds it");
+        panic!("one category, as IHE MHD 4.2.3 Minimal holds it");
     };
     let codings: Vec<_> = category
         .coding

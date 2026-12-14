@@ -36,7 +36,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/badge-logos/logo.sh"
 
 readonly SEARCH=conformance/myhealth-eu-search.tsv
 readonly VALIDATION=conformance/myhealth-eu-validation.tsv
-readonly NCP_API=docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-9.1.1-ci.tgz
+readonly NCP_API=docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz
 readonly RENDER=scripts/conformance/myhealth-eu.sh
 readonly BANNED='certified|compliant|conformant'
 

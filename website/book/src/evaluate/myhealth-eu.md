@@ -25,7 +25,7 @@ conformant (`scripts/checks/myhealth-eu-ci.sh` refuses one that does).
 
 | Badge | Build | What it counts | Where it comes from |
 |---|---|---|---|
-| NCP API 9.1.1-ci search | the CI build | the `DocumentReference` search parameters of the NCPeH API's server `CapabilityStatement` the document list answers, out of all of them | `conformance/myhealth-eu-search.tsv`, each row with the test that shows it |
+| NCP API 10.0.0-ci search | the CI build | the `DocumentReference` search parameters of the NCPeH API's server `CapabilityStatement` the document list answers, out of all of them | `conformance/myhealth-eu-search.tsv`, each row with the test that shows it |
 | Core 1.0.1 | the CI build | the documents FerroFED's tests write whose `Patient` is valid against `patient-myhealtheu-core` | the HL7 FHIR Validator in CI, `conformance/myhealth-eu-validation.tsv` |
 | Laboratory 9.2.0 | the CI build | the laboratory reports valid against `Bundle-lab-myhealtheu` | the same |
 | HDR 9.2.0 | the CI build | the hospital discharge reports valid against `bundle-hdr-myhealtheu` | the same |

@@ -296,7 +296,7 @@ async fn documents(
         .map(|code| format!("{LOINC}|{code}"))
         .collect::<Vec<_>>()
         .join(",");
-    // NOTE: IHE MHD 4.2.2 ITI-67 defines each narrowing parameter; the list evaluates each again
+    // NOTE: IHE MHD 4.2.3 ITI-67 defines each narrowing parameter; the list evaluates each again
     // on every entry, so a member that ignores one changes nothing the list answers.
     let by = By::Patient {
         patient: &patient,

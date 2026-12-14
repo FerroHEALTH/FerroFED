@@ -1,0 +1,1 @@
+- The `bodysite` `DocumentReference` search parameter, which the MyHealth@EU NCPeH API 10.0.0-ci replaces with IHE MADO's `anatomical-region`; a search that sends it is a `400` (#2405).

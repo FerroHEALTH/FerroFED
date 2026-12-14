@@ -3,7 +3,7 @@
 <html xml:lang="en" xmlns="http://www.w3.org/1999/xhtml" lang="en">
   <head>
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type"/>
-    <title>Document Retrieval - MyHealth@Eu NCPeH API v9.1.1-ci</title>
+    <title>Document Retrieval - MyHealth@Eu NCPeH API v10.0.0-ci</title>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <meta name="author" content="http://hl7.org/fhir"/>
@@ -45,8 +45,8 @@
 	  <script src="assets/js/prism.js"></script>
     <script type="text/javascript" src="assets/js/mermaid.js"></script>
     <script type="text/javascript" src="assets/js/mermaid-init.js"></script>
-    <style type="text/css">h2{--heading-prefix:"14"}
-    h3,h4,h5,h6{--heading-prefix:"14"}</style>
+    <style type="text/css">h2{--heading-prefix:"17"}
+    h3,h4,h5,h6{--heading-prefix:"17"}</style>
     <div id="segment-header" class="segment">  <!-- segment-header -->
       <div class="container">  <!-- container -->
 
@@ -78,7 +78,7 @@
         <div id="ig-status">
           <p><span style="font-size:12pt;font-weight:bold">MyHealth@Eu NCPeH API</span>
             <br/>
-            <span style="display:inline-block;">9.1.1-ci - ci-build
+            <span style="display:inline-block;">10.0.0-ci - ci-build
 
 
 
@@ -113,7 +113,7 @@
     <a href="index.html">Home</a>
   </li>
   <li class="dropdown">
-    <a data-toggle="dropdown" href="#" class="dropdown-toggle">Business
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">Business
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
@@ -124,6 +124,12 @@
         <a href="bus-scenario-pat.html">Check Patient ID</a>
       </li>
       <li>
+        <a href="bus-scenario-ps.html">Patient Summary</a>
+      </li>
+      <li>
+        <a href="bus-scenario-epd.html">ePrescription/eDispensation</a>
+      </li>
+      <li>
         <a href="bus-scenario-lab.html">Laboratory</a>
       </li>
       <li>
@@ -132,13 +138,16 @@
       <li>
         <a href="bus-scenario-img.html">Imaging</a>
       </li>
+      <li>
+        <a href="bus-scenario-vaccination.html">Vaccination History</a>
+      </li>
     </ul>
   </li>
   <li>
     <a href="content.html">Data</a>
   </li>
   <li class="dropdown">
-    <a data-toggle="dropdown" href="#" class="dropdown-toggle">Application
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">Application
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
@@ -155,6 +164,15 @@
         <a href="app-doc-push.html">Document Provision</a>
       </li>
       <li>
+        <a href="app-prescription.html">Prescription Retrieval</a>
+      </li>
+      <li>
+        <a href="app-dispensation.html">Dispensation Provision and Retract</a>
+      </li>
+      <li>
+        <a href="app-resource.html">Resource Retrieval</a>
+      </li>
+      <li>
         <a href="app-study.html">Study Retrieval</a>
       </li>
       <li>
@@ -163,7 +181,7 @@
     </ul>
   </li>
   <li class="dropdown">
-    <a data-toggle="dropdown" href="#" class="dropdown-toggle">Implementation
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">Implementation
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
@@ -180,6 +198,15 @@
         <a href="sequence-doc.html">Document Retrieval</a>
       </li>
       <li>
+        <a href="sequence-prescription.html">Prescription Retrieval</a>
+      </li>
+      <li>
+        <a href="sequence-dispensation.html">Dispensation Provision and Retract</a>
+      </li>
+      <li>
+        <a href="sequence-resource.html">Resource Retrieval</a>
+      </li>
+      <li>
         <a href="sequence-study.html">Study Retrieval</a>
       </li>
       <li>
@@ -194,7 +221,7 @@
     <a href="artifacts.html">Artifacts</a>
   </li>
   <li class="dropdown">
-    <a data-toggle="dropdown" href="#" class="dropdown-toggle">About
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">About
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
@@ -241,7 +268,7 @@ h5:before{color:silver;counter-increment:detail;content:var(--heading-prefix) ".
 h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefix) "." counter(sub-section) "." counter(composite) "." counter(detail) "." counter(more-detail)" ";}
 </style>
 <div class="col-12">
-  <!--ReleaseHeader--><p id="publish-box">MyHealth@Eu NCPeH API - Local Development build (v9.1.1-ci) built by the FHIR (HL7® FHIR® Standard) Build Tools. See the <a href='http://fhir.ehdsi.eu/ncp-api/history.html'>Directory of published versions</a></p><!--EndReleaseHeader-->
+  <!--ReleaseHeader--><p id="publish-box">MyHealth@Eu NCPeH API - Local Development build (v10.0.0-ci) built by the FHIR (HL7® FHIR® Standard) Build Tools. See the <a href='http://fhir.ehdsi.eu/ncp-api/history.html'>Directory of published versions</a></p><!--EndReleaseHeader-->
   <h2>Document Retrieval</h2>
   
 
@@ -263,7 +290,6 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
   <li><a href="#application-view" id="markdown-toc-application-view">Application View</a></li>
   <li><a href="#implementation-pre-requisites" id="markdown-toc-implementation-pre-requisites">Implementation pre-requisites</a></li>
   <li><a href="#implementation" id="markdown-toc-implementation">Implementation</a></li>
-  <li><a href="#step-by-step-breakdown-document-retrieval" id="markdown-toc-step-by-step-breakdown-document-retrieval">Step-by-Step Breakdown: Document Retrieval</a></li>
   <li><a href="#implementation-alternatives" id="markdown-toc-implementation-alternatives">Implementation alternatives</a></li>
 </ul>
 
@@ -349,16 +375,16 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td>Document type</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">type</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
-      <td>SHALL</td>
-      <td>SHALL</td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
       <td></td>
     </tr>
     <tr>
       <td>Document Class</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">category</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
-      <td>SHOULD</td>
-      <td>SHOULD</td>
+      <td>SHALL</td>
+      <td>SHALL</td>
       <td></td>
     </tr>
     <tr>
@@ -393,16 +419,8 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td>Chained parameter</td>
     </tr>
     <tr>
-      <td>Date</td>
-      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">date</a></td>
-      <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
-      <td>SHOULD</td>
-      <td>SHOULD</td>
-      <td></td>
-    </tr>
-    <tr>
       <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
@@ -429,16 +447,16 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td>Document type</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">type</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
-      <td>SHALL</td>
-      <td>SHALL</td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
       <td></td>
     </tr>
     <tr>
       <td>Document Class</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">category</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
-      <td>SHOULD</td>
-      <td>SHOULD</td>
+      <td>SHALL</td>
+      <td>SHALL</td>
       <td></td>
     </tr>
     <tr>
@@ -473,16 +491,8 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td>Chained parameter</td>
     </tr>
     <tr>
-      <td>Date</td>
-      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">date</a></td>
-      <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
-      <td>SHOULD</td>
-      <td>SHOULD</td>
-      <td></td>
-    </tr>
-    <tr>
       <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
@@ -517,16 +527,16 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td>Document type</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">type</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
-      <td>SHALL</td>
-      <td>SHALL</td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
       <td></td>
     </tr>
     <tr>
       <td>Document Class</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">category</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
-      <td>SHOULD</td>
-      <td>SHOULD</td>
+      <td>SHALL</td>
+      <td>SHALL</td>
       <td></td>
     </tr>
     <tr>
@@ -561,16 +571,8 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td>Chained parameter</td>
     </tr>
     <tr>
-      <td>Date</td>
-      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">date</a></td>
-      <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
-      <td>SHOULD</td>
-      <td>SHOULD</td>
-      <td></td>
-    </tr>
-    <tr>
       <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
@@ -605,16 +607,16 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td>Document type</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">type</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
-      <td>SHALL</td>
-      <td>SHALL</td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
       <td></td>
     </tr>
     <tr>
       <td>Document Class</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">category</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
-      <td>SHOULD</td>
-      <td>SHOULD</td>
+      <td>SHALL</td>
+      <td>SHALL</td>
       <td></td>
     </tr>
     <tr>
@@ -649,16 +651,8 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td>Chained parameter</td>
     </tr>
     <tr>
-      <td>Date</td>
-      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">date</a></td>
-      <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
-      <td>SHOULD</td>
-      <td>SHOULD</td>
-      <td></td>
-    </tr>
-    <tr>
       <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
@@ -666,7 +660,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
     </tr>
     <tr>
       <td>Modality</td>
-      <td><a href="SearchParameter-DocumentReference-modality.html">modality</a></td>
+      <td><a href="https://profiles.ihe.net/RAD/MADO/1.0.0/SearchParameter-SearchParameterDocumentReferenceModality.html">modality</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
@@ -682,8 +676,8 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
     </tr>
     <tr>
       <td>Anatomical region</td>
-      <td><a href="SearchParameter-DocumentReference-bodysite.html">bodysite</a></td>
-      <td></td>
+      <td><a href="https://profiles.ihe.net/RAD/MADO/1.0.0/SearchParameter-SearchParameterDocumentReferenceBodySite.html">anatomical-region</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
       <td></td>
@@ -691,10 +685,154 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
   </tbody>
 </table>
 
+<p><strong>Patient Summary</strong></p>
+
+<table border="1" style="width:100%; border-collapse: collapse;">
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>searchParameter</th>
+      <th>type</th>
+      <th>Requesting NCP</th>
+      <th>Responding NCP</th>
+      <th>notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Document type</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">type</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Document Class</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">category</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Type of content / format</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">contenttype</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Status</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">status</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td>current | superseded | entered-in-error</td>
+    </tr>
+    <tr>
+      <td rowspan="2">Patient business identifier</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">patient</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#reference">reference</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>patient.identifier</td>
+      <td><a href="https://hl7.org/fhir/R4/patient.html#:~:text=identifier%20TU-,token,-A%20patient%20identifier">token</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td>Chained parameter</td>
+    </tr>
+    <tr>
+      <td>Creation Date</td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td>It specifies a search against the DocumentReference.content.attachment.creation</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Vaccination History</strong></p>
+
+<table border="1" style="width:100%; border-collapse: collapse;">
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>searchParameter</th>
+      <th>type</th>
+      <th>Requesting NCP</th>
+      <th>Responding NCP</th>
+      <th>notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Document type</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">type</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Document Class</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">category</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Type of content / format</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">contenttype</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Status</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">status</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td>current | superseded | entered-in-error</td>
+    </tr>
+    <tr>
+      <td rowspan="2">Patient business identifier</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">patient</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#reference">reference</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>patient.identifier</td>
+      <td><a href="https://hl7.org/fhir/R4/patient.html#:~:text=identifier%20TU-,token,-A%20patient%20identifier">token</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td>Chained parameter</td>
+    </tr>
+    <tr>
+      <td>Creation Date</td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
+      <td>SHALL</td>
+      <td>SHALL</td>
+      <td>It specifies a search against the DocumentReference.content.attachment.creation</td>
+    </tr>
+  </tbody>
+</table>
+
 <p><strong>The provider shall support the combination of required search parameters</strong></p>
 
-<p>Please note that the <em>date</em> parameter refers to the date when the DocumentReference has been created. 
-A query against the effective document creation date is perfomed by using the SearchParameter <a href="https://profiles.ihe.net/ITI/MHD/SearchParameter-DocumentReference-Creation.html">creation</a>.</p>
+<p>Please note that the standard DocumentReference <em>date</em> parameter represents the date when the DocumentReference has been created. 
+A query against the effective document creation date is perfomed by using the SearchParameter <a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a>.</p>
 
 <h5 id="ehdsi-documentreference-search-response">eHDSI DocumentReference Search Response</h5>
 
@@ -739,46 +877,25 @@ A query against the effective document creation date is perfomed by using the Se
 
 <h5 id="examples">Examples</h5>
 
-<table>
-  <tbody>
-    <tr>
-      <td>All the lab reports of the Czech patient 456789123 created from 2023, Feb 20th, using category [**http://loinc.org</td>
-      <td>LP74123-8**](https://loinc.org/LP74123-8).</td>
-    </tr>
-  </tbody>
-</table>
+<p>All the lab reports of the Czech patient 456789123 created from 2023, Feb 20th, using category <a href="https://loinc.org/LP74123-8"><strong>http://loinc.org|LP74123-8</strong></a>.</p>
 
 <blockquote>
-  <p><code class="language-plaintext highlighter-rouge">GET $server/DocumentReference?category=http://loinc.org|LP74123-8&amp;patient.identifier=https://ncez.mzcr.cz/standards/fhir/sid/rid|456789123&amp;date=ge2023-02-20</code></p>
+  <p><code class="language-plaintext highlighter-rouge">GET $server/DocumentReference?category=http://loinc.org|LP74123-8&amp;patient.identifier=https://ncez.mzcr.cz/standards/fhir/sid/rid|456789123&amp;creation=ge2023-02-20</code></p>
 </blockquote>
 
-<table>
-  <tbody>
-    <tr>
-      <td>All the lab reports of the Czech patient 456789123 of type PDF, using category [**http://loinc.org</td>
-      <td>LP74123-8**](https://loinc.org/LP74123-8).</td>
-    </tr>
-  </tbody>
-</table>
+<p>All the lab reports of the Czech patient 456789123 of type PDF, using category <a href="https://loinc.org/LP74123-8"><strong>http://loinc.org|LP74123-8</strong></a>.</p>
 
 <blockquote>
   <p><code class="language-plaintext highlighter-rouge">GET $server/DocumentReference?category=http://loinc.org|LP74123-8&amp;patient.identifier=https://ncez.mzcr.cz/standards/fhir/sid/rid|456789123&amp;contenttype=application/pdf</code></p>
 </blockquote>
 
-<table>
-  <tbody>
-    <tr>
-      <td>All the Microbiology lab reports of the Czech patient 456789123 of the 6 months (assuming that today is 2024-03-25), using category [**http://loinc.org</td>
-      <td>LP74123-8**](https://loinc.org/LP74123-8).</td>
-    </tr>
-  </tbody>
-</table>
+<p>All the Microbiology lab reports of the Czech patient 456789123 of the 6 months (assuming that today is 2024-03-25), using category <a href="https://loinc.org/LP74123-8"><strong>http://loinc.org|LP74123-8</strong></a>.</p>
 
 <blockquote>
-  <p><code class="language-plaintext highlighter-rouge">GET $server/DocumentReference?category=http://loinc.org|LP74123-8&amp;patient.identifier=https://ncez.mzcr.cz/standards/fhir/sid/rid|456789123&amp;category=http://loinc.org|18725-2&amp;date=ge2023-09-25</code></p>
+  <p><code class="language-plaintext highlighter-rouge">GET $server/DocumentReference?category=http://loinc.org|LP74123-8&amp;patient.identifier=https://ncez.mzcr.cz/standards/fhir/sid/rid|456789123&amp;category=http://loinc.org|18725-2&amp;creation=ge2023-09-25</code></p>
 </blockquote>
 
-<h3 id="step-by-step-breakdown-document-retrieval">Step-by-Step Breakdown: Document Retrieval</h3>
+<h4 id="step-by-step-breakdown-document-retrieval">Step-by-Step Breakdown: Document Retrieval</h4>
 
 <h5 id="checking-documentreference-content-availability">Checking DocumentReference Content Availability</h5>
 
@@ -903,7 +1020,7 @@ A query against the effective document creation date is perfomed by using the Se
 
       <div class="inner-wrapper">
         <p>
-          IG &#169; 2023+ <a style="color:var(--footer-hyperlink-text-color)" href="http://example.org/MyHealthEu">MyHealthEu</a>.  Package myhealth.eu.fhir.ncp-api#9.1.1-ci based on <a style="color: var(--footer-hyperlink-text-color)" href="http://hl7.org/fhir/R4/">FHIR 4.0.1</a>. Generated <span title="Tue, Sep 8, 2026 14:33+0000">2026-09-08</span>
+          IG &#169; 2023+ <a style="color:var(--footer-hyperlink-text-color)" href="https://health.ec.europa.eu/ehealth-digital-health-and-care/digital-health-and-care/electronic-cross-border-health-services_en">MyHealth@EU</a>.  Package myhealth.eu.fhir.ncp-api#10.0.0-ci based on <a style="color: var(--footer-hyperlink-text-color)" href="http://hl7.org/fhir/R4/">FHIR 4.0.1</a>. Generated <span title="Thu, Dec 10, 2026 14:12+0000">2026-12-10</span>
           <br/>
           <span style="color: var(--footer-highlight-text-color)">
             <div style="color: #333333" >

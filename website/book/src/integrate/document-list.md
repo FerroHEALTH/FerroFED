@@ -12,8 +12,9 @@ patient: the one the gateway writes on request, and the one each member in
 the `native` mode serves itself. It is the search of the HL7 Europe EU
 Health Data API Document Access Provider, with its `patient.identifier` and
 `type` parameters, and the further parameters of the MyHealth@EU national
-contact point API (`myhealth.eu.fhir.ncp-api` 9.1.1-ci,
-`CapabilityStatementMyHealthEu`):
+contact point API (`myhealth.eu.fhir.ncp-api` 10.0.0-ci,
+`CapabilityStatementMyHealthEu`), with `date`, which IHE MHD 4.2.3 ITI-67
+defines and the API no longer lists:
 
 ```http
 GET {fhir-base}/DocumentReference?patient.identifier=urn:oid:2.999.1|SYNTHETIC-1&type=http://loinc.org|60591-5
@@ -41,14 +42,18 @@ Authorization: Bearer <token>
   serves (the patient summary, and the laboratory, discharge and imaging
   documents when the list names them) matches nothing: the answer is an empty
   `searchset`, and nothing is resolved or sent.
-- `category`, `contenttype`, `status`, `modality` and `bodysite`, when
-  sent, are tokens in any of the four FHIR R4 token forms, and `creation`,
+- `category`, `contenttype`, `status`, `modality` and `anatomical-region`,
+  when sent, are tokens in any of the four FHIR R4 token forms, and `creation`,
   `date` and `period` are dates with an optional prefix (`eq`, `ne`, `gt`,
   `lt`, `ge`, `le`, `sa`, `eb` or `ap`). `contenttype` reads
   `content.attachment.contentType` in the system `urn:ietf:bcp:13`, ignoring
-  case; `modality` and `bodysite` read the R5 cross-version extensions
-  `DocumentReference.modality` and `DocumentReference.bodySite` (its
-  `concept`); `period` reads `context.period`. A date without an offset is
+  case; `modality` and `anatomical-region` read the `valueCodeableConcept`
+  of the IHE MADO 1.0.0 extensions `ext-R5-DocumentReference.modality` and
+  `ext-R5-DocumentReference.bodySite`, as MADO's
+  `SearchParameterDocumentReferenceModality` and
+  `SearchParameterDocumentReferenceBodySite` define them; `period` reads
+  `context.period`. The API's own `bodysite` parameter of 9.1.1-ci is gone,
+  and a search that sends it is a `400`. A date without an offset is
   read in UTC. The gateway evaluates each one on every entry it lists,
   its own and the ones it passes through from a member, after it has them:
   repetitions of a parameter must all match, the comma-separated values of
@@ -57,10 +62,10 @@ Authorization: Bearer <token>
   parameter and no value.
 - A member that serves its own documents is asked with `category`,
   `creation`, `date`, `period` and `status` as you sent them, the
-  parameters IHE MHD 4.2.2 ITI-67 defines, so less data travels; its `type`
+  parameters IHE MHD 4.2.3 ITI-67 defines, so less data travels; its `type`
   names the codes your search admits. The gateway still evaluates each one
   on what the member answers, so a member that ignores one changes nothing
-  the list names. `contenttype`, `modality` and `bodysite` are never sent,
+  the list names. `contenttype`, `modality` and `anatomical-region` are never sent,
   since ITI-67 defines none of them.
 - `_format`, when sent, is `json`, `application/json` or
   `application/fhir+json`. Any other parameter or modifier is a `400`.

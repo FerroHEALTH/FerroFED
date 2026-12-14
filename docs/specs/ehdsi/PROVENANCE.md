@@ -8,20 +8,20 @@ URL and the sha256 of its bytes. Never edit a file here: change the pins in
 the script and the pin-set digest in docs/VERSIONS.md, and re-run the script.
 
 - Pin-set digest (sha256 over the sorted `mode  file  url  sha256` lines of
-  the pins): `653ef3161823f668756ad2b5783d29e2329926aeeac4734dee8dd9a841031598`
-- Fetched: 2026-10-29, with the User-Agent `ferrofed-vendor (scripts/vendor)`
+  the pins): `fea448a8ecaac68a07b1f879faa4e209cefbf9a4d4ce47a0615401db8a42cfce`
+- Fetched: 2026-12-14, with the User-Agent `ferrofed-vendor (scripts/vendor)`
 - Artefacts: 4 committed, 2 cache only, 0 needing
   manual retrieval
 - Files in this directory: 4 besides this one, each verbatim as the
   publisher serves it
 - Tree digest (sha256 over the sorted per-file `sha256  path` listing,
-  `PROVENANCE.md` excluded): `808411588cff969914f07faf38e9d94bb03d3ada980e0bd464b4dfdaf71526c9`
+  `PROVENANCE.md` excluded): `fe319fa343adf539d099654d00d62d7280533a78a9b1557f7be94889964537b7`
 - Read by: #488 (the country research into identity resolution,
   localization, consent, addressing and authentication to nodes) and
   #1290 (the re-check of decisions A66 to A72), and the testkit
 
 The FHIR package of the NCPeH API implementation guide at its current
-build, 9.1.1-ci, and three of its rendered pages (the home page, Patient
+build, 10.0.0-ci, and three of its rendered pages (the home page, Patient
 Identification and Document Retrieval), all CC0-1.0; the index of the
 MyHealth@EU FHIR guides, kept in the cache only; and the OpenNCP v10.1.0
 source, the reference NCPeH, pinned by tag and commit and kept in the cache
@@ -30,13 +30,13 @@ build URL serves.
 
 ## Artefacts
 
-### `myhealth.eu.fhir.ncp-api-9.1.1-ci.tgz` (committed)
+### `myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz` (committed)
 
 - Source: <https://build-fhir.ehdsi.eu/ncp-api/package.tgz>
-- Version: 9.1.1-ci (ci-build, draft, 2026-09-08)
-- sha256: `acf655481026decd6395ffc2f66c5b0b7b3316a6aaed9520db0922d727ae8fef`
+- Version: 10.0.0-ci (ci-build, draft, 2026-12-10)
+- sha256: `b93193e2285693d051dcbc39dc433e76c25ca7c78a96a4a9e9b58fc420294f7a`
 - Licence: CC0-1.0: the license of the package manifest and of the ImplementationGuide resource
-- Note: Not on packages.fhir.org; the URL serves the current build (package.json says notForPublication: true), so a new build fails the pin loudly. https://fhir.ehdsi.eu/ncp-api/package.tgz still serves 9.1.0 of 2026-05-05 (sha256 a9284da494a0402758d912791cac8aa17270bfb27983e9e21e1be23b061817ad, read 2026-10-24); 9.1.1-ci adds the study and image retrieval and the vaccination history. Source: https://code.europa.eu/ehdsi/hl7-fhir-ig/ncp-api.
+- Note: Not on packages.fhir.org; the URL serves the current build (package.json says notForPublication: true), so a new build fails the pin loudly. https://fhir.ehdsi.eu/ncp-api/package.tgz still serves 9.1.0 of 2026-05-05 (sha256 a9284da494a0402758d912791cac8aa17270bfb27983e9e21e1be23b061817ad, read 2026-10-24); 9.1.1-ci added the study and image retrieval and the vaccination history; 10.0.0-ci moves the imaging body site and modality to IHE MADO 1.0.0 and adds the Bundle, Immunization and MedicationRequest searches. Source: https://code.europa.eu/ehdsi/hl7-fhir-ig/ncp-api.
 
 ### `fhir-ehdsi-index.html` (cache only, not redistributed)
 
@@ -51,24 +51,24 @@ build URL serves.
 ### `ehdsi-ncp-api-sequence-pat.html` (committed)
 
 - Source: <https://build-fhir.ehdsi.eu/ncp-api/sequence-pat.html>
-- Version: 9.1.1-ci build
-- sha256: `6b9a60172684bdf1c1aed8c047e796c0dc3274dc77e20d4006d00803c9d04077`
+- Version: 10.0.0-ci build
+- sha256: `a2dbe5319d13bcfad47cc61dec2061653ddb649399e3a17deac8b22657d10eed`
 - Licence: CC0-1.0: a page of the implementation guide whose ImplementationGuide resource declares license CC0-1.0
 - Note: The rendered Patient Identification page of the current build; a new build fails the pin loudly.
 
 ### `ehdsi-ncp-api-index.html` (committed)
 
 - Source: <https://build-fhir.ehdsi.eu/ncp-api/index.html>
-- Version: 9.1.1-ci build
-- sha256: `ebf58fcb97a7fdcf26281c4041a6dac39f6f8b843f307612d094c22ce0cbe47c`
+- Version: 10.0.0-ci build
+- sha256: `8b6717715676398ff1fe6af29427f5dd4e262de8341a1d5b0f8bcc775527a3b4`
 - Licence: CC0-1.0: a page of the implementation guide whose ImplementationGuide resource declares license CC0-1.0
 - Note: The rendered home page of the current build, with the guide scope (NCPeH to NCPeH only); a new build fails the pin loudly.
 
 ### `ehdsi-ncp-api-sequence-doc.html` (committed)
 
 - Source: <https://build-fhir.ehdsi.eu/ncp-api/sequence-doc.html>
-- Version: 9.1.1-ci build
-- sha256: `b0e9ccec9df5a9456c271431e2cefeb8423c201ef1587bf331b0cc22940bb4cd`
+- Version: 10.0.0-ci build
+- sha256: `2505024c3f37cccd8d3043a6629e3962d833aba2bcea621c628ca4fb35ee384a`
 - Licence: CC0-1.0: a page of the implementation guide whose ImplementationGuide resource declares license CC0-1.0
 - Note: The rendered Document Retrieval page of the current build, with its implementation pre-requisites; a new build fails the pin loudly.
 

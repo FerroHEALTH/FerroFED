@@ -8,9 +8,9 @@ URL and the sha256 of its bytes. Never edit a file here: change the pins in
 the script and the pin-set digest in docs/VERSIONS.md, and re-run the script.
 
 - Pin-set digest (sha256 over the sorted `mode  file  url  sha256` lines of
-  the pins): `2045b0c214f518834d1882c401e4ad1e88afb005e25d10331da54307818bb766`
-- Fetched: 2026-11-10, with the User-Agent `ferrofed-vendor (scripts/vendor)`
-- Artefacts: 0 committed, 8 cache only, 0 needing
+  the pins): `8f13c0e4bb03cbe86fb7d13495d56b0c975b4bc14447104f0e2b828564fa85ce`
+- Fetched: 2026-12-14, with the User-Agent `ferrofed-vendor (scripts/vendor)`
+- Artefacts: 0 committed, 7 cache only, 0 needing
   manual retrieval
 - Files in this directory: 0 besides this one, each verbatim as the
   publisher serves it
@@ -68,16 +68,6 @@ the cache only, as the closures above are (7 MB).
 - Not redistributed: the script fetches it into `.vendor-cache/fhir-packages-imaging/`, which git
   ignores; this repository carries none of its content.
 - Note: The registry tarball as served, kept in the cache for its size. The DICOM code systems hl7.fhir.eu.imaging 1.0.0-ballot depends on.
-
-### `ihe.iti.mhd-4.2.3.tgz` (cache only, not redistributed)
-
-- Source: <https://packages.fhir.org/ihe.iti.mhd/4.2.3>
-- Version: 4.2.3 (FHIR 4.0.1)
-- sha256: `0a11808dd94c9eac87e4ee56f0f08c2e782f022df9554acf31a3bb64a2624f2e`
-- Licence: CC-BY-4.0: the license of the package manifest
-- Not redistributed: the script fetches it into `.vendor-cache/fhir-packages-imaging/`, which git
-  ignores; this repository carries none of its content.
-- Note: The registry tarball as served, kept in the cache for its size. The version hl7.fhir.eu.imaging 1.0.0-ballot depends on, which meets the 4.2.x of hl7.fhir.eu.health-data-api 1.0.0-ballot.
 
 ### `ihe.iti.pdqm-3.2.0.tgz` (cache only, not redistributed)
 

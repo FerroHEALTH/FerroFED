@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! The document list by the patient's stable id (#1976; MyHealth@EU
-//! national contact point API 9.1.1-ci `patient`): every entry the gateway
+//! national contact point API 10.0.0-ci `patient`): every entry the gateway
 //! writes names the patient by the id the lookup answers, the same in every
 //! answer; with FerroFED's store, `patient=Patient/<id>` lists the patient's
 //! documents (`crate::e2e::face_ids`); without a store the search is refused

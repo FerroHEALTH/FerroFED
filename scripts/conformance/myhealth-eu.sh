@@ -56,7 +56,7 @@ readonly VALIDATION=conformance/myhealth-eu-validation.tsv
 # MyHealth@EU heading, so no label repeats it; the book page names each
 # build (owner decision 2026-11-27: a label within 30 characters).
 readonly BADGES="\
-search	docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-9.1.1-ci.tgz	NCP API	 search
+search	docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz	NCP API	 search
 core	docs/specs/ehdsi-core/myhealth.eu.fhir.core-1.0.1.tgz	Core	
 laboratory	docs/specs/ehdsi-laboratory/myhealth.eu.fhir.laboratory-9.2.0.tgz	Laboratory	
 discharge	docs/specs/ehdsi-hdr/myhealth.eu.fhir.hdr-9.2.0.tgz	HDR	

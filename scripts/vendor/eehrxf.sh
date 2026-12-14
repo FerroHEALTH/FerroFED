@@ -14,14 +14,14 @@
 # are read against: the HL7 Europe EU Health Data API, whose code system
 # codes the priority categories of Article 14(1), the HL7 Europe Imaging
 # Report and Hospital Discharge Report guides, and the MyHealth@EU Master
-# Value Sets Catalogue, and the IHE MHD profile the MyHealth@EU NCPeH API
-# depends on. One corpus per package, each under docs/specs/.
+# Value Sets Catalogue, and the IHE MHD and MADO profiles the MyHealth@EU
+# NCPeH API depends on. One corpus per package, each under docs/specs/.
 # Each package is the FHIR package registry's tarball, pinned by URL and
 # sha256 (scripts/vendor/lib/pinned.sh) and committed whole, so its sha256
 # stays the pin; each corpus row of docs/VERSIONS.md carries its pin-set
 # digest. Every package declares CC0-1.0 in its manifest, except the IHE
-# Pharmacy package, which declares CC-BY-SA-4.0, and IHE MHD, which declares
-# CC-BY-4.0.
+# Pharmacy package, which declares CC-BY-SA-4.0, and IHE MHD and MADO, which
+# declare CC-BY-4.0.
 # The interoperability component itself, eehrxf, is published from
 # FerroHEALTH/FerroBRIDGE (#813), which vendors the versions its own tests
 # read; the gateway keeps every package its testkit, its validator lane and
@@ -163,17 +163,29 @@ version the HL7 Europe Base and Core, Patient Summary and Medication
 Prescription and Dispense guides depend on, committed under CC-BY-SA-4.0,
 which permits verbatim redistribution with attribution." "" "$read_by"
 
-pin commit ihe.iti.mhd-4.2.2.tgz "4.2.2 (FHIR 4.0.1, 2024-05-23)" \
-  "$registry/ihe.iti.mhd/4.2.2" \
-  824061df179f6ade65c29bd79dfc35f00075748fe13054c8505a6e6f3d1cd578 \
+pin commit ihe.iti.mhd-4.2.3.tgz "4.2.3 (FHIR 4.0.1, 2025-10-31)" \
+  "$registry/ihe.iti.mhd/4.2.3" \
+  0a11808dd94c9eac87e4ee56f0f08c2e782f022df9554acf31a3bb64a2624f2e \
   'CC-BY-4.0: the license of the package manifest and of the ImplementationGuide resource' \
-  "$whole The version myhealth.eu.fhir.ncp-api 9.1.1-ci depends on."
+  "$whole The version myhealth.eu.fhir.ncp-api 10.0.0-ci and ihe.rad.mado 1.0.0 depend on."
 pinned_corpus ihe-mhd "IHE MHD FHIR package" \
   "the IHE Mobile access to Health Documents profile ihe.iti.mhd" \
   "The IHE ITI Mobile access to Health Documents profile, canonical
 \`https://profiles.ihe.net/ITI/MHD\`, at the version the MyHealth@EU NCPeH
 API depends on, committed under CC-BY-4.0, which permits verbatim
 redistribution with attribution." "" "$read_by"
+
+pin commit ihe.rad.mado-1.0.0.tgz "1.0.0 (FHIR 4.0.1, 2026-09-03)" \
+  "$registry/ihe.rad.mado/1.0.0" \
+  cea2deb688fa23b82d2ff8935b9ae7e64c59d5782d3e809662178ba1e3d506b7 \
+  'CC-BY-4.0: the license of the package manifest and of the ImplementationGuide resource' \
+  "$whole The version myhealth.eu.fhir.ncp-api 10.0.0-ci depends on, whose DocumentReference-minimal-myhealtheu carries the MADO body site and modality extensions."
+pinned_corpus ihe-mado "IHE MADO FHIR package" \
+  "the IHE Radiology Manifest-based Access to DICOM Imaging Documents profile ihe.rad.mado" \
+  "The IHE Radiology Manifest-based Access to DICOM Imaging Documents
+profile, canonical \`https://profiles.ihe.net/RAD/MADO\`, at the version the
+MyHealth@EU NCPeH API depends on, committed under CC-BY-4.0, which permits
+verbatim redistribution with attribution." "" "$read_by"
 
 read_by_categories=$'#824 (the wire form of the Article 14(1) categories, decision A81,\n  which the access record of ehds-logging writes from FerroHEALTH/FerroAUDIT\n  since #1176), and the eehrxf tests and the testkit'
 
@@ -220,7 +232,7 @@ canonical \`http://hl7.eu/fhir/hdr\`, committed under CC0-1.0." "" "$read_by_cat
 pin commit myhealth.eu.fhir.mvc-package-9.1.0.tgz "9.1.0 (FHIR 4.0.1, 2026-05-08)" \
   "$registry/myhealth.eu.fhir.mvc-package/9.1.0" \
   3f99350f36a2a1ea17b7fde37c39ff766bd5c3bc9a29c6183af1acfd07b78ce1 "$cc0" \
-  "$whole The version MyHealth@EU Core 1.0.1, Laboratory Report 9.2.0, Hospital Discharge Report 9.2.0 and the NCPeH API 9.1.1-ci depend on. Its document type value sets code each MyHealth@EU service by LOINC, with no category code system."
+  "$whole The version MyHealth@EU Core 1.0.1, Laboratory Report 9.2.0, Hospital Discharge Report 9.2.0 and the NCPeH API 10.0.0-ci depend on. Its document type value sets code each MyHealth@EU service by LOINC, with no category code system."
 pin commit myhealth.eu.fhir.mvc-package-10.1.0.tgz "10.1.0, CI build (FHIR 4.0.1, 2026-10-29)" \
   "https://build-fhir.ehdsi.eu/mvc-package/package.tgz" \
   8f42b6d0e3a5bad3517a7fe01025b1112d80b12503a66fa8495f9806a81de0e4 "$cc0" \

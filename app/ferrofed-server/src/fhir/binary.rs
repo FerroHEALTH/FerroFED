@@ -18,7 +18,8 @@
 //! the one it names, and asks the member again by its `ehr_id` alone, as the
 //! list did; the bytes are answered as the member sent them and nothing is
 //! stored. An answer that is no FHIR document `Bundle` whose identifier has
-//! a system and a value (FHIR R4 `bdl-9`) is never served: the member is
+//! a system and a value and whose timestamp is an instant (FHIR R4 `bdl-9`,
+//! `bdl-10`) is never served: the member is
 //! named in `node-error` with `424` (§11.1, §11.3). A token of a document
 //! of another category a member serves itself names its `Binary` by its
 //! logical id, and the read asks that member alone for it, answering its

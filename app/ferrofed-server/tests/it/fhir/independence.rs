@@ -54,7 +54,7 @@ use crate::support::call;
 /// Node A's own document of [`DOCUMENT_A`], the same JSON value written
 /// with no whitespace, so the entry the face writes of it differs and the
 /// data does not.
-const DOCUMENT_A_COMPACT: &[u8] = b"{\"resourceType\":\"Bundle\",\"identifier\":{\"system\":\"urn:ietf:rfc:3986\",\"value\":\"urn:uuid:5a1e0000-0000-4000-8000-00000000000a\"},\"type\":\"document\",\"entry\":[]}";
+const DOCUMENT_A_COMPACT: &[u8] = b"{\"resourceType\":\"Bundle\",\"identifier\":{\"system\":\"urn:ietf:rfc:3986\",\"value\":\"urn:uuid:5a1e0000-0000-4000-8000-00000000000a\"},\"type\":\"document\",\"timestamp\":\"2026-11-20T09:30:00Z\",\"entry\":[]}";
 
 /// The `detail` types that name the data an access reached and how the
 /// record classifies and keeps it, the request's own text left out.

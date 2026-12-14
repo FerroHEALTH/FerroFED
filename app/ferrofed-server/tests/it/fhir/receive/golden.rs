@@ -79,6 +79,10 @@ pub(super) async fn listed(app: Router, code: &str) -> Result<Value, Box<dyn Err
     *url = Value::from("Binary/{token}");
     let date = reference.get_mut("date").ok_or("a list date")?;
     *date = Value::from("{date}");
+    let created = reference
+        .pointer_mut("/content/0/attachment/creation")
+        .ok_or("an attachment creation")?;
+    *created = Value::from("{date}");
     Ok(reference)
 }
 

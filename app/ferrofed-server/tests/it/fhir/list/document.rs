@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! Listed documents by their stable ids (#1977; MyHealth@EU national contact
-//! point API 9.1.1-ci `_id` and the `DocumentReference` read): every entry
+//! point API 10.0.0-ci `_id` and the `DocumentReference` read): every entry
 //! carries an id derived from its holder and the holder's id of it, the same
 //! in every list; `_id` beside the patient selects the entry; with
 //! FerroFED's store, `_id` alone and `GET DocumentReference/{id}` name the

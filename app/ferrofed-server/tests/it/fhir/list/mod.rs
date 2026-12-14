@@ -52,10 +52,10 @@ mod resolution;
 pub(super) const EHR_SYSTEM: &str = "urn:oid:2.999.4.1";
 
 /// Node A's own document, whose whitespace no serialiser would keep.
-pub(crate) const DOCUMENT_A: &[u8] = b"{ \"resourceType\" :\"Bundle\",\n \"identifier\": {\"system\": \"urn:ietf:rfc:3986\", \"value\": \"urn:uuid:5a1e0000-0000-4000-8000-00000000000a\"},\n \"type\": \"document\" , \"entry\":[ ] }\n";
+pub(crate) const DOCUMENT_A: &[u8] = b"{ \"resourceType\" :\"Bundle\",\n \"identifier\": {\"system\": \"urn:ietf:rfc:3986\", \"value\": \"urn:uuid:5a1e0000-0000-4000-8000-00000000000a\"},\n \"type\": \"document\" , \"timestamp\": \"2026-11-20T09:30:00Z\", \"entry\":[ ] }\n";
 
 /// Node B's own document.
-pub(crate) const DOCUMENT_B: &[u8] = b"{\"resourceType\":\"Bundle\",\"identifier\":{\"system\":\"urn:oid:2.999.4.2\",\"value\":\"synthetic-doc-b\"},\"type\":\"document\",\"entry\":[]}";
+pub(crate) const DOCUMENT_B: &[u8] = b"{\"resourceType\":\"Bundle\",\"identifier\":{\"system\":\"urn:oid:2.999.4.2\",\"value\":\"synthetic-doc-b\"},\"type\":\"document\",\"timestamp\":\"2026-11-21T10:00:00+01:00\",\"entry\":[]}";
 
 /// The LOINC token of the patient summary document type, percent-encoded.
 const SUMMARY_TYPE: &str = "http%3A%2F%2Floinc.org%7C60591-5";
@@ -508,11 +508,12 @@ async fn a_search_naming_no_patient_or_another_parameter_is_refused() -> TestRes
     let members = Members::start(fhir_document(DOCUMENT_A), fhir_document(DOCUMENT_B)).await?;
     let dir = tempfile::tempdir()?;
     let app = members.gateway(dir.path(), ("", ""))?;
-    // NOTE: MyHealth@EU NCPeH API 9.1.1-ci CapabilityStatementMyHealthEu; patient is refused without
+    // NOTE: MyHealth@EU NCPeH API 10.0.0-ci CapabilityStatementMyHealthEu; patient is refused without
     // a store, and so is a parameter the API does not name (conformance/myhealth-eu-search.tsv).
     let refused = [
         "patient=Patient%2Fsynthetic",
         "relatesto=DocumentReference%2Fsynthetic",
+        "bodysite=72696002",
     ]
     .map(|parameter| format!("patient.identifier=urn%3Aoid%3A2.999.1%7C{PATIENT}&{parameter}"));
     for query in [
@@ -684,7 +685,7 @@ async fn the_capability_statement_declares_the_document_search() -> TestResult {
             "contenttype",
             "status",
             "modality",
-            "bodysite",
+            "anatomical-region",
             "creation",
             "date",
             "period"
