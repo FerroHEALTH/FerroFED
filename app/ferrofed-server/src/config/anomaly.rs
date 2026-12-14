@@ -20,6 +20,14 @@
 //! and a `window`; a rule left out is not counted. A threshold or a window
 //! of zero is refused.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use ferrohealth_config::units;
 use std::num::NonZeroU32;
 use std::time::Duration;

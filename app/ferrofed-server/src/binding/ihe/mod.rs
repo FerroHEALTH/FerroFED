@@ -129,7 +129,8 @@ impl Binding for Ihe {
             return Ok(None);
         };
         let resolver = pixm::resolver(section, &settings.audit, snapshot)?;
-        let localizer: Arc<dyn Localizer> = resolver.clone();
+        let localizer: Arc<dyn Localizer> =
+            Arc::<ferrofed_identity::ihe::pixm::PixmResolver>::clone(&resolver);
         let resolver: Arc<dyn Resolver> = resolver;
         Ok(Some(ResolverSeam {
             resolver,

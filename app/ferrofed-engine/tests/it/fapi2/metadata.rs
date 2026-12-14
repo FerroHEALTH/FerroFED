@@ -359,6 +359,10 @@ async fn an_answer_that_is_no_metadata_document_is_refused() -> TestResult {
 /// that names no target cannot load (FAPI 2.0 §5.4.1, §5.3.3.1; RFC 8707
 /// §2).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_grant_outside_the_profile_cannot_be_built() -> TestResult {
     let server = AuthorizationServer::start(CLIENT_ID, Some(300)).await;
     let refused = |grant: Result<ClientCredentials, Box<dyn Error>>,

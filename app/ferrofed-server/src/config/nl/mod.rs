@@ -17,6 +17,14 @@
 //! credentials from them. No specification governs the grouping: our own
 //! design.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 pub mod mitz;
 pub mod nuts;
 pub mod nvi;

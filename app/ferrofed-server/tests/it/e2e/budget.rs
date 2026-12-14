@@ -289,6 +289,10 @@ pub(super) fn warm(seen: &[Cost]) -> Result<Cost, Box<dyn Error>> {
     clippy::print_stdout,
     reason = "the report is what CI prints, and the budgets are set from it"
 )]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 pub(super) fn judge(rows: &[(String, Cost, Cost)]) -> TestResult {
     let mut report = String::from("path         allocations (budget)   store calls (budget)\n");
     let mut over = Vec::new();

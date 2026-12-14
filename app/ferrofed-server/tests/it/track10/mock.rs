@@ -184,6 +184,10 @@ const PANIC_CASE: &str =
 
 // conformance: CP-26 track-10
 #[tokio::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 async fn a_panicking_handler_holding_the_identifier_leaves_it_on_neither_stderr_nor_the_log()
 -> TestResult {
     if let Some(log) = std::env::var_os(PANIC_CHILD_LOG) {

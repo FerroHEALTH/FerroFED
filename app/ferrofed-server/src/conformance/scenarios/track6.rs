@@ -156,6 +156,10 @@ pub async fn unrouted_write<G: Gateway>(gateway: &G, ehr_id: &str) -> Result<(),
 /// # Errors
 ///
 /// Returns [`Failure`] naming the first expectation that did not hold.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 pub async fn write_nowhere<G: Gateway>(gateway: &G) -> Result<(), Failure> {
     unrouted_write(gateway, &Uuid::new_v4().to_string()).await
 }

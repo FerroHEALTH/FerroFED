@@ -259,6 +259,10 @@ fn unfound(headless: Headless) -> Response {
 /// identity binding describes in `header`: the `Patient` when the patient
 /// resolved at a member, and an `outcome` entry for each member the resolver
 /// could not answer for, with the access it records.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 fn found(
     federation: &Federation,
     gathered: &Gathered,

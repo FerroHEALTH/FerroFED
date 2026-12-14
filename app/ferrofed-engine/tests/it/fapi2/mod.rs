@@ -146,6 +146,10 @@ fn provider(grant: ClientCredentials) -> Result<Arc<UpstreamToken>, Box<dyn Erro
 /// The onward lane of `grant` at `server`'s issuer, which signs the
 /// exchanged tokens, the gateway named as the actor and [`RESOURCE`] the
 /// target.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn exchange(
     server: &AuthorizationServer,
     grant: ClientCredentials,

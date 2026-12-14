@@ -36,6 +36,10 @@ const PAGES: [(&str, &str); 18] = [
 ];
 
 #[tokio::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 async fn every_page_answers_whole_with_its_words_and_the_security_headers()
 -> Result<(), Box<dyn Error>> {
     let gateway = gateway().await?;

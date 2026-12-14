@@ -73,6 +73,10 @@ use crate::fhir_wire::fhir_json;
 pub(super) type Listed = (Vec<(String, Match)>, Vec<(String, OperationOutcome)>);
 
 /// A fresh `urn:uuid:` URN, the `fullUrl` of a list entry.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 pub(super) fn minted_urn() -> String {
     format!("urn:uuid:{}", uuid::Uuid::new_v4())
 }

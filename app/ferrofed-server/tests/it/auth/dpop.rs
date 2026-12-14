@@ -32,6 +32,10 @@ pub(crate) fn proving() -> Result<AuthSettings, url::ParseError> {
 /// `request` as `holder` sends it: a token bound to its key in the `DPoP`
 /// scheme, and `proof`, or a fresh proof of the request's method and path
 /// at [`EXTERNAL`] when none is given; and the proof it carries.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn bound(
     holder: &Holder,
     mut request: http::Request<axum::body::Body>,

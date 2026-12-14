@@ -52,6 +52,10 @@ pub(crate) const TOKEN_EXCHANGE: &str =
 pub(crate) const OWN_TOKEN: &str = "synthetic-gateway-own-token";
 
 /// An authorization server refusing every exchange with `invalid_grant`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) async fn refusing() -> Server {
     let server = Server::start().await;
     Mock::given(method("POST"))
@@ -74,6 +78,10 @@ fn federation_lane(server: &Server, exchanges_from: &str) -> Result<Lane, Box<dy
 /// The lane of a `federation` issuer at `server`, trusted to map the callers
 /// of `exchanges_from`, carrying `organisations`, whose route carries the
 /// correlation claim `correlation` when one is given.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) fn lane_of(
     server: &Server,
     exchanges_from: &str,
@@ -121,6 +129,10 @@ pub(crate) fn lane_of(
 
 /// The conveyance of a caller of `kind` whose verified token `ferrohealth-smart`
 /// read from [`UPSTREAM`].
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn conveyance_of(kind: CallerKind) -> Result<Conveyance, Box<dyn Error>> {
     let mut claims = serde_json::Map::new();
     claims.insert("iss".to_owned(), UPSTREAM.into());

@@ -32,6 +32,10 @@ const REALM: &str = "ferrofed-pmir";
 
 /// `POST {base}{pmir.path}`: one ITI-93 message, applied to the resolution
 /// bindings when it is authenticated and holds to the PMIR profiles.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 pub async fn feed<H: FeedHost>(
     State(state): State<Arc<H>>,
     Extension(trust): Extension<Arc<Trust>>,

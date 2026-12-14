@@ -40,6 +40,10 @@ struct MlDsaIssuer {
 
 impl MlDsaIssuer {
     /// A fresh issuer, its JWK Set written to a file of its own.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn new() -> Result<Self, Box<dyn Error>> {
         let private = PrivateKey::from_pem(MlDsa::MlDsa65.pem()?.as_bytes())?;
         let key = SigningKey::new(private, Algorithm::MlDsa65)?;
@@ -60,6 +64,10 @@ impl MlDsaIssuer {
     }
 
     /// A token over the suite's default claims, bound to `jkt` when given.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn mint(&self, jkt: Option<&str>) -> Result<String, Box<dyn Error>> {
         let mut minted = claims();
         minted.cnf = jkt.map(|jkt| json!({ "jkt": jkt }));

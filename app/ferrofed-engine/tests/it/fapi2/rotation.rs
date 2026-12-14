@@ -139,6 +139,10 @@ async fn a_previous_client_key_that_is_the_current_one_or_no_es256_key_is_refuse
 /// A grant authenticated by mutual TLS with no client key publishes no key,
 /// and a previous client key has no rotation to overlap there (RFC 8705 §2).
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_grant_with_no_client_key_publishes_none_and_takes_no_previous_one() -> TestResult {
     let key = client_key()?;
     let server = server(&key).await?;

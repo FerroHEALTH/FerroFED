@@ -15,6 +15,14 @@
 //! and the countries beside the Member States its professionals may come
 //! from. No specification governs the keys: our own design.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use ferrohealth_secret::secret_url::SecretUrl;
 use std::collections::BTreeSet;
 

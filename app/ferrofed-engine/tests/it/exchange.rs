@@ -167,6 +167,10 @@ pub(crate) fn section(
 
 /// The onward lane of `grant` at `endpoint`, its own requests under
 /// `grant`'s client-credentials token.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn lane(endpoint: &TokenEndpoint, grant: ClientCredentials) -> Result<Arc<Lane>, Box<dyn Error>> {
     let gateway = UpstreamToken::provider(grant.clone())?;
     let resolved = section(endpoint, serde_json::json!({}))?.resolve(grant)?;
@@ -552,6 +556,10 @@ async fn an_operation_no_scope_covers_is_never_exchanged() -> TestResult {
 /// node (RFC 8707 §2).
 // conformance: CP-17
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_exchange_naming_no_resource_is_never_sent() -> TestResult {
     let keys = keys()?;
     let endpoint = endpoint(&keys).await?;

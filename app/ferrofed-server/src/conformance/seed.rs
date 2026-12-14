@@ -425,6 +425,10 @@ async fn resolve(
 /// be probed for at the second holding member, or the first when one holds,
 /// one a write to is refused at the first, and one with a composition whose
 /// version a versioned write names, at the first.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 async fn spares(
     writer: &mut Writer<'_>,
     held: &[(String, String)],

@@ -291,6 +291,10 @@ impl Drop for CapturingProxy {
 ///
 /// A connection that arrives while the fault is [`Fault::Refuse`] is closed
 /// before a byte is read; one that is already open is closed by its handler.
+#[expect(
+    clippy::infinite_loop,
+    reason = "the listener accepts until its task is dropped, and an async fn cannot return `!`"
+)]
 async fn accept_loop(listener: TcpListener, shared: Arc<Shared>) {
     loop {
         let Ok((stream, _)) = listener.accept().await else {

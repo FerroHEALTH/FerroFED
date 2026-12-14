@@ -81,6 +81,10 @@ pub struct OutboundId(Uuid);
 impl OutboundId {
     /// Mints a fresh id: a random version 4 UUID.
     #[must_use]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a correlation id is non-key randomness, a random version 4 UUID like the server stack's"
+    )]
     pub fn mint() -> Self {
         Self(Uuid::new_v4())
     }

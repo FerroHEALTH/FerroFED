@@ -288,6 +288,14 @@ struct OnwardClaims<'a> {
 
 /// A fresh exchanged access token: an unsigned JWT stating `claims`, the
 /// client named as the actor, issued now.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a fixture id is non-key randomness, a random version 4 UUID"
+)]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn onward_token(claims: &OnwardClaims<'_>) -> String {
     let iat = jiff::Timestamp::now().as_second();
     let exp = iat.saturating_add(i64::try_from(claims.lifetime).unwrap_or(i64::MAX));
@@ -312,6 +320,10 @@ fn onward_token(claims: &OnwardClaims<'_>) -> String {
 /// `thumbprint`, a JWT whose `cnf` claim names it (RFC 8705 §3.1). The
 /// harness signs nothing; the client reads the claim and the node matches
 /// the token whole.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a fixture id is non-key randomness, a random version 4 UUID"
+)]
 fn issued_token(thumbprint: Option<&str>) -> String {
     let jti = uuid::Uuid::new_v4().simple().to_string();
     let Some(thumbprint) = thumbprint else {

@@ -119,6 +119,10 @@ pub fn template() -> Result<Written, Box<dyn Error>> {
 /// A synthetic `collection` of one `DiagnosticReportEuImaging` with each
 /// element the shipped imaging mapping carries, the study it names and the
 /// department that performed it.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn collection() -> String {
     serde_json::json!({
         "resourceType": "Bundle",

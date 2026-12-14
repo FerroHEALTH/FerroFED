@@ -288,7 +288,7 @@ impl Conveyance {
             aud: endpoint.as_str(),
             iat,
             exp: iat.saturating_add(lifetime),
-            jti: uuid::Uuid::new_v4().to_string(),
+            jti: jti(),
             sub: iss,
             iss_upstream: None,
             verified_by: None,
@@ -364,6 +364,15 @@ impl Conveyance {
         }
         carried
     }
+}
+
+/// A fresh assertion id: random, so no two assertions share one.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a jti is non-key randomness, a random version 4 UUID"
+)]
+fn jti() -> String {
+    uuid::Uuid::new_v4().to_string()
 }
 
 #[cfg(test)]

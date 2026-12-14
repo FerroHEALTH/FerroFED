@@ -65,6 +65,10 @@ fn answer(active: bool, audience: &str, exp: i64) -> String {
 /// An issuer whose metadata names it, answering `status` with `body` at its
 /// introspection endpoint to the gateway's authenticated call about
 /// [`OPAQUE`], the issuer `body` names being this one.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn endpoint(status: u16, body: String) -> Server {
     let server = Server::start().await;
     let metadata = serde_json::json!({

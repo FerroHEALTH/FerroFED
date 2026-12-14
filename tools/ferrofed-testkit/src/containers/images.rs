@@ -128,6 +128,10 @@ pub const POSTGRES_RELEASE: &str = "FERROFED_E2E_POSTGRES";
 ///
 /// Returns [`HarnessError::PostgresRelease`] when the variable holds
 /// anything but `18` or `19`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 pub fn store_postgres() -> Result<PinnedImage, HarnessError> {
     match std::env::var(POSTGRES_RELEASE) {
         Err(std::env::VarError::NotPresent) => Ok(POSTGRES),

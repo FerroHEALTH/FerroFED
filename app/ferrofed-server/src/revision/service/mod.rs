@@ -555,6 +555,10 @@ impl Revisions {
     }
 
     /// Records that this replica runs revision `id`.
+    #[expect(
+        clippy::same_name_method,
+        reason = "the inherent method is the type's own API, and the trait implementation forwards to it so a caller can hold the type behind the trait"
+    )]
     pub fn ran(&self, id: RevisionId) {
         *self.replica.lock().unwrap_or_else(PoisonError::into_inner) = Replica {
             running: Some(id),

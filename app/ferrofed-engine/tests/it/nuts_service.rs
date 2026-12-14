@@ -161,7 +161,7 @@ async fn the_pseudonym_reaches_neither_the_authorization_server_nor_a_proof() ->
 async fn the_token_is_cached_and_replaced_as_it_nears_its_end() -> TestResult {
     let setup = setup().await?;
     let clock = ManualClock::new();
-    let (_nvi, client) = service(&setup, clock.clone()).await?;
+    let (_nvi, client) = service(&setup, Arc::<ManualClock>::clone(&clock)).await?;
 
     client.localize(&patient()?, PROMPT).await?;
     client.localize(&patient()?, PROMPT).await?;

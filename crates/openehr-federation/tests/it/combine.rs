@@ -361,6 +361,10 @@ fn refusals(merged: &Merged) -> Vec<(&str, Disagreement)> {
 
 // conformance: CP-10 CP-32
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_value_of_the_wrong_kind_refuses_its_node_and_leaves_no_row() {
     let quantity = json!({"_type": "DV_QUANTITY", "magnitude": 72.0, "units": "kg"});
     let cases = [

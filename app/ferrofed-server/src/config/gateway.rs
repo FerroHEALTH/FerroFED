@@ -7,6 +7,14 @@
 //! bindings may take to stop. No specification governs the configuration:
 //! our own design.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use ferrohealth_config::units;
 use std::num::NonZeroU64;
 
@@ -78,6 +86,10 @@ impl Gateway {
     /// # Errors
     ///
     /// [`ServerFault::Replica`] for a configured name that is no replica name.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the host name is the platform's own, read as the replica's name when none is configured"
+    )]
     pub fn resolve_replica(&self) -> Result<Replica, Error> {
         self.replica_or_host(std::env::var(HOST_NAME_ENV).ok().as_deref())
     }

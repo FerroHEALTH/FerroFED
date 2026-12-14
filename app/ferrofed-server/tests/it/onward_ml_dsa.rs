@@ -109,6 +109,10 @@ fn field(form: &[u8], name: &str) -> Option<String> {
 /// and node A receives the token issued.
 // conformance: CP-17
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn an_ml_dsa_client_key_signs_its_assertion_and_is_published() -> TestResult {
     let token_server = Server::start().await;
     Mock::given(method("POST"))

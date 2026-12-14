@@ -25,6 +25,10 @@ use crate::journeys::stack::Stack;
 
 /// Makes the window `width` CSS pixels wide (the Chrome `DevTools`
 /// Protocol, `Emulation.setDeviceMetricsOverride`).
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn wide(browser: &Browser, width: u32) -> Result<(), Box<dyn Error>> {
     browser
         .driver()
@@ -263,6 +267,10 @@ async fn from_top(
 }
 
 #[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn shift_tab_never_leaves_the_focus_under_the_top_bar() -> Result<(), Box<dyn Error>> {
     if !journeys_enabled() {
         return Ok(());

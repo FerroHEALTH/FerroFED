@@ -13,6 +13,14 @@
 //! `[trust.purpose_of_use]` sets the §13.4 rule. No specification governs
 //! the keys: our own design.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use ferrofed_identity::role::patient::IdentifierNamespace;
 use ferrofed_registry::id::EndpointId;
 use ferrohealth_secret::secret_url::SecretUrl;

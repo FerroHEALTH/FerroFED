@@ -146,7 +146,7 @@ async fn each_discovery_reaches_the_repository_as_one_iti_20_message() -> TestRe
     let repository = AuditRepository::start().await?;
     let audit = Arc::new(recorder(&repository, Spool::in_memory(ROOMY))?);
     let stub = RespondingGateway::answering(holds(COMMUNITY_A)).await;
-    let localizer = localizer(&[&stub])?.audited(audit.clone());
+    let localizer = localizer(&[&stub])?.audited(Arc::<RepositoryAudit>::clone(&audit));
 
     match localize(&localizer).await? {
         Localization::Candidates(named) => assert_eq!(BTreeSet::from([node("node-a")?]), named),
@@ -184,7 +184,7 @@ async fn a_stopped_recorder_closes_its_connection_and_its_last_message_arrives()
     let repository = AuditRepository::start().await?;
     let audit = Arc::new(recorder(&repository, Spool::in_memory(ROOMY))?);
     let stub = RespondingGateway::answering(holds(COMMUNITY_A)).await;
-    let localizer = localizer(&[&stub])?.audited(audit.clone());
+    let localizer = localizer(&[&stub])?.audited(Arc::<RepositoryAudit>::clone(&audit));
     for _ in 0..2 {
         assert!(matches!(
             localize(&localizer).await?,
@@ -214,7 +214,7 @@ async fn a_discovery_made_for_a_caller_names_them_as_its_human_requestor() -> Te
     let repository = AuditRepository::start().await?;
     let audit = Arc::new(recorder(&repository, Spool::in_memory(ROOMY))?);
     let stub = RespondingGateway::answering(holds(COMMUNITY_A)).await;
-    let localizer = localizer(&[&stub])?.audited(audit.clone());
+    let localizer = localizer(&[&stub])?.audited(Arc::<RepositoryAudit>::clone(&audit));
     let answer = localizer
         .localize(
             &crate::xcpd::patient()?,
@@ -248,7 +248,7 @@ async fn a_repository_that_is_down_delays_delivery_and_fails_nothing() -> TestRe
     let spool = Spool::open(&directory.path().join("spool"), ROOMY)?;
     let audit = Arc::new(recorder(&repository, spool)?);
     let stub = RespondingGateway::answering(holds(COMMUNITY_A)).await;
-    let localizer = localizer(&[&stub])?.audited(audit.clone());
+    let localizer = localizer(&[&stub])?.audited(Arc::<RepositoryAudit>::clone(&audit));
 
     for _ in 0..3 {
         assert!(
@@ -286,7 +286,7 @@ async fn a_repository_that_hangs_in_the_handshake_is_given_up_and_retried() -> T
     repository.set_stalled(true);
     let audit = Arc::new(recorder(&repository, Spool::in_memory(ROOMY))?);
     let stub = RespondingGateway::answering(holds(COMMUNITY_A)).await;
-    let localizer = localizer(&[&stub])?.audited(audit.clone());
+    let localizer = localizer(&[&stub])?.audited(Arc::<RepositoryAudit>::clone(&audit));
 
     let asked = std::time::Instant::now();
     assert!(matches!(

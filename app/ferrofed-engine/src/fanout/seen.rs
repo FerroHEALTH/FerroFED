@@ -98,6 +98,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_uid_as_text_as_an_object_and_as_an_rm_objects_uid_are_each_seen() {
         let rows = vec![
             vec![json!(CREATED_AT_A)],
@@ -117,6 +121,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn other_cells_and_nested_references_are_not_seen() {
         let rows = vec![vec![
             json!(null),

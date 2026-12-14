@@ -206,6 +206,10 @@ pub(super) fn mint_own(
 /// naming the document at `endpoint` of the member `chosen`, of `category`
 /// in `profile`, written from the composition `composition` when it is one
 /// the gateway writes, or the member's `Binary` of the id `binary`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 fn signed(
     (fhir, caller): (&FhirSettings, &Caller),
     (endpoint, chosen): (&EndpointId, &Chosen),

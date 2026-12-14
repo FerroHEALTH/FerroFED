@@ -146,6 +146,10 @@ async fn an_unreachable_key_set_is_503() -> TestResult {
 /// CP-17, inbound half: a key set answered with an error is a `503`.
 // conformance: CP-17
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_key_set_answered_with_an_error_is_503() -> TestResult {
     let keys = Server::start().await;
     let issuer = Issuer::new(keys.uri())?;
@@ -224,6 +228,10 @@ fn resolved(
 /// them its metadata cannot be read and its tokens are a `503` (#1929).
 // conformance: CP-17
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn auth_tls_trust_roots_reach_an_issuer_behind_a_private_ca() -> TestResult {
     let keys = Server::start().await;
     let front = MutualTls::open(&keys.uri(), &[])?;

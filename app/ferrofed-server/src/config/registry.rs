@@ -14,6 +14,14 @@
 //!
 //! [`RegistrySnapshot::with_console`]: ferrofed_registry::snapshot::RegistrySnapshot::with_console
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use std::path::PathBuf;
 
 use ferrofed_operator_api::console::ConsoleMember;

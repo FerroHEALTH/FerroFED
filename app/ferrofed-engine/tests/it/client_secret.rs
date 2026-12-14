@@ -170,7 +170,7 @@ async fn the_token_is_refreshed_before_it_expires() -> TestResult {
     let clock = ManualClock::new();
     let provider = provider(
         grant(&endpoint, ClientAuth::ClientSecretBasic)?,
-        clock.clone(),
+        Arc::<ManualClock>::clone(&clock),
     )?;
     let first = provider.credentials().await?;
     let cached = provider.credentials().await?;
@@ -221,6 +221,10 @@ fn the_provider_names_its_client_and_never_its_secret() -> TestResult {
 /// grammar alone, one space apart, as an identity service's authorization
 /// server defines its scopes (IHE IUA ITI-71 §3.71.4.1.3).
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_scope_is_held_to_the_scope_token_grammar_alone() -> TestResult {
     let resolve = |scope: &str| {
         serde_json::from_value::<OauthSection>(serde_json::json!({

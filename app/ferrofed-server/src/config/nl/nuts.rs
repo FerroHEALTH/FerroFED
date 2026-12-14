@@ -12,6 +12,14 @@
 //! with its `did:web` key, and binds the token with `DPoP` (Nuts RFC021). No
 //! specification governs the shape of the table: our own design.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use std::path::PathBuf;
 use std::sync::Arc;
 

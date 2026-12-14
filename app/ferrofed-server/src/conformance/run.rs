@@ -115,6 +115,10 @@ pub enum RunError {
 /// built, a node refuses a seed write, or the report
 /// cannot be written. A scenario that fails is in the report, never an
 /// error.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 pub async fn run(settings: &Settings, options: RunOptions) -> Result<Summary, RunError> {
     let data = SeedData::read(&options.seed_data)?;
     let mut cleartext = Vec::new();

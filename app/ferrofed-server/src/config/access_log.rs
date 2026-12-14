@@ -83,6 +83,14 @@
 //! deliver; above it, or at `0`, the record states the query's scope (Art
 //! 9(1); no specification governs the bound: our own design).
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use std::collections::BTreeMap;
 
 use ehds_logging::emergency::EmergencyPurposes;

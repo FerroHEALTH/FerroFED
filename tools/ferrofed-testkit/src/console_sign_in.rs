@@ -88,6 +88,10 @@ impl Provider {
     /// # Errors
     ///
     /// Returns the error of a sign-in the relying party refuses.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     pub async fn sign_in(
         &self,
         party: &RelyingParty,

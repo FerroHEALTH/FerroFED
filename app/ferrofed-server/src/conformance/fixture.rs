@@ -105,6 +105,10 @@ impl SyntheticPatient {
     /// Returns a patient in the same namespace that no cross-reference
     /// knows: [`UNKNOWN_PREFIX`] and the 32 hex digits of a random UUID.
     #[must_use]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a random version 4 UUID here is non-key randomness"
+    )]
     pub fn unknown_beside(&self) -> Self {
         Self {
             namespace: self.namespace.clone(),

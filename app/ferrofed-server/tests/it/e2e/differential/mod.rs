@@ -511,6 +511,10 @@ fn reference_settings() -> String {
 }
 
 /// Returns the directory the report is written to.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 fn report_dir() -> PathBuf {
     std::env::var_os("FERROFED_DIFFERENTIAL_DIR").map_or_else(
         || {

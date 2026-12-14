@@ -119,6 +119,10 @@ fn organisation_conveyance(correlated: bool, opaque: bool) -> Result<Conveyance,
 
 /// The organisation token the onward issuer issues, carrying the
 /// correlation claim when `correlated`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn issued(correlated: bool) -> Result<String, Box<dyn Error>> {
     let now = now();
     let mut claims = serde_json::json!({
@@ -134,6 +138,10 @@ fn issued(correlated: bool) -> Result<String, Box<dyn Error>> {
 }
 
 /// An authorization server issuing `token` for every exchange.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn issuing(token: &str) -> Server {
     let server = Server::start().await;
     Mock::given(method("POST"))

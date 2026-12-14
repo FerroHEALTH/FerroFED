@@ -83,6 +83,10 @@ impl Grant for Shared {
         true
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a fixture id is non-key randomness, a random version 4 UUID"
+    )]
     fn answer(
         &self,
         ledger: &mut Ledger,

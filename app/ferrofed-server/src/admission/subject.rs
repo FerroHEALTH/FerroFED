@@ -46,6 +46,10 @@ pub struct SyntheticSubject {
 impl SyntheticSubject {
     /// Mints a subject no earlier run and no real patient has.
     #[must_use]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a synthetic subject is fully random by design, so it matches no patient"
+    )]
     pub fn fresh() -> Self {
         Self {
             value: SecretString::from(format!("{VALUE_PREFIX}{}", Uuid::new_v4().simple())),

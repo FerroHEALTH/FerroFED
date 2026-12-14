@@ -408,7 +408,7 @@ async fn each_exchange_is_audited_and_one_whose_record_is_refused_fails() -> Tes
         ),
     ] {
         let kept = Arc::new(Recorder::default());
-        let recorder: Arc<dyn AuditRecorder> = kept.clone();
+        let recorder: Arc<dyn AuditRecorder> = Arc::<Recorder>::clone(&kept);
         let answer = step(&pdqm_stub::base_url(&supplier), transaction)
             .audited(&recorder)
             .identify(&client_patient(), &OnBehalfOf::Gateway, soon())

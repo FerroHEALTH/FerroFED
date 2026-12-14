@@ -453,6 +453,10 @@ fn dotted(prefix: &str, key: &str) -> String {
 /// # Errors
 ///
 /// [`SectionFault::Write`] when the file cannot be created or written.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 pub fn write_secret(
     dir: &Path,
     (resource, key): (&Resource, &str),

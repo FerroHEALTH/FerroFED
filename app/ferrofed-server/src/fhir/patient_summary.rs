@@ -202,6 +202,10 @@ pub(super) fn unheaded_outcome(unheaded: Unheaded, what: &str) -> Response {
 
 /// The document `gathered` makes about the patient the identity binding
 /// describes in `header`, answered with the access it records.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 pub(super) async fn document(
     federation: &crate::federation::Federation,
     fhir: &FhirSettings,

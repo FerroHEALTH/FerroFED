@@ -26,6 +26,10 @@ pub const DEFAULT_FINDINGS_DIR: &str = "target/conformance/node-profile";
 /// [`FINDINGS_DIR_VARIABLE`] names, else [`DEFAULT_FINDINGS_DIR`] under the
 /// workspace root.
 #[must_use]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 pub fn findings_dir() -> PathBuf {
     std::env::var_os(FINDINGS_DIR_VARIABLE).map_or_else(
         || {

@@ -227,6 +227,10 @@ struct ContentSize {
 }
 
 /// Lays the page out in a window `height` CSS pixels tall at `width`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn window(browser: &Browser, width: Width, height: u32) -> Result<(), Box<dyn Error>> {
     browser
         .driver()
@@ -253,6 +257,10 @@ fn output(image: &str, theme: Theme, width: Width) -> PathBuf {
 /// Has the browser report `theme` as the system's colour scheme, so the
 /// form controls the browser draws match the page, and ask for reduced
 /// motion, so a control that just turned enabled is drawn at rest.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn scheme(browser: &Browser, theme: Theme) -> Result<(), Box<dyn Error>> {
     browser
         .driver()
@@ -284,6 +292,10 @@ async fn settled(browser: &Browser) -> Result<(), Box<dyn Error>> {
 
 /// The height of the page's content, in whole CSS pixels from [`HEIGHT`] to
 /// [`TALLEST`].
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 pub(crate) async fn content_height(browser: &Browser) -> Result<u32, Box<dyn Error>> {
     let metrics = browser
         .driver()
@@ -314,6 +326,10 @@ struct Document {
 
 /// Scrolls a signed-in page back to its top, where its skip link sits: a
 /// query run moves the focus to its answer and scrolls the page there.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn to_top(browser: &Browser) -> Result<(), Box<dyn Error>> {
     let cdp = browser.driver().cdp();
     let document: Document =
@@ -440,6 +456,10 @@ async fn every_page(
 }
 
 #[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 async fn the_book_shows_every_console_page_in_light_and_dark() -> Result<(), Box<dyn Error>> {
     if !std::env::var(SCREENSHOTS_GATE).is_ok_and(|value| value == "1") {
         return Ok(());

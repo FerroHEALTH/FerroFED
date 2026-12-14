@@ -268,6 +268,10 @@ fn listed_none(fhir: &FhirSettings, read: &SearchRequest) -> Response {
 
 /// The page `read` asks for of what `answered` holds, naming every member
 /// of `silent`, on the face `fhir`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a random version 4 UUID here is non-key randomness"
+)]
 fn written(
     fhir: &FhirSettings,
     read: &SearchRequest,

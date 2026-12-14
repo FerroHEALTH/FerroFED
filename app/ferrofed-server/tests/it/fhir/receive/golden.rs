@@ -84,6 +84,10 @@ pub(super) async fn listed(app: Router, code: &str) -> Result<Value, Box<dyn Err
 
 /// Holds `entry` to the golden copy `name`, or writes it when
 /// `FERROFED_GOLDEN_WRITE` is `1`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 pub(super) fn golden(name: &str, entry: &Value) -> Result<(), Box<dyn Error>> {
     let path = directory().join(format!("{name}.json"));
     let written = format!("{}\n", serde_json::to_string_pretty(entry)?);

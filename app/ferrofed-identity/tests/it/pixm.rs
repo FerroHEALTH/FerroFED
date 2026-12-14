@@ -448,6 +448,10 @@ async fn a_namespace_with_no_pix_domain_asks_nobody() {
 struct Issuing(AtomicUsize);
 
 impl Respond for Issuing {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn respond(&self, _request: &Request) -> ResponseTemplate {
         let issued = self.0.fetch_add(1, Ordering::SeqCst) + 1;
         ResponseTemplate::new(200).set_body_json(serde_json::json!({

@@ -5,6 +5,14 @@
 //! them (§12b.1), validated once and read unchanged by every query that took
 //! it.
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
