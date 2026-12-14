@@ -253,6 +253,7 @@ max_concurrent_requests = 512 # one more at once answers 503 overloaded; see Ove
 retry_after = "1s"             # the Retry-After of that 503, in whole seconds
 compression = true            # gzip or brotli for a client that accepts it; false leaves every answer as written
 compression_min_size = "1KiB"  # an answer shorter than this is never compressed
+compression_level = 3          # 1 (fastest) to 9 (smallest); a level outside that range refuses the start
 
 # A per-caller rate, off unless set; see Overload protection.
 [server.caller_rate]

@@ -128,6 +128,9 @@ pub(super) const RESTART_KEYS: &[RestartKey] = &[
     ("server.compression", |boot, fresh| {
         boot.server.compression != fresh.server.compression
     }),
+    ("server.compression_level", |boot, fresh| {
+        boot.server.compression_level != fresh.server.compression_level
+    }),
     ("server.overload", |boot, fresh| {
         boot.server.overload != fresh.server.overload
     }),

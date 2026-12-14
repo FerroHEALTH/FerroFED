@@ -201,6 +201,7 @@ pub(crate) fn settings() -> ServerSettings {
         tls: None,
         replica: ferrofed_registry::replica::Replica::default(),
         compression: None,
+        compression_level: ferrohealth_server::section::CompressionLevel::default(),
     }
 }
 

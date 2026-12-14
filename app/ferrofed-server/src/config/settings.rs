@@ -285,6 +285,9 @@ pub struct ServerSettings {
     /// The smallest response body the listener compresses, when
     /// `server.compression` is on.
     pub compression: Option<u64>,
+    /// The level gzip and Brotli compress a response at,
+    /// `server.compression_level`.
+    pub compression_level: ferrohealth_server::section::CompressionLevel,
 }
 
 impl ServerSettings {
@@ -341,6 +344,7 @@ impl ServerSettings {
             caller_rate: None,
             compression: self.compression.is_some(),
             compression_min_size: size(self.compression.unwrap_or(1024)),
+            compression_level: self.compression_level,
         }
     }
 }

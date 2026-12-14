@@ -134,6 +134,7 @@ impl Config {
                 tls: crate::config::server::resolve_server_tls(&self.server)?,
                 replica: self.gateway.resolve_replica()?,
                 compression: crate::config::server::compression(&self.server),
+                compression_level: self.server.compression_level,
             },
             telemetry,
             registry_document: self.registry.document.clone(),
