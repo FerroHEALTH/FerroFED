@@ -487,6 +487,10 @@ mod tests {
         clippy::panic_in_result_fn,
         reason = "a test asserts, and returns its setup errors"
     )]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the parent test names the peer's port through the child process's environment"
+    )]
     async fn the_platform_root_child() -> TestResult {
         let port = std::env::var(PLATFORM_PEER)?;
         let tls = TlsClient::read("registry.endpoint.node-a.tls", &TlsClientSection::default())?;
