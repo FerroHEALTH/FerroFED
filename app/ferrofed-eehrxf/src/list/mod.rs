@@ -23,6 +23,7 @@
 pub mod criteria;
 pub mod written;
 
+use eehrxf::document::metadata::MHD_IDENTIFIER_TYPE;
 use fhir_types::codec::Value;
 use fhir_types::r4::attachment::Attachment;
 use fhir_types::r4::bundle::Bundle;
@@ -539,7 +540,18 @@ pub(super) fn entry(
             profile: vec![DOCUMENT_REFERENCE_PROFILE.into()],
             ..Meta::default()
         }),
+        // NOTE: IHE MHD 4.2.3 UniqueIdIdentifier, which EehrxfMhdDocumentReference's masterIdentifier
+        // takes: use `usual` and type MHDIdentifierType#uniqueId, as the written reports carry.
         master_identifier: Some(Identifier {
+            r#use: Some("usual".into()),
+            r#type: Some(CodeableConcept {
+                coding: vec![Coding {
+                    system: Some(MHD_IDENTIFIER_TYPE.into()),
+                    code: Some("uniqueId".into()),
+                    ..Coding::default()
+                }],
+                ..CodeableConcept::default()
+            }),
             system: Some(system.into()),
             value: Some(value.into()),
             ..Identifier::default()
