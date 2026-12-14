@@ -87,27 +87,31 @@ readonly NOT_VENDORED="\
 32024R2847R(08)	no English version (read 2026-10-15): it corrects the Slovenian version only, Art 3(17), Art 14(7) third subparagraph point (c) and the titles of Art 21 and 22
 52026IP0022	a European Parliament resolution on technological sovereignty, not an act adopted under the CRA"
 
-# The initiatives the register listed for the Regulation on 2026-10-05.
-readonly KNOWN_INITIATIVES="12663 14992 15353 15594 15673 16155 16712 17192 17512 17513 18579 18853"
+# The initiatives the register listed for the Regulation on 2026-12-14.
+readonly KNOWN_INITIATIVES="12663 14992 15353 15594 15673 16155 16712 17192 17512 17513 18579 18853 20039 20076"
 
 # One "id<TAB>stage<TAB>what" record per line: an initiative whose act a
-# component waits for, at the stage the register showed on 2026-10-05.
+# component waits for, at the stage the register showed on 2026-12-14.
 readonly WATCHED_INITIATIVES="\
 17512	ISC_WORKFLOW	Art 15(1), the exchange format
-18579	PLANNING_WORKFLOW	Art 36(1), the common specifications for the harmonised components
-17513	ISC_WORKFLOW	Art 40(4), the European digital testing environment"
+18579	ISC_WORKFLOW	Art 36(1), the common specifications for the harmonised components
+17513	ISC_WORKFLOW	Art 40(4), the European digital testing environment
+20039	PLANNING_WORKFLOW	Art 49(4), the data of the EU database registration"
 
 # One "initiative<TAB>publication<TAB>type<TAB>feedback status" record per
 # line: a publication of a watched initiative the register had published,
-# with the `receivingFeedbackStatus` it showed on 2026-11-26. The drafts of
+# with the `receivingFeedbackStatus` it showed on 2026-12-14. The drafts of
 # 17513 (published 2026-11-19, feedback until 2026-12-17) and of 17512
-# (published 2026-11-23, feedback until 2026-12-21) are open (#2017).
+# (published 2026-11-23, feedback until 2026-12-21) are open (#2017), and so
+# is the draft of 18579 (published 2026-12-09, feedback until 2027-01-20).
 readonly WATCHED_PUBLICATIONS="\
 17512	22660	INIT_PLANNED	DISABLED
 17512	26799	REG_IMPL_DRAFT	OPEN
 17513	22663	INIT_PLANNED	DISABLED
 17513	26762	REG_IMPL_DRAFT	OPEN
-18579	24892	INIT_PLANNED	DISABLED"
+18579	24892	INIT_PLANNED	DISABLED
+18579	27013	REG_IMPL_DRAFT	OPEN
+20039	26940	INIT_PLANNED	DISABLED"
 
 # basis_text CODE: a Cellar legal-basis code (`A23P4`, `A92P11FR1`) as
 # `Art 23(4)`, a zero-padded number (`A07P4`) without its zeros, with any
@@ -287,7 +291,7 @@ NEW-ACT    32024R2847R(08) CRA corrigendum 2027-05-01 (no article recorded): Cor
   expect "0 initiative 17512 ISC_WORKFLOW (Art 15(1), the exchange format)" "$status $got" "an unmoved initiative"
   status=0
   got="$(printf '18579\tFEEDBACK_WORKFLOW\tSpecs\n' | classify_initiatives)" || status=$?
-  expect "1 MOVED      18579: stage FEEDBACK_WORKFLOW, recorded PLANNING_WORKFLOW (Art 36(1), the common specifications for the harmonised components): Specs" \
+  expect "1 MOVED      18579: stage FEEDBACK_WORKFLOW, recorded ISC_WORKFLOW (Art 36(1), the common specifications for the harmonised components): Specs" \
     "$status $got" "a moved initiative"
   status=0
   got="$(printf '19999\t-\tA new one\n' | classify_initiatives)" || status=$?
