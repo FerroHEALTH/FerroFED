@@ -90,8 +90,15 @@ URL `{fhir-base}/DocumentReference/{id}`:
   never a URL of the member's. `contentType` is the media type the member
   answered with (`application/octet-stream` when it named none), `hash` the
   base64 of the SHA-1 digest of the bytes the list fetched, and `size` their
-  number. Its `masterIdentifier` is the document's own
-  `Bundle.identifier`.
+  number, and `creation` the document's `Bundle.timestamp`. Its
+  `masterIdentifier` is the document's own `Bundle.identifier`.
+
+Every entry's `masterIdentifier` is an IHE MHD unique id (`use` `usual`,
+type `uniqueId`), so each entry conforms to `EehrxfMhdDocumentReference`.
+Against the MyHealth@EU `DocumentReference-minimal-myhealtheu` each conforms
+but for its `type`: the profile binds `type` to `eHDSIDocumentTypes`, which
+names the laboratory, discharge and imaging report types and no patient
+summary code, so the entry keeps `60591-5`.
 
 To list, the gateway asks each `native` member's own endpoint, by the
 member's own `ehr_id` alone, as for a summary

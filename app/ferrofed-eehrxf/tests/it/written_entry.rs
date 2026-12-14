@@ -63,6 +63,11 @@ fn entry(written: Written, composition: &str) -> Result<DocumentReference, Undes
     )
 }
 
+/// The one finding a patient summary entry gives against
+/// `DocumentReference-minimal-myhealtheu`, whose `type` value set names no
+/// patient summary code.
+const UNBOUND_SUMMARY_TYPE: &str = "DocumentReference.type: DocumentReference.type is bound (required) to http://fhir.ehdsi.eu/ncp-api/ValueSet/eHDSIDocumentTypes, and the value holds no code of it";
+
 /// What every synthetic entry names of its list.
 const LISTING: Listing<'static> = Listing {
     system: "urn:oid:2.999.1",
@@ -193,8 +198,9 @@ fn a_written_entry_validates_against_both_guides() -> Result<(), Box<dyn Error>>
 }
 
 #[test]
-fn a_summary_entry_names_the_content_the_ncp_api_requires() -> Result<(), Box<dyn Error>> {
+fn a_summary_entry_validates_against_both_guides_but_for_its_type() -> Result<(), Box<dyn Error>> {
     let ncp: PackageSet = PackageSet::load(ncp_api()?)?;
+    let health_data: PackageSet = PackageSet::load(health_data_api()?)?;
     let custodian = organisation("Synthetic member");
     let on_demand = list::on_demand(
         (
@@ -222,12 +228,12 @@ fn a_summary_entry_names_the_content_the_ncp_api_requires() -> Result<(), Box<dy
     ] {
         let json = serde_json::to_value(entry.to_json()?)?;
         assert_eq!(json["content"][0]["attachment"]["creation"], creation);
-        // TODO(#2406): hold the whole entry to the profile once its type and identifier conform.
-        let content: Vec<String> = breaks(&entry, MINIMAL, &ncp)?
-            .into_iter()
-            .filter(|finding| finding.starts_with("DocumentReference.content"))
-            .collect();
-        assert!(content.is_empty(), "{json}: {content:#?}");
+        let mhd = breaks(&entry, EEHRXF_MHD, &health_data)?;
+        assert!(mhd.is_empty(), "{json}: {mhd:#?}");
+        // NOTE: NCPeH API 10.0.0-ci eHDSIDocumentTypes holds the laboratory, discharge and imaging
+        // report types alone, so no patient summary code meets its required binding (A124).
+        let minimal = breaks(&entry, MINIMAL, &ncp)?;
+        assert_eq!(minimal, [UNBOUND_SUMMARY_TYPE], "{json}");
     }
     Ok(())
 }
