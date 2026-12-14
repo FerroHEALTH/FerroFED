@@ -17,11 +17,12 @@
 //! `hl7.terminology.r4` 7.2.0 and 7.4.0 of the MyHealth@EU closure's cache.
 //! [`imaging_dependencies`] adds what the HL7 Europe Imaging Report
 //! 1.0.0-ballot package names beyond that (#1785): the committed
-//! `hl7.fhir.eu.health-data-api` 1.0.0-ballot and the packages
-//! `docs/specs/fhir-packages-imaging/PROVENANCE.md` pins.
-//! [`ncp_api_dependencies`] adds what the MyHealth@EU `NCPeH` API 9.1.1-ci
-//! package names beyond that (#1949): the committed `ihe.iti.mhd` 4.2.2 and
-//! the packages `docs/specs/fhir-packages-ncp-api/PROVENANCE.md` pins.
+//! `hl7.fhir.eu.health-data-api` 1.0.0-ballot and `ihe.iti.mhd` 4.2.3, and
+//! the packages `docs/specs/fhir-packages-imaging/PROVENANCE.md` pins.
+//! [`ncp_api_dependencies`] adds what the MyHealth@EU `NCPeH` API 10.0.0-ci
+//! package names beyond that (#1949, #2405): the committed `ihe.rad.mado`
+//! 1.0.0 and the packages `docs/specs/fhir-packages-ncp-api/PROVENANCE.md`
+//! pins.
 //!
 //! FerroBRIDGE's validator refuses a package set that lacks a package a
 //! manifest names. The closure's committed packages sit under `docs/specs/`;
@@ -61,10 +62,12 @@ const IMAGING_PROVENANCE: &str = "docs/specs/fhir-packages-imaging/PROVENANCE.md
 /// The cache directory of the imaging report closure.
 const IMAGING_CACHE: &str = ".vendor-cache/fhir-packages-imaging";
 
-/// The committed package the imaging report closure names beyond the
+/// The committed packages the imaging report closure names beyond the
 /// discharge report's.
-const IMAGING_COMMITTED: &str =
-    "docs/specs/eu-hl7-health-data-api/hl7.fhir.eu.health-data-api-1.0.0-ballot.tgz";
+const IMAGING_COMMITTED: [&str; 2] = [
+    "docs/specs/eu-hl7-health-data-api/hl7.fhir.eu.health-data-api-1.0.0-ballot.tgz",
+    "docs/specs/ihe-mhd/ihe.iti.mhd-4.2.3.tgz",
+];
 
 /// The provenance that pins the cached packages the `NCPeH` API closure names
 /// beyond the imaging report's.
@@ -75,7 +78,7 @@ const NCP_API_CACHE: &str = ".vendor-cache/fhir-packages-ncp-api";
 
 /// The committed package the `NCPeH` API closure names beyond the imaging
 /// report's.
-const NCP_API_COMMITTED: &str = "docs/specs/ihe-mhd/ihe.iti.mhd-4.2.2.tgz";
+const NCP_API_COMMITTED: &str = "docs/specs/ihe-mado/ihe.rad.mado-1.0.0.tgz";
 
 /// The committed packages the discharge report closure names beyond the
 /// Patient Summary's. The Xt-EHR models declare FHIR 5.0.0, so the
@@ -207,21 +210,22 @@ pub fn imaging() -> PathBuf {
 ///
 /// The errors of [`dependencies`].
 pub fn imaging_dependencies() -> Result<Vec<PathBuf>, FhirPackagesError> {
+    let root = Path::new(ROOT);
     let mut paths = discharge_dependencies()?;
-    paths.push(Path::new(ROOT).join(IMAGING_COMMITTED));
+    paths.extend(IMAGING_COMMITTED.iter().map(|path| root.join(path)));
     paths.extend(cached(IMAGING_PROVENANCE, IMAGING_CACHE)?);
     Ok(paths)
 }
 
-/// Returns the path of the committed MyHealth@EU `NCPeH` API 9.1.1-ci
+/// Returns the path of the committed MyHealth@EU `NCPeH` API 10.0.0-ci
 /// package, whose `DocumentReference-minimal` a list entry is held to.
 #[must_use]
 pub fn ncp_api() -> PathBuf {
-    Path::new(ROOT).join("docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-9.1.1-ci.tgz")
+    Path::new(ROOT).join("docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz")
 }
 
 /// Returns every package of the `NCPeH` API package's dependency closure: the
-/// imaging report's, with `ihe.iti.mhd` 4.2.2 and the packages it names
+/// imaging report's, with `ihe.rad.mado` 1.0.0 and the packages it names
 /// beyond it.
 ///
 /// # Errors

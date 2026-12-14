@@ -5,7 +5,8 @@
 //! the European interoperability component writes from the member's
 //! composition, held to HL7 Europe EU Health Data API
 //! `EehrxfMhdDocumentReference` and MyHealth@EU `DocumentReference-minimal`
-//! (`myhealth.eu.fhir.ncp-api` 9.1.1-ci) by FerroBRIDGE's validator.
+//! (`myhealth.eu.fhir.ncp-api` 10.0.0-ci) by FerroBRIDGE's validator, and
+//! the entries of a patient summary the gateway lists, held to the latter.
 
 use std::error::Error;
 use std::path::PathBuf;
@@ -14,8 +15,8 @@ use eehrxf::document::metadata::DOCUMENT_REFERENCE_VERSION;
 use ferrobridge_validator::issue::Severity;
 use ferrobridge_validator::set::PackageSet;
 use ferrobridge_validator::validate::Validator;
-use ferrofed_eehrxf::list::Listing;
 use ferrofed_eehrxf::list::written::{self, Undescribed, Writing};
+use ferrofed_eehrxf::list::{self, Fetched, Listing};
 use ferrofed_eehrxf::report::Written;
 use ferrofed_eehrxf::summary::Organisation;
 use ferrofed_testkit::fhir_packages;
@@ -57,15 +58,18 @@ fn entry(written: Written, composition: &str) -> Result<DocumentReference, Undes
             "synthetic-entry",
             "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b1",
         ),
-        Listing {
-            system: "urn:oid:2.999.1",
-            value: "synthetic-patient-0001",
-            patient: "synthetic-patient",
-            date: "2026-11-25T08:00:00Z",
-        },
+        LISTING,
         "Binary/synthetic-token",
     )
 }
+
+/// What every synthetic entry names of its list.
+const LISTING: Listing<'static> = Listing {
+    system: "urn:oid:2.999.1",
+    value: "synthetic-patient-0001",
+    patient: "synthetic-patient",
+    date: "2026-11-25T08:00:00Z",
+};
 
 /// A synthetic composition at version 2, in Dutch of the Netherlands, of
 /// one service period.
@@ -152,6 +156,10 @@ fn each_written_entry_is_the_components_description_of_its_composition()
             "Binary/synthetic-token"
         );
         assert_eq!(
+            reference["content"][0]["attachment"]["creation"],
+            "2026-11-25T08:00:00Z"
+        );
+        assert_eq!(
             reference["context"]["period"],
             json!({"start": "2026-11-20T09:00:00Z", "end": "2026-11-20T11:00:00Z"})
         );
@@ -180,6 +188,46 @@ fn a_written_entry_validates_against_both_guides() -> Result<(), Box<dyn Error>>
         assert!(mhd.is_empty(), "{written:?}: {mhd:#?}");
         let minimal = breaks(&reference, MINIMAL, &ncp)?;
         assert!(minimal.is_empty(), "{written:?}: {minimal:#?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_summary_entry_names_the_content_the_ncp_api_requires() -> Result<(), Box<dyn Error>> {
+    let ncp: PackageSet = PackageSet::load(ncp_api()?)?;
+    let custodian = organisation("Synthetic member");
+    let on_demand = list::on_demand(
+        (
+            "synthetic-summary",
+            "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b2",
+        ),
+        LISTING,
+        &custodian,
+    );
+    let native = list::native(
+        ("synthetic-native", ("urn:oid:2.999.4.2", "synthetic-doc-a")),
+        LISTING,
+        &custodian,
+        Fetched {
+            content_type: "application/fhir+json".to_owned(),
+            url: "Binary/synthetic-token".to_owned(),
+            hash: "2jmj7l5rSw0yVb/vlWAYkK/YBwk=".to_owned(),
+            size: 0,
+            creation: "2026-11-20T09:30:00+01:00".to_owned(),
+        },
+    );
+    for (entry, creation) in [
+        (on_demand, "2026-11-25T08:00:00Z"),
+        (native, "2026-11-20T09:30:00+01:00"),
+    ] {
+        let json = serde_json::to_value(entry.to_json()?)?;
+        assert_eq!(json["content"][0]["attachment"]["creation"], creation);
+        // TODO(#2406): hold the whole entry to the profile once its type and identifier conform.
+        let content: Vec<String> = breaks(&entry, MINIMAL, &ncp)?
+            .into_iter()
+            .filter(|finding| finding.starts_with("DocumentReference.content"))
+            .collect();
+        assert!(content.is_empty(), "{json}: {content:#?}");
     }
     Ok(())
 }

@@ -4,10 +4,10 @@
 //! The MyHealth@EU national contact point API `DocumentReference` search
 //! parameters the
 //! gateway evaluates on every entry it lists (`myhealth.eu.fhir.ncp-api`
-//! 9.1.1-ci, `CapabilityStatementMyHealthEu`; #1975): each one selecting a
+//! 10.0.0-ci, `CapabilityStatementMyHealthEu`; #1975, #2405): each one selecting a
 //! member's own imaging report it describes and excluding it otherwise,
 //! repetitions all required, a malformed value refused with nothing sent,
-//! and the parameters IHE MHD 4.2.2 ITI-67 defines passed to the member as
+//! and the parameters IHE MHD 4.2.3 ITI-67 defines passed to the member as
 //! a narrowing the gateway evaluates again (#1982).
 
 use eehrxf::document::imaging::IMAGING_BUNDLE;
@@ -25,7 +25,7 @@ const IMAGING_TYPE: &str =
     "&type=http%3A%2F%2Floinc.org%7C85430-7,http%3A%2F%2Floinc.org%7C18748-4";
 
 /// The member's own imaging report, with every element a parameter reads.
-const DOCUMENT: &str = r#"{"category":[{"coding":[{"code":"Medical-Imaging","system":"http://hl7.eu/fhir/health-data-api/CodeSystem/eehrxf-document-priority-category-cs"}]}],"content":[{"attachment":{"contentType":"application/pdf","creation":"2026-10-20T09:30:00Z","size":63,"url":"Binary/img-1"}}],"context":{"period":{"start":"2026-10-01","end":"2026-10-05"}},"date":"2026-10-21T08:00:00Z","description":"Synthetic imaging report","extension":[{"url":"http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.modality","valueCodeableConcept":{"coding":[{"code":"MR","system":"http://dicom.nema.org/resources/ontology/DCM"}]}},{"extension":[{"url":"concept","valueCodeableConcept":{"coding":[{"code":"72696002","system":"http://snomed.info/sct"}]}}],"url":"http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.bodySite"}],"id":"doc-img-1","masterIdentifier":{"system":"urn:ietf:rfc:3986","value":"urn:uuid:1a900000-0000-4000-8000-0000000000b1"},"resourceType":"DocumentReference","status":"current","subject":{"reference":"Patient/pat-a"},"type":{"coding":[{"code":"85430-7","system":"http://loinc.org"}]}}"#;
+const DOCUMENT: &str = r#"{"category":[{"coding":[{"code":"Medical-Imaging","system":"http://hl7.eu/fhir/health-data-api/CodeSystem/eehrxf-document-priority-category-cs"}]}],"content":[{"attachment":{"contentType":"application/pdf","creation":"2026-10-20T09:30:00Z","size":63,"url":"Binary/img-1"}}],"context":{"period":{"start":"2026-10-01","end":"2026-10-05"}},"date":"2026-10-21T08:00:00Z","description":"Synthetic imaging report","extension":[{"url":"https://profiles.ihe.net/RAD/MADO/StructureDefinition/ext-R5-DocumentReference.modality","valueCodeableConcept":{"coding":[{"code":"MR","system":"http://dicom.nema.org/resources/ontology/DCM"}]}},{"url":"https://profiles.ihe.net/RAD/MADO/StructureDefinition/ext-R5-DocumentReference.bodySite","valueCodeableConcept":{"coding":[{"code":"72696002","system":"http://snomed.info/sct"}]}}],"id":"doc-img-1","masterIdentifier":{"system":"urn:ietf:rfc:3986","value":"urn:uuid:1a900000-0000-4000-8000-0000000000b1"},"resourceType":"DocumentReference","status":"current","subject":{"reference":"Patient/pat-a"},"type":{"coding":[{"code":"85430-7","system":"http://loinc.org"}]}}"#;
 
 /// Node A's own endpoint, serving imaging reports.
 const IMAGING: Declared = Declared {
@@ -63,7 +63,7 @@ async fn each_parameter_selects_the_report_it_describes() -> TestResult {
         "contenttype=application%2Fpdf",
         "status=current,superseded",
         "modality=http%3A%2F%2Fdicom.nema.org%2Fresources%2Fontology%2FDCM%7CMR",
-        "bodysite=72696002",
+        "anatomical-region=72696002",
         "creation=2026-10-20",
         "date=ge2026-10-21",
         "period=2026-10",
@@ -82,7 +82,7 @@ async fn each_parameter_excludes_a_report_it_does_not_describe() -> TestResult {
         "contenttype=image%2Fpng",
         "status=superseded",
         "modality=CT",
-        "bodysite=http%3A%2F%2Fsnomed.info%2Fsct%7C1",
+        "anatomical-region=http%3A%2F%2Fsnomed.info%2Fsct%7C1",
         "creation=lt2026-10-20",
         "date=2026-10-22",
         "period=sa2026-10-02",
@@ -120,7 +120,7 @@ async fn a_malformed_value_or_a_modifier_is_refused_and_nothing_is_sent() -> Tes
 async fn the_narrowing_reaches_the_member_and_the_gateway_still_decides() -> TestResult {
     let members = Members::holding(IMAGING, DOCUMENT).await?;
     let query = "category=Medical-Imaging&creation=ge2026-10-01&date=ge2026-10-21&period=2026-10\
-                 &status=superseded&modality=MR&contenttype=application%2Fpdf&bodysite=72696002";
+                 &status=superseded&modality=MR&contenttype=application%2Fpdf&anatomical-region=72696002";
     assert!(
         !names_the_report(&members, query).await?,
         "the member answers its current report whatever it is asked, and status=superseded excludes it"
@@ -145,7 +145,7 @@ async fn the_narrowing_reaches_the_member_and_the_gateway_still_decides() -> Tes
     for name in [
         "modality",
         "contenttype",
-        "bodysite",
+        "anatomical-region",
         "patient.identifier",
         "_id",
     ] {

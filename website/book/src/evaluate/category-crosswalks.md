@@ -56,7 +56,7 @@ summary is read again against the adopted act
 ## Document metadata
 
 The document list (`DocumentReference`, HL7 Europe EU Health Data API
-`EehrxfMhdDocumentReference` on IHE MHD 4.2.2, which holds `category` to
+`EehrxfMhdDocumentReference` on IHE MHD 4.2.3, which holds `category` to
 one) carries the draft act's Annex III `documentCategory`, bound to LOINC,
 and the Art 14(1) priority category as two codings of that one category:
 

@@ -1,15 +1,18 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The MyHealth@EU national contact point API `DocumentReference` search
-//! parameters the
-//! gateway evaluates on every entry it lists (`myhealth.eu.fhir.ncp-api`
-//! 9.1.1-ci, `CapabilityStatementMyHealthEu`).
+//! The `DocumentReference` search parameters the gateway evaluates on
+//! every entry it lists.
+//!
+//! They are the MyHealth@EU national contact point API's
+//! (`myhealth.eu.fhir.ncp-api` 10.0.0-ci, `CapabilityStatementMyHealthEu`),
+//! with `date`, which IHE MHD 4.2.3 ITI-67 defines and the guide no longer
+//! lists.
 //!
 //! Each value is read with the FHIR R4 search grammar of `fhir-search`: a
 //! token for `category`, `contenttype`, `status`, `modality` and
-//! `bodysite`, and a date with its prefix for `creation`, `date` and
-//! `period` (FHIR R4 search §3.1.1.4.5, §3.1.1.4.10). Repeated parameters
+//! `anatomical-region`, and a date with its prefix for `creation`, `date`
+//! and `period` (FHIR R4 search §3.1.1.4.5, §3.1.1.4.10). Repeated parameters
 //! must all match and the comma-separated values of one are alternatives
 //! (§3.1.1.4.2). An
 //! entry that lacks the element a parameter reads matches none of its
@@ -25,17 +28,15 @@ use jiff::tz::TimeZone;
 
 use super::{LABORATORY_CATEGORIES, LOINC};
 
-/// The R5 cross-version extension the imaging modality is carried in
-/// (`SearchParameter-DocumentReference-modality`).
+/// The IHE MADO 1.0.0 extension the imaging modality is carried in, whose
+/// `valueCodeableConcept` `SearchParameterDocumentReferenceModality` reads.
 const MODALITY: &str =
-    "http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.modality";
+    "https://profiles.ihe.net/RAD/MADO/StructureDefinition/ext-R5-DocumentReference.modality";
 
-/// The R5 cross-version extension the body site is carried in, as
-/// `DocumentReference-minimal-myhealtheu` names it.
-// NOTE: NCPeH API 9.1.1-ci SearchParameter-DocumentReference-bodysite spells the URL with a
-// lower-case `bodysite`; the profile and the R5 cross-version canonical write `bodySite`.
+/// The IHE MADO 1.0.0 extension the anatomical region is carried in, whose
+/// `valueCodeableConcept` `SearchParameterDocumentReferenceBodySite` reads.
 const BODY_SITE: &str =
-    "http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.bodySite";
+    "https://profiles.ihe.net/RAD/MADO/StructureDefinition/ext-R5-DocumentReference.bodySite";
 
 /// The implicit system of `Attachment.contentType`, a code bound to the
 /// BCP 13 media types (FHIR R4 `mimetypes`).
@@ -88,10 +89,11 @@ enum Criterion {
     ContentType(Vec<Token>),
     /// `status`: `DocumentReference.status`.
     Status(Vec<Token>),
-    /// `modality`: the R5 `modality` extension's `CodeableConcept`.
+    /// `modality`: the MADO `modality` extension's `CodeableConcept`.
     Modality(Vec<Token>),
-    /// `bodysite`: the R5 `bodySite` extension's `concept`.
-    BodySite(Vec<Token>),
+    /// `anatomical-region`: the MADO `bodySite` extension's
+    /// `CodeableConcept`.
+    AnatomicalRegion(Vec<Token>),
     /// `creation`: `DocumentReference.content.attachment.creation`.
     Creation(Vec<DateValue>),
     /// `date`: `DocumentReference.date`.
@@ -130,7 +132,7 @@ impl Criteria {
             "contenttype" => Criterion::ContentType(tokens(value, "contenttype")?),
             "status" => Criterion::Status(tokens(value, "status")?),
             "modality" => Criterion::Modality(tokens(value, "modality")?),
-            "bodysite" => Criterion::BodySite(tokens(value, "bodysite")?),
+            "anatomical-region" => Criterion::AnatomicalRegion(tokens(value, "anatomical-region")?),
             "creation" => Criterion::Creation(dates(value, "creation")?),
             "date" => Criterion::Date(dates(value, "date")?),
             "period" => Criterion::Period(dates(value, "period")?),
@@ -178,17 +180,8 @@ impl Criterion {
                             .any(|token| code_matches(token, STATUS, status, false))
                     })
             }
-            Self::Modality(tokens) => concepts(
-                extensions(document, MODALITY).filter_map(|e| e.get("valueCodeableConcept")),
-            )
-            .any(|coding| coded(tokens, coding)),
-            Self::BodySite(tokens) => concepts(
-                extensions(document, BODY_SITE)
-                    .flat_map(|site| items(site, "extension"))
-                    .filter(|e| e.get("url").and_then(Value::as_str) == Some("concept"))
-                    .filter_map(|e| e.get("valueCodeableConcept")),
-            )
-            .any(|coding| coded(tokens, coding)),
+            Self::Modality(tokens) => valued(document, MODALITY, tokens),
+            Self::AnatomicalRegion(tokens) => valued(document, BODY_SITE, tokens),
             Self::Creation(values) => attachments(document)
                 .filter_map(|attachment| attachment.get("creation")?.as_str())
                 .filter_map(point)
@@ -249,6 +242,13 @@ fn attachments(document: &Value) -> impl Iterator<Item = &Value> {
 fn extensions<'a>(document: &'a Value, url: &'a str) -> impl Iterator<Item = &'a Value> {
     items(document, "extension")
         .filter(move |extension| extension.get("url").and_then(Value::as_str) == Some(url))
+}
+
+/// Whether the `valueCodeableConcept` of an extension of `document` with
+/// the URL `url` holds a coding that meets one of `tokens`.
+fn valued(document: &Value, url: &str, tokens: &[Token]) -> bool {
+    concepts(extensions(document, url).filter_map(|e| e.get("valueCodeableConcept")))
+        .any(|coding| coded(tokens, coding))
 }
 
 /// Every coding of the `CodeableConcept`s `concepts`.
@@ -454,12 +454,12 @@ mod tests {
             "category": [{"coding": [{"system": "http://loinc.org", "code": "18719-5"}]}],
             "extension": [
                 {
-                    "url": "http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.modality",
+                    "url": "https://profiles.ihe.net/RAD/MADO/StructureDefinition/ext-R5-DocumentReference.modality",
                     "valueCodeableConcept": {"coding": [{"system": "http://dicom.nema.org/resources/ontology/DCM", "code": "MR"}]}
                 },
                 {
-                    "url": "http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.bodySite",
-                    "extension": [{"url": "concept", "valueCodeableConcept": {"coding": [{"system": "http://snomed.info/sct", "code": "72696002"}]}}]
+                    "url": "https://profiles.ihe.net/RAD/MADO/StructureDefinition/ext-R5-DocumentReference.bodySite",
+                    "valueCodeableConcept": {"coding": [{"system": "http://snomed.info/sct", "code": "72696002"}]}
                 }
             ],
             "content": [{"attachment": {"contentType": "application/pdf", "creation": "2026-10-20"}}],
@@ -484,7 +484,7 @@ mod tests {
             [("contenttype", "urn:ietf:bcp:13|application/pdf")],
             [("status", "current")],
             [("modality", "MR")],
-            [("bodysite", "http://snomed.info/sct|72696002")],
+            [("anatomical-region", "http://snomed.info/sct|72696002")],
             [("creation", "2026-10")],
             [("creation", "ge2026-10-20")],
             [("date", "2026-10-21")],
@@ -505,7 +505,7 @@ mod tests {
             [("contenttype", "|application/pdf")],
             [("status", "superseded")],
             [("modality", "CT")],
-            [("bodysite", "1")],
+            [("anatomical-region", "1")],
             [("creation", "2026-11")],
             [("date", "gt2026-10-21")],
             [("period", "2026-10-03")],
@@ -535,6 +535,32 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
+    fn the_r5_cross_version_extensions_mado_replaced_match_no_value() {
+        let older = Value::from_serde_json(serde_json::json!({
+            "resourceType": "DocumentReference",
+            "extension": [
+                {
+                    "url": "http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.modality",
+                    "valueCodeableConcept": {"coding": [{"code": "MR"}]}
+                },
+                {
+                    "url": "http://hl7.org/fhir/5.0/StructureDefinition/extension-DocumentReference.bodySite",
+                    "extension": [{"url": "concept", "valueCodeableConcept": {"coding": [{"code": "72696002"}]}}]
+                }
+            ]
+        }));
+        for (name, value) in [("modality", "MR"), ("anatomical-region", "72696002")] {
+            let mut criteria = Criteria::default();
+            assert_eq!(criteria.read(name, value), Ok(true), "{name}");
+            assert!(!criteria.selects(&older, Timestamp::UNIX_EPOCH), "{name}");
+        }
+    }
+
+    #[test]
     fn repetitions_are_anded() {
         assert!(!selects(&[("status", "current"), ("modality", "CT")]));
         assert!(selects(&[("status", "current"), ("modality", "MR")]));
@@ -558,6 +584,8 @@ mod tests {
         assert!(criteria.read("date", "2026-13").is_err());
         assert!(criteria.read("status", "|").is_err());
         assert_eq!(criteria.read("subject", "x"), Ok(false));
+        // NCPeH API 10.0.0-ci replaced the guide's own `bodysite` with MADO's `anatomical-region`.
+        assert_eq!(criteria.read("bodysite", "72696002"), Ok(false));
     }
 
     #[expect(

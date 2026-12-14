@@ -42,7 +42,7 @@ const ALLERGIES_SECTION: &str = "48765-2";
 const EHR_SYSTEM: &str = "urn:oid:2.999.4.1";
 
 /// The member's own document, whose whitespace no serialiser would keep.
-const DOCUMENT: &[u8] = b"{ \"resourceType\" :\"Bundle\",\n \"identifier\": {\"system\": \"urn:oid:2.999.4.2\", \"value\": \"synthetic-doc-a\"},\n \"type\": \"document\" , \"entry\":[ ] }\n";
+const DOCUMENT: &[u8] = b"{ \"resourceType\" :\"Bundle\",\n \"identifier\": {\"system\": \"urn:oid:2.999.4.2\", \"value\": \"synthetic-doc-a\"},\n \"type\": \"document\" , \"timestamp\": \"2026-11-20T09:30:00Z\", \"entry\":[ ] }\n";
 
 /// The native endpoint of node A at `base`, serving patient summaries in
 /// the profiles `profiles`.

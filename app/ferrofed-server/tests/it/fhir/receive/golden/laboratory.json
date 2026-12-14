@@ -27,6 +27,7 @@
     {
       "attachment": {
         "contentType": "application/fhir+json",
+        "creation": "{date}",
         "language": "en-NL",
         "title": "Laboratory report written by the gateway from the member's record",
         "url": "Binary/{token}"

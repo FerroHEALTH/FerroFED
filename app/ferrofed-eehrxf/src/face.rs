@@ -417,17 +417,17 @@ fn evaluated() -> [CapabilityStatementRestResourceSearchParam; 9] {
         ),
         on_entry(
             ("modality", "token"),
-            "http://fhir.ehdsi.eu/ncp-api/SearchParameter/DocumentReference-modality",
-            "The R5 modality extension",
+            "https://profiles.ihe.net/RAD/MADO/SearchParameter/SearchParameterDocumentReferenceModality",
+            "The IHE MADO modality extension",
         ),
         on_entry(
-            ("bodysite", "token"),
-            "http://fhir.ehdsi.eu/ncp-api/SearchParameter/DocumentReference-bodysite",
-            "The R5 bodySite extension's concept",
+            ("anatomical-region", "token"),
+            "https://profiles.ihe.net/RAD/MADO/SearchParameter/SearchParameterDocumentReferenceBodySite",
+            "The IHE MADO bodySite extension",
         ),
         on_entry(
             ("creation", "date"),
-            "https://profiles.ihe.net/ITI/MHD/SearchParameter/DocumentReference-Creation",
+            "https://profiles.ihe.net/ITI/MHD/SearchParameter/DocumentReference-Creation|4.2.3",
             "content.attachment.creation",
         ),
         on_entry(

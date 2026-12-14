@@ -139,7 +139,7 @@ live under `docs/specs/`, one directory per corpus, each fetched by its own
     each as published (official EU acts, reused under Commission Decision
     2011/833/EU), read by the market-placement research of #654.
   - `docs/specs/ehdsi/`: the NCPeH API package and three pages at the
-    current build, 9.1.1-ci (CC0-1.0); the guide index and OpenNCP
+    current build, 10.0.0-ci (CC0-1.0); the guide index and OpenNCP
     (evidence only) are cache only.
   - `docs/specs/ihe-iti-tf/`: ITI TF Volume 1 chapters 13, 18 and 27
     (General Introduction §9).
@@ -197,9 +197,13 @@ live under `docs/specs/`, one directory per corpus, each fetched by its own
     (CC0-1.0).
   - `docs/specs/ehdsi-mvc/`: `myhealth.eu.fhir.mvc-package` 9.1.0, the
     MyHealth@EU Master Value Sets Catalogue (CC0-1.0).
-- `docs/specs/ihe-mhd/`: the IHE MHD 4.2.2 FHIR package `ihe.iti.mhd`, the
+- `docs/specs/ihe-mhd/`: the IHE MHD 4.2.3 FHIR package `ihe.iti.mhd`, the
   version the MyHealth@EU NCPeH API depends on, committed whole and pinned
   by URL and sha256 through `scripts/vendor/eehrxf.sh` (CC-BY-4.0, #1306).
+- `docs/specs/ihe-mado/`: the IHE MADO 1.0.0 FHIR package `ihe.rad.mado`,
+  whose body site and modality extensions and search parameters the
+  MyHealth@EU NCPeH API 10.0.0-ci names, committed whole and pinned the same
+  way (CC-BY-4.0, #2405).
 - `docs/specs/fhir-packages/`: the provenance alone of the 15 FHIR packages
   the committed HL7 Europe manifests name and this repository does not
   commit (the FHIR R4 core, HL7 Terminology, the HL7 extension packages,

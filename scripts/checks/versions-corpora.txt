@@ -53,6 +53,7 @@ docs/specs/fhir-r4|FHIR R4 core specification pages
 docs/specs/hl7-ips|HL7 International Patient Summary
 docs/specs/ihe-pharm-mpd|IHE Pharmacy Medication Prescription and Dispense
 docs/specs/ihe-mhd|IHE MHD FHIR package
+docs/specs/ihe-mado|IHE MADO FHIR package
 docs/specs/openehr-ckm-ips|openEHR CKM International Patient Summary template
 docs/specs/openehr-ckm-laboratory|openEHR CKM laboratory test result template
 docs/specs/openehr-ckm-medication|openEHR CKM medication archetypes

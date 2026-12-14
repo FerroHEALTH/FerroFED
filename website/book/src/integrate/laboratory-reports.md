@@ -147,10 +147,9 @@ needs of it:
 
 - **Header data.** Each `DocumentReference` must conform to the MyHealth@EU
   NCPeH API profile `DocumentReference-minimal-myhealtheu`
-  (`myhealth.eu.fhir.ncp-api` 9.1.1-ci): a `masterIdentifier`, `status`,
-  `type`, `subject`, `date` and `description`, and an attachment on every
-  `content`. Every attachment must also name its `contentType`, which the
-  read checks the bytes by. A `DocumentReference` that fails is not listed,
+  (`myhealth.eu.fhir.ncp-api` 10.0.0-ci): a `masterIdentifier`, `status`,
+  `type` and `subject`, and an attachment on every `content` that names its
+  `contentType`, which the read checks the bytes by, and its `creation`. A `DocumentReference` that fails is not listed,
   and an `outcome` entry names the member in `node-error` with the element
   it lacks, never a value. The profile's `required` bindings are not
   evaluated, since its package carries no expansion of the value sets.

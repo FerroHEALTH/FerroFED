@@ -6,7 +6,7 @@
 //!
 //! [`header`] holds the `DocumentReference` a member serves itself to the
 //! MyHealth@EU `NCPeH` API profile `DocumentReference-minimal-myhealtheu`
-//! (`myhealth.eu.fhir.ncp-api` 9.1.1-ci), the header data a contact point
+//! (`myhealth.eu.fhir.ncp-api` 10.0.0-ci), the header data a contact point
 //! reads, and asks every attachment to name its media type, which the read
 //! is checked by. [`original`] holds the bytes the member answers the read
 //! with to that media type: a FHIR document passes as it is, and an original
@@ -48,7 +48,7 @@ static MINIMAL: LazyLock<Result<ResourceProfile, DatasetError>> = LazyLock::new(
     ResourceProfile::read(
         Cursor::new(include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-9.1.1-ci.tgz"
+            "/../../docs/specs/ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz"
         ))),
         DOCUMENT_REFERENCE_MINIMAL,
     )
@@ -215,7 +215,7 @@ mod tests {
     use super::{Original, Unheaded, Unoriginal, header, original};
 
     /// A `DocumentReference` carrying every element the profile requires.
-    const HEADED: &str = r#"{"resourceType":"DocumentReference","masterIdentifier":{"system":"urn:ietf:rfc:3986","value":"urn:uuid:1ab00000-0000-4000-8000-0000000000a1"},"status":"current","type":{"coding":[{"system":"http://loinc.org","code":"11502-2"}]},"subject":{"reference":"Patient/pat-a"},"date":"2026-11-01T10:00:00Z","description":"Synthetic laboratory report","content":[{"attachment":{"contentType":"application/pdf","url":"Binary/lab-1"}}]}"#;
+    const HEADED: &str = r#"{"resourceType":"DocumentReference","masterIdentifier":{"system":"urn:ietf:rfc:3986","value":"urn:uuid:1ab00000-0000-4000-8000-0000000000a1"},"status":"current","type":{"coding":[{"system":"http://loinc.org","code":"11502-2"}]},"subject":{"reference":"Patient/pat-a"},"date":"2026-11-01T10:00:00Z","description":"Synthetic laboratory report","content":[{"attachment":{"contentType":"application/pdf","url":"Binary/lab-1","creation":"2026-11-01T09:00:00Z"}}]}"#;
 
     /// A minimal PDF/A-1b, its identification schema in plain XMP.
     const PDF_A: &[u8] = b"%PDF-1.4\n<x:xmpmeta><rdf:Description pdfaid:part=\"1\" pdfaid:conformance=\"B\"/></x:xmpmeta>\n%%EOF\n";
@@ -230,20 +230,32 @@ mod tests {
     }
 
     #[test]
-    fn a_document_reference_with_no_description_breaks_the_profile() {
-        let unheaded = header(&parsed(
-            &HEADED.replace(r#""description":"Synthetic laboratory report","#, ""),
-        ))
-        .unwrap_err();
-        assert!(matches!(unheaded, Unheaded::Profiled(_)), "{unheaded}");
-        assert!(unheaded.to_string().contains("description"), "{unheaded}");
+    fn a_document_reference_with_no_description_or_date_is_listed() {
+        // NCPeH API 10.0.0-ci DocumentReference-minimal holds neither to 1..1.
+        header(&parsed(&HEADED.replace(
+            r#""date":"2026-11-01T10:00:00Z","description":"Synthetic laboratory report","#,
+            "",
+        )))
+        .unwrap();
     }
 
     #[test]
-    fn an_attachment_with_no_media_type_is_refused() {
-        let unheaded = header(&parsed(
-            &HEADED.replace(r#""contentType":"application/pdf","#, ""),
-        ))
+    fn an_attachment_with_no_creation_or_no_media_type_breaks_the_profile() {
+        for element in [
+            r#","creation":"2026-11-01T09:00:00Z""#,
+            r#""contentType":"application/pdf","#,
+        ] {
+            let unheaded = header(&parsed(&HEADED.replace(element, ""))).unwrap_err();
+            assert!(matches!(unheaded, Unheaded::Profiled(_)), "{unheaded}");
+        }
+    }
+
+    #[test]
+    fn an_attachment_with_a_blank_media_type_is_refused() {
+        let unheaded = header(&parsed(&HEADED.replace(
+            r#""contentType":"application/pdf","#,
+            r#""contentType":" ","#,
+        )))
         .unwrap_err();
         assert!(matches!(unheaded, Unheaded::NoMediaType(0)), "{unheaded}");
     }

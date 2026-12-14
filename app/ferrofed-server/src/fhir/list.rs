@@ -13,7 +13,8 @@
 //! `Patient/$summary`, and each member's document at `Binary/{token}`, a URL
 //! the gateway signs for the caller ([`super::binary`]). A
 //! member that does not answer, or answers with no FHIR document `Bundle`
-//! whose identifier has a system and a value (FHIR R4 `bdl-9`), is a member
+//! whose identifier has a system and a value and whose timestamp is an
+//! instant (FHIR R4 `bdl-9`, `bdl-10`), is a member
 //! in `node-error` (§11.1): it fails the list under all-or-nothing, and
 //! under `partial` is named in an `outcome` entry (§11.3, §11.4). Laboratory
 //! discharge and imaging reports and the vaccination history are listed when
@@ -201,7 +202,7 @@ impl Lists {
             if listed { codes.to_vec() } else { Vec::new() }
         };
         let laboratory = self.laboratory && read.admits_laboratory();
-        // NOTE: MyHealth@EU NCPeH API 9.1.1-ci DocumentReference-minimal binds type to
+        // NOTE: MyHealth@EU NCPeH API 10.0.0-ci DocumentReference-minimal binds type to
         // eHDSIDocumentTypes (required), so each written report is listed under its one code.
         let admits = |written: Written| match written {
             Written::Laboratory => laboratory,
@@ -396,7 +397,8 @@ fn entries(
         match &native.answer {
             Answer::Document(document) => {
                 let forwarded = document.forwarded();
-                let fetched = match fetched((fhir, caller), native, forwarded) {
+                let creation = document.timestamp().to_owned();
+                let fetched = match fetched((fhir, caller), native, (forwarded, creation)) {
                     Ok(fetched) => fetched,
                     Err(unnamed) => {
                         tracing::error!(
@@ -539,7 +541,7 @@ async fn named(
 }
 
 /// The `matches` every search parameter of `read` selects.
-// NOTE: MyHealth@EU NCPeH API 9.1.1-ci; the gateway evaluates every DocumentReference search
+// NOTE: MyHealth@EU NCPeH API 10.0.0-ci; the gateway evaluates every DocumentReference search
 // parameter on each entry it lists, whichever node holds the document (#1950).
 fn selected(
     matches: Vec<(String, Match)>,
@@ -576,12 +578,12 @@ fn unlisted(
 
 /// The document `forwarded` carries, as `native`'s entry names it: its
 /// media type, the URL signed for `caller` it is read at, the SHA-1 digest
-/// of its bytes in base64, and their number, or `None` when they are too
-/// many for an `unsignedInt` or the URL cannot be signed.
+/// of its bytes in base64, their number and its `creation`, or `None` when
+/// they are too many for an `unsignedInt` or the URL cannot be signed.
 fn fetched(
     (fhir, caller): (&FhirSettings, &Caller),
     native: &Native,
-    forwarded: &Forwarded,
+    (forwarded, creation): (&Forwarded, String),
 ) -> Result<Fetched, Unnamed> {
     let bytes = forwarded.body();
     let size = u32::try_from(bytes.len()).map_err(Unnamed::Size)?;
@@ -600,6 +602,7 @@ fn fetched(
         url: format!("Binary/{token}"),
         hash: STANDARD.encode(hash.as_ref()),
         size,
+        creation,
     })
 }
 

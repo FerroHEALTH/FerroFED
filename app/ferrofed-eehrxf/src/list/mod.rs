@@ -117,7 +117,7 @@ const SINGLE: [&str; 4] = [
 ];
 
 /// The parameters a member that serves its own documents is asked with as
-/// a narrowing, the ones IHE MHD 4.2.2 ITI-67 defines beside `type`
+/// a narrowing, the ones IHE MHD 4.2.3 ITI-67 defines beside `type`
 /// (#1950).
 const NARROWING: [&str; 5] = ["category", "creation", "date", "period", "status"];
 
@@ -197,7 +197,7 @@ pub enum ListRefusal {
     /// The search carries a parameter or a modifier the face does not take.
     #[error(
         "the search takes patient.identifier, patient, _id, type, category, contenttype, status, modality, \
-         bodysite, creation, date, period and _format alone, with no modifier"
+         anatomical-region, creation, date, period and _format alone, with no modifier"
     )]
     Parameter,
     /// A value is outside its parameter's grammar.
@@ -265,7 +265,7 @@ impl ListRequest {
     /// Each keeps its name and its value as given, but a `category` naming
     /// one laboratory category also names the other
     /// ([`LABORATORY_CATEGORIES`]): `category`, `creation`, `date`, `period` and `status`, the
-    /// ones IHE MHD 4.2.2 ITI-67 defines beside `type`, which the member's
+    /// ones IHE MHD 4.2.3 ITI-67 defines beside `type`, which the member's
     /// search names by the codes the search admits. The gateway evaluates
     /// each again on every entry it lists ([`ListRequest::selects`]).
     #[must_use]
@@ -429,6 +429,9 @@ pub struct Fetched {
     pub hash: String,
     /// The number of the member's bytes.
     pub size: u32,
+    /// When the member's document was created: its `Bundle.timestamp`
+    /// ([`crate::summary::document::Heading`]).
+    pub creation: String,
 }
 
 /// Returns the entry, with the logical id `id` and the unique id
@@ -447,10 +450,13 @@ pub fn on_demand(
     let query: String = url::form_urlencoded::Serializer::new(String::new())
         .append_pair("identifier", &identifier)
         .finish();
+    // NOTE: no specification governs this: our own design; the summary is written from the
+    // record as the list reads it, so its creation is the instant the list names.
     let attachment = Attachment {
         content_type: Some(FHIR_JSON.into()),
         url: Some(format!("Patient/$summary?{query}").into()),
         title: Some("Patient summary written on request".into()),
+        creation: Some(listing.date.into()),
         ..Attachment::default()
     };
     let format = Coding {
@@ -486,6 +492,7 @@ pub fn native(
         hash: Some(fetched.hash.into()),
         size: Some(fetched.size.into()),
         title: Some("Patient summary served by the member".into()),
+        creation: Some(fetched.creation.into()),
         ..Attachment::default()
     };
     entry(
@@ -658,8 +665,9 @@ pub fn silent(endpoint: &str, status: &str) -> OperationOutcome {
 /// `endpoint`, answered with no document the list names.
 ///
 /// Its answer is no FHIR document `Bundle` that carries an identifier with
-/// a system and a value (FHIR R4 `bdl-9`), so the list leaves it out and
-/// names the member with the §11.1 status `node-error`.
+/// a system and a value and a timestamp (FHIR R4 `bdl-9`, `bdl-10`), so the
+/// list leaves it out and names the member with the §11.1 status
+/// `node-error`.
 #[must_use]
 pub fn unusable(endpoint: &str) -> OperationOutcome {
     OperationOutcome {
@@ -679,13 +687,13 @@ pub fn unusable(endpoint: &str) -> OperationOutcome {
 /// `endpoint` answered with no document the face lists or serves.
 ///
 /// The answer is no FHIR document `Bundle` with an identifier that has a
-/// system and a value (FHIR R4 `bdl-9`), which makes the member one in
-/// `node-error` (§11.1).
+/// system and a value and with a timestamp (FHIR R4 `bdl-9`, `bdl-10`),
+/// which makes the member one in `node-error` (§11.1).
 #[must_use]
 pub fn unidentified(endpoint: &str) -> String {
     format!(
         "{endpoint} (node-error) answered no FHIR document Bundle with an identifier \
-         that has a system and a value (bdl-9)"
+         that has a system and a value and with a timestamp (bdl-9, bdl-10)"
     )
 }
 

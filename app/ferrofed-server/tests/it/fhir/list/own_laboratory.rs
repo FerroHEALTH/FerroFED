@@ -39,7 +39,7 @@ const SUMMARY_TYPE: &str = "&type=http%3A%2F%2Floinc.org%7C60591-5";
 /// The member's own `DocumentReference`, its members in the order the
 /// gateway's serialiser writes them, with a decimal of two places, so the
 /// listed bytes can be compared whole.
-const DOCUMENT: &str = r#"{"category":[{"coding":[{"code":"Laboratory-Reports","system":"http://hl7.eu/fhir/health-data-api/CodeSystem/eehrxf-document-priority-category-cs"}]}],"content":[{"attachment":{"contentType":"application/fhir+json","size":63,"url":"Binary/lab-1"}}],"date":"2026-10-21T08:00:00Z","description":"Synthetic laboratory report","extension":[{"url":"urn:oid:2.999.9.1","valueDecimal":1.50}],"id":"doc-lab-1","masterIdentifier":{"system":"urn:ietf:rfc:3986","value":"urn:uuid:1ab00000-0000-4000-8000-0000000000a1"},"resourceType":"DocumentReference","status":"current","subject":{"reference":"Patient/pat-a"},"type":{"coding":[{"code":"11502-2","system":"http://loinc.org"}]}}"#;
+const DOCUMENT: &str = r#"{"category":[{"coding":[{"code":"Laboratory-Reports","system":"http://hl7.eu/fhir/health-data-api/CodeSystem/eehrxf-document-priority-category-cs"}]}],"content":[{"attachment":{"contentType":"application/fhir+json","creation":"2026-10-20T09:30:00Z","size":63,"url":"Binary/lab-1"}}],"date":"2026-10-21T08:00:00Z","description":"Synthetic laboratory report","extension":[{"url":"urn:oid:2.999.9.1","valueDecimal":1.50}],"id":"doc-lab-1","masterIdentifier":{"system":"urn:ietf:rfc:3986","value":"urn:uuid:1ab00000-0000-4000-8000-0000000000a1"},"resourceType":"DocumentReference","status":"current","subject":{"reference":"Patient/pat-a"},"type":{"coding":[{"code":"11502-2","system":"http://loinc.org"}]}}"#;
 
 /// Node A's own endpoint, serving laboratory reports.
 const LABORATORY: Declared = Declared {
@@ -357,7 +357,8 @@ async fn a_members_pdf_that_is_no_pdf_a_is_refused_and_its_member_named() -> Tes
 // NOTE: MyHealth@EU Requirements Catalogue 10.0.0 §1.16.1: the header data of an original.
 #[tokio::test]
 async fn a_document_reference_without_the_header_data_is_named_and_not_listed() -> TestResult {
-    let headless = DOCUMENT.replace(r#""description":"Synthetic laboratory report","#, "");
+    // NOTE: NCPeH API 10.0.0-ci DocumentReference-minimal requires content.attachment.creation.
+    let headless = DOCUMENT.replace(r#""creation":"2026-10-20T09:30:00Z","#, "");
     let members = Members::holding(LABORATORY, &headless).await?;
     let dir = tempfile::tempdir()?;
     let app = members.gateway(dir.path(), ("", ""))?;
@@ -376,12 +377,20 @@ async fn a_document_reference_without_the_header_data_is_named_and_not_listed() 
     for named in [
         "node-a-lab (node-error)",
         "DocumentReference-minimal-myhealtheu",
-        "description",
+        "creation",
     ] {
         assert!(diagnostics.contains(named), "{named}: {diagnostics}");
     }
     let mediumless = DOCUMENT.replace(r#""contentType":"application/fhir+json","#, "");
     let members = Members::holding(LABORATORY, &mediumless).await?;
+    let app = members.gateway(dir.path(), ("", ""))?;
+    let (_, text) = call(app, list(LABORATORY_TYPE)?).await?;
+    assert!(text.contains("contentType"), "{text}");
+    let blank = DOCUMENT.replace(
+        r#""contentType":"application/fhir+json","#,
+        r#""contentType":" ","#,
+    );
+    let members = Members::holding(LABORATORY, &blank).await?;
     let app = members.gateway(dir.path(), ("", ""))?;
     let (_, text) = call(app, list(LABORATORY_TYPE)?).await?;
     assert!(text.contains("names no contentType"), "{text}");

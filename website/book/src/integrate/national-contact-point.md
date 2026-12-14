@@ -13,7 +13,7 @@ national connector. FerroFED is one of the national infrastructures a
 national connector can call: it serves the connector on the FHIR face, the
 same interface every other client of the European exchange format uses.
 
-The MyHealth@EU NCPeH API guide (9.1.0, and its current build 9.1.1-ci)
+The MyHealth@EU NCPeH API guide (9.1.0, and its current build 10.0.0-ci)
 specifies only the exchange between two contact points: "It is out of scope of this guide to define the
 interfaces with the National Connector and/or between the National
 Connector and National Infrastructure". Implementing Regulation (EU)

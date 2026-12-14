@@ -133,10 +133,13 @@ pub fn entry(
         .describe_at(
             &header,
             id,
+            // NOTE: no specification governs this: our own design; the report is written on read
+            // from the composition the list reads, so its creation is the instant the list names.
             Attachment {
                 content_type: Some(FHIR_JSON.into()),
                 url: Some(url.into()),
                 title: Some(title.into()),
+                creation: Some(listing.date.into()),
                 ..Attachment::default()
             },
         )

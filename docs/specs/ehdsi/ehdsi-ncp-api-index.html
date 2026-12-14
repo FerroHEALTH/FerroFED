@@ -3,7 +3,7 @@
 <html xml:lang="en" xmlns="http://www.w3.org/1999/xhtml" lang="en">
   <head>
     <meta content="text/html;charset=utf-8" http-equiv="Content-Type"/>
-    <title>Home - MyHealth@Eu NCPeH API v9.1.1-ci</title>
+    <title>Home - MyHealth@Eu NCPeH API v10.0.0-ci</title>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <meta name="author" content="http://hl7.org/fhir"/>
@@ -78,7 +78,7 @@
         <div id="ig-status">
           <p><span style="font-size:12pt;font-weight:bold">MyHealth@Eu NCPeH API</span>
             <br/>
-            <span style="display:inline-block;">9.1.1-ci - ci-build
+            <span style="display:inline-block;">10.0.0-ci - ci-build
 
 
 
@@ -113,7 +113,7 @@
     <a href="index.html">Home</a>
   </li>
   <li class="dropdown">
-    <a data-toggle="dropdown" href="#" class="dropdown-toggle">Business
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">Business
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
@@ -124,6 +124,12 @@
         <a href="bus-scenario-pat.html">Check Patient ID</a>
       </li>
       <li>
+        <a href="bus-scenario-ps.html">Patient Summary</a>
+      </li>
+      <li>
+        <a href="bus-scenario-epd.html">ePrescription/eDispensation</a>
+      </li>
+      <li>
         <a href="bus-scenario-lab.html">Laboratory</a>
       </li>
       <li>
@@ -132,13 +138,16 @@
       <li>
         <a href="bus-scenario-img.html">Imaging</a>
       </li>
+      <li>
+        <a href="bus-scenario-vaccination.html">Vaccination History</a>
+      </li>
     </ul>
   </li>
   <li>
     <a href="content.html">Data</a>
   </li>
   <li class="dropdown">
-    <a data-toggle="dropdown" href="#" class="dropdown-toggle">Application
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">Application
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
@@ -155,6 +164,15 @@
         <a href="app-doc-push.html">Document Provision</a>
       </li>
       <li>
+        <a href="app-prescription.html">Prescription Retrieval</a>
+      </li>
+      <li>
+        <a href="app-dispensation.html">Dispensation Provision and Retract</a>
+      </li>
+      <li>
+        <a href="app-resource.html">Resource Retrieval</a>
+      </li>
+      <li>
         <a href="app-study.html">Study Retrieval</a>
       </li>
       <li>
@@ -163,7 +181,7 @@
     </ul>
   </li>
   <li class="dropdown">
-    <a data-toggle="dropdown" href="#" class="dropdown-toggle">Implementation
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">Implementation
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
@@ -180,6 +198,15 @@
         <a href="sequence-doc.html">Document Retrieval</a>
       </li>
       <li>
+        <a href="sequence-prescription.html">Prescription Retrieval</a>
+      </li>
+      <li>
+        <a href="sequence-dispensation.html">Dispensation Provision and Retract</a>
+      </li>
+      <li>
+        <a href="sequence-resource.html">Resource Retrieval</a>
+      </li>
+      <li>
         <a href="sequence-study.html">Study Retrieval</a>
       </li>
       <li>
@@ -194,7 +221,7 @@
     <a href="artifacts.html">Artifacts</a>
   </li>
   <li class="dropdown">
-    <a data-toggle="dropdown" href="#" class="dropdown-toggle">About
+    <a data-toggle="dropdown" href="index.html" class="dropdown-toggle">About
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
@@ -241,7 +268,7 @@ h5:before{color:silver;counter-increment:detail;content:var(--heading-prefix) ".
 h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefix) "." counter(sub-section) "." counter(composite) "." counter(detail) "." counter(more-detail)" ";}
 </style>
 <div class="col-12">
-  <!--ReleaseHeader--><p id="publish-box">MyHealth@Eu NCPeH API - Local Development build (v9.1.1-ci) built by the FHIR (HL7® FHIR® Standard) Build Tools. See the <a href='http://fhir.ehdsi.eu/ncp-api/history.html'>Directory of published versions</a></p><!--EndReleaseHeader-->
+  <!--ReleaseHeader--><p id="publish-box">MyHealth@Eu NCPeH API - Local Development build (v10.0.0-ci) built by the FHIR (HL7® FHIR® Standard) Build Tools. See the <a href='http://fhir.ehdsi.eu/ncp-api/history.html'>Directory of published versions</a></p><!--EndReleaseHeader-->
   <h2>Home</h2>
   
 
@@ -256,7 +283,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td colspan="4"><i>Official URL</i>: <span class="copy-text">http://fhir.ehdsi.eu/ncp-api/ImplementationGuide/myhealth.eu.fhir.ncp-api<button title="Click to copy URL" class="btn-copy" data-clipboard-text="http://fhir.ehdsi.eu/ncp-api/ImplementationGuide/myhealth.eu.fhir.ncp-api"/></span>
       </td>
       <td><i>Version</i>:
-      <span class="copy-text">9.1.1-ci<button title="Click to copy versioned URL" class="btn-copy" data-clipboard-text="http://fhir.ehdsi.eu/ncp-api/ImplementationGuide/myhealth.eu.fhir.ncp-api|9.1.1-ci"/></span>
+      <span class="copy-text">10.0.0-ci<button title="Click to copy versioned URL" class="btn-copy" data-clipboard-text="http://fhir.ehdsi.eu/ncp-api/ImplementationGuide/myhealth.eu.fhir.ncp-api|10.0.0-ci"/></span>
       </td>
     </tr>
 
@@ -272,7 +299,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
         
           Draft
           
-            as of 2026-09-08
+            as of 2026-12-10
           
         
       </td>
@@ -355,7 +382,9 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
   <li>the retrieval of selected documents</li>
   <li>the provision of selected documents</li>
   <li>the search and retrieval of imaging study information</li>
+  <li>the management of the ePrescription/eDispensation workflow</li>
   <li>the retrieval of images</li>
+  <li>the search and retrieval of resources (e.g. vaccinations)</li>
 </ul>
 
 <h3 id="how-to-read-this-guide">How to read this guide</h3>
@@ -397,7 +426,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
 
       <div class="inner-wrapper">
         <p>
-          IG &#169; 2023+ <a style="color:var(--footer-hyperlink-text-color)" href="http://example.org/MyHealthEu">MyHealthEu</a>.  Package myhealth.eu.fhir.ncp-api#9.1.1-ci based on <a style="color: var(--footer-hyperlink-text-color)" href="http://hl7.org/fhir/R4/">FHIR 4.0.1</a>. Generated <span title="Tue, Sep 8, 2026 14:33+0000">2026-09-08</span>
+          IG &#169; 2023+ <a style="color:var(--footer-hyperlink-text-color)" href="https://health.ec.europa.eu/ehealth-digital-health-and-care/digital-health-and-care/electronic-cross-border-health-services_en">MyHealth@EU</a>.  Package myhealth.eu.fhir.ncp-api#10.0.0-ci based on <a style="color: var(--footer-hyperlink-text-color)" href="http://hl7.org/fhir/R4/">FHIR 4.0.1</a>. Generated <span title="Thu, Dec 10, 2026 14:12+0000">2026-12-10</span>
           <br/>
           <span style="color: var(--footer-highlight-text-color)">
             <div style="color: #333333" >

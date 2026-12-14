@@ -23,6 +23,7 @@
     {
       "attachment": {
         "contentType": "application/fhir+json",
+        "creation": "{date}",
         "language": "nl-NL",
         "title": "Vaccination history written by the gateway from the member's record",
         "url": "Binary/{token}"
