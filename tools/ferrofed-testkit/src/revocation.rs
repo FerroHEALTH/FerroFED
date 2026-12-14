@@ -60,7 +60,8 @@ const AIA: [u64; 9] = [1, 3, 6, 1, 5, 5, 7, 1, 1];
 const AD_OCSP: der::asn1::ObjectIdentifier =
     der::asn1::ObjectIdentifier::new_unwrap("1.3.6.1.5.5.7.48.1");
 
-/// `ecdsa-with-SHA256` (RFC 5758 §3.2), the algorithm of the generated keys.
+/// `ecdsa-with-SHA256` (RFC 5758 §3.2), the algorithm of the intermediate's
+/// key, which signs every OCSP response.
 const ECDSA_WITH_SHA256: der::asn1::ObjectIdentifier =
     der::asn1::ObjectIdentifier::new_unwrap("1.2.840.10045.4.3.2");
 
@@ -246,7 +247,7 @@ impl RevocationFront {
 /// An intermediate CA `root` signs, naming `crl` as its CRL distribution
 /// point.
 fn intermediate(root: &Authority, crl: &str) -> Result<Authority, RevocationHarnessError> {
-    let key = KeyPair::generate()?;
+    let key = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256)?;
     let mut params = CertificateParams::new(Vec::<String>::new())?;
     params.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
     params
