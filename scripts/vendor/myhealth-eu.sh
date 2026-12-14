@@ -58,9 +58,9 @@ ci=https://build-fhir.ehdsi.eu
 ci_build='The CI build https://build-fhir.ehdsi.eu/ serves, the line the family validates against by owner ruling of 2026-11-24 (#1951); not on packages.fhir.org, so a new build fails the pin loudly and scripts/checks/pin-freshness.sh reports it.'
 read_by=$'#1290 (the re-check of decisions A51, A60 to A72, A81 and A102 against\n  the MyHealth@EU guides), and the testkit'
 
-pin commit myhealth.eu.fhir.core-1.0.1.tgz "1.0.1, CI build (FHIR 4.0.1, 2026-12-02)" \
+pin commit myhealth.eu.fhir.core-1.0.1.tgz "1.0.1, CI build (FHIR 4.0.1, 2026-12-10)" \
   "$ci/core/package.tgz" \
-  c04dc85a1f7105ae33ccd801a823b1b43b73dbbea0a90729799f30165be2aeaa "$cc0" "$ci_build"
+  4bb5cebbc7b8cad8f3add99e40db0cfbdec9d170c69485b49a8c2bcaed4ad810 "$cc0" "$ci_build"
 pin commit myhealth.eu.fhir.core-1.0.0.tgz "1.0.0, Wave 9 (FHIR 4.0.1, 2026-05-04)" \
   "$registry/myhealth.eu.fhir.core/1.0.0" \
   d40b9979dd971a76fc39452aee4091a5f79a9d46192ece7c28e70b4d429a9270 "$cc0" \
@@ -115,9 +115,9 @@ pinned_corpus ehdsi-laboratory "MyHealth@EU Laboratory Report" \
 from the HL7 Europe Laboratory Report, canonical
 \`http://fhir.ehdsi.eu/laboratory\`, committed under CC0-1.0." "" "$read_by"
 
-pin commit myhealth.eu.fhir.hdr-9.2.0.tgz "9.2.0, CI build (FHIR 4.0.1, 2026-12-07)" \
+pin commit myhealth.eu.fhir.hdr-9.2.0.tgz "9.2.0, CI build (FHIR 4.0.1, 2026-12-10)" \
   "$ci/hdr/package.tgz" \
-  0e1e0f7c55e0756b6d6bae464384a5d879d7e01636accb97b9192568ff3f607e "$cc0" "$ci_build"
+  3e1c7802d2a390ee2fe8d164221f7913a0faea0aac6550749a7082ab1b4049df "$cc0" "$ci_build"
 pinned_corpus ehdsi-hdr "MyHealth@EU Hospital Discharge Report" \
   "the MyHealth@EU Hospital Discharge Report FHIR IG myhealth.eu.fhir.hdr" \
   "The MyHealth@EU Hospital Discharge Report service on FHIR, derived from the HL7 Europe Hospital Discharge Report, canonical
