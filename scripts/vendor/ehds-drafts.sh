@@ -11,7 +11,11 @@
 #   to X (docs/specs/ehds-eehrxf-draft/);
 # - the draft common specifications of the European digital testing
 #   environment (Art 40(4)), initiative 17513, Ares(2026)10805685, published
-#   2026-11-19, the act and its annex (docs/specs/ehds-testing-draft/).
+#   2026-11-19, the act and its annex (docs/specs/ehds-testing-draft/);
+# - the draft common specifications for the harmonised software components
+#   of EHR systems (Art 36(1)), initiative 18579, Ares(2026)11533642,
+#   published 2026-12-09, the act and Annexes I to VII
+#   (docs/specs/ehds-common-specs-draft/).
 #
 # Each PDF is pinned by URL and sha256 (scripts/vendor/lib/pinned.sh), and
 # its text is extracted beside it so code and documentation can cite an
@@ -83,5 +87,25 @@ initiative 17513
 until 2026-12-17, committed under Commission Decision 2011/833/EU. A draft
 is not adopted." "" \
   $'#940 (the Art 39 and Art 40 rows of the Chapter III conformance table)'
+
+pin commit act.pdf "Draft, Ares(2026)11533642, 2026-12-09" "$download/090166e5385f9ba1" \
+  c9e791fcba8d02817e32a0b141c597ef6e5490cda4229c9ba9ece2f327582826 "$reuse" \
+  "$draft Served as PART-2026-1168511V2.pdf."
+pin pdftext act.txt "Draft, Ares(2026)11533642, 2026-12-09" act.pdf - "$reuse"
+pin commit annexes.pdf "Draft, Ares(2026)11533642, 2026-12-09" "$download/090166e5385f9ba2" \
+  7e525b773ad539a0236fbbacad9f558312e52abbb948eddd946ebd85b2af4f04 "$reuse" \
+  "$draft The annexes. Served as PART-2026-1168512V2.pdf."
+pin pdftext annexes.txt "Draft, Ares(2026)11533642, 2026-12-09" annexes.pdf - "$reuse"
+pinned_corpus ehds-common-specs-draft "EHDS draft common specifications implementing act" \
+  "the draft common specifications implementing act" \
+  "The draft Commission Implementing Regulation on common specifications for
+the harmonised software components of electronic health record systems in
+respect of the essential requirements set out in Annex II to Regulation (EU)
+2025/327 (Article 36(1)), published for feedback on Have your say initiative
+18579
+(<https://ec.europa.eu/info/law/better-regulation/have-your-say/initiatives/18579>)
+until 2027-01-20, committed under Commission Decision 2011/833/EU. A draft
+is not adopted." "" \
+  $'#799 (its Annex IV logging requirements read against decision A75)'
 
 say "done"
