@@ -83,29 +83,23 @@ fn listed<'a>(bundle: &'a serde_json::Value, code: &str) -> Vec<&'a serde_json::
     let Some(section) = section(bundle, code) else {
         return Vec::new();
     };
-    let urls: Vec<&str> = section["entry"]
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .filter_map(|entry| entry["reference"].as_str())
-                .collect()
-        })
-        .unwrap_or_default();
-    bundle["entry"]
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .filter(|entry| {
-                    entry["fullUrl"]
-                        .as_str()
-                        .is_some_and(|url| urls.contains(&url))
-                })
-                .map(|entry| &entry["resource"])
-                .collect()
-        })
-        .unwrap_or_default()
+    let urls: Vec<&str> = section["entry"].as_array().map_or_default(|entries| {
+        entries
+            .iter()
+            .filter_map(|entry| entry["reference"].as_str())
+            .collect()
+    });
+    bundle["entry"].as_array().map_or_default(|entries| {
+        entries
+            .iter()
+            .filter(|entry| {
+                entry["fullUrl"]
+                    .as_str()
+                    .is_some_and(|url| urls.contains(&url))
+            })
+            .map(|entry| &entry["resource"])
+            .collect()
+    })
 }
 
 /// The ATC code of the medicine `resource` names, a `MedicationStatement`'s
@@ -143,15 +137,12 @@ fn one_medicine_two_members_record_alike_is_marked_a_probable_duplicate_and_kept
     let div = medications["text"]["div"].as_str().ok_or("a narrative")?;
     assert!(div.contains("Probable duplicate"), "{div}");
     assert!(div.contains("Synthetic org-a and Synthetic org-b"), "{div}");
-    let provenance = bundle["entry"]
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .filter(|entry| entry["resource"]["resourceType"] == "Provenance")
-                .count()
-        })
-        .unwrap_or_default();
+    let provenance = bundle["entry"].as_array().map_or_default(|entries| {
+        entries
+            .iter()
+            .filter(|entry| entry["resource"]["resourceType"] == "Provenance")
+            .count()
+    });
     assert!(provenance >= 2, "each entry keeps its Provenance");
     Ok(())
 }

@@ -117,8 +117,7 @@ impl QueryForm {
                 .iter()
                 .rev()
                 .find(|(key, _)| key == name)
-                .map(|(_, value)| value.replace("\r\n", "\n"))
-                .unwrap_or_default()
+                .map_or_default(|(_, value)| value.replace("\r\n", "\n"))
         };
         let mut parameters: Vec<ParameterRow> = Vec::new();
         for (key, value) in fields {

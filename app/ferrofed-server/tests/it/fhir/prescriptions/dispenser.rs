@@ -199,14 +199,13 @@ pub(crate) fn codes(text: &str) -> Result<Vec<String>, Box<dyn Error>> {
     Ok(outcome
         .pointer("/issue/0/details/coding")
         .and_then(Value::as_array)
-        .map(|codings| {
+        .map_or_default(|codings| {
             codings
                 .iter()
                 .filter_map(|coding| coding.get("code").and_then(Value::as_str))
                 .map(str::to_owned)
                 .collect()
-        })
-        .unwrap_or_default())
+        }))
 }
 
 /// Asserts that `answer` refuses a discard with `ERROR_ED_DISCARD_FAILED`.

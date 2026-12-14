@@ -370,7 +370,7 @@ pub fn compose(
         };
     }
     let named = |key: &str| changes.iter().any(|change| change.key == key);
-    for slot in held.map(slots).unwrap_or_default() {
+    for slot in held.map_or_default(slots) {
         if !named(&slot.key) {
             // NOTE: no specification governs this: our own design; a reference whose
             // table the settings dropped goes with the table.

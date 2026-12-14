@@ -111,10 +111,7 @@ fn managed_refuses_a_secret_inline_outside_the_core() -> TestResult {
         return Err(format!("refused as inline: {refused:?}").into());
     };
     assert_eq!("credentials.node-a-pub.credentials.password", key);
-    let message = refused
-        .err()
-        .map(|error| error.to_string())
-        .unwrap_or_default();
+    let message = refused.err().map_or_default(|error| error.to_string());
     assert!(!message.contains("synthetic-inline-token"), "{message}");
     let off = resolved(
         "[credentials.\"node-a-pub\"]\ncredentials.user = \"gateway\"\ncredentials.password = \"synthetic-inline-token\"\n",

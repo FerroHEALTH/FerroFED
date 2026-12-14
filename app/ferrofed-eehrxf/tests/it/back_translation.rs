@@ -142,10 +142,7 @@ async fn a_concept_no_exact_translation_reaches_is_refused_by_its_path_and_syste
     };
     assert_eq!("MedicationDispense.medicationCodeableConcept", location);
     assert_eq!(&vec![ATC.to_owned()], systems);
-    let text = refused
-        .err()
-        .map(|error| error.to_string())
-        .unwrap_or_default();
+    let text = refused.err().map_or_default(|error| error.to_string());
     assert!(!text.contains(SENT.0), "no code is quoted: {text}");
     Ok(())
 }

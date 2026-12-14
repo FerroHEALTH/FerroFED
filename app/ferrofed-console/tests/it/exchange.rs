@@ -45,9 +45,7 @@ impl Provider {
     /// `secret` as a confidential client's secret when given.
     fn configuration(&self, secret: Option<&str>) -> String {
         let uri = self.server.uri();
-        let secret = secret
-            .map(|secret| format!("client_secret = \"{secret}\"\n"))
-            .unwrap_or_default();
+        let secret = secret.map_or_default(|secret| format!("client_secret = \"{secret}\"\n"));
         format!(
             "[session]\nsecure_cookie = false\n\n[oidc]\nissuer = \"{uri}\"\n\
              authorization_endpoint = \"{uri}/auth\"\ntoken_endpoint = \"{uri}/token\"\n\

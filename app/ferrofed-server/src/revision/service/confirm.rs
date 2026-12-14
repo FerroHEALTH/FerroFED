@@ -276,8 +276,7 @@ fn unconfirmed(current: &Current) -> String {
     let deadline = current
         .awaiting
         .as_ref()
-        .map(|awaiting| awaiting.deadline.to_string())
-        .unwrap_or_default();
+        .map_or_default(|awaiting| awaiting.deadline.to_string());
     format!(
         "revision {} was not confirmed by its deadline {deadline}",
         current.revision

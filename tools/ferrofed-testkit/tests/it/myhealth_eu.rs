@@ -241,8 +241,7 @@ fn each_committed_package_is_the_package_and_licence_its_pin_names() -> TestResu
         let declared: Vec<&str> = package
             .get("fhirVersions")
             .and_then(Value::as_array)
-            .map(|versions| versions.iter().filter_map(Value::as_str).collect())
-            .unwrap_or_default();
+            .map_or_default(|versions| versions.iter().filter_map(Value::as_str).collect());
         assert_eq!(declared, [fhir], "{path}");
 
         let guides = members(path, |name| {

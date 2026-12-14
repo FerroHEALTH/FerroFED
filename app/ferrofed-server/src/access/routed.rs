@@ -186,8 +186,7 @@ impl Routed {
         let consent_set_aside = response
             .extensions_mut()
             .remove::<ConsentSetAside>()
-            .map(|set_aside| set_aside.0)
-            .unwrap_or_default();
+            .map_or_default(|set_aside| set_aside.0);
         let endpoint = acting(response.headers(), headers::ENDPOINT);
         if endpoint.is_none() && consent_set_aside.is_empty() {
             return response;

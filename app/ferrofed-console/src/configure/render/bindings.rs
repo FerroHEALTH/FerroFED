@@ -259,15 +259,13 @@ fn secrets_group(slots: &[SecretSlot], posted: Option<&ConfigForm>) -> Html {
         )
     });
     let secrets = Html::join(secrets);
-    let fresh = posted
-        .map(|form| {
-            form.secrets
-                .iter()
-                .filter(|secret| !slots.iter().any(|slot| slot.key == secret.key))
-                .map(|secret| new_secret(&secret.row, secret.key.clone()))
-                .collect()
-        })
-        .unwrap_or_default();
+    let fresh = posted.map_or_default(|form| {
+        form.secrets
+            .iter()
+            .filter(|secret| !slots.iter().any(|slot| slot.key == secret.key))
+            .map(|secret| new_secret(&secret.row, secret.key.clone()))
+            .collect()
+    });
     Html::raw(format!(
         "<fieldset class=\"{GROUP}\"><legend>{}</legend>{secrets}{}</fieldset>",
         Html::text(tr(Msg::Secrets)),
@@ -319,9 +317,7 @@ pub(super) fn binding_form(loaded: &Loaded<'_>, section: Option<&str>) -> Result
     };
     let table = settings::build::held(held.and_then(|(_, held)| held.settings.as_deref()))
         .map_err(|refused| refused.refusal)?;
-    let slots = held
-        .map(|(_, held)| held.secrets.as_slice())
-        .unwrap_or_default();
+    let slots = held.map_or_default(|(_, held)| held.secrets.as_slice());
     let posted = loaded
         .drafted(&["save-binding"])
         .filter(|form| section.is_none_or(|section| form.section == section));

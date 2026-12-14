@@ -1390,7 +1390,6 @@ dependencies = [
  "openehr-rm",
  "opentelemetry",
  "opentelemetry_sdk",
- "pem 3.0.6",
  "reqwest",
  "rustls",
  "secrecy",

@@ -250,10 +250,7 @@ fn a_pmir_feed_route_on_the_face_is_refused_naming_both_keys() -> TestResult {
             ),
             "{path}: {refused:?}"
         );
-        let shown = refused
-            .err()
-            .map(|error| error.to_string())
-            .unwrap_or_default();
+        let shown = refused.err().map_or_default(|error| error.to_string());
         assert!(
             shown.contains("fhir.base") && shown.contains("pmir.path"),
             "{shown}"

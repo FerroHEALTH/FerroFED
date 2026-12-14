@@ -230,16 +230,12 @@ fn heading_count(shown: usize, total: u64) -> HeadingCount {
 /// `shown` rows they keep.
 fn filters(asked: &Asked, path: &str, shown: usize) -> ActiveFilters {
     ActiveFilters {
-        chips: asked
-            .words
-            .as_ref()
-            .map(|words| {
-                vec![FilterChip {
-                    label: tr_with(Msg::FilterWords, &[("words", words.clone().into())]),
-                    remove: path.to_owned(),
-                }]
-            })
-            .unwrap_or_default(),
+        chips: asked.words.as_ref().map_or_default(|words| {
+            vec![FilterChip {
+                label: tr_with(Msg::FilterWords, &[("words", words.clone().into())]),
+                remove: path.to_owned(),
+            }]
+        }),
         clear: path.to_owned(),
         shown: Some(u64::try_from(shown).unwrap_or(u64::MAX)),
     }

@@ -55,13 +55,12 @@ fn attributed(text: &str) -> Result<(), Box<dyn Error>> {
     let reported: Vec<&Value> = instance
         .pointer("/meta/federation/endpoints")
         .and_then(Value::as_array)
-        .map(|endpoints| {
+        .map_or_default(|endpoints| {
             endpoints
                 .iter()
                 .filter_map(|endpoint| endpoint.get("id"))
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     for value in entries.iter().filter_map(Value::as_array).flatten() {
         if !reported.contains(&value) {
             return Err(format!("§9.5.1: {value} is no endpoints[].id: {text}").into());

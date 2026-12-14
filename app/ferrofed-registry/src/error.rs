@@ -109,10 +109,7 @@ impl fmt::Display for Referrer {
 /// no userinfo, query or fragment, any of which may carry a credential.
 #[must_use]
 pub fn shown_url(url: &url::Url) -> String {
-    let port = url
-        .port()
-        .map(|port| format!(":{port}"))
-        .unwrap_or_default();
+    let port = url.port().map_or_default(|port| format!(":{port}"));
     let host = url.host_str().unwrap_or_default();
     format!("{}://{host}{port}{}", url.scheme(), url.path())
 }
