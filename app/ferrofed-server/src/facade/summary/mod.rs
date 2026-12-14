@@ -70,6 +70,9 @@ pub(crate) const LIST: &str = "DocumentReference";
 /// The operation an access record names for the patient lookup.
 pub(crate) const LOOKUP: &str = "Patient";
 
+/// The operation an access record names for the immunisation search.
+pub(crate) const IMMUNIZATIONS: &str = "Immunization";
+
 /// The rows each endpoint answered one section query with, read before the
 /// merge.
 type Rows = Arc<Mutex<BTreeMap<EndpointId, Vec<ResultSetRow>>>>;
@@ -197,6 +200,9 @@ pub(crate) enum Scope {
     /// member asked anything, since the answer is the `Patient` the identity
     /// binding holds.
     Lookup,
+    /// The immunisation search: the written vaccination histories alone, so
+    /// no member that serves the summary itself is asked.
+    Immunizations,
 }
 
 /// Runs every section query over the members for the patient
@@ -215,7 +221,7 @@ pub(crate) async fn gather(
 ) -> Result<Gathered, Unsummarised> {
     let logged = arrived.outbound.to_string();
     let held = located(&federation, &arrived, (system, value)).await?;
-    let listed = if scope == Scope::List {
+    let listed = if matches!(scope, Scope::List | Scope::Immunizations) {
         listed
     } else {
         Wanted::default()
@@ -240,7 +246,7 @@ pub(crate) async fn gather(
     let mut chosen = native::chosen(federation.snapshot(), &targets);
     // NOTE: §5.4.1, N33: a lookup is answered from the identity binding, so no request about
     // the patient leaves the gateway for a member.
-    if scope == Scope::Lookup {
+    if matches!(scope, Scope::Lookup | Scope::Immunizations) {
         chosen.clear();
     }
     for member in &chosen {
@@ -369,7 +375,9 @@ fn concluded(
         Scope::Summary => !gathered.reached.is_empty() || !gathered.natives.is_empty(),
         // NOTE: §11.3, §11.4: a list or a lookup naming a member the resolver could not answer
         // for is never the empty answer of a patient no member holds.
-        Scope::List | Scope::Lookup => dispatched || !gathered.unresolved.is_empty(),
+        Scope::List | Scope::Lookup | Scope::Immunizations => {
+            dispatched || !gathered.unresolved.is_empty()
+        }
     };
     if !holds {
         let set_aside = (!gathered.set_aside.is_empty()).then(|| Box::new(gathered));

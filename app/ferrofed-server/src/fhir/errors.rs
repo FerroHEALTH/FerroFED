@@ -81,7 +81,13 @@ struct Issue {
 /// data, the identification lookup among them.
 fn service(face: FacePath, query: Option<&str>) -> Option<Service> {
     match face {
-        FacePath::Summary | FacePath::Binary | FacePath::Document => Some(Service::PatientSummary),
+        // NOTE: Regulation (EU) 2025/327 recital 25: vaccination status is part of a patient
+        // summary, whose service an immunisation is answered under (A126).
+        FacePath::Summary
+        | FacePath::Binary
+        | FacePath::Document
+        | FacePath::Immunizations
+        | FacePath::Immunization => Some(Service::PatientSummary),
         FacePath::Documents => Some(
             match ferrofed_eehrxf::list::ListRequest::from_query(query) {
                 Ok(read) if !read.admits_summaries() => Service::OriginalDocument,

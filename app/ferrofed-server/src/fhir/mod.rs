@@ -46,6 +46,7 @@ use axum::routing::{MethodRouter, get, post};
 use ferrofed_eehrxf::face::{self, FHIR_JSON, SummaryRequest};
 use ferrofed_eehrxf::matching::Identification;
 use ferrofed_eehrxf::receive::Receivers;
+use ferrofed_eehrxf::report::Written;
 use ferrofed_eehrxf::serving::Serving;
 use http::{StatusCode, Uri, header};
 
@@ -59,6 +60,7 @@ mod admission;
 mod binary;
 pub mod errors;
 mod face_id;
+mod immunization;
 mod list;
 mod lookup;
 pub mod medication;
@@ -83,7 +85,7 @@ static UNSERVED: LazyLock<String> = LazyLock::new(|| {
 
 /// Every path of the face with its handlers, the one list the router is
 /// built from and the `404` of any other path names.
-fn table() -> [(&'static str, MethodRouter<Arc<AppState>>); 14] {
+fn table() -> [(&'static str, MethodRouter<Arc<AppState>>); 16] {
     [
         (METADATA, get(metadata)),
         (PATIENTS, get(lookup::patients)),
@@ -93,6 +95,8 @@ fn table() -> [(&'static str, MethodRouter<Arc<AppState>>); 14] {
         (DOCUMENTS, get(list::documents)),
         (crate::face_path::DOCUMENT, get(list::document)),
         (binary::ROUTE, get(binary::read)),
+        (crate::face_path::IMMUNIZATIONS, get(immunization::search)),
+        (crate::face_path::IMMUNIZATION, get(immunization::read)),
         (
             crate::face_path::PRESCRIPTIONS,
             get(medication::search::search),
@@ -146,7 +150,13 @@ async fn metadata(State(state): State<Arc<AppState>>) -> Response {
             PRODUCT,
             env!("CARGO_PKG_VERSION"),
             &date,
-            (receivers, serving),
+            (
+                receivers,
+                serving,
+                state
+                    .fhir()
+                    .is_some_and(|fhir| fhir.writes(Written::Vaccination).is_some()),
+            ),
             (state.store().is_some(), &identification(&state)),
         ),
     )

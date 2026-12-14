@@ -6,7 +6,8 @@
 //! documents, `_id` alone and `GET DocumentReference/{id}` answer a listed
 //! document, and an id the store does not hold, never recorded or past its
 //! window, asks for the search again (an `outcome` entry, FHIR R4 search
-//! §3.1.1.7, or a `404` for a read), with no member asked.
+//! §3.1.1.7, or a `404` for a read), with no member asked; and an
+//! immunisation a search named is read by its id (#2408).
 
 use ferrofed_testkit::containers::{self, database};
 use http::StatusCode;
@@ -16,6 +17,7 @@ use super::store::{executed, store_toml};
 use crate::fhir::list::document::{get, ids, interactions};
 use crate::fhir::list::patient::{SUMMARY_TYPE, declared, listed, patient_id, search, unknown};
 use crate::fhir::list::{DOCUMENT_A, DOCUMENT_B, Members, entries, fhir_document, list};
+use crate::fhir::receive::vaccination::{VERSION, gateway_storing, holding, row, supplier};
 use crate::support::call;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -104,5 +106,48 @@ async fn with_the_store_a_document_is_read_by_its_id_until_it_expires() -> TestR
         members.proxy_a.journal().is_empty() && members.proxy_b.journal().is_empty(),
         "an expired id asks no member"
     );
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test seam: the read immunisation is compared as a JSON value"
+)]
+async fn with_the_store_an_immunisation_is_read_by_its_id() -> TestResult {
+    if !containers::e2e_enabled() {
+        return Ok(());
+    }
+    let server = database::postgres_tls("immunization_id", &[]).await?;
+    let attested = format!("[{}]", ferrofed_testkit::vaccination::attestation(false));
+    let version = ferrofed_testkit::vaccination::original_version(VERSION, Some(&attested));
+    let (a, b) = (
+        holding(&row(&attested)?, Some(&version)).await,
+        holding("", None).await,
+    );
+    let dir = tempfile::tempdir()?;
+    let pdq = supplier(Some("1970-01-01")).await;
+    let store = store_toml(&server, "immunization_id", dir.path())?;
+    let (app, _terminology) = gateway_storing(dir.path(), (&a, &b), &pdq, &store).await?;
+    let identifier = format!(
+        "{}%7C{}",
+        crate::facade::NAMESPACE.replace(':', "%3A"),
+        crate::facade::PATIENT
+    );
+    let found = listed(
+        &app,
+        get(&format!("Immunization?patient.identifier={identifier}"))?,
+    )
+    .await?;
+    let first = ids(&found);
+    let one = first.first().ok_or(format!("an immunisation: {found}"))?;
+    let (status, text) = call(app.clone(), get(&format!("Immunization/{one}"))?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let read: serde_json::Value = serde_json::from_str(&text)?;
+    assert_eq!(read["resourceType"], "Immunization", "{read}");
+    assert_eq!(read["id"].as_str(), Some(one.as_str()));
+    let never = "a".repeat(52);
+    let (status, text) = call(app, get(&format!("Immunization/{never}"))?).await?;
+    assert_eq!(StatusCode::NOT_FOUND, status, "{text}");
     Ok(())
 }

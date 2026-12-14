@@ -31,7 +31,7 @@ use crate::fhir::list::{binary, entries, list};
 use crate::support::call;
 
 /// The version of node A's immunisation list, created at node A.
-const VERSION: &str = "4f5c1d1e-0000-4000-8000-000000001980::cdr-a.example.org::1";
+pub(crate) const VERSION: &str = "4f5c1d1e-0000-4000-8000-000000001980::cdr-a.example.org::1";
 
 /// The versioned object of [`VERSION`].
 const OBJECT: &str = "4f5c1d1e-0000-4000-8000-000000001980";
@@ -52,7 +52,7 @@ fn declared() -> String {
 
 /// A node answering the vaccination history query with `rows` and every
 /// other query with none, and the read of its version with `version`.
-async fn holding(rows: &str, version: Option<&str>) -> Server {
+pub(crate) async fn holding(rows: &str, version: Option<&str>) -> Server {
     let server = Server::start().await;
     let columns = super::golden::ATTESTED_COLUMNS;
     let answer = |rows: &str| {
@@ -90,7 +90,7 @@ async fn holding(rows: &str, version: Option<&str>) -> Server {
 
 /// The row node A answers the query with, its version attested by
 /// `attestations`, a JSON array.
-fn row(attestations: &str) -> Result<String, Box<dyn Error>> {
+pub(crate) fn row(attestations: &str) -> Result<String, Box<dyn Error>> {
     super::golden::report_row(
         &vaccination::composition(VERSION),
         VERSION,
@@ -101,10 +101,21 @@ fn row(attestations: &str) -> Result<String, Box<dyn Error>> {
 
 /// The gateway writing vaccination histories over nodes `a` and `b`, the
 /// patient known at both, the header asked of the PDQm Supplier `pdq`.
-async fn gateway(
+pub(super) async fn gateway(
     dir: &Path,
     (a, b): (&Server, &Server),
     pdq: &Server,
+) -> Result<(axum::Router, Server), Box<dyn Error>> {
+    gateway_storing(dir, (a, b), pdq, "").await
+}
+
+/// The gateway of [`gateway`], with the further tables `store`, such as
+/// a `[store]`.
+pub(crate) async fn gateway_storing(
+    dir: &Path,
+    (a, b): (&Server, &Server),
+    pdq: &Server,
+    store: &str,
 ) -> Result<(axum::Router, Server), Box<dyn Error>> {
     let terminology = ehdsi_language::start().await;
     let crossref = rows(&[
@@ -114,7 +125,11 @@ async fn gateway(
     let tables = fhir_tables_with(
         &pdqm_stub::base_url(pdq),
         &format!("receive_namespaces = [\"{NAMESPACE}\"]"),
-        &format!("{}{}", declared(), ehdsi_language::table(&terminology)),
+        &format!(
+            "{}{}{store}",
+            declared(),
+            ehdsi_language::table(&terminology)
+        ),
     );
     let app = gateway_with(dir, (a, b), (&crossref, &tables), &settings_with_room())?;
     Ok((app, terminology))
@@ -122,7 +137,7 @@ async fn gateway(
 
 /// The test patient as the Supplier answers with it, named, with the birth
 /// date `birth_date`.
-async fn supplier(birth_date: Option<&str>) -> Server {
+pub(crate) async fn supplier(birth_date: Option<&str>) -> Server {
     let known = Entry::new(&[(NAMESPACE, PATIENT)])
         .named(("SENTINEL-FAMILY-v4c9", "SENTINEL-GIVEN-v4c9"), birth_date);
     pdqm_stub::answering(std::slice::from_ref(&known), std::slice::from_ref(&known)).await

@@ -39,6 +39,12 @@ pub const PATIENTS: &str = "/Patient";
 /// IHE PDQm `$match` operation on `Patient` (ITI-119, §2:3.119.4.1.2).
 pub const MATCH: &str = "/Patient/$match";
 
+/// The path of the immunisation search under `{fhir-base}`.
+pub const IMMUNIZATIONS: &str = "/Immunization";
+
+/// The path of the read of one immunisation under `{fhir-base}`.
+pub const IMMUNIZATION: &str = "/Immunization/{id}";
+
 /// The path of the prescription search under `{fhir-base}`.
 pub const PRESCRIPTIONS: &str = "/MedicationRequest";
 
@@ -86,6 +92,10 @@ pub enum FacePath {
     /// `{fhir-base}/Binary/{token}`, its token one segment of the compact
     /// JWS alphabet.
     Binary,
+    /// `{fhir-base}/Immunization`, exactly.
+    Immunizations,
+    /// `{fhir-base}/Immunization/{id}`, its id one FHIR R4 `id`.
+    Immunization,
     /// A path of the electronic prescriptions and dispensations, exactly.
     Medication(Addressed),
     /// Any other path under the base, a variant of a path the face's route
@@ -132,6 +142,14 @@ pub fn classify(fhir: &FhirSettings, path: &str) -> Option<FacePath> {
         FacePath::Document
     } else if is_binary(fhir, path) {
         FacePath::Binary
+    } else if path == fhir.base.join(IMMUNIZATIONS) {
+        FacePath::Immunizations
+    } else if path
+        .strip_prefix(fhir.base.join(IMMUNIZATIONS).as_str())
+        .and_then(|rest| rest.strip_prefix('/'))
+        .is_some_and(is_fhir_id)
+    {
+        FacePath::Immunization
     } else if let Some(addressed) = addressed(fhir, path) {
         FacePath::Medication(addressed)
     } else {

@@ -18,6 +18,7 @@ mod display;
 mod golden;
 mod imaging;
 mod imaging_received;
+mod immunization;
 mod inserted;
 mod laboratory;
 mod laboratory_grant;
@@ -25,7 +26,7 @@ mod refused;
 mod report_grant;
 mod representative;
 mod start;
-mod vaccination;
+pub(crate) mod vaccination;
 mod write;
 
 use std::collections::BTreeMap;
