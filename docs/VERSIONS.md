@@ -667,7 +667,7 @@ it.
 | Reference implementation build image | `maven:3.10.2-eclipse-temurin-21@sha256:451c216d03f7cb0a0a26f61bb037fe24dcebaf6aa4e3168789911619ff9aaea0` | the `MAVEN` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Reference implementation runtime image | `eclipse-temurin:21.0.13.1_2-jre-noble@sha256:e6477549486b533e1953672f56f5599f9ba9a6274bab5c834cbb2f4a9d241807` | the `TEMURIN_JRE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Keycloak identity provider image | `quay.io/keycloak/keycloak:26.8.2@sha256:723b1d6e254c0fc96d5cffec860c7e0744d6a3277822b865bb538cf891575e41` | the `KEYCLOAK` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| nginx reverse proxy image | `nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3` | read from this row by `scripts/checks/production-guide.sh`, which runs `deploy/nginx/ferrofed.conf` in it; `compose.yaml`, the quickstart's audit sink |
+| nginx reverse proxy image | `nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce` | read from this row by `scripts/checks/production-guide.sh`, which runs `deploy/nginx/ferrofed.conf` in it; `compose.yaml`, the quickstart's audit sink |
 
 The quickstart's gateway image, `ghcr.io/ferrohealth/ferrofed`, carries the
 product version below as its tag default, and the guard holds the two equal.
@@ -701,8 +701,8 @@ under the Apache License 2.0, and both images are public.
 
 The production guide ships an nginx configuration, `deploy/nginx/ferrofed.conf`
 (#624), and `scripts/checks/production-guide.sh` runs it in front of the
-gateway in the image above: nginx 1.30.8 on Alpine, the release the
-`stable-alpine` tag named when it was resolved, on 2026-12-06, from Docker
+gateway in the image above: nginx 1.30.9 on Alpine, the release the
+`stable-alpine` tag named when it was resolved, on 2026-12-14, from Docker
 Hub by the digest of its image index. The guard reads the image from this
 row, so the row is its one pin. The quickstart runs the same image as
 FerroPIX's audit sink (#2286), which `scripts/checks/versions.sh` holds equal
@@ -842,15 +842,15 @@ versions the vendored manifests name.
 | `actionlint` | 1.7.12 | `.github/workflows/ci.yml` |
 | `shellcheck` | 0.12.0 | `.github/workflows/ci.yml` (its step's `taiki-e/install-action` v2.90.13, the first release whose manifest lists 0.12.0) |
 | `hadolint` | 2.16.1 | `.github/workflows/ci.yml` |
-| `cargo-deny` | 0.22.1 | `.github/workflows/ci.yml` (the `cargo-deny` job; the newest version the manifest of its pinned `taiki-e/install-action` lists, installed with `fallback: none`) |
+| `cargo-deny` | 0.22.2 | `.github/workflows/ci.yml` (the `cargo-deny` job; the newest version the manifest of its pinned `taiki-e/install-action` lists, installed with `fallback: none`) |
 | `kubeconform` | 0.8.0 | `.github/workflows/ci.yml` |
 | `kubeconform schema version` | 1.34.0 | `.github/workflows/ci.yml` |
 | `kubernetes-json-schema` | `8df8a883b68a24a104b4a9e43c1288090ae60b3b` | `.github/workflows/ci.yml` |
 | `CRDs-catalog` | `fd90051867733c60d32d16450556e9cd18459aef` | `.github/workflows/ci.yml` |
 | `kustomize` | 5.8.3 | `.github/workflows/ci.yml` |
 | `lychee` | 0.24.2 | `.github/workflows/ci.yml` |
-| `promtool` | 3.16.0 | `.github/workflows/ci.yml` |
-| `validator_cli` | 7.0.9 | `.github/workflows/ci.yml` |
+| `promtool` | 3.17.0 | `.github/workflows/ci.yml` |
+| `validator_cli` | 7.0.10 | `.github/workflows/ci.yml` |
 
 Keep the locally installed versions on these numbers, so a finding costs a
 local run rather than a CI round trip (`.claude/rules/ci-cd.md`).

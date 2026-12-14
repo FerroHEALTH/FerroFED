@@ -237,8 +237,8 @@ jobs:
         # digest, so no GitHub release is fetched on each run (#1773). The
         # checkout is mounted at its own path, so the rule path resolves.
         env:
-          PROMETHEUS_VERSION: 3.16.0
-          PROMETHEUS_DIGEST: sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+          PROMETHEUS_VERSION: 3.17.0
+          PROMETHEUS_DIGEST: sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
         run: |
           set -euo pipefail
           bin="$RUNNER_TEMP/promtool-bin"
@@ -1384,8 +1384,8 @@ jobs:
     permissions:
       contents: read
     env:
-      FHIR_VALIDATOR_VERSION: 7.0.9
-      FHIR_VALIDATOR_SHA256: 231fad8b6787b29c78d58057aec29210261c1c2c7436669fb8283e76a5b0c350
+      FHIR_VALIDATOR_VERSION: 7.0.10
+      FHIR_VALIDATOR_SHA256: ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1543,7 +1543,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
       - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: cargo-deny@0.22.1
+          tool: cargo-deny@0.22.2
           # The newest cargo-deny the pinned action's manifest lists, installed
           # against that manifest's checksum; a version it does not list fails
           # here instead of falling back to cargo-binstall (taiki-e/install-action
