@@ -39,6 +39,7 @@ max_concurrent_requests = 512
 retry_after = "2s"
 compression = true
 compression_min_size = "1KiB"
+compression_level = 5
 
 [gateway]
 public_url = "https://gateway.example.org/fed"

@@ -1,0 +1,1 @@
+- FerroFED moves to `ferrohealth-smart` 0.44.0, `ferrohealth-session` 0.42.0, `ferrohealth-server` 0.17.0, `ferrohealth-telemetry` 0.6.5 and `ferrohealth-usage-report` 0.10.0, with `ferrobridge-term` 0.36, `ferrobridge-validator` 0.37, `eehrxf` 0.67, `ihe-iti` 0.43 and `nl-generic-functions` 0.43, so its build holds one copy of `ferrohealth-server` and of `ferrohealth-smart`.

@@ -52,6 +52,7 @@ pub const KNOWN_KEYS: &[&str] = &[
     "communities",
     "community",
     "compression",
+    "compression_level",
     "compression_min_size",
     "confirm",
     "connect_timeout",

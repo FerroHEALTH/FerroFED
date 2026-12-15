@@ -47,6 +47,7 @@ The HTTP surface, the section of `ferrohealth-server` with the gateway's `server
 | `forwarded_header` | `"forwarded"` or `"x-forwarded-for"` | `"forwarded"` | `FERROFED__SERVER__FORWARDED_HEADER` | The header a trusted proxy names the client in. |
 | `compression` | boolean | `true` | `FERROFED__SERVER__COMPRESSION` | Whether a response is compressed with gzip or Brotli when the client accepts one. |
 | `compression_min_size` | string | `"1KiB"` | `FERROFED__SERVER__COMPRESSION_MIN_SIZE` | The smallest response body that is compressed. |
+| `compression_level` | integer | `3` | `FERROFED__SERVER__COMPRESSION_LEVEL` | The level gzip and Brotli compress at, 1 to 9: 3 by default, which spends about 15% less encoder CPU than 6 for 1 to 9% more bytes. |
 | `request_decompression` | boolean | `false` | `FERROFED__SERVER__REQUEST_DECOMPRESSION` | Whether a request body in `Content-Encoding: gzip` or `br` is decoded before a handler reads it. On, any other coding is refused `415` with `Accept-Encoding` (RFC 9110 §15.5.16, RFC 7694 §3), and `body_limit` holds the decoded bytes too: a body that decodes past it is refused `413` and the rest is never decoded. Off by default: decoding spends server CPU a client chose to save on its upload, and a product turns it on (no specification governs this: our own design). |
 
 ## `[server.tls]`
