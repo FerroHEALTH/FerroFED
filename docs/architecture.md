@@ -91,7 +91,7 @@ the ground for each, and `scripts/checks/versions.sh` holds the two in step.
 | `ferrobridge-term` | 0.3.0 (FerroBRIDGE, BUSL-1.1) | the FHIR terminology client the interoperability component asks its optional terminology server through (decision A63, #925): `$translate`, `$lookup` and `$validate-code` in R4, over the HTTP client the gateway builds with its credential and TLS material |
 | `ferrohealth-smart` | =0.9.4 (`fetch`, `axum`, `openehr`; BUSL-1.1) | the SMART and OAuth 2.0 resource-server crate every FerroHEALTH product runs on (#1174): it checks tokens and never issues them, verifies each issuer's tokens from its RFC 8414 metadata and key set, decides the SMART on openEHR grants through `ferrohealth_smart::openehr`, and obtains the gateway's own token with the client credentials grant of `[<section>.oauth]` |
 | `jsonwebtoken` | 12, on `aws_lc_rs` | the family's JWT crate, for the Nuts grant's presentations and the caller token; the `oauth` grants' assertions are signed by `ferrohealth-smart` |
-| `jsonschema` | 0.63.2 (draft 2020-12, `if`/`then`) | test-side validation of every envelope and `OPTIONS` body against the vendored schemas |
+| `jsonschema` | 0.65.0 (draft 2020-12, `if`/`then`) | test-side validation of every envelope and `OPTIONS` body against the vendored schemas |
 | PostgreSQL | 19 | only behind the optional high-availability backend of the stored-query store (section 8); a single gateway needs no database |
 
 The `openehr-*` rows are the lockstep 0.19.0, whose `openehr-query` parses the
