@@ -88,7 +88,7 @@ ehds-logging = { version = "0.49.0", default-features = false }
 # a patient summary section's empty reason in HL7 Data Absent Reason, takes
 # a composition's language from the resource, and runs on fhir-types 0.8 and
 # ferrobridge-term 0.32 (#2303). Verified against crates.io on 2026-12-05.
-eehrxf = { version = "=0.69.0", default-features = false }
+eehrxf = { version = "=0.70.0", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
@@ -239,7 +239,7 @@ fhir-search = "0.2.1"
 # carries one copy of that family (#1028). Required by a caret range, as
 # eehrxf above (#1772), at the release eehrxf 0.62.0 requires (#2303).
 # Verified against crates.io on 2026-12-05.
-fhirconnect = "0.27.0"
+fhirconnect = "0.28.0"
 # The FHIR terminology client the European interoperability component asks
 # its terminology server through (#925), from FerroBRIDGE, with the `context`
 # form of `$validate-code`; required by a caret range, as eehrxf above (#1772),
@@ -251,7 +251,7 @@ ferrobridge-term = "0.37.0"
 # a caret range, as eehrxf above (#1772), at the release on ferrobridge-term
 # 0.32 (#2303). Verified against crates.io on 2026-12-05.
 ferrobridge-validator = "0.38.0"
-openehr-mapping-core = "0.14.0"
+openehr-mapping-core = "0.15.0"
 # The IHE identity profiles (PIXm, PDQm, mCSD, PMIR, XCPD, with their audit
 # records behind `balp` and `atna`), owned and published by FerroHEALTH/FerroPIX
 # since #367 and required by a caret range, at the release on
@@ -338,7 +338,7 @@ x509-ocsp = { version = "0.3.0-rc.0", default-features = false }
 # live regions as <output> (#1682); 0.6.10 adds the FerroSMART brand, the 400
 # page and `surface::page_card` (#1895). Verified against crates.io on
 # 2026-11-16.
-ferrohealth-ui = "=0.6.11"
+ferrohealth-ui = "=0.6.12"
 # The FerroHEALTH SMART and OAuth 2.0 resource-server crate (#1174):
 # every caller's token checked against its issuer's metadata and key set and
 # read from its standard claims, the SMART on openEHR grant rules over the
@@ -360,7 +360,7 @@ ferrohealth-secret = "=0.2.3"
 # session store, the four sign-in routes and the middleware every page sits
 # behind, over ferrohealth-smart's relying party. Pinned exactly, as a product
 # pins every family crate, at the release on ferrohealth-smart 0.41 (#2303).
-ferrohealth-session = { version = "=0.42.0", default-features = false }
+ferrohealth-session = { version = "=0.43.0", default-features = false }
 # The configuration loader of FerroHEALTH/FerroSYS (#1397, #1408): the
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
