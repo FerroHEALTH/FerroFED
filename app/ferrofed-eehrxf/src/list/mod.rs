@@ -97,7 +97,7 @@ pub const IMAGING_STUDY: &str = "18748-4";
 
 /// The LOINC code a vaccination history is listed under, `11369-6`
 /// "History of Immunization note", which `composition-euvac-myhealtheu`
-/// fixes as its type and MyHealth@EU `eHDSIDocumentCode` holds.
+/// fixes as its type and MyHealth@EU Core `eHDSIDocumentTypes` holds.
 pub const IMMUNIZATION_HISTORY: &str = eehrxf::document::vaccination::IMMUNIZATION_HISTORY;
 
 /// The canonical URL of the document `Bundle` profile the gateway's own

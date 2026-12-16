@@ -138,25 +138,30 @@ readonly WATCHED_DOCUMENTS="\
 IHE ITI-20 Record Audit Event	https://profiles.ihe.net/ITI/TF/Volume2/ITI-20.html
 IHE RESTful ATNA supplement	https://www.ihe.net/uploadedFiles/Documents/ITI/IHE_ITI_Suppl_RESTful-ATNA.pdf"
 
-# One "matrix label<TAB>package<TAB>URL" record per line: a FHIR package its
-# publisher serves only at a URL that names no version and serves the current
-# build, read against the version the package manifest of the tarball served
-# there now names, and, where the row names the build's date as "serves
-# (YYYY-MM-DD)", against the manifest's `date`. A rebuild of the same version
-# is caught by the vendor script too, which fails when an upstream byte moves.
-# Every MyHealth@EU guide is watched on the CI line, by owner ruling of
-# 2026-11-24 (#1951).
+# One "matrix label<TAB>package<TAB>URL<TAB>hold" record per line: a FHIR
+# package its publisher serves only at a URL that names no version and serves
+# the current build, read against the version the package manifest of the
+# tarball served there now names, and, where the row names the build's date
+# as "serves (YYYY-MM-DD)", against the manifest's `date`. A rebuild of the
+# same version is caught by the vendor script too, which fails when an
+# upstream byte moves. Every MyHealth@EU guide is watched on the CI line, by
+# owner ruling of 2026-11-24 (#1951). A held build (the hold says which line
+# the pin follows) is printed, not stale, while the URL serves a version of
+# an older major line than the pin: the NCPeH API repository deploys its
+# `main` branch (the Wave 10 CI line) and its `releases/W9` branch (the
+# Wave 9 release) to the same URL, and whichever built last is served
+# (#2395). A build of the pinned major line, or a newer one, still reads.
 readonly WATCHED_BUILDS="\
-MyHealth@EU NCPeH API and OpenNCP	myhealth.eu.fhir.ncp-api	https://build-fhir.ehdsi.eu/ncp-api/package.tgz
-MyHealth@EU Master Value Sets Catalogue	myhealth.eu.fhir.mvc-package	https://build-fhir.ehdsi.eu/mvc-package/package.tgz
-MyHealth@EU Core	myhealth.eu.fhir.core	https://build-fhir.ehdsi.eu/core/package.tgz
-MyHealth@EU Laboratory Report	myhealth.eu.fhir.laboratory	https://build-fhir.ehdsi.eu/laboratory/package.tgz
-MyHealth@EU Hospital Discharge Report	myhealth.eu.fhir.hdr	https://build-fhir.ehdsi.eu/hdr/package.tgz
-MyHealth@EU Medical Imaging Report	myhealth.eu.fhir.imaging	https://build-fhir.ehdsi.eu/imaging/package.tgz
-MyHealth@EU Patient Summary	myhealth.eu.fhir.eps	https://build-fhir.ehdsi.eu/eps/package.tgz
-MyHealth@EU ePrescription and eDispensation	myhealth.eu.fhir.epd	https://build-fhir.ehdsi.eu/epd/package.tgz
-MyHealth@EU Vaccination	myhealth.eu.fhir.euvac	https://build-fhir.ehdsi.eu/euvac/package.tgz
-Xt-EHR Metadata Foundation	hl7.eu.fhir.xt-ehr.metadata	https://xt-ehr.github.io/xt-ehr-metadata/package.tgz"
+MyHealth@EU NCPeH API and OpenNCP	myhealth.eu.fhir.ncp-api	https://build-fhir.ehdsi.eu/ncp-api/package.tgz	the Wave 10 CI line of the main branch, which shares the URL with the Wave 9 release of releases/W9
+MyHealth@EU Master Value Sets Catalogue	myhealth.eu.fhir.mvc-package	https://build-fhir.ehdsi.eu/mvc-package/package.tgz	-
+MyHealth@EU Core	myhealth.eu.fhir.core	https://build-fhir.ehdsi.eu/core/package.tgz	-
+MyHealth@EU Laboratory Report	myhealth.eu.fhir.laboratory	https://build-fhir.ehdsi.eu/laboratory/package.tgz	-
+MyHealth@EU Hospital Discharge Report	myhealth.eu.fhir.hdr	https://build-fhir.ehdsi.eu/hdr/package.tgz	-
+MyHealth@EU Medical Imaging Report	myhealth.eu.fhir.imaging	https://build-fhir.ehdsi.eu/imaging/package.tgz	-
+MyHealth@EU Patient Summary	myhealth.eu.fhir.eps	https://build-fhir.ehdsi.eu/eps/package.tgz	-
+MyHealth@EU ePrescription and eDispensation	myhealth.eu.fhir.epd	https://build-fhir.ehdsi.eu/epd/package.tgz	-
+MyHealth@EU Vaccination	myhealth.eu.fhir.euvac	https://build-fhir.ehdsi.eu/euvac/package.tgz	-
+Xt-EHR Metadata Foundation	hl7.eu.fhir.xt-ehr.metadata	https://xt-ehr.github.io/xt-ehr-metadata/package.tgz	-"
 
 # The European Commission's GitLab, where the eHDSI repositories live. One
 # "matrix label<TAB>project path<TAB>branch" record per line: a corpus pinned
@@ -246,6 +251,28 @@ commit_verdict() {
     echo held
   else
     echo stale
+  fi
+}
+
+# build_verdict PINNED SERVED PINNED_DATE SERVED_DATE HOLD: the verdict on a
+# package pinned at version PINNED, built on PINNED_DATE (empty when the row
+# names none), against the build a URL serves, `current`, `held` (a HOLD
+# other than `-` and SERVED of an older major line than PINNED), `version`
+# (another version) or `build` (another build of the pinned version).
+build_verdict() {
+  local pinned="$1" served="$2" pinned_date="$3" served_date="$4" hold="$5"
+  local pinned_major="${1%%.*}" served_major="${2%%.*}"
+  if [[ "$pinned" != "$served" ]]; then
+    if [[ "$hold" != "-" && "$pinned_major" =~ ^[0-9]+$ && "$served_major" =~ ^[0-9]+$ ]] \
+      && (( 10#$served_major < 10#$pinned_major )); then
+      echo held
+    else
+      echo version
+    fi
+  elif [[ -n "$pinned_date" && "$pinned_date" != "$served_date" ]]; then
+    echo build
+  else
+    echo current
   fi
 }
 
@@ -983,6 +1010,15 @@ self_test() {
   local holds
   holds="$(awk -F'\t' 'NF != 4 || $4 == "" { print $1 }' <<< "$WATCHED_COMMITS")"
   expect "" "$holds" "a WATCHED_COMMITS record without its hold column"
+  local line="the Wave 10 CI line"
+  expect current "$(build_verdict 10.0.0-ci 10.0.0-ci 2026-12-10 2026-12-10 "$line")" "a build at its pin"
+  expect held "$(build_verdict 10.0.0-ci 9.0.0 2026-12-10 2026-12-16 "$line")" "a held build whose URL serves an older line"
+  expect version "$(build_verdict 10.0.0-ci 9.0.0 2026-12-10 2026-12-16 -)" "an unheld build whose URL serves an older line"
+  expect version "$(build_verdict 10.0.0-ci 11.0.0-ci 2026-12-10 2026-12-16 "$line")" "a held build whose URL serves a newer line"
+  expect version "$(build_verdict 10.0.0-ci 10.0.1-ci 2026-12-10 2026-12-16 "$line")" "a held build whose URL serves a newer version of its line"
+  expect build "$(build_verdict 10.0.0-ci 10.0.0-ci 2026-12-10 2026-12-16 "$line")" "a held build whose URL serves a newer build of its version"
+  holds="$(awk -F'\t' 'NF != 4 || $4 == "" { print $1 }' <<< "$WATCHED_BUILDS")"
+  expect "" "$holds" "a WATCHED_BUILDS record without its hold column"
   local workflow_fixture
   workflow_fixture="$(mktemp)"
   printf '%s\n' '      - uses: taiki-e/install-action@1111111111111111111111111111111111111111 # v2.0.0' \
@@ -1229,7 +1265,7 @@ while IFS=$'\t' read -r label url; do
 done <<< "$WATCHED_DOCUMENTS"
 
 # The packages served at build URLs, each against the version served now.
-while IFS=$'\t' read -r label package url; do
+while IFS=$'\t' read -r label package url hold; do
   [[ -n "$label" ]] || continue
 
   pinned="$(matrix_package_version "$label" "$package")"
@@ -1248,16 +1284,22 @@ while IFS=$'\t' read -r label package url; do
   served="${manifest%%$'\t'*}"
   served_date="${manifest#*$'\t'}"
   pinned_date="$(matrix_build_date "$label")"
-  if [[ "$pinned" != "$served" ]]; then
-    printf 'STALE      %s: %s pinned %s, %s now serves %s\n' "$label" "$package" "$pinned" "$url" "$served"
-    stale=1
-  elif [[ -n "$pinned_date" && "$pinned_date" != "$served_date" ]]; then
-    printf 'STALE      %s: %s %s pinned as the build of %s, %s now serves the build of %s\n' \
-      "$label" "$package" "$pinned" "$pinned_date" "$url" "${served_date:-an undated build}"
-    stale=1
-  else
-    printf 'current    %s %s %s (%s)\n' "$label" "$package" "$pinned" "$url"
-  fi
+  case "$(build_verdict "$pinned" "$served" "$pinned_date" "$served_date" "$hold")" in
+    held)
+      printf 'held       %s: %s pinned %s, %s now serves %s, held at %s\n' \
+        "$label" "$package" "$pinned" "$url" "$served" "$hold"
+      ;;
+    version)
+      printf 'STALE      %s: %s pinned %s, %s now serves %s\n' "$label" "$package" "$pinned" "$url" "$served"
+      stale=1
+      ;;
+    build)
+      printf 'STALE      %s: %s %s pinned as the build of %s, %s now serves the build of %s\n' \
+        "$label" "$package" "$pinned" "$pinned_date" "$url" "${served_date:-an undated build}"
+      stale=1
+      ;;
+    *) printf 'current    %s %s %s (%s)\n' "$label" "$package" "$pinned" "$url" ;;
+  esac
 done <<< "$WATCHED_BUILDS"
 
 # A guide the CI line builds that no watched build names is new.

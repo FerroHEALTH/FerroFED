@@ -58,9 +58,9 @@ ci=https://build-fhir.ehdsi.eu
 ci_build='The CI build https://build-fhir.ehdsi.eu/ serves, the line the family validates against by owner ruling of 2026-11-24 (#1951); not on packages.fhir.org, so a new build fails the pin loudly and scripts/checks/pin-freshness.sh reports it.'
 read_by=$'#1290 (the re-check of decisions A51, A60 to A72, A81 and A102 against\n  the MyHealth@EU guides), and the testkit'
 
-pin commit myhealth.eu.fhir.core-1.0.1.tgz "1.0.1, CI build (FHIR 4.0.1, 2026-12-10)" \
+pin commit myhealth.eu.fhir.core-1.0.1.tgz "1.0.1, CI build (FHIR 4.0.1, 2026-12-15)" \
   "$ci/core/package.tgz" \
-  4bb5cebbc7b8cad8f3add99e40db0cfbdec9d170c69485b49a8c2bcaed4ad810 "$cc0" "$ci_build"
+  b177d823c0234a8e96aa6377411183134a1cb4f43b5e9afd515326f893f85cc4 "$cc0" "$ci_build"
 pin commit myhealth.eu.fhir.core-1.0.0.tgz "1.0.0, Wave 9 (FHIR 4.0.1, 2026-05-04)" \
   "$registry/myhealth.eu.fhir.core/1.0.0" \
   d40b9979dd971a76fc39452aee4091a5f79a9d46192ece7c28e70b4d429a9270 "$cc0" \
