@@ -573,7 +573,7 @@ dependency of the testkit. Chrome and chromedriver come as one Chrome for
 Testing release, which `browser-actions/setup-chrome` installs in the
 `journeys (browser)` job of `ci.yml`, so the browser and its driver always
 match. `thirtyfour` was the latest on crates.io on 2026-10-29, and the Chrome
-for Testing release was the newest stable one on 2026-12-06. `scripts/checks/versions.sh`
+for Testing release was the newest stable one on 2026-12-16. `scripts/checks/versions.sh`
 holds both rows, and the weekly `scripts/checks/pin-freshness.sh` reports a
 newer stable Chrome for Testing release.
 
@@ -582,17 +582,17 @@ release into `target/journey-tools`, where the journeys look first. It takes
 each download URL from the Chrome for Testing JSON API
 (`known-good-versions-with-downloads.json`) and checks each zip against the
 SHA-256 below before it unpacks it. Chrome for Testing publishes no SHA-256,
-so each digest was taken on 2026-12-06 of a download whose MD5 equals the
+so each digest was taken on 2026-12-16 of a download whose MD5 equals the
 `x-goog-hash` the storage bucket serves with it.
 
 | Item | Pin | Repeated in |
 |---|---|---|
 | `thirtyfour` | 0.38.1 | the root `Cargo.toml` `[workspace.dependencies]` |
-| Chrome for Testing (Chrome and chromedriver) | 159.0.8154.59 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `90a50ae501264dcba9ebacf3986475a8ca4fc42c455d06e431da85bea4cca423` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `f5ee4cd641f1c3b0b15ec3f5126881fc08a9bf61a35c84b869379c842b6da0b4` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `2c0b1f0fb3d0cbbdbb53616616c28826126e50edf83ef6f52f2688278f8c5c17` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `18a07cb9cc5585c70dd4fabd5b490825a74e43b73f49fda4e7881956a3d1da07` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing (Chrome and chromedriver) | 159.0.8154.107 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `76051ef38b0273029d6593f9a6667e626dc7b7ae1651d036c62986782777bc6c` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `fc62ec5f509e67da3e354f9ca1b65621965120fb7aa4dfa7e40521586b18351a` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `a338d50cb169cf28bd6ad24b32384d4eac482bc24711ae150ddac052d9ada770` | `scripts/release/journey-tools.sh` |
+| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `11c6a23e0ec2d2673f47c2fe2dd03ead70078bc394af1a1c3efb3ebacaef563c` | `scripts/release/journey-tools.sh` |
 
 ## Language and runtime
 
