@@ -150,7 +150,7 @@ reason no reader is needed; its self-test fails on a row with neither.
 | IETF RFC 8705 | `https://www.rfc-editor.org/rfc/rfc8705.txt` sha256 `6e45a1ee94c6a6a177a4cb077fe67d74bd70c1218c9362f2db2f153239612414`, OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens | `scripts/vendor/ietf-oauth.sh`, `docs/specs/ietf-oauth/PROVENANCE.md` |
 | IETF RFC 8707 | `https://www.rfc-editor.org/rfc/rfc8707.txt` sha256 `3b89844a938b9219571931b664ed4a7b380555a4dda1df4e9445a2f72188e76b`, Resource Indicators for OAuth 2.0 | `scripts/vendor/ietf-oauth.sh`, `docs/specs/ietf-oauth/PROVENANCE.md` |
 | IETF RFC 9068 | `https://www.rfc-editor.org/rfc/rfc9068.txt` sha256 `68d3ff3910c0f2340fd7b93b430e00053da845b6eebe095ebef0c8bfda5e14c5`, JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens | `scripts/vendor/ietf-oauth.sh`, `docs/specs/ietf-oauth/PROVENANCE.md` |
-| Keycloak token exchange guide | `keycloak/keycloak` tag `26.8.2`, commit `e514445f9dcdabc5bdcf67cab56c1e49655de067`, pin-set digest `4b6a3f76c1312485668ff9b5b2d8d2daa865a48b4b879c1c93447f1b327157a1`: `docs/guides/securing-apps/token-exchange.adoc`, `docs/guides/templates/features.adoc` and `LICENSE.txt` (Apache-2.0), committed | `scripts/vendor/keycloak.sh`, `docs/specs/keycloak/PROVENANCE.md` |
+| Keycloak token exchange guide | `keycloak/keycloak` tag `26.8.3`, commit `877a59c2b810b774b743818e805d132983803b0c`, pin-set digest `1af26fe22aaa7fa5da6f6953e251bf497112056064f1ea83b169bef8e42180d3`: `docs/guides/securing-apps/token-exchange.adoc`, `docs/guides/templates/features.adoc` and `LICENSE.txt` (Apache-2.0), committed | `scripts/vendor/keycloak.sh`, `docs/specs/keycloak/PROVENANCE.md` |
 | IETF RFC 9126 | `https://www.rfc-editor.org/rfc/rfc9126.txt` sha256 `a79d0e30fcc24a22b79c8e18aa82362f6e63a7b8a5d58b480e746360e97388db`, OAuth 2.0 Pushed Authorization Requests | `scripts/vendor/ietf-oauth.sh`, `docs/specs/ietf-oauth/PROVENANCE.md` |
 | IETF RFC 9396 | `https://www.rfc-editor.org/rfc/rfc9396.txt` sha256 `d6a8f032d8a585daae1c33a8c7b6e539d199f886ec8cc1c7898436f7f2eed29c`, OAuth 2.0 Rich Authorization Requests | `scripts/vendor/ietf-oauth.sh`, `docs/specs/ietf-oauth/PROVENANCE.md` |
 | IETF RFC 9449 | `https://www.rfc-editor.org/rfc/rfc9449.txt` sha256 `3842c58e1f6043389416023b9bb8d765048266024982fbbd90640e05943f4e13`, OAuth 2.0 Demonstrating Proof of Possession (DPoP) | `scripts/vendor/ietf-oauth.sh`, `docs/specs/ietf-oauth/PROVENANCE.md` |
@@ -668,7 +668,7 @@ it.
 | SanteMPI database image | `postgres:15.20@sha256:91b9edc40277faf94bc1e3d7ae621b185fa70f3099b94309c4731a8296114870` | the `SANTEMPI_POSTGRES` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Reference implementation build image | `maven:3.10.2-eclipse-temurin-21@sha256:451c216d03f7cb0a0a26f61bb037fe24dcebaf6aa4e3168789911619ff9aaea0` | the `MAVEN` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Reference implementation runtime image | `eclipse-temurin:21.0.13.1_2-jre-noble@sha256:e6477549486b533e1953672f56f5599f9ba9a6274bab5c834cbb2f4a9d241807` | the `TEMURIN_JRE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
-| Keycloak identity provider image | `quay.io/keycloak/keycloak:26.8.2@sha256:723b1d6e254c0fc96d5cffec860c7e0744d6a3277822b865bb538cf891575e41` | the `KEYCLOAK` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
+| Keycloak identity provider image | `quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222` | the `KEYCLOAK` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | nginx reverse proxy image | `nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce` | read from this row by `scripts/checks/production-guide.sh`, which runs `deploy/nginx/ferrofed.conf` in it; `compose.yaml`, the quickstart's audit sink |
 
 The quickstart's gateway image, `ghcr.io/ferrohealth/ferrofed`, carries the
@@ -713,8 +713,8 @@ to this row. `scripts/checks/pin-freshness.sh` reads the row against
 stale once that tag names another digest (#2315). nginx is published under the 2-clause BSD licence, and the image
 is public.
 
-The production guide's Keycloak recipe (#724) runs against Keycloak 26.8.2,
-the newest stable release, resolved on 2026-11-12 from Quay by the digest of
+The production guide's Keycloak recipe (#724) runs against Keycloak 26.8.3,
+the newest stable release, resolved on 2026-12-16 from Quay by the digest of
 its image index. The Keycloak image carries no `awk`, which the recipe pipes
 into, so its `kcadm.sh` commands run on the runtime image of the reference
 implementation row with the admin CLI copied out of the Keycloak container.

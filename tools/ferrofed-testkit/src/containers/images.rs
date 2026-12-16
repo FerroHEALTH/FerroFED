@@ -191,8 +191,8 @@ pub const TEMURIN_JRE: PinnedImage = PinnedImage {
 /// written for and [`keycloak`](mod@super::keycloak) applies.
 pub const KEYCLOAK: PinnedImage = PinnedImage {
     repository: "quay.io/keycloak/keycloak",
-    tag: "26.8.2",
-    digest: "sha256:723b1d6e254c0fc96d5cffec860c7e0744d6a3277822b865bb538cf891575e41",
+    tag: "26.8.3",
+    digest: "sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222",
 };
 
 #[cfg(test)]
