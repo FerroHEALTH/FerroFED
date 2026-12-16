@@ -551,7 +551,16 @@ two fifths longer to show where a longer translation would not fit; it is
 for checking the layout, never offered to an operator.
 
 The `[oidc]` and `[session]` tables are those of `ferrohealth-session`, the
-family's console sign-in. `[session] store` is `memory` by default, the
+family's console sign-in. In place of a client secret, `private_key_file`
+(or `private_key`) with `kid` names the key the console signs an RFC 7523
+client assertion with at the token endpoint (`private_key_jwt`, SMART App
+Launch 2.2.0, Client Authentication: Asymmetric); the console refuses to
+start when the provider does not offer it. `[oidc.launch]` takes SMART App
+Launch 2.2.0 launches: `trusted_issuers` lists the FHIR base URLs an EHR
+launch at `GET /launch` may name as its `iss`, `audience` is the `aud` a
+standalone sign-in asks with, and `context_scopes` the `launch/<type>`
+scopes both ask for; left empty, the console refuses every EHR launch.
+`[session] store` is `memory` by default, the
 sessions held in the console's process; `store = "sealed"` keeps each one
 in an AES-256-GCM sealed cookie instead, for a console that runs as several
 instances, with the same `key_file` (base64 of at least 64 bytes) on every

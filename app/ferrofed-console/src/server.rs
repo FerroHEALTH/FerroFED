@@ -120,7 +120,14 @@ impl ConsoleState {
             clock,
         );
         let pages = SignInPages::new(settings.locale.clone(), prefix(&settings));
-        let sign_in = SignIn::new(sessions, party, pages);
+        let mut sign_in = SignIn::new(sessions, party, pages);
+        if let Some(launch) = settings
+            .oidc
+            .as_ref()
+            .and_then(|oidc| oidc.checked.launch())
+        {
+            sign_in = sign_in.with_launch(launch.clone());
+        }
         // NOTE: no specification governs this: our own design; the settings are
         // resolved and the clients built, so the console serves from here.
         let lifecycle = Lifecycle::default();

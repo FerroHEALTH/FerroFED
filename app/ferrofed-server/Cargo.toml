@@ -219,7 +219,7 @@ allocation-counter.workspace = true
 openehr-federation = { workspace = true, features = ["aql", "merge"] }
 # The partner's professional the caller-kind tests of auth::kind_tests build
 # (#1615).
-ferrohealth-smart = { workspace = true, features = ["test-support"] }
+ferrohealth-smart = { workspace = true, features = ["test-values"] }
 # The error a package set that cannot validate a received document returns,
 # built by the refusal test (#808).
 ferrobridge-validator.workspace = true

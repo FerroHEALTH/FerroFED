@@ -12,7 +12,7 @@ use std::error::Error;
 use std::time::Duration;
 
 use ferrohealth_secret::secret_url::SecretUrl;
-use ferrohealth_session::config::OidcSection;
+use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_session::record::SignedIn;
 use ferrohealth_smart::oidc::{Callback, PendingSignIn, RelyingParty};
 use jsonwebtoken::{Algorithm, Header};
@@ -137,7 +137,7 @@ impl Provider {
                 &Callback::granted("synthetic-code", pending.state()),
             )
             .await?;
-        Ok((SignedIn::from_oidc(signed), id_token))
+        Ok((SignedIn::from_oidc(signed, &[]), id_token))
     }
 }
 

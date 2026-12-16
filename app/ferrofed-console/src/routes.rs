@@ -170,7 +170,7 @@ async fn drawn(page: Option<Page>, draw: impl Future<Output = Html>) -> Response
 /// Draws the page a `GET` of the request's address names.
 pub async fn get() -> Response {
     let page = crate::visit::with(|visit| Page::of(&visit.path));
-    drawn(page, signed_in_page(page)).await
+    Box::pin(drawn(page, signed_in_page(page))).await
 }
 
 /// Draws the page a form posted to, with its answer.
