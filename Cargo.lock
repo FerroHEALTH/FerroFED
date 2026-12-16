@@ -1100,9 +1100,9 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "eehrxf"
-version = "0.69.0"
+version = "0.71.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95c706e6f19b83406a727150e31ec450a4cc22fa7dd191e2a39b807d28a5d4af"
+checksum = "e02d5e263b031ec18e3dd63a65addae4464c2028b1537f450c49366907fde6ad"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1192,7 +1192,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1261,9 +1261,9 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-term"
-version = "0.37.0"
+version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2fc70448ea3d762cd66be4f05bb069dd95b2447d4c60713427c28bc149e61be7"
+checksum = "6418e18f4770be1dec3ec550370d5514f378f782eddc29c34bd208149cbf1095"
 dependencies = [
  "async-trait",
  "backon",
@@ -1281,9 +1281,9 @@ dependencies = [
 
 [[package]]
 name = "ferrobridge-validator"
-version = "0.38.0"
+version = "0.39.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "500a12136cb0597f16c1b456811b79af3f33d66775bf03360cd2e8ad780d99d4"
+checksum = "0ccbe9702902a36b2095d6ba8525ed4b97a3053dfe306e4e00fac9a88f374bee"
 dependencies = [
  "ferrobridge-fhirpath",
  "ferrobridge-term",
@@ -1390,7 +1390,7 @@ dependencies = [
  "ferrohealth-smart",
  "http",
  "jiff 1.1.1",
- "jsonschema 0.65.0",
+ "jsonschema",
  "jsonwebtoken",
  "mime",
  "nl-generic-functions",
@@ -1518,7 +1518,7 @@ dependencies = [
  "ihe-iti",
  "ipnet",
  "jiff 1.1.1",
- "jsonschema 0.65.0",
+ "jsonschema",
  "jsonwebtoken",
  "nl-generic-functions",
  "openehr-base",
@@ -1700,9 +1700,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-session"
-version = "0.42.0"
+version = "0.43.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2239e3f544dbfba4f934d4df03ecd1a6f38fabde552732368a8fda424cd37522"
+checksum = "effa7745ac176743c56c46c9b827641c5211542a6719ce23e23ec321ff8829fa"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -1725,9 +1725,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-smart"
-version = "0.44.0"
+version = "0.45.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c02bb9f34077e0adbeb41000d2cf056d12403eddb8b9891ecbcf9a5f98172639"
+checksum = "0b6aeafec804611e7394fe7d12c1ae59bda5f1f7dd3ed768375ab0f86467df8d"
 dependencies = [
  "argon2",
  "aws-lc-rs",
@@ -1790,9 +1790,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-ui"
-version = "0.6.11"
+version = "0.6.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f940baa5278f9e2eabeee9bd773aba6b69c3b30dc03d79f9d9c5afa1a1cfb22b"
+checksum = "babea4573fe4f10d05b5bc766a4eb537bf976faaea85a0c397eeaa732a544e12"
 dependencies = [
  "askama",
  "axum",
@@ -1862,13 +1862,13 @@ dependencies = [
 
 [[package]]
 name = "fhirconnect"
-version = "0.27.0"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "900263c51042ea3b05d174e2ab8ec927f1560d46db1e5f6589eb13a86e045fa6"
+checksum = "2c1dab28704090e91e3f9b1f79753c81341adf21b8a00d2df8fb1bfc9f3a73be"
 dependencies = [
  "base64 0.23.1",
  "fhir-types",
- "jsonschema 0.64.1",
+ "jsonschema",
  "openehr-base",
  "openehr-its",
  "openehr-mapping-core",
@@ -2579,9 +2579,9 @@ dependencies = [
 
 [[package]]
 name = "ihe-iti"
-version = "0.44.0"
+version = "0.45.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6595724b1d15f3a018f19e04ff69cabab2eda6ffc597c7ca21b173530624e1a1"
+checksum = "0682d00d3f6edaa080df559e17bb5564deb8671d6c43487480d76e1b5e302a50"
 dependencies = [
  "async-trait",
  "ferrohealth-smart",
@@ -2845,35 +2845,6 @@ dependencies = [
 
 [[package]]
 name = "jsonschema"
-version = "0.64.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6721332ada72b7f5856796590e1b2f99983663135c59dd8e151989f4d7ecdb3"
-dependencies = [
- "ahash",
- "bytecount",
- "data-encoding",
- "email_address",
- "fancy-regex 0.20.2",
- "getrandom 0.3.4",
- "itoa",
- "jsonschema-regex 0.64.1",
- "jsonschema-value 0.64.1",
- "num-bigint",
- "num-cmp",
- "num-integer",
- "num-traits",
- "percent-encoding",
- "referencing 0.64.1",
- "regex",
- "serde",
- "serde_json",
- "strum",
- "unicode-general-category",
- "uuid-simd",
-]
-
-[[package]]
-name = "jsonschema"
 version = "0.65.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d9bcaf4377b58ea1100d926fb8eb86426bd6ec2e2dba8fe6fd2ffcbebdbf4049"
@@ -2886,13 +2857,13 @@ dependencies = [
  "getrandom 0.3.4",
  "itoa",
  "jsonschema-graph",
- "jsonschema-regex 0.65.0",
- "jsonschema-value 0.65.0",
+ "jsonschema-regex",
+ "jsonschema-value",
  "num-bigint",
  "num-integer",
  "num-traits",
  "percent-encoding",
- "referencing 0.65.0",
+ "referencing",
  "regex",
  "serde",
  "serde_json",
@@ -2908,18 +2879,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1b933a381d46fa64864c0f9ed8655bb9d57def0cd41345002e03364fca17f731"
 dependencies = [
  "ahash",
- "jsonschema-value 0.65.0",
- "referencing 0.65.0",
+ "jsonschema-value",
+ "referencing",
  "serde_json",
-]
-
-[[package]]
-name = "jsonschema-regex"
-version = "0.64.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d513bd86526493cd60c1ff718e3d648289fb4f95e47f897bbecb1cae42d4ff2"
-dependencies = [
- "regex-syntax",
 ]
 
 [[package]]
@@ -2929,22 +2891,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "723d58cb08051f479662f756ae2ed535afd0314bcc0381631f5a863c7d4268ed"
 dependencies = [
  "regex-syntax",
-]
-
-[[package]]
-name = "jsonschema-value"
-version = "0.64.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74afb691bf8e8dbd9b4aba7734be50012862ac330497c0d77df58509d48963db"
-dependencies = [
- "ahash",
- "bytecount",
- "getrandom 0.3.4",
- "memchr",
- "num-cmp",
- "num-traits",
- "serde_json",
- "zmij",
 ]
 
 [[package]]
@@ -3174,9 +3120,9 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "nl-generic-functions"
-version = "0.44.0"
+version = "0.45.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c524472bc884f70e5cb0981cb608e5d62b7b61230b023c2268069becf539c85"
+checksum = "58f42904d9c0baf4561cc1ae2bdc5c3485ba4ccfde814fc06cbb9408a405b988"
 dependencies = [
  "base64 0.23.1",
  "ferrohealth-smart",
@@ -3237,12 +3183,6 @@ dependencies = [
  "num-integer",
  "num-traits",
 ]
-
-[[package]]
-name = "num-cmp"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63335b2e2c34fae2fb0aa2cecfd9f0832a1e24b3b32ecec612c3426d46dc8aaa"
 
 [[package]]
 name = "num-complex"
@@ -3406,7 +3346,7 @@ name = "openehr-federation"
 version = "0.0.77"
 dependencies = [
  "ferrofed-testkit",
- "jsonschema 0.65.0",
+ "jsonschema",
  "openehr-base",
  "openehr-its",
  "openehr-query",
@@ -3469,11 +3409,11 @@ dependencies = [
 
 [[package]]
 name = "openehr-mapping-core"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c4eb22942c23ea66a17317c16160ce3a496131d737b4c99d5502d079442c57e"
+checksum = "377ef63cd24ea308bed79bdbbb0a7e89a486d5174d4c3fc9a4086553ecd859bf"
 dependencies = [
- "jsonschema 0.64.1",
+ "jsonschema",
  "openehr-am",
  "openehr-base",
  "openehr-its",
@@ -4020,7 +3960,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4192,23 +4132,6 @@ dependencies = [
 
 [[package]]
 name = "referencing"
-version = "0.64.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eaa17476671ba3b2a03813bd53e8bc71bfa749a617abf5ab6f7fbdbbd6bbae63"
-dependencies = [
- "ahash",
- "fluent-uri",
- "getrandom 0.3.4",
- "hashbrown 0.17.1",
- "itoa",
- "micromap",
- "parking_lot",
- "percent-encoding",
- "serde_json",
-]
-
-[[package]]
-name = "referencing"
 version = "0.65.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "78ac21c72f1472ef75c8e9dda4102edc47b74103543e22244bacd186f1e117a2"
@@ -4365,7 +4288,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4423,7 +4346,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5033,7 +4956,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5946,7 +5869,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

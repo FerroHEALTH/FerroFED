@@ -377,23 +377,66 @@ async fn an_id_token_signed_by_a_key_the_provider_does_not_publish_is_refused()
     Ok(())
 }
 
-#[tokio::test]
-async fn a_refusing_token_endpoint_answers_bad_gateway() -> Result<(), Box<dyn Error>> {
+/// Completes a sign-in whose code exchange the token endpoint answers with
+/// `status` and the RFC 6749 §5.2 error `error`.
+async fn refused_exchange(status: u16, error: &str) -> Result<(StatusCode, usize), Box<dyn Error>> {
     let provider = Provider::start().await?;
     let (state, service) = console(&provider.configuration(None)).await?;
     let begun = begin(&service).await?;
     Mock::given(method("POST"))
         .and(path("/token"))
         .respond_with(
-            ResponseTemplate::new(400)
+            ResponseTemplate::new(status)
                 .insert_header("content-type", "application/json")
-                .set_body_string(r#"{"error":"invalid_grant"}"#),
+                .set_body_string(format!(r#"{{"error":"{error}"}}"#)),
         )
         .mount(&provider.server)
         .await;
     let response = complete(&service, &begun).await?;
-    assert_eq!(StatusCode::BAD_GATEWAY, response.status());
-    assert_eq!(0, sessions(&state)?);
+    Ok((response.status(), sessions(&state)?))
+}
+
+#[tokio::test]
+async fn a_refusing_token_endpoint_answers_bad_gateway() -> Result<(), Box<dyn Error>> {
+    let (status, sessions) = refused_exchange(401, "invalid_client").await?;
+    assert_eq!(StatusCode::BAD_GATEWAY, status);
+    assert_eq!(0, sessions);
+    Ok(())
+}
+
+// SMART App Launch 2.2.0, App Launch, Obtain authorization code: a standalone
+// launch names its resource server as `aud` and asks for its context scopes.
+#[tokio::test]
+async fn a_configured_launch_asks_with_its_audience_and_context_scopes()
+-> Result<(), Box<dyn Error>> {
+    let provider = Provider::start().await?;
+    let configuration = provider.configuration(None)
+        + "\n[oidc.launch]\naudience = \"https://fhir.example/r4\"\n\
+           context_scopes = [\"launch/patient\"]\n";
+    let (_state, service) = console(&configuration).await?;
+    let (response, _body) = send(&service, get("/login")?).await?;
+    assert_eq!(StatusCode::SEE_OTHER, response.status());
+    let location = Url::parse(header(&response, "location"))?;
+    let pairs: BTreeMap<String, String> = location.query_pairs().into_owned().collect();
+    assert_eq!(
+        Some("https://fhir.example/r4"),
+        pairs.get("aud").map(String::as_str)
+    );
+    let scope = pairs.get("scope").map_or_default(String::as_str);
+    assert!(
+        scope.split(' ').any(|scope| scope == "launch/patient"),
+        "the scope {scope} asks for no launch context"
+    );
+    Ok(())
+}
+
+// RFC 6749 §5.2, RFC 7636 §4.6: `invalid_grant` refuses the operator's code or
+// verifier, so the sign-in is refused, never a provider failure.
+#[tokio::test]
+async fn a_refused_grant_answers_unauthorized() -> Result<(), Box<dyn Error>> {
+    let (status, sessions) = refused_exchange(400, "invalid_grant").await?;
+    assert_eq!(StatusCode::UNAUTHORIZED, status);
+    assert_eq!(0, sessions);
     Ok(())
 }
 

@@ -94,7 +94,7 @@ reqwest.workspace = true
 # node's section presents (#1749).
 rustls.workspace = true
 # The federation caller an onward lane test exchanges (#1703).
-ferrohealth-smart = { workspace = true, features = ["test-support"] }
+ferrohealth-smart = { workspace = true, features = ["test-values"] }
 serde_json.workspace = true
 # The private cargo home the architecture tests' child cargo runs in (#920).
 tempfile.workspace = true
