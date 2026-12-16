@@ -52,6 +52,10 @@ HL7 Europe Imaging Report `1.0.0-alpha`, whose closure names
 `hl7.fhir.eu.base` `2.0.0-gamma`. Neither is on the FHIR package registry
 ([#2163](https://github.com/FerroHEALTH/FerroFED/issues/2163)), and the
 validator reads both from the tarballs HL7 Europe serves, pinned by sha256.
+The laboratory guide build of 2026-12-02 profiles a `Range` result with
+Core's `Range-myhealth`, which the Core build of 2026-12-15 no longer
+defines, so no laboratory report validates against the two builds
+([#2426](https://github.com/FerroHEALTH/FerroFED/issues/2426)).
 The alpha names the priority category code system by another URL than
 HL7 Europe Imaging Report `1.0.0-ballot`
 ([#2134](https://github.com/FerroHEALTH/FerroFED/issues/2134)) and types the
