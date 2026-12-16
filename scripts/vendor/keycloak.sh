@@ -31,8 +31,8 @@ cd "$root"
 corpus_require curl shasum awk
 pinned_begin
 
-tag=26.8.2
-commit=e514445f9dcdabc5bdcf67cab56c1e49655de067
+tag=26.8.3
+commit=877a59c2b810b774b743818e805d132983803b0c
 raw="https://raw.githubusercontent.com/keycloak/keycloak/$commit"
 version="keycloak/keycloak tag $tag, commit $commit"
 apache='Apache-2.0: the LICENSE.txt of the keycloak/keycloak repository, vendored here'

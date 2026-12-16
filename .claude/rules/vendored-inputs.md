@@ -314,7 +314,7 @@ live under `docs/specs/`, one directory per corpus, each fetched by its own
   them (IETF Trust Legal Provisions §3.c, in full and unmodified), each
   pinned by URL and sha256.
 - `docs/specs/keycloak/`: the Keycloak token exchange guide at tag
-  `26.8.2`, its source `token-exchange.adoc` with the `features.adoc`
+  `26.8.3`, its source `token-exchange.adoc` with the `features.adoc`
   template that renders its preview notes, and the repository's
   `LICENSE.txt` (Apache-2.0), each pinned by URL and sha256
   (`scripts/vendor/keycloak.sh`), read by the onward exchange of #1615.
