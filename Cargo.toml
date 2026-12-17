@@ -77,8 +77,8 @@ openehr-federation = { path = "crates/openehr-federation", version = "0.0.77" }
 # and required by a caret range: the ATNA ITI-20 sender and the BALP AuditEvent
 # (ihe-atna), and the EHDS logging component (ehds-logging), on the line
 # ihe-iti 0.42 builds on (#2391). Verified against crates.io on 2026-12-12.
-ihe-atna = { version = "0.49.0", default-features = false }
-ehds-logging = { version = "0.49.0", default-features = false }
+ihe-atna = { version = "0.50.0", default-features = false }
+ehds-logging = { version = "0.50.0", default-features = false }
 # The European interoperability software component of Regulation (EU)
 # 2025/327 (Art 2(2)(n)), published from FerroHEALTH/FerroBRIDGE since the
 # owner decision of 2026-10-28 (#813). Like every FerroBRIDGE crate here it
@@ -88,7 +88,7 @@ ehds-logging = { version = "0.49.0", default-features = false }
 # a patient summary section's empty reason in HL7 Data Absent Reason, takes
 # a composition's language from the resource, and runs on fhir-types 0.8 and
 # ferrobridge-term 0.32 (#2303). Verified against crates.io on 2026-12-05.
-eehrxf = { version = "=0.71.0", default-features = false }
+eehrxf = { version = "=0.73.0", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
@@ -239,7 +239,7 @@ fhir-search = "0.2.1"
 # carries one copy of that family (#1028). Required by a caret range, as
 # eehrxf above (#1772), at the release eehrxf 0.62.0 requires (#2303).
 # Verified against crates.io on 2026-12-05.
-fhirconnect = "0.28.0"
+fhirconnect = "0.29.0"
 # The FHIR terminology client the European interoperability component asks
 # its terminology server through (#925), from FerroBRIDGE, with the `context`
 # form of `$validate-code`; required by a caret range, as eehrxf above (#1772),
@@ -338,7 +338,7 @@ x509-ocsp = { version = "0.3.0-rc.0", default-features = false }
 # live regions as <output> (#1682); 0.6.10 adds the FerroSMART brand, the 400
 # page and `surface::page_card` (#1895). Verified against crates.io on
 # 2026-11-16.
-ferrohealth-ui = "=0.6.12"
+ferrohealth-ui = "=0.6.14"
 # The FerroHEALTH SMART and OAuth 2.0 resource-server crate (#1174):
 # every caller's token checked against its issuer's metadata and key set and
 # read from its standard claims, the SMART on openEHR grant rules over the
