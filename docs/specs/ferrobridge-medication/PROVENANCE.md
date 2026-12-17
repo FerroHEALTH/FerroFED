@@ -8,14 +8,14 @@ URL and the sha256 of its bytes. Never edit a file here: change the pins in
 the script and the pin-set digest in docs/VERSIONS.md, and re-run the script.
 
 - Pin-set digest (sha256 over the sorted `mode  file  url  sha256` lines of
-  the pins): `766a4c3a2b0c7c48034acd5ad75c3099f537d4421a6a99a980c6dd613208094c`
-- Fetched: 2026-11-25, with the User-Agent `ferrofed-vendor (scripts/vendor)`
+  the pins): `3c94aebe8e0c2608da32bb2f44561ab57f07eb178928b058bcfed90e21e55af3`
+- Fetched: 2026-12-17, with the User-Agent `ferrofed-vendor (scripts/vendor)`
 - Artefacts: 14 committed, 0 cache only, 0 needing
   manual retrieval
 - Files in this directory: 14 besides this one, each verbatim as the
   publisher serves it
 - Tree digest (sha256 over the sorted per-file `sha256  path` listing,
-  `PROVENANCE.md` excluded): `d746013745bcc8bd03c0d07b8d232d169417c1e6439cef53aa3f7bdf1b4d44e1`
+  `PROVENANCE.md` excluded): `ca5efaf8beb487f33ef59855b24fa121940c5317c215e9e99dfe16e2d7359ae3`
 - Read by: #1560 (the map mode of the prescription face) and #1551 (the
   patient summary's placement by template section), app/ferrofed-eehrxf
 
@@ -35,7 +35,7 @@ published or in-development archetypes of the openEHR international Clinical
 Knowledge Manager the two specialise that
 `docs/specs/openehr-ckm-medication/` does not hold, from the CKM mirror <https://github.com/openEHR/CKM-mirror>; the
 other five come from there. The templates are the Licensor's own, under
-BUSL-1.1. Each archetype declares
+MIT OR Apache-2.0. Each archetype declares
 the Creative Commons Attribution-ShareAlike 4.0 International License in its
 own `licence` field, with the openEHR Foundation as custodian, and is
 committed verbatim with attribution, as CC BY-SA permits.
@@ -44,18 +44,18 @@ committed verbatim with attribution, as CC BY-SA permits.
 
 ### `ferrobridge_medication.adlt` (committed)
 
-- Source: <https://raw.githubusercontent.com/FerroHEALTH/FerroBRIDGE/230fb966ebfb571a50101e4dec554ca1e2314081/tools/ferrobridge-testkit/fixtures/adl2/ferrobridge_medication.adlt>
-- Version: FerroHEALTH/FerroBRIDGE commit 230fb96 (eehrxf 0.35.0), template openEHR-EHR-COMPOSITION.ferrobridge_medication.v1.0.0
-- sha256: `7f196e7274b55d0542c1dcdee4ba8d2fc4a09d3b6feddbdb375694ed17b411e5`
-- Licence: BUSL-1.1, the licence of the Licensor, Cadasto B.V., which publishes FerroBRIDGE (the file's own SPDX header)
+- Source: <https://raw.githubusercontent.com/FerroHEALTH/FerroBRIDGE/c32621593fcb4be8b358c19d83f2273487864a69/crates/eehrxf/templates/ferrobridge_medication.adlt>
+- Version: FerroHEALTH/FerroBRIDGE commit c326215 (eehrxf 0.73.0), template openEHR-EHR-COMPOSITION.ferrobridge_medication.v1.0.0
+- sha256: `8f6550bfac476e931e2912a4f0210c85b1262ecc1b6e718e62516fc7bd281ea8`
+- Licence: MIT OR Apache-2.0, the licence the Licensor, Cadasto B.V., publishes FerroBRIDGE's library crates under (the file's own SPDX header)
 - Note: The ADL 2 template with its template overlays.
 
 ### `ferrobridge_patient_summary.adlt` (committed)
 
-- Source: <https://raw.githubusercontent.com/FerroHEALTH/FerroBRIDGE/230fb966ebfb571a50101e4dec554ca1e2314081/tools/ferrobridge-testkit/fixtures/adl2/ferrobridge_patient_summary.adlt>
-- Version: FerroHEALTH/FerroBRIDGE commit 230fb96 (eehrxf 0.35.0), template openEHR-EHR-COMPOSITION.ferrobridge_patient_summary.v1.0.0
-- sha256: `bd869965b136b65a3a512dcbd77a107c9334b0b9291d56ba362ca8e6f72d4fb0`
-- Licence: BUSL-1.1, the licence of the Licensor, Cadasto B.V., which publishes FerroBRIDGE (the file's own SPDX header)
+- Source: <https://raw.githubusercontent.com/FerroHEALTH/FerroBRIDGE/c32621593fcb4be8b358c19d83f2273487864a69/crates/eehrxf/templates/ferrobridge_patient_summary.adlt>
+- Version: FerroHEALTH/FerroBRIDGE commit c326215 (eehrxf 0.73.0), template openEHR-EHR-COMPOSITION.ferrobridge_patient_summary.v1.0.0
+- sha256: `20311cf672f44e4dc57180be1fdf5f17069a3116e6a904b92fff65a919c47644`
+- Licence: MIT OR Apache-2.0, the licence the Licensor, Cadasto B.V., publishes FerroBRIDGE's library crates under (the file's own SPDX header)
 - Note: The ADL 2 patient summary template, whose sections place the component's entries.
 
 ### `openEHR-EHR-EVALUATION.problem_diagnosis.v1.adl` (committed)
