@@ -336,7 +336,7 @@ for `openEHR-EHR-INSTRUCTION.medication_order.v3`,
 | openEHR CKM medication archetypes | `openEHR-EHR-INSTRUCTION.medication_order.v3` CKM cid `1013.1.5946` revision 3.2.1 asset version 7 and `openEHR-EHR-ACTION.medication.v1` CKM cid `1013.1.123` revision 1.6.0 asset version 44 (both PUBLISHED), `openEHR-EHR-CLUSTER.medication_authorisation.v0` CKM cid `1013.1.2300` asset version 3, `openEHR-EHR-CLUSTER.medication_order_summary.v0` CKM cid `1013.1.2306` asset version 6 and `openEHR-EHR-CLUSTER.medication_supply_amount.v0` CKM cid `1013.1.2453` asset version 5 (all three DRAFT, revision 0.0.1-alpha), pin-set digest `d6435a63b0d59b1557a939c30080ea0c212c2e058480c74cead2b5855528a655`, ADL sha256 `206c2a07fa1a7197ebc9ed7a29a418ecfc9cb6b63fa2aaf811e780ee69df9e9b` and `7e2484d4aec5ad8c5ceb5edb466a82b43b45396fbe3abaa4ee4a298b8e6437bc` | `scripts/vendor/openehr-ckm.sh`, `docs/specs/openehr-ckm-medication/PROVENANCE.md` |
 | FerroBRIDGE laboratory report template | `FerroHEALTH/FerroBRIDGE` commit `33ca7e19dc55af6114988e89ed58a79a09f16b6a` (eehrxf 0.52.0) path `crates/eehrxf/mappings/laboratory/ferrobridge_laborbericht.opt` (template `ferrobridge_laborbericht.v1.0.0`) with the `LICENSE-Apache-2.0` beside it, pin-set digest `ea50f04e67a2a132d2fe16ee4dca1b098f53654c902dc2dcb8c8748007e560fa`, OPT sha256 `aa45515ae9962e71316b37acbd1ac36b9b310a9b291f58035c5dc2ae65ad3f6b` | `scripts/vendor/ferrobridge-laboratory.sh`, `docs/specs/ferrobridge-laboratory/PROVENANCE.md` |
 | KDS Laborbericht operational template | `openFHIR/openfhir` commit `5e4d68007518fcddae1907b333a86f495791aa53` path `core/src/test/resources/kds/laborbericht/KDS_Laborbericht.opt` (template `KDS_Laborbericht`) with the repository's `LICENSE`, pin-set digest `f912510948c8f407557ebb4ed1bdc3189cb386c3d63792a8429560222e53b424`, OPT sha256 `6c00892f282d192c79010e9e6f0ee7bf07cc2c2923ca78a93f3ef05fd301ca97` | `scripts/vendor/kds-laborbericht.sh`, `docs/specs/kds-laborbericht/PROVENANCE.md` |
-| FerroBRIDGE medication template | `FerroHEALTH/FerroBRIDGE` commit `230fb966ebfb571a50101e4dec554ca1e2314081` (`eehrxf` 0.35.0) paths `tools/ferrobridge-testkit/fixtures/adl2/ferrobridge_medication.adlt` and `tools/ferrobridge-testkit/fixtures/adl2/ferrobridge_patient_summary.adlt`, with `openEHR-EHR-COMPOSITION.encounter.v1`, `openEHR-EHR-COMPOSITION.health_summary.v1`, `openEHR-EHR-SECTION.adhoc.v1`, `openEHR-EHR-SECTION.immunisation_list.v0`, `openEHR-EHR-EVALUATION.problem_diagnosis.v1`, `openEHR-EHR-EVALUATION.adverse_reaction_risk.v2`, `openEHR-EHR-EVALUATION.device_summary.v0`, `openEHR-EHR-ACTION.procedure.v1`, `openEHR-EHR-CLUSTER.medication.v2`, `openEHR-EHR-CLUSTER.therapeutic_direction.v1`, `openEHR-EHR-CLUSTER.dosage.v2` and `openEHR-EHR-CLUSTER.timing_daily.v1` from `openEHR/CKM-mirror` commit `c3fdc43dcf0eb7ef0cfe60f548fcdebc24c70094`, pin-set digest `766a4c3a2b0c7c48034acd5ad75c3099f537d4421a6a99a980c6dd613208094c`, template sha256 `7f196e7274b55d0542c1dcdee4ba8d2fc4a09d3b6feddbdb375694ed17b411e5` | `scripts/vendor/ferrobridge-medication.sh`, `docs/specs/ferrobridge-medication/PROVENANCE.md` |
+| FerroBRIDGE medication template | `FerroHEALTH/FerroBRIDGE` commit `c32621593fcb4be8b358c19d83f2273487864a69` (`eehrxf` 0.73.0) paths `crates/eehrxf/templates/ferrobridge_medication.adlt` and `crates/eehrxf/templates/ferrobridge_patient_summary.adlt`, with `openEHR-EHR-COMPOSITION.encounter.v1`, `openEHR-EHR-COMPOSITION.health_summary.v1`, `openEHR-EHR-SECTION.adhoc.v1`, `openEHR-EHR-SECTION.immunisation_list.v0`, `openEHR-EHR-EVALUATION.problem_diagnosis.v1`, `openEHR-EHR-EVALUATION.adverse_reaction_risk.v2`, `openEHR-EHR-EVALUATION.device_summary.v0`, `openEHR-EHR-ACTION.procedure.v1`, `openEHR-EHR-CLUSTER.medication.v2`, `openEHR-EHR-CLUSTER.therapeutic_direction.v1`, `openEHR-EHR-CLUSTER.dosage.v2` and `openEHR-EHR-CLUSTER.timing_daily.v1` from `openEHR/CKM-mirror` commit `c3fdc43dcf0eb7ef0cfe60f548fcdebc24c70094`, pin-set digest `3c94aebe8e0c2608da32bb2f44561ab57f07eb178928b058bcfed90e21e55af3`, template sha256 `8f6550bfac476e931e2912a4f0210c85b1262ecc1b6e718e62516fc7bd281ea8` | `scripts/vendor/ferrobridge-medication.sh`, `docs/specs/ferrobridge-medication/PROVENANCE.md` |
 | FerroBRIDGE discharge report template | `FerroHEALTH/FerroBRIDGE` commit `3f1953aa208c0a9d81c1847f3891b42876c1a806` (template v1.1.0) path `tools/ferrobridge-testkit/fixtures/adl2/ferrobridge_discharge_report.adlt`, with `openEHR-EHR-COMPOSITION.transfer_summary.v1`, `openEHR-EHR-EVALUATION.problem_diagnosis.v1`, `openEHR-EHR-ACTION.procedure.v1` and the mirror's `LICENSE` from `openEHR/CKM-mirror` commit `c3fdc43dcf0eb7ef0cfe60f548fcdebc24c70094`, pin-set digest `17811510292ad89df2a37c5ab38b32f6c2439f2c65d7ca5106052ac0dc12a318` | `scripts/vendor/ferrobridge-discharge.sh`, `docs/specs/ferrobridge-discharge/PROVENANCE.md` |
 | FerroBRIDGE imaging report template | `FerroHEALTH/FerroBRIDGE` tag `v0.0.24` (commit `bc1c3e555b5418daff29c01dc4e11fa24f5d1ebe`) path `tools/ferrobridge-testkit/fixtures/adl2/ferrobridge_imaging_report.adlt`, with `openEHR-EHR-COMPOSITION.report-result.v1`, `openEHR-EHR-OBSERVATION.imaging_exam_result.v1`, `openEHR-EHR-CLUSTER.organisation.v1` and the mirror's `LICENSE` from `openEHR/CKM-mirror` commit `c3fdc43dcf0eb7ef0cfe60f548fcdebc24c70094`, pin-set digest `48c45dfcd2823642bb82f6d63cc1b7511fbe8a56b2eddabfa959b062fc055f16` | `scripts/vendor/ferrobridge-imaging.sh`, `docs/specs/ferrobridge-imaging/PROVENANCE.md` |
 | FerroEHR professional definitions | `FerroHEALTH/FerroEHR` tag `v5.7.0` (commit `7d85f0a1d2b86ca5bf2d43025090e6a102d99f74`) paths `deploy/definitions/professional/openEHR-DEMOGRAPHIC-PERSON.healthcare_professional.v1.0.0.adls`, `deploy/definitions/professional/openEHR-DEMOGRAPHIC-ROLE.healthcare_professional.v1.0.0.adls` and `LICENSE-CC-BY-SA-3.0`, pin-set digest `1563759c01325d1a409f58558157785d991696fff9557d19675d77335cb82f66` | `scripts/vendor/ferroehr-definitions.sh`, `docs/specs/ferroehr-definitions/PROVENANCE.md` |
@@ -506,8 +506,8 @@ received document is validated in full by FerroBRIDGE's `ferrobridge-validator`
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `eehrxf` | =0.71.0 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
-| `fhirconnect` | 0.28.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `eehrxf` | =0.73.0 | the root `Cargo.toml` `[workspace.dependencies]`, the information sheet, the clinical safety risk file |
+| `fhirconnect` | 0.29.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `openehr-mapping-core` | 0.15.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `ferrobridge-term` | 0.38.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 | `ferrobridge-validator` | 0.39.0 | the root `Cargo.toml` `[workspace.dependencies]` |
@@ -523,8 +523,8 @@ where FerroFED's own code, tests or guards still read them.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `ihe-atna` | 0.49.0 | the root `Cargo.toml` `[workspace.dependencies]` |
-| `ehds-logging` | 0.49.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ihe-atna` | 0.50.0 | the root `Cargo.toml` `[workspace.dependencies]` |
+| `ehds-logging` | 0.50.0 | the root `Cargo.toml` `[workspace.dependencies]` |
 
 ## Metrics crates (crates.io)
 
@@ -565,7 +565,7 @@ version it draws with, read from the crate. `scripts/checks/versions.sh` holds e
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `ferrohealth-ui` (FerroUI) | 0.6.12 | the root `Cargo.toml` `[workspace.dependencies]` (pinned exactly), `.claude/rules/console-ui.md` |
+| `ferrohealth-ui` (FerroUI) | 0.6.14 | the root `Cargo.toml` `[workspace.dependencies]` (pinned exactly), `.claude/rules/console-ui.md` |
 
 The browser journeys (#608) drive the console in headless Chrome over
 WebDriver, through chromedriver, with the `thirtyfour` client, a test-only

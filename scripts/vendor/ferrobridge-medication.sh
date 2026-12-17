@@ -14,7 +14,7 @@
 # The template comes from FerroHEALTH/FerroBRIDGE and the archetypes from
 # the openEHR CKM mirror, each at a commit, pinned by URL and sha256
 # (scripts/vendor/lib/pinned.sh) and committed verbatim. The template is
-# the Licensor's own (BUSL-1.1); each archetype states the Creative Commons
+# the Licensor's own (MIT OR Apache-2.0); each archetype states the Creative Commons
 # Attribution-ShareAlike 4.0 International License in its own licence field.
 # scripts/checks/pin-freshness.sh lists this script as unwatched: neither
 # file has a release feed.
@@ -39,19 +39,19 @@ cd "$root"
 corpus_require curl shasum awk
 pinned_begin
 
-bridge=https://raw.githubusercontent.com/FerroHEALTH/FerroBRIDGE/230fb966ebfb571a50101e4dec554ca1e2314081
+bridge=https://raw.githubusercontent.com/FerroHEALTH/FerroBRIDGE/c32621593fcb4be8b358c19d83f2273487864a69
 mirror=https://raw.githubusercontent.com/openEHR/CKM-mirror/c3fdc43dcf0eb7ef0cfe60f548fcdebc24c70094/local/archetypes
-own='BUSL-1.1, the licence of the Licensor, Cadasto B.V., which publishes FerroBRIDGE (the file'"'"'s own SPDX header)'
+own='MIT OR Apache-2.0, the licence the Licensor, Cadasto B.V., publishes FerroBRIDGE'"'"'s library crates under (the file'"'"'s own SPDX header)'
 licence='"This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/." (the archetype'"'"'s licence field)'
 read_by=$'#1560 (the map mode of the prescription face) and #1551 (the\n  patient summary'"'"'s placement by template section), app/ferrofed-eehrxf'
 
-pin commit ferrobridge_medication.adlt 'FerroHEALTH/FerroBRIDGE commit 230fb96 (eehrxf 0.35.0), template openEHR-EHR-COMPOSITION.ferrobridge_medication.v1.0.0' \
-  "$bridge/tools/ferrobridge-testkit/fixtures/adl2/ferrobridge_medication.adlt" \
-  7f196e7274b55d0542c1dcdee4ba8d2fc4a09d3b6feddbdb375694ed17b411e5 "$own" \
+pin commit ferrobridge_medication.adlt 'FerroHEALTH/FerroBRIDGE commit c326215 (eehrxf 0.73.0), template openEHR-EHR-COMPOSITION.ferrobridge_medication.v1.0.0' \
+  "$bridge/crates/eehrxf/templates/ferrobridge_medication.adlt" \
+  8f6550bfac476e931e2912a4f0210c85b1262ecc1b6e718e62516fc7bd281ea8 "$own" \
   'The ADL 2 template with its template overlays.'
-pin commit ferrobridge_patient_summary.adlt 'FerroHEALTH/FerroBRIDGE commit 230fb96 (eehrxf 0.35.0), template openEHR-EHR-COMPOSITION.ferrobridge_patient_summary.v1.0.0' \
-  "$bridge/tools/ferrobridge-testkit/fixtures/adl2/ferrobridge_patient_summary.adlt" \
-  bd869965b136b65a3a512dcbd77a107c9334b0b9291d56ba362ca8e6f72d4fb0 "$own" \
+pin commit ferrobridge_patient_summary.adlt 'FerroHEALTH/FerroBRIDGE commit c326215 (eehrxf 0.73.0), template openEHR-EHR-COMPOSITION.ferrobridge_patient_summary.v1.0.0' \
+  "$bridge/crates/eehrxf/templates/ferrobridge_patient_summary.adlt" \
+  20311cf672f44e4dc57180be1fdf5f17069a3116e6a904b92fff65a919c47644 "$own" \
   'The ADL 2 patient summary template, whose sections place the component'"'"'s entries.'
 pin commit openEHR-EHR-EVALUATION.problem_diagnosis.v1.adl 'CKM mirror commit c3fdc43, revision 1.7.4, PUBLISHED' \
   "$mirror/entry/evaluation/openEHR-EHR-EVALUATION.problem_diagnosis.v1.adl" \
@@ -119,7 +119,7 @@ published or in-development archetypes of the openEHR international Clinical
 Knowledge Manager the two specialise that
 \`docs/specs/openehr-ckm-medication/\` does not hold, from the CKM mirror <https://github.com/openEHR/CKM-mirror>; the
 other five come from there. The templates are the Licensor's own, under
-BUSL-1.1. Each archetype declares
+MIT OR Apache-2.0. Each archetype declares
 the Creative Commons Attribution-ShareAlike 4.0 International License in its
 own \`licence\` field, with the openEHR Foundation as custodian, and is
 committed verbatim with attribution, as CC BY-SA permits." "" "$read_by"
