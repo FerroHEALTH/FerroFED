@@ -638,7 +638,7 @@ services:
       start_period: 20s
 
   ferropix-seed:
-    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     restart: "no"
     depends_on:
       ferropix:
@@ -662,7 +662,7 @@ services:
   # every node is healthy, before the gateway starts. It signs in as the
   # seeder, in the issuer's network namespace (THE NODES above).
   ehr-seed:
-    image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     restart: "no"
     network_mode: service:issuer
     depends_on:
