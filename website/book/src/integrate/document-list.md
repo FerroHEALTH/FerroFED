@@ -13,7 +13,7 @@ the `native` mode serves itself. It is the search of the HL7 Europe EU
 Health Data API Document Access Provider, with its `patient.identifier` and
 `type` parameters, and the further parameters of the MyHealth@EU national
 contact point API (`myhealth.eu.fhir.ncp-api` 10.0.0-ci,
-`CapabilityStatementMyHealthEu`), with `date`, which IHE MHD 4.2.3 ITI-67
+`CapabilityStatementMyHealthEu`), with `date`, which IHE MHD 4.2.5 ITI-67
 defines and the API no longer lists:
 
 ```http
@@ -42,12 +42,14 @@ Authorization: Bearer <token>
   serves (the patient summary, and the laboratory, discharge and imaging
   documents when the list names them) matches nothing: the answer is an empty
   `searchset`, and nothing is resolved or sent.
-- `category`, `contenttype`, `status`, `modality` and `anatomical-region`,
-  when sent, are tokens in any of the four FHIR R4 token forms, and `creation`,
+- `category`, `contenttype`, `format`, `status`, `modality` and
+  `anatomical-region`, when sent, are tokens in any of the four FHIR R4 token forms, and `creation`,
   `date` and `period` are dates with an optional prefix (`eq`, `ne`, `gt`,
   `lt`, `ge`, `le`, `sa`, `eb` or `ap`). `contenttype` reads
   `content.attachment.contentType` in the system `urn:ietf:bcp:13`, ignoring
-  case; `modality` and `anatomical-region` read the `valueCodeableConcept`
+  case; `format` reads `content.format`, the canonical URL of the document's
+  `Bundle` profile in the system `urn:ietf:rfc:3986`; `modality` and
+  `anatomical-region` read the `valueCodeableConcept`
   of the IHE MADO 1.0.0 extensions `ext-R5-DocumentReference.modality` and
   `ext-R5-DocumentReference.bodySite`, as MADO's
   `SearchParameterDocumentReferenceModality` and
@@ -60,9 +62,12 @@ Authorization: Bearer <token>
   one are alternatives, and an entry without the element a parameter reads
   does not match it. A value outside its grammar is a `400` naming the
   parameter and no value.
+- `doc-status`, which the API added as SHOULD in its build of 2026-12-17, is
+  a `400` naming the reason: every entry follows IHE MHD Minimal, which
+  holds `docStatus` to 0..0, so no entry carries the element it reads.
 - A member that serves its own documents is asked with `category`,
-  `creation`, `date`, `period` and `status` as you sent them, the
-  parameters IHE MHD 4.2.3 ITI-67 defines, so less data travels; its `type`
+  `creation`, `date`, `format`, `period` and `status` as you sent them, the
+  parameters IHE MHD 4.2.5 ITI-67 defines, so less data travels; its `type`
   names the codes your search admits. The gateway still evaluates each one
   on what the member answers, so a member that ignores one changes nothing
   the list names. `contenttype`, `modality` and `anatomical-region` are never sent,
@@ -82,7 +87,8 @@ URL `{fhir-base}/DocumentReference/{id}`:
 - The summary the gateway writes on request, its custodian the operator of
   `[fhir.operator]`. The gateway does not write it to list it: its
   attachment points at the request that writes it, relative to
-  `{fhir-base}`, `Patient/$summary?identifier=<system>|<value>`.
+  `{fhir-base}`, `Patient/$summary?identifier=<system>|<value>`, and its
+  `content.format` the HL7 Europe Patient Summary `Bundle` profile.
 - One entry per member in the `native` mode whose own endpoint answered
   with a document, its custodian the member's organisation. Its
   `attachment.url` is `Binary/{token}`, relative to `{fhir-base}`, where the
@@ -91,14 +97,23 @@ URL `{fhir-base}/DocumentReference/{id}`:
   answered with (`application/octet-stream` when it named none), `hash` the
   base64 of the SHA-1 digest of the bytes the list fetched, and `size` their
   number, and `creation` the document's `Bundle.timestamp`. Its
-  `masterIdentifier` is the document's own `Bundle.identifier`.
+  `masterIdentifier` is the document's own `Bundle.identifier`, and its
+  `content.format` the first profile the document's `Bundle.meta.profile`
+  claims, none when it claims none.
+
+Every entry carries a `description`, the title of its attachment.
 
 Every entry's `masterIdentifier` is an IHE MHD unique id (`use` `usual`,
 type `uniqueId`), so each entry conforms to `EehrxfMhdDocumentReference`.
 Against the MyHealth@EU `DocumentReference-minimal-myhealtheu` each conforms
 but for its `type`: the profile binds `type` to `eHDSIDocumentTypes`, which
 names the laboratory, discharge and imaging report types and no patient
-summary code, so the entry keeps `60591-5`.
+summary code, so the entry keeps `60591-5`. Each entry populates every
+element the profile obliges the Responding NCP to populate (`SHALL:populate`
+and `SHOULD:populate`), `category` and `content.format` among them. None
+carries `docStatus`, which the profile asks a Responding NCP to be able to
+populate (`SHALL:able-to-populate`): IHE MHD Minimal, the base of
+`EehrxfMhdDocumentReference`, holds it to 0..0.
 
 To list, the gateway asks each `native` member's own endpoint, by the
 member's own `ehr_id` alone, as for a summary

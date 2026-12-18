@@ -683,6 +683,7 @@ async fn the_capability_statement_declares_the_document_search() -> TestResult {
             "type",
             "category",
             "contenttype",
+            "format",
             "status",
             "modality",
             "anatomical-region",

@@ -4,8 +4,10 @@
 //! A member's own patient summary, read for what the face needs of it.
 //!
 //! That is: that it is a FHIR document `Bundle`, the system and value of
-//! its `Bundle.identifier` (FHIR R4 `bdl-9`), and its `Bundle.timestamp`
-//! (`bdl-10`), which its list entry names as its creation.
+//! its `Bundle.identifier` (FHIR R4 `bdl-9`), its `Bundle.timestamp`
+//! (`bdl-10`), which its list entry names as its creation, and the first
+//! profile its `Bundle.meta.profile` claims, which its list entry names as
+//! its format.
 //!
 //! The engine forwards the member's bytes unchanged and reads none of them;
 //! this reader walks them as the `fhir-types` value tree by the element
@@ -57,6 +59,9 @@ pub struct Heading {
     pub value: String,
     /// Its `Bundle.timestamp`, a FHIR `instant`.
     pub timestamp: String,
+    /// The first canonical URL of its `Bundle.meta.profile`, `None` when it
+    /// claims no profile.
+    pub profile: Option<String>,
 }
 
 impl std::fmt::Debug for Heading {
@@ -110,7 +115,35 @@ pub fn heading(body: &[u8]) -> Result<Heading, Unusable> {
         system,
         value,
         timestamp: timestamp.to_owned(),
+        profile: profile(&resource)?,
     })
+}
+
+/// The first canonical URL of the `Bundle.meta.profile` of `resource`.
+fn profile(resource: &Value) -> Result<Option<String>, Unusable> {
+    let profiles = match resource.get("meta") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(meta) if meta.as_object().is_some() => meta.get("profile"),
+        Some(_) => {
+            return Err(Unusable::Kind {
+                element: "Bundle.meta",
+            });
+        }
+    };
+    let profiles = match profiles {
+        None | Some(Value::Null) => return Ok(None),
+        Some(profiles) => profiles.as_array().ok_or(Unusable::Kind {
+            element: "Bundle.meta.profile",
+        })?,
+    };
+    profiles
+        .first()
+        .map(|first| {
+            first.as_str().map(str::to_owned).ok_or(Unusable::Kind {
+                element: "Bundle.meta.profile",
+            })
+        })
+        .transpose()
 }
 
 /// The string member `name` of `held`, `None` when it is absent or `null`.
@@ -143,9 +176,35 @@ mod tests {
                 system: "urn:oid:2.999.4.3".to_owned(),
                 value: "synthetic-doc-x".to_owned(),
                 timestamp: "2026-11-20T09:30:00+01:00".to_owned(),
+                profile: None,
             },
             read
         );
+    }
+
+    #[test]
+    fn the_first_profile_the_bundle_claims_is_its_format() {
+        let body = format!(
+            "{{\"resourceType\":\"Bundle\",\"meta\":{{\"profile\":[\"http://example.org/a\",\"http://example.org/b\"]}},\"type\":\"document\",{IDENTIFIED},\"timestamp\":\"2026-11-20T09:30:00+01:00\"}}"
+        );
+        let read = heading(body.as_bytes()).expect("a document");
+        assert_eq!(read.profile.as_deref(), Some("http://example.org/a"));
+        for (meta, named) in [
+            ("[]", "Bundle.meta"),
+            (
+                "{\"profile\":\"http://example.org/a\"}",
+                "Bundle.meta.profile",
+            ),
+            ("{\"profile\":[1]}", "Bundle.meta.profile"),
+        ] {
+            let body = format!(
+                "{{\"resourceType\":\"Bundle\",\"meta\":{meta},\"type\":\"document\",{IDENTIFIED},\"timestamp\":\"2026-11-20T09:30:00+01:00\"}}"
+            );
+            assert!(
+                matches!(heading(body.as_bytes()), Err(Unusable::Kind { element }) if element == named),
+                "{body}"
+            );
+        }
     }
 
     #[test]

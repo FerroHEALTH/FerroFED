@@ -167,12 +167,17 @@ pin commit ihe.iti.mhd-4.2.3.tgz "4.2.3 (FHIR 4.0.1, 2025-10-31)" \
   "$registry/ihe.iti.mhd/4.2.3" \
   0a11808dd94c9eac87e4ee56f0f08c2e782f022df9554acf31a3bb64a2624f2e \
   'CC-BY-4.0: the license of the package manifest and of the ImplementationGuide resource' \
-  "$whole The version myhealth.eu.fhir.ncp-api 10.0.0-ci and ihe.rad.mado 1.0.0 depend on."
+  "$whole The version ihe.rad.mado 1.0.0 and hl7.fhir.eu.imaging 1.0.0-ballot depend on."
+pin commit ihe.iti.mhd-4.2.5.tgz "4.2.5 (FHIR 4.0.1, 2026-10-18)" \
+  "$registry/ihe.iti.mhd/4.2.5" \
+  bbd9204c66a254cd27b046ddb76485f286990f4e4c0994c25e6c45857b3baea7 \
+  'CC-BY-4.0: the license of the package manifest and of the ImplementationGuide resource' \
+  "$whole The version myhealth.eu.fhir.ncp-api 10.0.0-ci depends on since its build of 2026-12-17, whose DocumentReference-minimal-myhealtheu takes the ihe-HomeCommunityId extension 4.2.5 adds."
 pinned_corpus ihe-mhd "IHE MHD FHIR package" \
   "the IHE Mobile access to Health Documents profile ihe.iti.mhd" \
   "The IHE ITI Mobile access to Health Documents profile, canonical
-\`https://profiles.ihe.net/ITI/MHD\`, at the version the MyHealth@EU NCPeH
-API depends on, committed under CC-BY-4.0, which permits verbatim
+\`https://profiles.ihe.net/ITI/MHD\`, at the versions the MyHealth@EU NCPeH
+API and the IHE MADO and HL7 Europe Imaging Report guides depend on, committed under CC-BY-4.0, which permits verbatim
 redistribution with attribution." "" "$read_by"
 
 pin commit ihe.rad.mado-1.0.0.tgz "1.0.0 (FHIR 4.0.1, 2026-09-03)" \

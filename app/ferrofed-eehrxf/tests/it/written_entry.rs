@@ -7,6 +7,8 @@
 //! `EehrxfMhdDocumentReference` and MyHealth@EU `DocumentReference-minimal`
 //! (`myhealth.eu.fhir.ncp-api` 10.0.0-ci) by FerroBRIDGE's validator, and
 //! the entries of a patient summary the gateway lists, held to the latter.
+//! Every entry populates each element the latter obliges the Responding
+//! NCP to populate (#2427).
 
 use std::error::Error;
 use std::path::PathBuf;
@@ -27,6 +29,16 @@ use serde_json::json;
 /// The canonical URL of MyHealth@EU `DocumentReference-minimal`.
 const MINIMAL: &str =
     "http://fhir.ehdsi.eu/ncp-api/StructureDefinition/DocumentReference-minimal-myhealtheu";
+
+/// The canonical URL of the HL7 Europe Patient Summary document `Bundle`,
+/// the profile a member's own summary claims.
+const EPS_BUNDLE: &str = "http://hl7.eu/fhir/eps/StructureDefinition/bundle-eu-eps";
+
+/// The canonical URL of the `NCPeH` API's Responding NCP actor.
+const RESPONDING_NCP: &str = "http://fhir.ehdsi.eu/ncp-api/ActorDefinition/RespondingNCP";
+
+/// The canonical URL of the FHIR obligation extension.
+const OBLIGATION: &str = "http://hl7.org/fhir/StructureDefinition/obligation";
 
 /// The canonical URL of HL7 Europe `EehrxfMhdDocumentReference`.
 const EEHRXF_MHD: &str =
@@ -220,6 +232,7 @@ fn a_summary_entry_validates_against_both_guides_but_for_its_type() -> Result<()
             hash: "2jmj7l5rSw0yVb/vlWAYkK/YBwk=".to_owned(),
             size: 0,
             creation: "2026-11-20T09:30:00+01:00".to_owned(),
+            profile: Some(EPS_BUNDLE.to_owned()),
         },
     );
     for (entry, creation) in [
@@ -250,4 +263,156 @@ fn a_composition_with_no_version_gives_no_entry() {
         entry(Written::Laboratory, "not json"),
         Err(Undescribed::Json(_))
     ));
+}
+
+/// Every obligation `profile` in `set` places on the Responding NCP, as
+/// `(element path, code)`.
+fn obligations(set: &PackageSet, profile: &str) -> Result<Vec<(String, String)>, Box<dyn Error>> {
+    let definition = serde_json::to_value(set.structure_definition(profile)?.to_json()?)?;
+    let elements = definition
+        .pointer("/differential/element")
+        .and_then(serde_json::Value::as_array)
+        .ok_or("a differential")?;
+    let members = |value: &serde_json::Value, name: &str| {
+        value
+            .get(name)
+            .and_then(serde_json::Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+    };
+    let text = |value: &serde_json::Value, name: &str| {
+        value
+            .get(name)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    };
+    let mut found = Vec::new();
+    for element in elements {
+        for obligation in members(element, "extension")
+            .iter()
+            .filter(|extension| text(extension, "url").as_deref() == Some(OBLIGATION))
+        {
+            let parts = members(obligation, "extension");
+            let part = |name: &str, kind: &str| {
+                parts
+                    .iter()
+                    .find(|part| text(part, "url").as_deref() == Some(name))
+                    .and_then(|part| text(part, kind))
+            };
+            if part("actor", "valueCanonical").as_deref() == Some(RESPONDING_NCP)
+                && let Some(code) = part("code", "valueCode")
+            {
+                let path = text(element, "path").ok_or("an element path")?;
+                found.push((path, code));
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// Whether `value` holds the element at `path`, every member of an array on
+/// the way holding it, and an array at its end holding one member at least.
+fn holds(value: &serde_json::Value, path: &[&str]) -> bool {
+    match (value, path.split_first()) {
+        (serde_json::Value::Array(members), _) => {
+            !members.is_empty() && members.iter().all(|member| holds(member, path))
+        }
+        (serde_json::Value::Null, _) => false,
+        (_, None) => true,
+        (serde_json::Value::Object(object), Some((head, rest))) => {
+            object.get(*head).is_some_and(|child| holds(child, rest))
+        }
+        _ => false,
+    }
+}
+
+#[test]
+fn every_entry_populates_what_the_ncp_api_obliges_the_responding_ncp_to_populate()
+-> Result<(), Box<dyn Error>> {
+    let ncp: PackageSet = PackageSet::load(ncp_api()?)?;
+    let obligations = obligations(&ncp, MINIMAL)?;
+    let populated: Vec<&str> = obligations
+        .iter()
+        .filter(|(_, code)| code.ends_with(":populate"))
+        .map(|(path, _)| path.as_str())
+        .collect();
+    // NCPeH API 10.0.0-ci of 2026-12-17: category SHALL:populate, content.format SHOULD:populate.
+    for path in [
+        "DocumentReference.category",
+        "DocumentReference.content.format",
+    ] {
+        assert!(populated.contains(&path), "{path}: {obligations:?}");
+    }
+    let custodian = organisation("Synthetic member");
+    let mut entries = vec![
+        list::on_demand(
+            (
+                "synthetic-summary",
+                "urn:uuid:7c4e1d20-0000-4000-8000-0000000008b2",
+            ),
+            LISTING,
+            &custodian,
+        ),
+        list::native(
+            ("synthetic-native", ("urn:oid:2.999.4.2", "synthetic-doc-a")),
+            LISTING,
+            &custodian,
+            Fetched {
+                content_type: "application/fhir+json".to_owned(),
+                url: "Binary/synthetic-token".to_owned(),
+                hash: "2jmj7l5rSw0yVb/vlWAYkK/YBwk=".to_owned(),
+                size: 0,
+                creation: "2026-11-20T09:30:00+01:00".to_owned(),
+                profile: Some(EPS_BUNDLE.to_owned()),
+            },
+        ),
+    ];
+    for written in [
+        Written::Laboratory,
+        Written::Discharge,
+        Written::Imaging,
+        Written::Vaccination,
+    ] {
+        entries.push(entry(written, &composition())?);
+    }
+    for reference in entries {
+        let json = serde_json::to_value(reference.to_json()?)?;
+        for path in &populated {
+            let steps: Vec<&str> = path.split('.').skip(1).collect();
+            assert!(holds(&json, &steps), "{path} is not populated: {json}");
+        }
+        // NOTE: IHE MHD 4.2.5 Minimal holds docStatus to 0..0, which the NCPeH API's
+        // SHALL:able-to-populate cannot lift on an entry held to EehrxfMhdDocumentReference (A124).
+        assert!(json.get("docStatus").is_none(), "{json}");
+    }
+    assert!(
+        obligations.contains(&(
+            "DocumentReference.docStatus".to_owned(),
+            "SHALL:able-to-populate".to_owned()
+        )),
+        "{obligations:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_native_entry_names_no_format_when_its_document_claims_no_profile() -> Result<(), Box<dyn Error>>
+{
+    let custodian = organisation("Synthetic member");
+    let native = list::native(
+        ("synthetic-native", ("urn:oid:2.999.4.2", "synthetic-doc-a")),
+        LISTING,
+        &custodian,
+        Fetched {
+            content_type: "application/fhir+json".to_owned(),
+            url: "Binary/synthetic-token".to_owned(),
+            hash: "2jmj7l5rSw0yVb/vlWAYkK/YBwk=".to_owned(),
+            size: 0,
+            creation: "2026-11-20T09:30:00+01:00".to_owned(),
+            profile: None,
+        },
+    );
+    let json = serde_json::to_value(native.to_json()?)?;
+    assert!(json["content"][0].get("format").is_none(), "{json}");
+    Ok(())
 }

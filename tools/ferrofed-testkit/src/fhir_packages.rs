@@ -20,9 +20,9 @@
 //! `hl7.fhir.eu.health-data-api` 1.0.0-ballot and `ihe.iti.mhd` 4.2.3, and
 //! the packages `docs/specs/fhir-packages-imaging/PROVENANCE.md` pins.
 //! [`ncp_api_dependencies`] adds what the MyHealth@EU `NCPeH` API 10.0.0-ci
-//! package names beyond that (#1949, #2405): the committed `ihe.rad.mado`
-//! 1.0.0 and the packages `docs/specs/fhir-packages-ncp-api/PROVENANCE.md`
-//! pins.
+//! package names beyond that (#1949, #2405, #2427): the committed
+//! `ihe.rad.mado` 1.0.0 and `ihe.iti.mhd` 4.2.5 and the packages
+//! `docs/specs/fhir-packages-ncp-api/PROVENANCE.md` pins.
 //!
 //! FerroBRIDGE's validator refuses a package set that lacks a package a
 //! manifest names. The closure's committed packages sit under `docs/specs/`;
@@ -76,9 +76,12 @@ const NCP_API_PROVENANCE: &str = "docs/specs/fhir-packages-ncp-api/PROVENANCE.md
 /// The cache directory of the `NCPeH` API closure.
 const NCP_API_CACHE: &str = ".vendor-cache/fhir-packages-ncp-api";
 
-/// The committed package the `NCPeH` API closure names beyond the imaging
+/// The committed packages the `NCPeH` API closure names beyond the imaging
 /// report's.
-const NCP_API_COMMITTED: &str = "docs/specs/ihe-mado/ihe.rad.mado-1.0.0.tgz";
+const NCP_API_COMMITTED: [&str; 2] = [
+    "docs/specs/ihe-mado/ihe.rad.mado-1.0.0.tgz",
+    "docs/specs/ihe-mhd/ihe.iti.mhd-4.2.5.tgz",
+];
 
 /// The committed packages the discharge report closure names beyond the
 /// Patient Summary's. The Xt-EHR models declare FHIR 5.0.0, so the
@@ -225,15 +228,16 @@ pub fn ncp_api() -> PathBuf {
 }
 
 /// Returns every package of the `NCPeH` API package's dependency closure: the
-/// imaging report's, with `ihe.rad.mado` 1.0.0 and the packages it names
-/// beyond it.
+/// imaging report's, with `ihe.rad.mado` 1.0.0, `ihe.iti.mhd` 4.2.5 and the
+/// packages they name beyond it.
 ///
 /// # Errors
 ///
 /// The errors of [`dependencies`].
 pub fn ncp_api_dependencies() -> Result<Vec<PathBuf>, FhirPackagesError> {
     let mut paths = imaging_dependencies()?;
-    paths.push(Path::new(ROOT).join(NCP_API_COMMITTED));
+    let root = Path::new(ROOT);
+    paths.extend(NCP_API_COMMITTED.iter().map(|path| root.join(path)));
     paths.extend(cached(NCP_API_PROVENANCE, NCP_API_CACHE)?);
     Ok(paths)
 }

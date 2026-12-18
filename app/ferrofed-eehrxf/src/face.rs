@@ -398,7 +398,7 @@ fn documents(recorded: bool) -> CapabilityStatementRestResource {
 
 /// The search parameters the list evaluates on every entry it lists, with
 /// `type`.
-fn evaluated() -> [CapabilityStatementRestResourceSearchParam; 9] {
+fn evaluated() -> [CapabilityStatementRestResourceSearchParam; 10] {
     let on_entry = |(name, kind): (&str, &str), definition: &str, element: &str| {
         search_parameter(
             (name, kind),
@@ -423,6 +423,11 @@ fn evaluated() -> [CapabilityStatementRestResourceSearchParam; 9] {
             "content.attachment.contentType",
         ),
         on_entry(
+            ("format", "token"),
+            "http://hl7.org/fhir/SearchParameter/DocumentReference-format",
+            "content.format",
+        ),
+        on_entry(
             ("status", "token"),
             "http://hl7.org/fhir/SearchParameter/DocumentReference-status",
             "DocumentReference.status",
@@ -439,7 +444,7 @@ fn evaluated() -> [CapabilityStatementRestResourceSearchParam; 9] {
         ),
         on_entry(
             ("creation", "date"),
-            "https://profiles.ihe.net/ITI/MHD/SearchParameter/DocumentReference-Creation|4.2.3",
+            "https://profiles.ihe.net/ITI/MHD/SearchParameter/DocumentReference-Creation|4.2.5",
             "content.attachment.creation",
         ),
         on_entry(

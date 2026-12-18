@@ -6,7 +6,8 @@
 # CapabilityStatementMyHealthEu), one row each, keyed by resource and
 # parameter, with its expectation, whether the gateway's document search,
 # document list, immunisation search or prescription search answers it or refuses it, and the test that shows it
-# (#1952, #2407, #2408, #2409). FerroFED's own reading and
+# (#1952, #2407, #2408, #2409, #2427). doc-status is refused: IHE MHD
+# Minimal, which every listed entry follows, holds docStatus to 0..0. FerroFED's own reading and
 # self-test, no MyHealth@EU test result. scripts/checks/myhealth-eu.sh holds
 # the rows to the CapabilityStatement and the evidence to the tree, and
 # scripts/conformance/myhealth-eu.sh renders the badge from them.
@@ -18,6 +19,7 @@ DocumentReference	anatomical-region	SHOULD	answered	app/ferrofed-server/tests/it
 DocumentReference	category	SHALL	answered	app/ferrofed-server/tests/it/fhir/list/parameters.rs#each_parameter_selects_the_report_it_describes
 DocumentReference	contenttype	SHALL	answered	app/ferrofed-server/tests/it/fhir/list/parameters.rs#each_parameter_selects_the_report_it_describes
 DocumentReference	creation	SHALL	answered	app/ferrofed-server/tests/it/fhir/list/parameters.rs#each_parameter_selects_the_report_it_describes
+DocumentReference	doc-status	SHOULD	refused	app/ferrofed-server/tests/it/fhir/list/parameters.rs#doc_status_is_refused_with_its_reason_and_nothing_is_sent
 DocumentReference	modality	SHOULD	answered	app/ferrofed-server/tests/it/fhir/list/parameters.rs#each_parameter_selects_the_report_it_describes
 DocumentReference	patient	SHALL	answered	app/ferrofed-server/tests/it/e2e/face_ids.rs#with_the_store_a_patient_id_lists_its_documents_until_it_expires
 DocumentReference	patient.identifier	SHALL	answered	app/ferrofed-server/tests/it/fhir/list/mod.rs#the_list_names_the_summary_written_on_request_and_each_members_own_document

@@ -204,6 +204,10 @@ fn every_other_form_is_refused() {
             ListRefusal::Several,
         ),
         ("patient.identifier=a%7Cb&_format=xml", ListRefusal::Format),
+        (
+            "patient.identifier=a%7Cb&doc-status=final",
+            ListRefusal::DocStatus,
+        ),
     ] {
         assert_eq!(
             ListRequest::from_query(Some(query)),

@@ -176,31 +176,31 @@ published, with no later amendment applied; the notes name the amendments
 the research reads." "" \
   $'#654 (the Cyber Resilience Act, the market-placement definitions and the economic-operator duties for a source-available release),\n  #844 (the delegated acts under the Cyber Resilience Act) and\n  #1935 (the Commission guidance on its application)'
 
-pin commit myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz "10.0.0-ci (ci-build, draft, 2026-12-10)" \
-  https://build-fhir.ehdsi.eu/ncp-api/package.tgz \
-  b93193e2285693d051dcbc39dc433e76c25ca7c78a96a4a9e9b58fc420294f7a \
+pin commit myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz "10.0.0-ci (ci-build, draft, 2026-12-17, main at da4f01f4)" \
+  https://code.europa.eu/api/v4/projects/1194/jobs/3518411/artifacts/output/package.tgz \
+  8d7067b617635939b447f8e47517f234d1d399849395fb6d56cfc696d0a35914 \
   'CC0-1.0: the license of the package manifest and of the ImplementationGuide resource' \
-  'Not on packages.fhir.org; the URL serves the current build (package.json says notForPublication: true), so a new build fails the pin loudly. https://fhir.ehdsi.eu/ncp-api/package.tgz still serves 9.1.0 of 2026-05-05 (sha256 a9284da494a0402758d912791cac8aa17270bfb27983e9e21e1be23b061817ad, read 2026-10-24); 9.1.1-ci added the study and image retrieval and the vaccination history; 10.0.0-ci moves the imaging body site and modality to IHE MADO 1.0.0 and adds the Bundle, Immunization and MedicationRequest searches. Source: https://code.europa.eu/ehdsi/hl7-fhir-ig/ncp-api.'
+  'Not on packages.fhir.org. Pinned at the run-publisher job 3518411 of the main pipeline 751765 (commit da4f01f480, package date 20261217112247), whose artifact GitLab keeps until 2027-01-16: https://build-fhir.ehdsi.eu/ncp-api/package.tgz serves whichever of main and releases/W9 built last, so it cannot name the main build. https://fhir.ehdsi.eu/ncp-api/package.tgz still serves 9.1.0 of 2026-05-05 (sha256 a9284da494a0402758d912791cac8aa17270bfb27983e9e21e1be23b061817ad, read 2026-10-24); 9.1.1-ci added the study and image retrieval and the vaccination history; 10.0.0-ci moves the imaging body site and modality to IHE MADO 1.0.0, adds the Bundle, Immunization and MedicationRequest searches and, in the build of 2026-12-17, the doc-status search, the DocumentReference obligations on category, docStatus and content.format, and the IHE MHD 4.2.5 homeCommunityId extension. Source: https://code.europa.eu/ehdsi/hl7-fhir-ig/ncp-api.'
 pin cache fhir-ehdsi-index.html "as served on 2026-10-04" \
   https://fhir.ehdsi.eu/ \
   bc56387f605073238333db88a455d6db028d6bc36cba2625e83e1ae001cb2f0d \
   'No licence statement on the page' \
   'The index of the MyHealth@EU FHIR implementation guides; a live page. Each guide it lists is vendored by scripts/vendor/myhealth-eu.sh or scripts/vendor/eehrxf.sh.'
-pin commit ehdsi-ncp-api-sequence-pat.html "10.0.0-ci build" \
-  https://build-fhir.ehdsi.eu/ncp-api/sequence-pat.html \
-  a2dbe5319d13bcfad47cc61dec2061653ddb649399e3a17deac8b22657d10eed \
+pin commit ehdsi-ncp-api-sequence-pat.html "10.0.0-ci build of 2026-12-17" \
+  https://code.europa.eu/api/v4/projects/1194/jobs/3518411/artifacts/output/sequence-pat.html \
+  a96288447db24aed4581d8009cce2d61f54376ac51d2b0b735cfa576063f0de2 \
   'CC0-1.0: a page of the implementation guide whose ImplementationGuide resource declares license CC0-1.0' \
-  'The rendered Patient Identification page of the current build; a new build fails the pin loudly.'
-pin commit ehdsi-ncp-api-index.html "10.0.0-ci build" \
-  https://build-fhir.ehdsi.eu/ncp-api/index.html \
-  8b6717715676398ff1fe6af29427f5dd4e262de8341a1d5b0f8bcc775527a3b4 \
+  'The rendered Patient Identification page of the main build the package is pinned at.'
+pin commit ehdsi-ncp-api-index.html "10.0.0-ci build of 2026-12-17" \
+  https://code.europa.eu/api/v4/projects/1194/jobs/3518411/artifacts/output/index.html \
+  ab1aea1b7f1fc66f7410e334ce4f33b9cef4a021a2aee0e1c4ef38de569e1531 \
   'CC0-1.0: a page of the implementation guide whose ImplementationGuide resource declares license CC0-1.0' \
-  'The rendered home page of the current build, with the guide scope (NCPeH to NCPeH only); a new build fails the pin loudly.'
-pin commit ehdsi-ncp-api-sequence-doc.html "10.0.0-ci build" \
-  https://build-fhir.ehdsi.eu/ncp-api/sequence-doc.html \
-  2505024c3f37cccd8d3043a6629e3962d833aba2bcea621c628ca4fb35ee384a \
+  'The rendered home page of the main build the package is pinned at, with the guide scope (NCPeH to NCPeH only).'
+pin commit ehdsi-ncp-api-sequence-doc.html "10.0.0-ci build of 2026-12-17" \
+  https://code.europa.eu/api/v4/projects/1194/jobs/3518411/artifacts/output/sequence-doc.html \
+  603f9f7933d181f1c480b801162da1c1b92cd8a75fe23fd4e8667a0e6a462c0a \
   'CC0-1.0: a page of the implementation guide whose ImplementationGuide resource declares license CC0-1.0' \
-  'The rendered Document Retrieval page of the current build, with its implementation pre-requisites; a new build fails the pin loudly.'
+  'The rendered Document Retrieval page of the main build the package is pinned at, with its implementation pre-requisites and its search table.'
 pin cache openncp-v10.1.0.tar.gz "tag v10.1.0, commit bac7cc3ef88fe5dee01287c2dfc01fc00d5c945f (2026-09-29)" \
   https://code.europa.eu/ehdsi/ehealth/-/archive/v10.1.0/ehealth-v10.1.0.tar.gz \
   945dcfc7da3f9aaaa4a0aa57be7ee919be0c3f33a1796fffcffcd24f04fae499 \

@@ -164,19 +164,22 @@ IHE packages CC-BY-4.0 and the DICOM code systems \`free\`; they are kept in
 the cache only, as the closures above are (7 MB)." "" "$read_by_imaging"
 
 # The packages the MyHealth@EU NCPeH API 10.0.0-ci closure names through
-# ihe.rad.mado 1.0.0 that no corpus above nor a committed package holds
-# (#1949, #2405). A corpus of its own, so each closure above stays the one its
+# ihe.rad.mado 1.0.0 and ihe.iti.mhd 4.2.5 that no corpus above nor a
+# committed package holds (#1949, #2405, #2427). A corpus of its own, so each closure above stays the one its
 # tests validate against.
 read_by_ncp_api=$'#1949 (each list entry the gateway writes, held to\n  DocumentReference-minimal), and the testkit\x27s NCPeH API closure'
 pin cache ihe.formatcode.fhir-1.5.0.tgz "1.5.0 (FHIR 4.0.1)" "$registry/ihe.formatcode.fhir/1.5.0" \
   e178f9c5b793ca9df8111b4b660245613cdd7e201234a67fc568c6a743e5bb36 "$cc_by" \
   "$cached The version ihe.rad.mado 1.0.0 depends on."
+pin cache ihe.formatcode.fhir-1.6.0.tgz "1.6.0 (FHIR 4.0.1)" "$registry/ihe.formatcode.fhir/1.6.0" \
+  638f8e6caa39fced9e39a106d7e82064b07d78bd60892b74b812dfd40e6c5b06 "$cc_by" \
+  "$cached The version ihe.iti.mhd 4.2.5 depends on."
 pinned_corpus fhir-packages-ncp-api "FHIR package closure of the NCPeH API" \
   "the FHIR packages the MyHealth@EU NCPeH API's dependency closure names beside the closures above" \
   "The FHIR packages the manifests of \`myhealth.eu.fhir.ncp-api\` 10.0.0-ci,
-\`ihe.rad.mado\` 1.0.0 and their dependencies name that no closure above nor
-a committed package holds, each the tarball of \`packages.fhir.org\` at the
-exact version a manifest names. The IHE package declares CC-BY-4.0; it is
+\`ihe.rad.mado\` 1.0.0, \`ihe.iti.mhd\` 4.2.5 and their dependencies name
+that no closure above nor a committed package holds, each the tarball of \`packages.fhir.org\` at the
+exact version a manifest names. The IHE packages declare CC-BY-4.0; they are
 kept in the cache only, as the closures above are." "" "$read_by_ncp_api"
 
 say "done"
