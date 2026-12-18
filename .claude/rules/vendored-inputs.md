@@ -138,9 +138,10 @@ live under `docs/specs/`, one directory per corpus, each fetched by its own
     Regulation (EU) 2019/1020 and Regulation (EC) No 765/2008,
     each as published (official EU acts, reused under Commission Decision
     2011/833/EU), read by the market-placement research of #654.
-  - `docs/specs/ehdsi/`: the NCPeH API package and three pages at the
-    current build, 10.0.0-ci (CC0-1.0); the guide index and OpenNCP
-    (evidence only) are cache only.
+  - `docs/specs/ehdsi/`: the NCPeH API package and three pages of the
+    10.0.0-ci build of the `main` branch, pinned at its GitLab job artifact
+    since the build URL serves whichever branch built last (CC0-1.0, #2427);
+    the guide index and OpenNCP (evidence only) are cache only.
   - `docs/specs/ihe-iti-tf/`: ITI TF Volume 1 chapters 13, 18 and 27
     (General Introduction §9).
   - `docs/specs/ihe-iti-tf-vol2/`: the ITI TF Volume 2 page of Cross
@@ -197,8 +198,9 @@ live under `docs/specs/`, one directory per corpus, each fetched by its own
     (CC0-1.0).
   - `docs/specs/ehdsi-mvc/`: `myhealth.eu.fhir.mvc-package` 9.1.0, the
     MyHealth@EU Master Value Sets Catalogue (CC0-1.0).
-- `docs/specs/ihe-mhd/`: the IHE MHD 4.2.3 FHIR package `ihe.iti.mhd`, the
-  version the MyHealth@EU NCPeH API depends on, committed whole and pinned
+- `docs/specs/ihe-mhd/`: the IHE MHD FHIR package `ihe.iti.mhd` at 4.2.5,
+  the version the MyHealth@EU NCPeH API depends on, and at 4.2.3, the
+  version IHE MADO and HL7 Europe Imaging Report depend on, committed whole and pinned
   by URL and sha256 through `scripts/vendor/eehrxf.sh` (CC-BY-4.0, #1306).
 - `docs/specs/ihe-mado/`: the IHE MADO 1.0.0 FHIR package `ihe.rad.mado`,
   whose body site and modality extensions and search parameters the

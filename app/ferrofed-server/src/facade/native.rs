@@ -56,8 +56,8 @@ pub(crate) struct Chosen {
 }
 
 /// A member's own document: its bytes as it sent them, and the
-/// `Bundle.identifier` and `Bundle.timestamp` they carry (FHIR R4 `bdl-9`,
-/// `bdl-10`).
+/// `Bundle.identifier`, `Bundle.timestamp` (FHIR R4 `bdl-9`, `bdl-10`) and
+/// first `Bundle.meta.profile` they carry.
 ///
 /// `Debug` shows the answer's status and sizes and the identifier's system,
 /// never the body or the identifier's value.
@@ -90,6 +90,12 @@ impl Document {
     /// Returns the document's `Bundle.timestamp`, a FHIR `instant`.
     pub(crate) fn timestamp(&self) -> &str {
         &self.heading.timestamp
+    }
+
+    /// Returns the first profile the document's `Bundle.meta.profile`
+    /// claims, `None` when it claims none.
+    pub(crate) fn profile(&self) -> Option<&str> {
+        self.heading.profile.as_deref()
     }
 }
 

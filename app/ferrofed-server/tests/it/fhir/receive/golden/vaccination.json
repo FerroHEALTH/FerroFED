@@ -27,6 +27,10 @@
         "language": "nl-NL",
         "title": "Vaccination history written by the gateway from the member's record",
         "url": "Binary/{token}"
+      },
+      "format": {
+        "code": "http://fhir.ehdsi.eu/euvac/StructureDefinition/bundle-euvac-myhealtheu",
+        "system": "urn:ietf:rfc:3986"
       }
     }
   ],

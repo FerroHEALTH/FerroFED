@@ -63,7 +63,8 @@ pub struct Writing<'a> {
 /// discharge report, `18748-4` for an imaging report and `11369-6` for a
 /// vaccination history, which names no priority category. Its
 /// version, language and period are the composition's (openEHR RM 1.1.0
-/// `COMPOSITION`).
+/// `COMPOSITION`), and its `content.format` is the category's `Bundle`
+/// profile.
 ///
 /// # Errors
 ///
@@ -129,7 +130,7 @@ pub fn entry(
     )
     .with_custodian(super::organisation(writing.custodian))
     .with_language(&DocumentLanguage::of_composition(&composition).map_err(Undescribed::Language)?);
-    metadata
+    let mut reference = metadata
         .describe_at(
             &header,
             id,
@@ -143,5 +144,15 @@ pub fn entry(
                 ..Attachment::default()
             },
         )
-        .map_err(Undescribed::Document)
+        .map_err(Undescribed::Document)?;
+    // NOTE: NCPeH API 10.0.0-ci DocumentReference-minimal-myhealtheu: content.format SHOULD:populate;
+    // the component names no format outside a priority category, so the vaccination history's is set.
+    for content in &mut reference.content {
+        content.format.get_or_insert_with(|| Coding {
+            system: Some(URI_SYSTEM.into()),
+            code: Some(writing.written.bundle().into()),
+            ..Coding::default()
+        });
+    }
+    Ok(reference)
 }

@@ -114,6 +114,7 @@ const PINNED: &[(&str, &str, &[&str])] = &[
             "ehdsi-epd/myhealth.eu.fhir.epd-1.0.0-poc.tgz",
             "ehdsi-euvac/myhealth.eu.fhir.euvac-10.0.0-preview.tgz",
             "ihe-mhd/ihe.iti.mhd-4.2.3.tgz",
+            "ihe-mhd/ihe.iti.mhd-4.2.5.tgz",
             "ihe-mado/ihe.rad.mado-1.0.0.tgz",
         ],
     ),
@@ -288,7 +289,7 @@ fn the_myhealth_guides_derive_from_the_vendored_versions() -> TestResult {
         (
             "ehdsi/myhealth.eu.fhir.ncp-api-10.0.0-ci.tgz",
             "ihe.iti.mhd",
-            "4.2.3",
+            "4.2.5",
         ),
         (
             "ehdsi-laboratory/myhealth.eu.fhir.laboratory-9.2.0.tgz",

@@ -6,11 +6,12 @@
 //!
 //! They are the MyHealth@EU national contact point API's
 //! (`myhealth.eu.fhir.ncp-api` 10.0.0-ci, `CapabilityStatementMyHealthEu`),
-//! with `date`, which IHE MHD 4.2.3 ITI-67 defines and the guide no longer
-//! lists.
+//! with `date`, which IHE MHD 4.2.5 ITI-67 defines and the guide no longer
+//! lists, and `format`, which the guide's Document Retrieval page lets a
+//! Responding NCP support (MAY).
 //!
 //! Each value is read with the FHIR R4 search grammar of `fhir-search`: a
-//! token for `category`, `contenttype`, `status`, `modality` and
+//! token for `category`, `contenttype`, `format`, `status`, `modality` and
 //! `anatomical-region`, and a date with its prefix for `creation`, `date`
 //! and `period` (FHIR R4 search §3.1.1.4.5, §3.1.1.4.10). Repeated parameters
 //! must all match and the comma-separated values of one are alternatives
@@ -95,6 +96,9 @@ enum Criterion {
     Category(Vec<Token>),
     /// `contenttype`: `DocumentReference.content.attachment.contentType`.
     ContentType(Vec<Token>),
+    /// `format`: `DocumentReference.content.format` (FHIR R4
+    /// `DocumentReference-format`).
+    Format(Vec<Token>),
     /// `status`: `DocumentReference.status`.
     Status(Vec<Token>),
     /// `modality`: the MADO `modality` extension's `CodeableConcept`.
@@ -223,6 +227,7 @@ impl Criteria {
             "_id" => Criterion::Id(ids(value)?),
             "category" => Criterion::Category(tokens(value, "category")?),
             "contenttype" => Criterion::ContentType(tokens(value, "contenttype")?),
+            "format" => Criterion::Format(tokens(value, "format")?),
             "status" => Criterion::Status(tokens(value, "status")?),
             "modality" => Criterion::Modality(tokens(value, "modality")?),
             "anatomical-region" => Criterion::AnatomicalRegion(tokens(value, "anatomical-region")?),
@@ -298,6 +303,9 @@ impl Criterion {
                         .iter()
                         .any(|token| code_matches(token, MEDIA_TYPES, media, true))
                 }),
+            Self::Format(tokens) => items(document, "content")
+                .filter_map(|content| content.get("format"))
+                .any(|coding| coded(tokens, coding)),
             Self::Status(tokens) => {
                 document
                     .get("status")

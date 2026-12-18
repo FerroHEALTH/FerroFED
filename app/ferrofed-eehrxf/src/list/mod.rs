@@ -118,9 +118,9 @@ const SINGLE: [&str; 4] = [
 ];
 
 /// The parameters a member that serves its own documents is asked with as
-/// a narrowing, the ones IHE MHD 4.2.3 ITI-67 defines beside `type`
+/// a narrowing, the ones IHE MHD 4.2.5 ITI-67 defines beside `type`
 /// (#1950).
-const NARROWING: [&str; 5] = ["category", "creation", "date", "period", "status"];
+const NARROWING: [&str; 6] = ["category", "creation", "date", "format", "period", "status"];
 
 /// The `_format` values that ask for FHIR JSON.
 const JSON_FORMATS: [&str; 3] = ["json", "application/json", FHIR_JSON];
@@ -206,10 +206,17 @@ pub enum ListRefusal {
     Unqualified,
     /// The search carries a parameter or a modifier the face does not take.
     #[error(
-        "the search takes patient.identifier, patient, _id, type, category, contenttype, status, modality, \
-         anatomical-region, creation, date, period and _format alone, with no modifier"
+        "the search takes patient.identifier, patient, _id, type, category, contenttype, format, status, \
+         modality, anatomical-region, creation, date, period and _format alone, with no modifier"
     )]
     Parameter,
+    /// The search carries `doc-status`, which no listed entry can answer:
+    /// IHE MHD Minimal holds `DocumentReference.docStatus` to 0..0.
+    #[error(
+        "the search takes no doc-status: the listed entries follow IHE MHD Minimal, which holds \
+         DocumentReference.docStatus to 0..0, so none carries the element doc-status reads"
+    )]
+    DocStatus,
     /// A value is outside its parameter's grammar.
     #[error(transparent)]
     Value(#[from] CriterionError),
@@ -274,9 +281,10 @@ impl ListRequest {
     ///
     /// Each keeps its name and its value as given, but a `category` naming
     /// one laboratory category also names the other
-    /// ([`LABORATORY_CATEGORIES`]): `category`, `creation`, `date`, `period` and `status`, the
-    /// ones IHE MHD 4.2.3 ITI-67 defines beside `type`, which the member's
-    /// search names by the codes the search admits. The gateway evaluates
+    /// ([`LABORATORY_CATEGORIES`]): `category`, `creation`, `date`, `format`,
+    /// `period` and `status`, the ones IHE MHD 4.2.5 ITI-67 defines beside
+    /// `type`, which the member's search names by the codes the search
+    /// admits. The gateway evaluates
     /// each again on every entry it lists ([`ListRequest::selects`]).
     #[must_use]
     pub fn narrowing(&self) -> &[(String, String)] {
@@ -323,6 +331,9 @@ impl ListRequest {
                         return Err(ListRefusal::Format);
                     }
                 }
+                // NOTE: IHE MHD 4.2.5 Minimal DocumentReference holds docStatus to 0..0, so a
+                // doc-status search would match no entry whatever the document's status (A124).
+                "doc-status" => return Err(ListRefusal::DocStatus),
                 other => {
                     if other == "_id" {
                         ids.push(value.clone().into_owned());
@@ -462,6 +473,9 @@ pub struct Fetched {
     /// When the member's document was created: its `Bundle.timestamp`
     /// ([`crate::summary::document::Heading`]).
     pub creation: String,
+    /// The canonical URL of the first profile the member's document claims
+    /// in its `Bundle.meta.profile`, `None` when it claims none.
+    pub profile: Option<String>,
 }
 
 /// Returns the entry, with the logical id `id` and the unique id
@@ -525,11 +539,18 @@ pub fn native(
         creation: Some(fetched.creation.into()),
         ..Attachment::default()
     };
+    // NOTE: IHE MHD 4.2.5 DocumentReference.content.format maps to the FHIR document's
+    // Composition.meta.profile; the member names its document's profile on its Bundle.
+    let format = fetched.profile.map(|profile| Coding {
+        system: Some(URI_SYSTEM.into()),
+        code: Some(profile.into()),
+        ..Coding::default()
+    });
     entry(
         (id, identifier),
         (SUMMARY, listing),
         custodian,
-        (attachment, None),
+        (attachment, format),
     )
 }
 
@@ -617,6 +638,9 @@ pub(super) fn entry(
         subject: Some(subject(listing)),
         date: Some(listing.date.into()),
         custodian: Some(organisation(custodian)),
+        // NOTE: NCPeH API 10.0.0-ci DocumentReference-minimal-myhealtheu: description SHOULD:populate
+        // for the Responding NCP; the attachment's title describes the document.
+        description: attachment.title.clone(),
         content: vec![DocumentReferenceContent {
             attachment,
             format,

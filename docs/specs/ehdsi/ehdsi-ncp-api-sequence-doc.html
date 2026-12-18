@@ -357,6 +357,16 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
 
 </div>
 
+<div>
+<table style="width: 100%; border: 1px solid #000; text-align: left; border-collapse: collapse;">
+    <tr>
+        <td style="border: 1px solid #000; padding: 8px;">
+            <strong>Note:</strong> The <code>patient.identifier</code> search key SHALL be used in any DocumentReference search.
+        </td>
+    </tr>
+</table>
+</div>
+
 <p><strong>Common</strong></p>
 
 <table border="1" style="width:100%; border-collapse: collapse;">
@@ -367,6 +377,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <th>type</th>
       <th>Requesting NCP</th>
       <th>Responding NCP</th>
+      <th>Response element</th>
       <th>notes</th>
     </tr>
   </thead>
@@ -377,6 +388,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.type</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -385,23 +397,44 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.category</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Type of content / format</td>
+      <td>Type of content (MIME)</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">contenttype</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.contentType</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Status</td>
+      <td>Format</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">format</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>MAY</td>
+      <td>MAY</td>
+      <td><code>DocumentReference.content.format</code> (SHOULD:populate)</td>
+      <td>Format/content rules for the document</td>
+    </tr>
+    <tr>
+      <td>DocRef Status</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">status</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.status</code> (SHALL:populate)</td>
       <td>current | superseded | entered-in-error</td>
+    </tr>
+    <tr>
+      <td>Document Status</td>
+      <td><a href="https://hl7.org/fhir/R5/documentreference.html#search">doc-status</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td><code>DocumentReference.docStatus</code> (SHALL:able-to-populate)</td>
+      <td>preliminary | final | amended | entered-in-error. Search parameter defined in FHIR R5</td>
     </tr>
     <tr>
       <td rowspan="2">Patient business identifier</td>
@@ -409,6 +442,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#reference">reference</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td rowspan="2"><code>DocumentReference.subject</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -416,14 +450,15 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/patient.html#:~:text=identifier%20TU-,token,-A%20patient%20identifier">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
-      <td>Chained parameter</td>
+      <td>Chained parameter. The <code>patient.identifier</code> search key SHALL be used in any search.</td>
     </tr>
     <tr>
-      <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td>Document Date</td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.5/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.creation</code> (SHALL:populate)</td>
       <td>It specifies a search against the DocumentReference.content.attachment.creation</td>
     </tr>
   </tbody>
@@ -439,6 +474,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <th>type</th>
       <th>Requesting NCP</th>
       <th>Responding NCP</th>
+      <th>Response element</th>
       <th>notes</th>
     </tr>
   </thead>
@@ -449,6 +485,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.type</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -457,23 +494,44 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.category</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Type of content / format</td>
+      <td>Type of content (MIME)</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">contenttype</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.contentType</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Status</td>
+      <td>Format</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">format</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>MAY</td>
+      <td>MAY</td>
+      <td><code>DocumentReference.content.format</code> (SHOULD:populate)</td>
+      <td>Format/content rules for the document</td>
+    </tr>
+    <tr>
+      <td>DocRef Status</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">status</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.status</code> (SHALL:populate)</td>
       <td>current | superseded | entered-in-error</td>
+    </tr>
+    <tr>
+      <td>Document Status</td>
+      <td><a href="https://hl7.org/fhir/R5/documentreference.html#search">doc-status</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td><code>DocumentReference.docStatus</code> (SHALL:able-to-populate)</td>
+      <td>preliminary | final | amended | entered-in-error. Search parameter defined in FHIR R5</td>
     </tr>
     <tr>
       <td rowspan="2">Patient business identifier</td>
@@ -481,6 +539,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#reference">reference</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td rowspan="2"><code>DocumentReference.subject</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -488,14 +547,15 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/patient.html#:~:text=identifier%20TU-,token,-A%20patient%20identifier">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
-      <td>Chained parameter</td>
+      <td>Chained parameter. The <code>patient.identifier</code> search key SHALL be used in any search.</td>
     </tr>
     <tr>
-      <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td>Document Date</td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.5/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.creation</code> (SHALL:populate)</td>
       <td>It specifies a search against the DocumentReference.content.attachment.creation</td>
     </tr>
     <tr>
@@ -504,6 +564,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>MAY</td>
       <td>MAY</td>
+      <td><code>DocumentReference.category</code> (SHALL:populate)</td>
       <td></td>
     </tr>
   </tbody>
@@ -519,6 +580,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <th>type</th>
       <th>Requesting NCP</th>
       <th>Responding NCP</th>
+      <th>Response element</th>
       <th>notes</th>
     </tr>
   </thead>
@@ -529,6 +591,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.type</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -537,23 +600,44 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.category</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Type of content / format</td>
+      <td>Type of content (MIME)</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">contenttype</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.contentType</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Status</td>
+      <td>Format</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">format</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>MAY</td>
+      <td>MAY</td>
+      <td><code>DocumentReference.content.format</code> (SHOULD:populate)</td>
+      <td>Format/content rules for the document</td>
+    </tr>
+    <tr>
+      <td>DocRef Status</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">status</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.status</code> (SHALL:populate)</td>
       <td>current | superseded | entered-in-error</td>
+    </tr>
+    <tr>
+      <td>Document Status</td>
+      <td><a href="https://hl7.org/fhir/R5/documentreference.html#search">doc-status</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td><code>DocumentReference.docStatus</code> (SHALL:able-to-populate)</td>
+      <td>preliminary | final | amended | entered-in-error. Search parameter defined in FHIR R5</td>
     </tr>
     <tr>
       <td rowspan="2">Patient business identifier</td>
@@ -561,6 +645,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#reference">reference</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td rowspan="2"><code>DocumentReference.subject</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -568,14 +653,15 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/patient.html#:~:text=identifier%20TU-,token,-A%20patient%20identifier">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
-      <td>Chained parameter</td>
+      <td>Chained parameter. The <code>patient.identifier</code> search key SHALL be used in any search.</td>
     </tr>
     <tr>
-      <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td>Document Date</td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.5/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.creation</code> (SHALL:populate)</td>
       <td>It specifies a search against the DocumentReference.content.attachment.creation</td>
     </tr>
     <tr>
@@ -584,6 +670,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>MAY</td>
       <td>MAY</td>
+      <td><code>DocumentReference.category</code> (SHALL:populate)</td>
       <td></td>
     </tr>
   </tbody>
@@ -599,6 +686,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <th>type</th>
       <th>Requesting NCP</th>
       <th>Responding NCP</th>
+      <th>Response element</th>
       <th>notes</th>
     </tr>
   </thead>
@@ -609,6 +697,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.type</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -617,23 +706,44 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.category</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Type of content / format</td>
+      <td>Type of content (MIME)</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">contenttype</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.contentType</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Status</td>
+      <td>Format</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">format</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>MAY</td>
+      <td>MAY</td>
+      <td><code>DocumentReference.content.format</code> (SHOULD:populate)</td>
+      <td>Format/content rules for the document</td>
+    </tr>
+    <tr>
+      <td>DocRef Status</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">status</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.status</code> (SHALL:populate)</td>
       <td>current | superseded | entered-in-error</td>
+    </tr>
+    <tr>
+      <td>Document Status</td>
+      <td><a href="https://hl7.org/fhir/R5/documentreference.html#search">doc-status</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td><code>DocumentReference.docStatus</code> (SHALL:able-to-populate)</td>
+      <td>preliminary | final | amended | entered-in-error. Search parameter defined in FHIR R5</td>
     </tr>
     <tr>
       <td rowspan="2">Patient business identifier</td>
@@ -641,6 +751,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#reference">reference</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td rowspan="2"><code>DocumentReference.subject</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -648,14 +759,15 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/patient.html#:~:text=identifier%20TU-,token,-A%20patient%20identifier">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
-      <td>Chained parameter</td>
+      <td>Chained parameter. The <code>patient.identifier</code> search key SHALL be used in any search.</td>
     </tr>
     <tr>
-      <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td>Document Date</td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.5/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.creation</code> (SHALL:populate)</td>
       <td>It specifies a search against the DocumentReference.content.attachment.creation</td>
     </tr>
     <tr>
@@ -664,6 +776,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.extension:modality</code></td>
       <td>the type of imaging capture hardware (<a href="http://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_33.html">Value Set</a>)</td>
     </tr>
     <tr>
@@ -672,6 +785,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.context.period</code> (SHOULD:able-to-populate)</td>
       <td>The date and time the imaging study started</td>
     </tr>
     <tr>
@@ -680,6 +794,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.extension:bodySite</code></td>
       <td></td>
     </tr>
   </tbody>
@@ -695,6 +810,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <th>type</th>
       <th>Requesting NCP</th>
       <th>Responding NCP</th>
+      <th>Response element</th>
       <th>notes</th>
     </tr>
   </thead>
@@ -705,6 +821,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.type</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -713,23 +830,44 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.category</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Type of content / format</td>
+      <td>Type of content (MIME)</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">contenttype</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.contentType</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Status</td>
+      <td>Format</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">format</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>MAY</td>
+      <td>MAY</td>
+      <td><code>DocumentReference.content.format</code> (SHOULD:populate)</td>
+      <td>Format/content rules for the document</td>
+    </tr>
+    <tr>
+      <td>DocRef Status</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">status</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.status</code> (SHALL:populate)</td>
       <td>current | superseded | entered-in-error</td>
+    </tr>
+    <tr>
+      <td>Document Status</td>
+      <td><a href="https://hl7.org/fhir/R5/documentreference.html#search">doc-status</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td><code>DocumentReference.docStatus</code> (SHALL:able-to-populate)</td>
+      <td>preliminary | final | amended | entered-in-error. Search parameter defined in FHIR R5</td>
     </tr>
     <tr>
       <td rowspan="2">Patient business identifier</td>
@@ -737,6 +875,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#reference">reference</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td rowspan="2"><code>DocumentReference.subject</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -744,14 +883,15 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/patient.html#:~:text=identifier%20TU-,token,-A%20patient%20identifier">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
-      <td>Chained parameter</td>
+      <td>Chained parameter. The <code>patient.identifier</code> search key SHALL be used in any search.</td>
     </tr>
     <tr>
-      <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td>Document Date</td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.5/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.creation</code> (SHALL:populate)</td>
       <td>It specifies a search against the DocumentReference.content.attachment.creation</td>
     </tr>
   </tbody>
@@ -767,6 +907,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <th>type</th>
       <th>Requesting NCP</th>
       <th>Responding NCP</th>
+      <th>Response element</th>
       <th>notes</th>
     </tr>
   </thead>
@@ -777,6 +918,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.type</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -785,23 +927,44 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.category</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Type of content / format</td>
+      <td>Type of content (MIME)</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">contenttype</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.contentType</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
-      <td>Status</td>
+      <td>Format</td>
+      <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">format</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>MAY</td>
+      <td>MAY</td>
+      <td><code>DocumentReference.content.format</code> (SHOULD:populate)</td>
+      <td>Format/content rules for the document</td>
+    </tr>
+    <tr>
+      <td>DocRef Status</td>
       <td><a href="https://hl7.org/fhir/R4/documentreference.html#search">status</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
       <td>SHOULD</td>
       <td>SHOULD</td>
+      <td><code>DocumentReference.status</code> (SHALL:populate)</td>
       <td>current | superseded | entered-in-error</td>
+    </tr>
+    <tr>
+      <td>Document Status</td>
+      <td><a href="https://hl7.org/fhir/R5/documentreference.html#search">doc-status</a></td>
+      <td><a href="https://hl7.org/fhir/R4/search.html#token">token</a></td>
+      <td>SHOULD</td>
+      <td>SHOULD</td>
+      <td><code>DocumentReference.docStatus</code> (SHALL:able-to-populate)</td>
+      <td>preliminary | final | amended | entered-in-error. Search parameter defined in FHIR R5</td>
     </tr>
     <tr>
       <td rowspan="2">Patient business identifier</td>
@@ -809,6 +972,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/search.html#reference">reference</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td rowspan="2"><code>DocumentReference.subject</code> (SHALL:populate)</td>
       <td></td>
     </tr>
     <tr>
@@ -816,14 +980,15 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
       <td><a href="https://hl7.org/fhir/R4/patient.html#:~:text=identifier%20TU-,token,-A%20patient%20identifier">token</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
-      <td>Chained parameter</td>
+      <td>Chained parameter. The <code>patient.identifier</code> search key SHALL be used in any search.</td>
     </tr>
     <tr>
-      <td>Creation Date</td>
-      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a></td>
+      <td>Document Date</td>
+      <td><a href="https://profiles.ihe.net/ITI/MHD/4.2.5/SearchParameter-DocumentReference-Creation.html">creation</a></td>
       <td><a href="https://hl7.org/fhir/R4/search.html#date">date</a></td>
       <td>SHALL</td>
       <td>SHALL</td>
+      <td><code>DocumentReference.content.attachment.creation</code> (SHALL:populate)</td>
       <td>It specifies a search against the DocumentReference.content.attachment.creation</td>
     </tr>
   </tbody>
@@ -832,7 +997,7 @@ h6:before{color:silver;counter-increment:more-detail;content:var(--heading-prefi
 <p><strong>The provider shall support the combination of required search parameters</strong></p>
 
 <p>Please note that the standard DocumentReference <em>date</em> parameter represents the date when the DocumentReference has been created. 
-A query against the effective document creation date is perfomed by using the SearchParameter <a href="https://profiles.ihe.net/ITI/MHD/4.2.3/SearchParameter-DocumentReference-Creation.html">creation</a>.</p>
+A query against the effective document creation date is perfomed by using the SearchParameter <a href="https://profiles.ihe.net/ITI/MHD/4.2.5/SearchParameter-DocumentReference-Creation.html">creation</a>.</p>
 
 <h5 id="ehdsi-documentreference-search-response">eHDSI DocumentReference Search Response</h5>
 
@@ -1020,7 +1185,7 @@ A query against the effective document creation date is perfomed by using the Se
 
       <div class="inner-wrapper">
         <p>
-          IG &#169; 2023+ <a style="color:var(--footer-hyperlink-text-color)" href="https://health.ec.europa.eu/ehealth-digital-health-and-care/digital-health-and-care/electronic-cross-border-health-services_en">MyHealth@EU</a>.  Package myhealth.eu.fhir.ncp-api#10.0.0-ci based on <a style="color: var(--footer-hyperlink-text-color)" href="http://hl7.org/fhir/R4/">FHIR 4.0.1</a>. Generated <span title="Thu, Dec 10, 2026 14:12+0000">2026-12-10</span>
+          IG &#169; 2023+ <a style="color:var(--footer-hyperlink-text-color)" href="https://health.ec.europa.eu/ehealth-digital-health-and-care/digital-health-and-care/electronic-cross-border-health-services_en">MyHealth@EU</a>.  Package myhealth.eu.fhir.ncp-api#10.0.0-ci based on <a style="color: var(--footer-hyperlink-text-color)" href="http://hl7.org/fhir/R4/">FHIR 4.0.1</a>. Generated <span title="Thu, Dec 17, 2026 11:22+0000">2026-12-17</span>
           <br/>
           <span style="color: var(--footer-highlight-text-color)">
             <div style="color: #333333" >

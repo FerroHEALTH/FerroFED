@@ -429,8 +429,11 @@ fn entries(
         match &native.answer {
             Answer::Document(document) => {
                 let forwarded = document.forwarded();
-                let creation = document.timestamp().to_owned();
-                let fetched = match fetched((fhir, caller), native, (forwarded, creation)) {
+                let read = (
+                    document.timestamp().to_owned(),
+                    document.profile().map(str::to_owned),
+                );
+                let fetched = match fetched((fhir, caller), native, (forwarded, read)) {
                     Ok(fetched) => fetched,
                     Err(unnamed) => {
                         tracing::error!(
@@ -610,12 +613,13 @@ fn unlisted(
 
 /// The document `forwarded` carries, as `native`'s entry names it: its
 /// media type, the URL signed for `caller` it is read at, the SHA-1 digest
-/// of its bytes in base64, their number and its `creation`, or `None` when
-/// they are too many for an `unsignedInt` or the URL cannot be signed.
+/// of its bytes in base64, their number, its `creation` and the `profile`
+/// it claims, or `None` when they are too many for an `unsignedInt` or the
+/// URL cannot be signed.
 fn fetched(
     (fhir, caller): (&FhirSettings, &Caller),
     native: &Native,
-    (forwarded, creation): (&Forwarded, String),
+    (forwarded, (creation, profile)): (&Forwarded, (String, Option<String>)),
 ) -> Result<Fetched, Unnamed> {
     let bytes = forwarded.body();
     let size = u32::try_from(bytes.len()).map_err(Unnamed::Size)?;
@@ -635,6 +639,7 @@ fn fetched(
         hash: STANDARD.encode(hash.as_ref()),
         size,
         creation,
+        profile,
     })
 }
 
