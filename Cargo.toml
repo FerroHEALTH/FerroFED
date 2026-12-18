@@ -338,7 +338,7 @@ x509-ocsp = { version = "0.3.0-rc.0", default-features = false }
 # live regions as <output> (#1682); 0.6.10 adds the FerroSMART brand, the 400
 # page and `surface::page_card` (#1895). Verified against crates.io on
 # 2026-12-17.
-ferrohealth-ui = "=0.6.14"
+ferrohealth-ui = "=0.7.0"
 # The FerroHEALTH SMART and OAuth 2.0 resource-server crate (#1174):
 # every caller's token checked against its issuer's metadata and key set and
 # read from its standard claims, the SMART on openEHR grant rules over the
@@ -360,7 +360,7 @@ ferrohealth-secret = "=0.2.3"
 # session store, the four sign-in routes and the middleware every page sits
 # behind, over ferrohealth-smart's relying party. Pinned exactly, as a product
 # pins every family crate, at the release on ferrohealth-smart 0.41 (#2303).
-ferrohealth-session = { version = "=0.43.0", default-features = false }
+ferrohealth-session = { version = "=0.44.0", default-features = false }
 # The configuration loader of FerroHEALTH/FerroSYS (#1397, #1408): the
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
