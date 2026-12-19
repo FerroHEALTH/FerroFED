@@ -33,15 +33,18 @@ what it draws.
   menu below it (Preferences, the language and Sign out), and on a phone a
   menu that opens over the page. `Ctrl+K` or `Cmd+K` opens the command
   menu, and `?` lists the keyboard shortcuts.
-- **The dashboard.** The nodes and the integrity incidents that need
-  attention, four counters (the nodes reachable, the queries of the last
-  24 hours, the median answer time with its 95th percentile and the share of
-  complete answers), "Run a query", the open incidents by kind, time and the members they name, the
-  network by organisation with each node's state and `system_id`, the
-  running gateway's version and replica, and the state of each service the
-  gateway depends on, the queries per hour and the five newest queries. Each
-  part reads the gateway on its own, so a read the gateway refuses is drawn
-  as its failure beside the others.
+- **The overview.** "Run a query" and four figures: the nodes reachable,
+  the queries of the last 24 hours, the median answer time with its 95th
+  percentile, and the share of complete answers. Below them, Needs
+  attention lists the unreachable and degraded nodes, the open integrity
+  incidents by kind, time and members, and any read that failed. Then
+  come the queries per hour, a Federation card with the organisations,
+  the nodes by state, each service the gateway depends on and the stored
+  queries, and the five newest queries. Each part reads the gateway on its
+  own, so a read the gateway refuses is drawn as its failure and never as
+  an empty list. The network by organisation lives on the Organisations
+  page, and the running gateway's version, replica and profile are in
+  Help, under About.
 - **Queries.** The query console runs an AQL query or a stored query at a
   version as the signed-in operator, through the gateway's ITS-REST face,
   with its parameters, the endpoints to ask, the dedup mode and best-effort
@@ -96,9 +99,9 @@ captures as the `console-screens` artifact, and
 `scripts/site/console-screens.sh <run-id>` copies them into this book and
 the README.
 
-![The dashboard: what needs attention, four counters for the nodes reachable, the queries today, the median answer and the complete answers, the open incidents, the network by organisation, the running gateway, its services, the queries per hour and the recent queries.](img/console/overview.png)
+![The overview: four figures for the nodes reachable, the queries today, the median answer and the complete answers, what needs attention, the queries per hour, the federation and its services, and the recent queries.](img/console/overview.png)
 
-[The dashboard in the dark theme](img/console/overview-dark.png)
+[The overview in the dark theme](img/console/overview-dark.png)
 
 ![The sign-in card: the FerroFED mark, "Sign in" and the button that signs in at your organisation's provider.](img/console/sign-in.png)
 

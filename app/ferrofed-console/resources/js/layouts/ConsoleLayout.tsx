@@ -48,7 +48,7 @@ function useNav(url: string): NavGroup[] {
             label: t.overview,
             items: [
                 {
-                    title: t.dashboard,
+                    title: t.overview,
                     href: '/',
                     icon: <LayoutGridIcon aria-hidden="true" />,
                     isActive: within(url, '/'),

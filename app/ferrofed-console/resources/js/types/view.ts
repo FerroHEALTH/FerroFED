@@ -72,7 +72,7 @@ export type NodePart = {
     rows: number | null;
 };
 
-/** The Dashboard's query figures (`views::queries::Figures`). */
+/** The Overview's query figures (`views::queries::Figures`). */
 export type QueryFigures = { summary: QuerySummary; recent: QueryRow[] };
 
 /** Who holds a stored query (`ferrofed_operator_api::console::Owner`). */

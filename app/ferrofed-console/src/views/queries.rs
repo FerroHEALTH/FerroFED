@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! The Queries pages' props: the query log, a query's detail, the query
-//! console and its answer, and the Dashboard's query figures.
+//! console and its answer, and the Overview's query figures.
 //!
 //! A row of the log is built from the gateway's query record, which keeps
 //! no patient identifier, no parameter value and no row (§5.4.1, N33). The
@@ -21,7 +21,7 @@ use serde::Serialize;
 
 use crate::gateway::{QueryId, Ran};
 
-/// One query as the log and the Dashboard list it.
+/// One query as the log and the Overview list it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueryRow {
@@ -222,7 +222,7 @@ impl From<QueryDetail> for Detail {
     }
 }
 
-/// The Dashboard's query figures and its recent queries.
+/// The Overview's query figures and its recent queries.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Figures {

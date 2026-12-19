@@ -17,8 +17,8 @@ const QUERY =
 
 test('the overview reads the gateway', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByText('node-c', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+    await expect(page.getByText('Node node-c', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Recent queries').first()).toBeVisible();
     await expect(page.getByText(FIXTURE_EHR_ID)).toHaveCount(0);
     await capture(page, 'overview');
@@ -181,7 +181,7 @@ test('the help page states the build and the gateway', async ({ page }) => {
 test('the keyboard shortcuts dialog', async ({ page }, info) => {
     test.skip(info.project.name === 'phone', 'a phone has no keyboard shortcuts');
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
     await page.keyboard.press('?');
     await expect(page.getByRole('dialog')).toBeVisible();
     await capture(page, 'shortcuts', { fullPage: false });
@@ -190,7 +190,7 @@ test('the keyboard shortcuts dialog', async ({ page }, info) => {
 test('the command menu', async ({ page }, info) => {
     test.skip(info.project.name === 'phone', 'a phone opens no command menu from the keyboard');
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
     await page.keyboard.press('ControlOrMeta+k');
     await expect(page.getByRole('dialog')).toBeVisible();
     await capture(page, 'command-menu', { fullPage: false });
