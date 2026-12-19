@@ -168,7 +168,9 @@ dependency report, and the same token reads it. A report reads:
   "nodes": [
     {
       "node": "node-a",
-XX      "state": "up",
+      "organisation": "org-a",
+      "organisation_name": "Hospital A",
+      "state": "up",
       "times": { "p50_ms": 110, "p95_ms": 240 },
       "last_answer": { "at": "2026-12-19T09:41:00Z", "latency_ms": 120 },
       "endpoints": [
