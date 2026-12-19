@@ -156,7 +156,8 @@ body.
 ## Node answer times
 
 `GET {base}/operator/nodes` answers `200` with every member node of the
-registry, each with the organisation that runs it, its state, the median
+registry, each with the organisation that runs it and its display name where
+the registry gives one, its state, the median
 and the 95th percentile of its recent answer times, when it last answered,
 and each of its endpoints. It sits on the operator surface beside the
 dependency report, and the same token reads it. A report reads:
@@ -167,8 +168,7 @@ dependency report, and the same token reads it. A report reads:
   "nodes": [
     {
       "node": "node-a",
-      "organisation": "org-a",
-      "state": "up",
+XX      "state": "up",
       "times": { "p50_ms": 110, "p95_ms": 240 },
       "last_answer": { "at": "2026-12-19T09:41:00Z", "latency_ms": 120 },
       "endpoints": [

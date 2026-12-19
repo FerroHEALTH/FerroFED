@@ -41,6 +41,10 @@ pub struct NodeTimes {
     pub node: String,
     /// The registry id of the organisation that runs it.
     pub organisation: String,
+    /// The display name of that organisation, absent when the registry
+    /// gives it none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organisation_name: Option<String>,
     /// The node's own state: the worst state of its endpoints, `unknown`
     /// when no endpoint has been asked.
     pub state: Observed,
@@ -181,6 +185,7 @@ mod tests {
             nodes: vec![NodeTimes {
                 node: "node-a".to_owned(),
                 organisation: "org-a".to_owned(),
+                organisation_name: None,
                 state: Observed::Up,
                 times,
                 last_answer,
@@ -214,6 +219,7 @@ mod tests {
         let node = NodeTimes {
             node: "node-a".to_owned(),
             organisation: "org-a".to_owned(),
+            organisation_name: None,
             state: Observed::Unknown,
             times: None,
             last_answer: None,

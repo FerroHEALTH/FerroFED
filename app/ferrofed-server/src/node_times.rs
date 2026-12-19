@@ -68,8 +68,11 @@ pub fn report(state: &AppState, now: Timestamp) -> NodeReport {
             .nodes()
             .map(|node| {
                 let endpoints: Vec<&Endpoint> = snapshot.endpoints_of(node.id()).collect();
+                let named = snapshot
+                    .organisation(node.organisation())
+                    .and_then(|organisation| organisation.name());
                 timed(
-                    (node.id().as_str(), node.organisation().as_str()),
+                    (node.id().as_str(), node.organisation().as_str(), named),
                     &endpoints,
                     (&observed, federation.latencies()),
                     now,
@@ -85,10 +88,11 @@ pub fn report(state: &AppState, now: Timestamp) -> NodeReport {
     }
 }
 
-/// One node, `(node, organisation)` by id, with its `endpoints` as the
-/// replica observed and timed them up to `now`.
+/// One node, `(node, organisation, named)` by id and the organisation's
+/// display name, with its `endpoints` as the replica observed and timed them
+/// up to `now`.
 fn timed(
-    (node, organisation): (&str, &str),
+    (node, organisation, named): (&str, &str, Option<&str>),
     endpoints: &[&Endpoint],
     (observed, latencies): (&BTreeMap<String, Observed>, &Latencies),
     now: Timestamp,
@@ -111,6 +115,7 @@ fn timed(
     NodeTimes {
         node: node.to_owned(),
         organisation: organisation.to_owned(),
+        organisation_name: named.map(str::to_owned),
         state: worst(each.iter().filter(|endpoint| !endpoint.suspended)),
         times: latencies
             .of(endpoints.iter().map(|endpoint| endpoint.id()))

@@ -43,6 +43,9 @@ type TestResult = Result<(), Box<dyn Error>>;
 /// The name of the replica the gateway runs as.
 const REPLICA: &str = "ferrofed-3";
 
+/// The display name the registry gives organisation A.
+const ORGANISATION_A: &str = "Example Hospital A";
+
 /// A peer off loopback, so only the gate admits it.
 const REMOTE: ([u8; 4], u16) = ([192, 0, 2, 11], 40_001);
 
@@ -78,7 +81,11 @@ fn gateway(
 ) -> Result<(Router, Arc<AppState>), Box<dyn Error>> {
     gateway_within_state(
         dir,
-        &registry(a, b, ""),
+        &registry(a, b, "").replacen(
+            "id = \"org-a\"\n",
+            &format!("id = \"org-a\"\nname = \"{ORGANISATION_A}\"\n"),
+            1,
+        ),
         "profile = \"development\"",
         &format!("[gateway]\nreplica = \"{REPLICA}\"\n"),
         (2_000, 3_000),
@@ -141,7 +148,13 @@ async fn a_node_never_asked_is_reported_unknown_with_no_times() -> TestResult {
     let ids: Vec<&str> = report.nodes.iter().map(|node| node.node.as_str()).collect();
     assert_eq!(vec!["node-a", "node-b"], ids);
     let node = report.nodes.first().ok_or("node A")?;
-    assert_eq!("org-a", node.organisation);
+    assert_eq!(
+        ("org-a", Some(ORGANISATION_A)),
+        (
+            node.organisation.as_str(),
+            node.organisation_name.as_deref()
+        )
+    );
     assert_eq!(Observed::Unknown, node.state);
     assert_eq!((None, None), (node.times, node.last_answer));
     let endpoint = node.endpoints.first().ok_or("an endpoint of node A")?;
