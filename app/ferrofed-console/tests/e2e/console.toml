@@ -16,6 +16,7 @@ products = [
 
 [gateway]
 base_url = "http://127.0.0.1:18080/"
+admin_url = "http://127.0.0.1:18080/"
 
 [session]
 secure_cookie = false

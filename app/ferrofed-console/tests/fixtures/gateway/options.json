@@ -19,7 +19,7 @@
         "definition": {
             "fan_out_template_upload": false,
             "stored_query_registry": true,
-            "stored_query_fan_out": false
+            "stored_query_fan_out": true
         },
         "localization": { "on_failure": "closed" },
         "auth": { "jwks_uri": "https://gateway.example.org/.well-known/jwks.json" },

@@ -60,22 +60,41 @@ impl Console {
     pub(crate) async fn start() -> Result<Self, Box<dyn Error>> {
         let gateway = MockServer::start().await;
         let base = format!("{}/", gateway.uri());
-        Self::over(gateway, base).await
+        Self::over(gateway, base, None).await
+    }
+
+    /// A console whose provider and gateway are fresh, with `admin` as the
+    /// gateway's admin listener.
+    pub(crate) async fn with_admin(admin: &MockServer) -> Result<Self, Box<dyn Error>> {
+        let gateway = MockServer::start().await;
+        let base = format!("{}/", gateway.uri());
+        Self::over(gateway, base, Some(format!("{}/", admin.uri()))).await
     }
 
     /// A console whose gateway address answers nothing: a loopback port
     /// bound and released again.
     pub(crate) async fn unreachable() -> Result<Self, Box<dyn Error>> {
         let released = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?;
-        Self::over(MockServer::start().await, format!("http://{released}/")).await
+        Self::over(
+            MockServer::start().await,
+            format!("http://{released}/"),
+            None,
+        )
+        .await
     }
 
-    /// A console whose calls go to `base`, with `gateway` kept beside it.
-    async fn over(gateway: MockServer, base: String) -> Result<Self, Box<dyn Error>> {
+    /// A console whose calls go to `base` and its admin calls to `admin`,
+    /// with `gateway` kept beside it.
+    async fn over(
+        gateway: MockServer,
+        base: String,
+        admin: Option<String>,
+    ) -> Result<Self, Box<dyn Error>> {
         let provider = Provider::start().await?;
         let config = Config {
             gateway: GatewaySection {
                 base_url: base,
+                admin_url: admin,
                 ..GatewaySection::default()
             },
             oidc: Some(OidcSection {

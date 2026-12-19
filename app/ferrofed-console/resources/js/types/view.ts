@@ -3,7 +3,7 @@
 
 /** How a read of the gateway failed (`gateway::Failure`). */
 export type Failure = {
-    kind: 'forbidden' | 'refused' | 'unreachable' | 'unreadable';
+    kind: 'forbidden' | 'refused' | 'unreachable' | 'unreadable' | 'noAdmin';
     status: number | null;
     code: string | null;
 };
@@ -74,3 +74,38 @@ export type NodePart = {
 
 /** The Dashboard's query figures (`views::queries::Figures`). */
 export type QueryFigures = { summary: QuerySummary; recent: QueryRow[] };
+
+/** Who holds a stored query (`ferrofed_operator_api::console::Owner`). */
+export type StoredOwner = 'store' | 'file' | 'gateway';
+
+/** One stored query as the registry lists it (`views::stored::RegistryRow`). */
+export type RegistryRow = {
+    name: string;
+    namespace: string;
+    newest: string;
+    versions: number;
+    owner: StoredOwner;
+    saved: string;
+};
+
+/** One version of a stored query (`views::stored::Held`). */
+export type StoredVersionView = { version: string; saved: string; aql: string };
+
+/** One stored query with every version, newest first (`views::stored::Detail`). */
+export type StoredDetail = { name: string; owner: StoredOwner; versions: StoredVersionView[] };
+
+/** One member's copy of a version (`views::stored::Copy`). */
+export type StoredCopy = {
+    endpoint: string;
+    node: string | null;
+    organisation: string | null;
+    status: string;
+    code: string | null;
+    latencyMs: number | null;
+};
+
+/** Each member's copy of one version (`views::stored::Copies`). */
+export type StoredCopies = { status: number; registry: string | null; members: StoredCopy[] };
+
+/** What the gateway offers for stored queries (`handlers::stored_queries::Offers`). */
+export type StoredOffers = { registry: boolean; fanOut: boolean; admin: boolean };

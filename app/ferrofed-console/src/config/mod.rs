@@ -21,6 +21,7 @@
 //!
 //! [gateway]
 //! base_url = "https://fed.example.org/"
+//! admin_url = "http://ferrofed-0.ferrofed-admin.internal:9464/"
 //! timeout = "30s"
 //!
 //! [oidc]
@@ -133,6 +134,11 @@ pub struct Gateway {
     /// The gateway's `{base}`, under which it serves `OPTIONS {base}/` and
     /// the operator surface `{base}/operator/`.
     pub base_url: String,
+    /// The root of the admin listener of the replica the console sends
+    /// the operator's actions to, on an internal network; without it the
+    /// console offers no action the admin listener runs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub admin_url: Option<String>,
     /// How long one call to the gateway may take.
     pub timeout: Span,
 }
@@ -141,6 +147,7 @@ impl Default for Gateway {
     fn default() -> Self {
         Self {
             base_url: String::from("http://127.0.0.1:8080/"),
+            admin_url: None,
             timeout: Span::from_secs(30),
         }
     }
@@ -164,6 +171,8 @@ pub struct Settings {
 pub struct GatewaySettings {
     /// The gateway's `{base}`, ending in `/`.
     pub base: Url,
+    /// The root of the admin listener, ending in `/`, when one is set.
+    pub admin: Option<Url>,
     /// How long one call may take.
     pub timeout: Duration,
 }
@@ -203,6 +212,12 @@ impl Config {
     /// [`Error::Session`] for a refused `[oidc]` or `[session]`.
     pub fn resolve(&self) -> Result<Settings, Error> {
         let base = base_url("gateway.base_url", &self.gateway.base_url)?;
+        let admin = self
+            .gateway
+            .admin_url
+            .as_deref()
+            .map(|admin| base_url("gateway.admin_url", admin))
+            .transpose()?;
         let timeout = match self.gateway.timeout.as_millis() {
             0 => {
                 return Err(Error::Zero {
@@ -230,7 +245,11 @@ impl Config {
             .transpose()?;
         Ok(Settings {
             site: self.site.clone(),
-            gateway: GatewaySettings { base, timeout },
+            gateway: GatewaySettings {
+                base,
+                admin,
+                timeout,
+            },
             session: self.session.check()?,
             oidc,
         })

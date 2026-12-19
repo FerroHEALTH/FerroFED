@@ -22,4 +22,6 @@ mod queries;
 #[cfg(test)]
 mod sign_in;
 #[cfg(test)]
+mod stored_queries;
+#[cfg(test)]
 mod support;

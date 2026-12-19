@@ -1,0 +1,40 @@
+{
+    "name": "org.example::vital_signs",
+    "type": "AQL",
+    "version": "1.2.0",
+    "saved": "2026-12-18T08:10:00Z",
+    "q": "SELECT c/context/start_time/value AS when FROM EHR e[ehr_id/value=$ehr_id] CONTAINS COMPOSITION c WHERE c/context/start_time/value >= $since",
+    "meta": {
+        "federation": {
+            "complete": false,
+            "endpoints": [
+                {
+                    "id": "node-a-pub",
+                    "node_id": "node-a",
+                    "organisation": "org-a",
+                    "status": "active",
+                    "latency_ms": 41
+                },
+                {
+                    "id": "node-b-pub",
+                    "node_id": "node-b",
+                    "organisation": "org-b",
+                    "status": "active",
+                    "latency_ms": 63
+                },
+                {
+                    "id": "node-c-pub",
+                    "node_id": "node-c",
+                    "organisation": "org-c",
+                    "status": "node-error",
+                    "latency_ms": 88,
+                    "error": {
+                        "code": "definition-missing",
+                        "message": "the node holds no copy of this version: it answered 404 Not Found"
+                    }
+                }
+            ],
+            "row_endpoints": []
+        }
+    }
+}

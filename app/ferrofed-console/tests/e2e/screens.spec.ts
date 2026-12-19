@@ -38,6 +38,27 @@ test('a query record shows each node', async ({ page }) => {
     await capture(page, 'query-detail');
 });
 
+test('the stored-query registry lists each stored query', async ({ page }) => {
+    await page.goto('/stored-queries');
+    await expect(page.getByRole('heading', { level: 1, name: 'Stored queries' })).toBeVisible();
+    await expect(page.getByText('org.example::vital_signs').first()).toBeVisible();
+    await capture(page, 'stored-queries');
+});
+
+test('a stored query shows its AQL, its versions and each member\'s copy', async ({ page }) => {
+    await page.goto('/stored-queries/org.example::vital_signs');
+    await expect(page.getByRole('heading', { level: 1, name: 'org.example::vital_signs' })).toBeVisible();
+    await expect(page.getByText('node-c-pub').first()).toBeVisible();
+    await capture(page, 'stored-query');
+});
+
+test('the form for a new version names the newest one', async ({ page }) => {
+    await page.goto('/stored-queries/new?name=org.example%3A%3Avital_signs');
+    await expect(page.getByRole('heading', { level: 1, name: 'New stored query version' })).toBeVisible();
+    await expect(page.locator('#stored-version')).toHaveValue('1.3.0');
+    await capture(page, 'stored-query-new');
+});
+
 test('the query console runs a query and shows each node', async ({ page }) => {
     await page.goto('/queries/run');
     await expect(page.getByRole('heading', { level: 1, name: 'Query console' })).toBeVisible();

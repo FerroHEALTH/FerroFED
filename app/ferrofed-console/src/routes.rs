@@ -10,7 +10,7 @@ use ferrohealth_session::routes::{callback, launch, login, logout, watch};
 use http::Method;
 use laravel::routing::Router;
 
-use crate::http::handlers::{auth, errors, help, overview, preferences, queries};
+use crate::http::handlers::{auth, errors, help, overview, preferences, queries, stored_queries};
 use crate::http::middleware::signed_in::signed_in;
 use crate::sign_in::{ConsolePages, EXPIRED, SIGN_IN, SIGNED_OUT};
 
@@ -35,6 +35,14 @@ pub fn web(route: &mut Router) {
         route.get("/queries/run", queries::console);
         route.post("/queries/run", queries::run);
         route.get("/queries/{query}", queries::show);
+        route.get("/stored-queries", stored_queries::index);
+        route.get("/stored-queries/new", stored_queries::create);
+        route.post("/stored-queries/new", stored_queries::store);
+        route.get("/stored-queries/{name}", stored_queries::show);
+        route.post(
+            "/stored-queries/{name}/{version}/send-again",
+            stored_queries::send_again,
+        );
     });
     route.fallback(errors::not_found);
 }
