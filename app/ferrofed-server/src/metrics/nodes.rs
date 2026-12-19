@@ -39,7 +39,7 @@ use openehr_federation::status::EndpointStatus;
 use opentelemetry::KeyValue;
 use opentelemetry::metrics::{Counter, Histogram, Meter};
 
-use crate::metrics::latency::Latencies;
+use crate::metrics::latency::{Latencies, Sample};
 use crate::metrics::{
     CONSENT_PREFILTER_REQUESTS, DEMOGRAPHICS_REQUEST_DURATION, DEMOGRAPHICS_REQUESTS,
     LOCALIZER_REQUEST_DURATION, LOCALIZER_REQUESTS, NODE_DURATION_BUCKETS, NODE_REQUEST_DURATION,
@@ -446,7 +446,17 @@ impl NodeRequests {
         let Some(endpoint) = self.endpoints.get(endpoint) else {
             return;
         };
-        self.latencies.record(endpoint, elapsed);
+        // NOTE: §11.1: `offline` and `time-out` are the statuses of a member that gave no
+        // answer; every other one answered, a failure included.
+        let answered = !matches!(status, EndpointStatus::Offline | EndpointStatus::TimeOut);
+        self.latencies.record(
+            endpoint,
+            Sample {
+                elapsed,
+                answered,
+                at: jiff::Timestamp::now(),
+            },
+        );
         let Some(instruments) = &self.instruments else {
             return;
         };

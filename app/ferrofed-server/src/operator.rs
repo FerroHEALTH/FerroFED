@@ -7,13 +7,14 @@
 //! It serves the integrity incidents, the `creating_system_id` routing
 //! table, the stored-query registry, the record of the federated queries the
 //! replica answered ([`crate::query_log`]), the last observed state of each
-//! dependency, and how the process is deployed. Every route is admitted by
-//! client authentication only for a caller whose token carries the operator
-//! scope its issuer's entry names
+//! dependency, each member node's answer times ([`crate::node_times`]), and
+//! how the process is deployed. Every route is admitted by client
+//! authentication only for a caller whose token carries the operator scope
+//! its issuer's entry names
 //! ([`Requirement::Operator`](crate::auth::permission::Requirement::Operator)).
 //! It answers routing ids, states, counts and stored definitions only, the
-//! bodies of [`ferrofed_operator_api::operator`], [`ferrofed_operator_api::health`]
-//! and the ITS-REST `StoredQuery`, never a patient identifier (§5.4.1, N33),
+//! bodies of [`ferrofed_operator_api::operator`], [`ferrofed_operator_api::health`],
+//! [`ferrofed_operator_api::nodes`] and the ITS-REST `StoredQuery`, never a patient identifier (§5.4.1, N33),
 //! and none of it is part of the ITS-REST surface. The listings answer one
 //! page at a time, `offset` and `limit` in the query, at most [`MAX_PAGE`]
 //! items, and each stored-query version says whether it is read-only. Every answer names the
@@ -26,6 +27,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
+use ferrofed_operator_api::nodes::NodeReport;
 use ferrofed_operator_api::operator::{
     DeploymentReport, IncidentReport, MAX_PAGE, Page, PageRequest, StoredVersion, routing_table,
 };
@@ -40,6 +42,7 @@ use openehr_its::rest::stored_query::QualifiedQueryName;
 
 use crate::config::base_path::BasePath;
 use crate::error::{self, Code};
+use crate::node_times;
 use crate::request_id;
 use crate::state::AppState;
 
@@ -71,6 +74,12 @@ pub const QUERY: &str = "/operator/queries/{query_id}";
 // NOTE: no specification governs this: our own design; the report names every member
 // and which are down, so it is the operator's, behind the operator scope.
 pub const DEPENDENCIES: &str = "/operator/dependencies";
+
+/// The path of the report of each member node's answer times, below
+/// `{base}`.
+// NOTE: no specification governs this: our own design; the report names every member
+// and how it answers, so it is the operator's, behind the operator scope.
+pub const NODES: &str = "/operator/nodes";
 
 /// The path of the deployment report, below `{base}`.
 // NOTE: no specification governs this: our own design; the report names the profile, the
@@ -107,6 +116,7 @@ pub fn routes(
         .route(QUERIES, axum::routing::get(queries))
         .route(QUERY, axum::routing::get(query))
         .route(DEPENDENCIES, axum::routing::get(dependencies))
+        .route(NODES, axum::routing::get(nodes))
         .route(DEPLOYMENT, axum::routing::get(deployment))
         .route_layer(axum::middleware::map_response(
             move |mut response: Response| {
@@ -128,6 +138,13 @@ async fn dependencies(
     State(state): State<Arc<AppState>>,
 ) -> Json<ferrofed_operator_api::health::DependencyReport> {
     Json(state.dependencies())
+}
+
+/// `GET {base}/operator/nodes`: every member node's state and answer
+/// times as this replica observed them, always `200`
+/// ([`node_times::report`]).
+async fn nodes(State(state): State<Arc<AppState>>) -> Json<NodeReport> {
+    Json(node_times::report(&state, Timestamp::now()))
 }
 
 /// `GET {base}/operator/deployment`: the deployment profile, the product

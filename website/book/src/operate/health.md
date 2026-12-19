@@ -91,10 +91,11 @@ that request was valid:
 The state reads the node's own HTTP status, whatever the call's §11.1 record
 in `meta.federation` says: a query member that answered `400` is
 `node-error` there and `up` here. The gateway sends no request of its own to
-find out, and a request that never left the gateway changes nothing. Every
-call that sends a request to a member updates it: a federated query, a
-request routed to one node, the ask-all probe, a fan-out template upload, and
-a stored-query distribution, repair or drift check. A drift check that finds
+find out unless an operator probes a node, and a request that never left the
+gateway changes nothing. Every call that sends a request to a member updates
+it: a federated query, a request routed to one node, the ask-all probe, a
+fan-out template upload, a stored-query distribution, repair or drift check,
+and the [operator's probe](#probing-a-node). A drift check that finds
 a member's copy different or missing records the member `up`, because it
 answered. A resolution updates `resolver`, which is absent when no resolver
 is configured. A call to the consent pre-filter updates `consent` by the same
@@ -151,6 +152,82 @@ without `[pmir]`
 ([The identity feed](identity.md#the-identity-feed-pmir)). The
 body names endpoint ids and states only, never a URL, a credential or a
 body.
+
+## Node answer times
+
+`GET {base}/operator/nodes` answers `200` with every member node of the
+registry, each with the organisation that runs it and its display name where
+the registry gives one, its state, the median
+and the 95th percentile of its recent answer times, when it last answered,
+and each of its endpoints. It sits on the operator surface beside the
+dependency report, and the same token reads it. A report reads:
+
+```json
+{
+  "replica": "ferrofed-0",
+  "nodes": [
+    {
+      "node": "node-a",
+      "organisation": "org-a",
+      "organisation_name": "Hospital A",
+      "state": "up",
+      "times": { "p50_ms": 110, "p95_ms": 240 },
+      "last_answer": { "at": "2026-12-19T09:41:00Z", "latency_ms": 120 },
+      "endpoints": [
+        {
+          "endpoint": "node-a-query",
+          "suspended": false,
+          "state": "up",
+          "times": { "p50_ms": 110, "p95_ms": 240 },
+          "last_answer": { "at": "2026-12-19T09:41:00Z", "latency_ms": 120 },
+          "series": [
+            { "start": "2026-12-19T09:00:00Z", "answered": 41, "unanswered": 0, "mean_ms": 130, "max_ms": 310 }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+An endpoint's state is the one the dependency report gives it, and a
+node's is the worst state its active endpoints showed, `unknown` only when
+none was asked. The percentiles are taken over the last 100 requests, the
+same ones `OPTIONS {base}/` reports as `latency_ms_p50` and
+`latency_ms_p95`; a node's over the requests of all its endpoints together.
+`series` holds one entry per hour of the last 24 in which the gateway sent the
+endpoint a request, oldest first, with the requests it answered and those it
+did not answer (offline or out of time), and the mean and longest time of the
+answered ones. An answer counts whatever its status, a `5xx` included.
+`times`, `last_answer` and the hours are absent until a request was sent.
+Each replica times its own requests.
+
+### Probing a node
+
+`POST /admin/nodes/{node_id}/probe` on the admin listener sends each active
+endpoint of the node the ITS-REST `OPTIONS` of its service root, under the
+gateway's own credentials and within `federation.per_node_timeout`, and
+answers `200` with what each endpoint showed:
+
+```json
+{
+  "replica": "ferrofed-0",
+  "node": "node-a",
+  "endpoints": [
+    { "endpoint": "node-a-query", "state": "up", "status": 200, "latency_ms": 118 }
+  ]
+}
+```
+
+`status` is the node's HTTP status, absent when it gave no answer. The probe
+updates the endpoint's state, its answer times and the node request metrics
+as any request to the member does. It is a write action: only a caller whose
+token carries `auth.product_scope` runs it, and the gateway records it with
+the operator who ran it
+([Who the admin listener serves](metrics.md#who-the-admin-listener-serves)).
+The action takes no body (`400 body-invalid`). A node the registry does not
+hold is `404 not-found`, a node whose every endpoint is suspended is
+`404 no-destination`, and a gateway without a registry answers `501`.
 
 ## Stopping without dropping a request
 

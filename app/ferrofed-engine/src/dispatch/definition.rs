@@ -36,6 +36,10 @@ use crate::trace_context;
 /// `query_type`.
 const AQL: &str = "AQL";
 
+/// The ITS-REST resource a definition call answers with, which a body that
+/// does not decode is named as not being.
+const STORED_QUERY: &str = "StoredQuery";
+
 /// One stored-query definition at one version, as the gateway sends it to a
 /// node or asks a node for it.
 #[derive(Debug, Clone, Copy)]
@@ -84,7 +88,8 @@ impl NodeCopy {
     }
 }
 
-/// What a node made of a definition the gateway sent it.
+/// What a node made of a call whose answer the gateway keeps nothing of: a
+/// definition it was sent to store, or the `OPTIONS` of its service root.
 #[derive(Debug, Clone)]
 pub struct Stored {
     /// The endpoint outcome: `active` when the node answered `200`.
@@ -146,7 +151,7 @@ impl<T: Transport + Clone> NodeClient<T> {
         };
         let client = self.client_for(options);
         let answer = DefinitionClient::new(&client)
-            .with_options(self.definition_call(options)?)
+            .with_options(self.call(options)?)
             .definition_query_version_store_yaml(&params, aql)
             .await;
         let latency_ms = classify::elapsed_ms(started);
@@ -163,7 +168,7 @@ impl<T: Transport + Clone> NodeClient<T> {
                 (latency_ms, StatusCode::CONFLICT),
                 reported::answered(StatusCode::CONFLICT, &body, options.withheld()),
             )),
-            Err(error) => self.definition_failure(error, latency_ms, options),
+            Err(error) => self.answerless(error, (latency_ms, STORED_QUERY), options),
         }
     }
 
@@ -213,7 +218,7 @@ impl<T: Transport + Clone> NodeClient<T> {
         };
         let client = self.client_for(options);
         let answer = DefinitionClient::new(&client)
-            .with_options(self.definition_call(options)?)
+            .with_options(self.call(options)?)
             .definition_query_version_get(&params)
             .await;
         let latency_ms = classify::elapsed_ms(started);
@@ -226,13 +231,13 @@ impl<T: Transport + Clone> NodeClient<T> {
                 Ok(NodeCopy::Missing { latency_ms })
             }
             Err(error) => self
-                .definition_failure(error, latency_ms, options)
+                .answerless(error, (latency_ms, STORED_QUERY), options)
                 .map(|Stored { outcome, contact }| NodeCopy::Failed { outcome, contact }),
         }
     }
 
     /// The `openehr-its` call options of `options`.
-    fn definition_call(
+    pub(super) fn call(
         &self,
         options: &DispatchOptions,
     ) -> Result<openehr_its::rest::client::CallOptions, DispatchError> {
@@ -243,11 +248,12 @@ impl<T: Transport + Clone> NodeClient<T> {
 
     /// The outcome of a call that reached no documented answer, carrying the
     /// node's status and an excerpt of its message with no identifier of
-    /// `options` withholds, or the gateway-side error when nothing left.
-    fn definition_failure(
+    /// `options` withholds, or the gateway-side error when nothing left; a
+    /// body that does not decode is named as no ITS-REST `expected`.
+    pub(super) fn answerless(
         &self,
         error: ClientError,
-        latency_ms: u64,
+        (latency_ms, expected): (u64, &str),
         options: &DispatchOptions,
     ) -> Result<Stored, DispatchError> {
         let withheld = options.withheld();
@@ -313,7 +319,7 @@ impl<T: Transport + Clone> NodeClient<T> {
             ClientError::Body { status, .. } => Ok(node_error(
                 (latency_ms, status),
                 failed(format!(
-                    "the node answered {status} with a body that is not an ITS-REST StoredQuery"
+                    "the node answered {status} with a body that is not an ITS-REST {expected}"
                 )),
             )),
             ClientError::Credentials { source, .. } => Ok(Stored {
