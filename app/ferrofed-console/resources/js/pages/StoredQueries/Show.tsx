@@ -170,27 +170,29 @@ export default function StoredQueriesShow({ name, detail, shown, copies, offers,
                 {action ? <FailureNote failure={action} /> : null}
                 {missing.length > 0 ? (
                     <Card>
-                        <CardContent className="flex items-start gap-3">
-                            <TriangleAlertIcon
-                                aria-hidden="true"
-                                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                            />
-                            <div className="flex flex-col gap-1 text-sm">
-                                <p className="font-medium">
-                                    {fill(s.missingOn, {
-                                        count: missing.length,
-                                        total: copies?.state === 'read' ? copies.value.members.length : 0,
-                                        version: version.version,
-                                    })}
-                                </p>
-                                <p className="text-muted-foreground">
-                                    {missing.map((copy) => copy.endpoint).join(', ')}. {s.missingOnLine}
-                                </p>
+                        <CardContent>
+                            <div className="flex flex-row items-start gap-3">
+                                <TriangleAlertIcon
+                                    aria-hidden="true"
+                                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                                />
+                                <div className="flex min-w-0 flex-col gap-1 text-sm">
+                                    <p className="font-medium">
+                                        {fill(s.missingOn, {
+                                            count: missing.length,
+                                            total: copies?.state === 'read' ? copies.value.members.length : 0,
+                                            version: version.version,
+                                        })}
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        {missing.map((copy) => copy.endpoint).join(', ')}. {s.missingOnLine}
+                                    </p>
+                                </div>
                             </div>
                         </CardContent>
                     </Card>
                 ) : null}
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between gap-2">
                             <CardTitle>{fill(s.aqlOf, { version: version.version })}</CardTitle>
@@ -222,17 +224,21 @@ export default function StoredQueriesShow({ name, detail, shown, copies, offers,
                                         key={held.version}
                                         href={`/stored-queries/${query.name}?version=${held.version}`}
                                         aria-current={held.version === version.version ? 'page' : undefined}
-                                        className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+                                        className={`grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-0.5 rounded-md border px-3 py-2 text-sm ${
                                             held.version === version.version ? 'border-foreground bg-muted' : ''
                                         }`}
                                     >
                                         <span className="font-mono font-medium">{held.version}</span>
-                                        <span className="text-muted-foreground">{moment(held.saved)}</span>
                                         {index === 0 ? (
-                                            <StatusBadge tone="neutral" className="ml-auto">
+                                            <StatusBadge tone="neutral" className="justify-self-end">
                                                 {s.newestBadge}
                                             </StatusBadge>
-                                        ) : null}
+                                        ) : (
+                                            <span />
+                                        )}
+                                        <span className="col-span-2 whitespace-nowrap text-muted-foreground">
+                                            {moment(held.saved)}
+                                        </span>
                                     </AppLink>
                                 ))}
                             </nav>
