@@ -149,7 +149,11 @@ pub(crate) fn stored(
         query_parameters: Some(intake::strings([(PATIENT, value), (ISSUER, system)])),
         additional_properties: BTreeMap::new(),
     };
-    let submitted = Submitted::Stored { request, name };
+    let submitted = Submitted::Stored {
+        request,
+        name,
+        version: None,
+    };
     let (_, _, parsed) = request::read(
         federation,
         (submitted, &undirected),

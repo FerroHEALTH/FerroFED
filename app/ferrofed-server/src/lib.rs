@@ -94,6 +94,7 @@ mod node_status;
 pub mod onward;
 pub mod operator;
 pub mod overload;
+pub mod query_log;
 pub mod reload;
 pub mod report;
 pub mod request_id;

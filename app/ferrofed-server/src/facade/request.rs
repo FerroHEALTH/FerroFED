@@ -29,7 +29,7 @@ use openehr_federation::aql::{Analysis, Paging, Targeting};
 use openehr_federation::dedup::DedupMode;
 use openehr_its::rest::generated::query::{AdhocQueryExecute, QueryExecuteAdhocQueryParams};
 use openehr_its::rest::routes::RouteMatch;
-use openehr_its::rest::stored_query::QualifiedQueryName;
+use openehr_its::rest::stored_query::{QualifiedQueryName, QueryVersion};
 
 use crate::facade::answer::Failure;
 use crate::facade::{intake, route, target};
@@ -87,6 +87,9 @@ pub(crate) enum Submitted<'a> {
         request: AdhocQueryExecute,
         /// The qualified name of the gateway's definition.
         name: &'a QualifiedQueryName,
+        /// The version of the definition run, for a stored query a client
+        /// invoked; `None` for one the gateway runs of its own.
+        version: Option<QueryVersion>,
     },
 }
 

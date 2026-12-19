@@ -538,6 +538,7 @@ async fn execute(
     let submitted = Submitted::Stored {
         request,
         name: definition.name(),
+        version: Some(definition.version()),
     };
     Ok(answer::answer(federation, query, submitted).await)
 }
