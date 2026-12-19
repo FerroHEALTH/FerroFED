@@ -264,7 +264,7 @@ N26).
 
 ## The operator surface
 
-Six read-only routes on the client listener give the
+Eight read-only routes on the client listener give the
 [operator console](operator-console.md) and your monitoring what no other
 surface carries:
 
@@ -274,6 +274,8 @@ surface carries:
 | `GET {base}/operator/creating-systems` | the `creating_system_id` routing table: each member's own `system_id`, each `[[creating_system]]` mapping, and each learned or withdrawn mapping |
 | `GET {base}/operator/stored-queries` | every stored-query version the gateway holds, with its AQL and whether it is read-only |
 | `GET {base}/operator/stored-queries/{name}` | every version of the one stored query whose qualified name is `{name}`, such as `org.example::patient_compositions`, lowest first; a `404` (`stored-query-unknown`) when the gateway holds none, and a `400` (`query-name-invalid`) for a name ITS-REST does not admit |
+| `GET {base}/operator/queries` | the federated queries this replica answered in the last 24 hours, newest first, and their figures |
+| `GET {base}/operator/queries/{query_id}` | one recorded query by the gateway's request id; a `404` (`not-found`) once the replica no longer keeps it |
 | `GET {base}/operator/dependencies` | the state the gateway last observed of each member endpoint and service ([Health probes](health.md#the-dependency-report)) |
 | `GET {base}/operator/deployment` | how the process is deployed: its profile, the product version and the replica |
 
@@ -304,6 +306,30 @@ which the operator console reads as well, and the stored query is the
 `openehr-its` `StoredQuery`, so the gateway and the console share one
 definition of each.
 
+The query record is one page of records with the figures of the last 24
+hours beside it, as `{"items": [...], "offset": 0, "total": 2, "summary":
+{...}}`. The page takes `offset` and `limit` as the routing table does, and
+two filters: `result` (`complete`, `partial`, `refused`, `timed-out` or
+`failed`) and `search`, text the query id or the stored query's name holds.
+A record names the query by `query_id`, the gateway's own request id that
+every node received, the arrival `at`, the `stored` query's `name` and
+`version`, the caller's `client` and the codes of its `purposes`, the
+answer's `status`, `result` and error `code`, `duration_ms` against
+`budget_ms`, the `rows` delivered, and per member in `nodes` its
+`endpoint`, `node`, `organisation`, §11.1 `status`, `latency_ms` and
+`rows`. `summary` counts every query of the last 24 hours by `result` and
+by hour (`hourly`, 24 hours, the current one last), with the `median_ms`
+and `p95_ms` of the kept records. A replica keeps the records of the last
+24 hours, at most 10,000 of them, and counts every query in the figures.
+
+A record keeps no patient identifier, no parameter value and no row
+(§5.4.1, N33). Of an ad hoc query it keeps `aql`, the AQL each node was
+sent with its own `ehr_id` as `$ferrofed_node_ehr_id`, only when the
+request bound no parameter and scoped the query to no `ehr_id` but a bare
+UUID, and `parameters` counts the parameters it bound. A refused query
+keeps no AQL. The ITS-REST face's ad hoc and stored queries are recorded;
+the FHIR face's are not.
+
 The deployment report is one object:
 
 ```json
@@ -323,8 +349,8 @@ those of `GET {base}/`.
 The report carries no setting value, URL, credential or patient
 identifier.
 
-Each gateway process keeps its own incidents, learned routing table and
-dependency states, so every answer of the five routes names the replica
+Each gateway process keeps its own incidents, query records, learned routing table and
+dependency states, so every answer of the eight routes names the replica
 that gave it: in the `ferrofed-replica` response header, on a `400` as
 well, and in a `replica` member of each report, such as `"replica":
 "ferrofed-7d9c4b5f6-x2k8q"`. The name is `[server] replica`, or the host

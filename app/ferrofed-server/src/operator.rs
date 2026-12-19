@@ -5,7 +5,8 @@
 //! `{base}/operator/`.
 //!
 //! It serves the integrity incidents, the `creating_system_id` routing
-//! table, the stored-query registry, the last observed state of each
+//! table, the stored-query registry, the record of the federated queries the
+//! replica answered ([`crate::query_log`]), the last observed state of each
 //! dependency, and how the process is deployed. Every route is admitted by
 //! client authentication only for a caller whose token carries the operator
 //! scope its issuer's entry names
@@ -28,10 +29,12 @@ use axum::response::{IntoResponse, Response};
 use ferrofed_operator_api::operator::{
     DeploymentReport, IncidentReport, MAX_PAGE, Page, PageRequest, StoredVersion, routing_table,
 };
+use ferrofed_operator_api::query::{QueryDetail, QueryListRequest, QueryLog, QuerySummary};
 use ferrofed_registry::creating_system::LearnedMap;
 use ferrofed_registry::definition::query_name;
 use ferrofed_registry::replica::{HEADER, Replica};
 use http::{HeaderMap, HeaderName, HeaderValue};
+use jiff::Timestamp;
 use openehr_its::rest::generated::definition::StoredQuery;
 use openehr_its::rest::stored_query::QualifiedQueryName;
 
@@ -55,6 +58,14 @@ pub const STORED_QUERIES: &str = "/operator/stored-queries";
 /// The path of one stored query's versions by its qualified name, below
 /// `{base}`.
 pub const STORED_QUERY: &str = "/operator/stored-queries/{qualified_query_name}";
+
+/// The path of the record of the federated queries this replica answered,
+/// below `{base}`.
+pub const QUERIES: &str = "/operator/queries";
+
+/// The path of one recorded query by the gateway's request id, below
+/// `{base}`.
+pub const QUERY: &str = "/operator/queries/{query_id}";
 
 /// The path of the dependency report, below `{base}`.
 // NOTE: no specification governs this: our own design; the report names every member
@@ -93,6 +104,8 @@ pub fn routes(
         .route(CREATING_SYSTEMS, axum::routing::get(creating_systems))
         .route(STORED_QUERIES, axum::routing::get(stored_queries))
         .route(STORED_QUERY, axum::routing::get(stored_query))
+        .route(QUERIES, axum::routing::get(queries))
+        .route(QUERY, axum::routing::get(query))
         .route(DEPENDENCIES, axum::routing::get(dependencies))
         .route(DEPLOYMENT, axum::routing::get(deployment))
         .route_layer(axum::middleware::map_response(
@@ -135,6 +148,54 @@ async fn incidents(State(state): State<Arc<AppState>>) -> Json<IncidentReport> {
     let mut report = IncidentReport::current();
     report.replica = Some(state.replica().to_string());
     Json(report)
+}
+
+/// `GET {base}/operator/queries`: one page of the records of the federated
+/// queries this replica answered, newest first, that the request's
+/// `result` and `search` admit, with the figures of the last 24 hours;
+/// empty when the gateway runs without a federation.
+async fn queries(
+    State(state): State<Arc<AppState>>,
+    Query(request): Query<QueryListRequest>,
+    headers: HeaderMap,
+) -> Response {
+    let page = request.page();
+    if !page.is_valid() {
+        return page_refused(&headers);
+    }
+    let (page, summary) = state.federation().map_or_else(
+        || (Page::of(Vec::new(), page), QuerySummary::default()),
+        |federation| {
+            federation
+                .queries()
+                .listed(Timestamp::now(), page, &request.filter())
+        },
+    );
+    Json(QueryLog {
+        page: page.answered_by(state.replica()),
+        summary,
+    })
+    .into_response()
+}
+
+/// `GET {base}/operator/queries/{query_id}`: the record of one query this
+/// replica answered, while it keeps it; `404` otherwise.
+async fn query(
+    State(state): State<Arc<AppState>>,
+    Path(query_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let found = state
+        .federation()
+        .and_then(|federation| federation.queries().find(Timestamp::now(), &query_id));
+    match found {
+        Some(query) => Json(QueryDetail {
+            query,
+            replica: state.replica().to_string(),
+        })
+        .into_response(),
+        None => error::fixed(Code::NotFound, request_id::of(&headers).unwrap_or_default()),
+    }
 }
 
 /// The `400` of a page request outside the surface's bound.

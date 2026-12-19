@@ -17,9 +17,10 @@ use super::refusal::Refusal;
 use crate::dedup::DedupMode;
 use crate::order::{Direction, ResultOrder, SortColumn, SortKey};
 
-/// The parameter name the template holds the `ehr_id` in. A bound query has
-/// no parameter left, so the name cannot collide with one the client wrote.
-const EHR_ID: &str = "ferrofed_node_ehr_id";
+/// The parameter the template holds the `ehr_id` in, with its `$` as the
+/// parser keeps one. A bound query has no parameter left, so the name cannot
+/// collide with one the client wrote.
+const EHR_ID: &str = "$ferrofed_node_ehr_id";
 
 /// Removes the consumed `WHERE` leaves of the top-level `AND` chain. When
 /// `scope` is set, the first of them becomes `<ehr>/ehr_id/value = $ehr_id`

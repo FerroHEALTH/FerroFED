@@ -517,3 +517,35 @@ fn no_pushed_row_key_carries_the_patient() {
         }
     }
 }
+
+#[test]
+fn the_node_aql_of_a_patient_query_leaves_the_ehr_id_a_parameter_and_drops_the_patient() {
+    let analysis = super::analysed(
+        "SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c \
+         WHERE e/ehr_status/subject/external_ref/id/value = '4815162342' \
+         AND e/ehr_status/subject/external_ref/namespace = 'urn:oid:2.999.1'",
+        &ask_all(),
+    )
+    .expect("a patient query");
+    let aql = analysis.node_aql();
+    assert!(matches!(analysis, Analysis::Patient(_)), "{analysis:?}");
+    assert!(!aql.contains("4815162342"), "{aql}");
+    assert!(!aql.contains("urn:oid:2.999.1"), "{aql}");
+    assert!(
+        aql.contains("e/ehr_id/value = $ferrofed_node_ehr_id"),
+        "{aql}"
+    );
+}
+
+#[test]
+fn the_node_aql_of_an_unscoped_query_is_what_every_node_receives() {
+    let analysis = super::analysed(
+        "SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c",
+        &ask_all(),
+    )
+    .expect("an unscoped query");
+    let Analysis::Unscoped(query) = &analysis else {
+        panic!("expected an unscoped query, got {analysis:?}");
+    };
+    assert_eq!(query.node_query().aql(), analysis.node_aql());
+}

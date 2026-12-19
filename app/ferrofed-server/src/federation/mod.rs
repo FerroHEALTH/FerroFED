@@ -58,6 +58,7 @@ use crate::metrics::latency::{Latencies, Percentiles};
 use crate::metrics::nodes::{Instruments, NodeRequests};
 use crate::metrics::resolver::Metered;
 use crate::onward::NodeTransport;
+use crate::query_log::QueryLog;
 use ferrohealth_server::revocation::Clearing;
 
 /// The federation a server serves the federated query over.
@@ -104,6 +105,7 @@ struct Observed {
     index: EhrIndex,
     learned: Mutex<LearnedMap>,
     latencies: Arc<Latencies>,
+    queries: QueryLog,
 }
 
 impl Observed {
@@ -115,6 +117,7 @@ impl Observed {
             index: EhrIndex::new(widened(capacity)),
             learned: Mutex::new(LearnedMap::default()),
             latencies: Arc::default(),
+            queries: QueryLog::default(),
         }
     }
 }
@@ -454,6 +457,13 @@ impl Federation {
     #[must_use]
     pub fn dependencies(&self) -> &Dependencies {
         &self.dependencies
+    }
+
+    /// The record of the federated queries this replica answered, which a
+    /// registry reload carries over.
+    #[must_use]
+    pub fn queries(&self) -> &QueryLog {
+        &self.observed.queries
     }
 
     /// The record of the requests sent to each member endpoint, for the

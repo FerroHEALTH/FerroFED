@@ -292,6 +292,20 @@ impl Analysis {
         }
     }
 
+    /// The AQL each node is sent, as the gateway prints it from the
+    /// rewritten AST (§7.1, N7): a patient query's node `ehr_id` left as a
+    /// parameter, and an unscoped query as every node receives it.
+    ///
+    /// The query parameters the request bound are literals in it, and an
+    /// `ehr_id` the client scoped the query to is written in it.
+    #[must_use]
+    pub fn node_aql(&self) -> String {
+        match self {
+            Self::Patient(query) => to_aql(&query.template, None),
+            Self::Unscoped(query) => query.node.aql.clone(),
+        }
+    }
+
     /// Whether the node queries read the one `EHR` each is scoped to and
     /// nothing beside it ([`PatientQuery::within_one_ehr`],
     /// [`UnscopedQuery::within_one_ehr`]).

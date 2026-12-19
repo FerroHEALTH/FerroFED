@@ -16,6 +16,7 @@
 pub(super) mod confinement;
 pub(super) mod fan_out;
 pub(super) mod planning;
+mod recorded;
 mod result;
 pub(super) mod trc;
 
@@ -42,6 +43,7 @@ use crate::facade::provenance::{Dispatch, Provenance};
 use crate::facade::request::{Arrived, Submitted, read};
 use crate::facade::{cells, completeness, confined, dedup, intake, plan, prefer, scoped, target};
 use crate::federation::Federation;
+use ferrofed_operator_api::query::StoredRef;
 
 /// Runs the federated query `submitted` and answers it (§7, §9, §11).
 pub(crate) async fn answer(
@@ -71,10 +73,22 @@ pub(crate) async fn answer(
     let configured = federation.budget();
     let wait = prefer::wait(headers);
     let budget = wait.map_or(configured, |wait| configured.shortened_to(wait));
-    let name = match &submitted {
-        Submitted::Body(_) | Submitted::Query { .. } => None,
-        Submitted::Stored { name, .. } => Some((*name).clone()),
+    let (name, stored) = match &submitted {
+        Submitted::Body(_) | Submitted::Query { .. } => (None, None),
+        Submitted::Stored { name, version, .. } => (
+            Some((*name).clone()),
+            version.as_ref().map(|version| StoredRef {
+                name: name.to_string(),
+                version: version.to_string(),
+            }),
+        ),
     };
+    let asked = recorded::Asked::of(
+        on_behalf,
+        (outbound.to_string(), started),
+        stored,
+        u64::try_from(budget.overall().as_millis()).unwrap_or(u64::MAX),
+    );
     let query = Query {
         sent: submitted,
         headers,
@@ -90,7 +104,10 @@ pub(crate) async fn answer(
         trc,
     };
     match federate(federation, query).await {
-        Ok((status, mut result_set, provenance, accessed)) => {
+        Ok((status, mut result_set, provenance, accessed, shown)) => {
+            let shown = shown.with_rows(result_set.rows.len());
+            let (at, record) = recorded::record(asked, (status, None), shown);
+            federation.queries().record(at, record);
             // NOTE: §12.7, N44: the answer to a stored query names the gateway's definition.
             result_set.name = name;
             let mut response = (status, Json(result_set)).into_response();
@@ -106,7 +123,13 @@ pub(crate) async fn answer(
             }
             provenance.stamp(response)
         }
-        Err(failure) => failure.respond(request_id, outbound),
+        Err(failure) => {
+            let code = failure.code();
+            let shown = recorded::Shown::default();
+            let (at, record) = recorded::record(asked, (code.status(), Some(code)), shown);
+            federation.queries().record(at, record);
+            failure.respond(request_id, outbound)
+        }
     }
 }
 
@@ -294,18 +317,25 @@ impl<'a> Query<'a> {
     }
 }
 
-/// Runs one federated query and returns the status, the `RESULT_SET`, and
-/// the endpoints the answer names as having acted for it (§7a.3, N31).
+/// What a federated query answered: the status, the `RESULT_SET`, the
+/// endpoints the answer names as having acted for it (§7a.3, N31), the
+/// access it recorded, and what the operator's record of it shows.
+type Federated = (
+    StatusCode,
+    ResultSet,
+    Provenance,
+    Option<Accessed>,
+    recorded::Shown,
+);
+
+/// Runs one federated query and returns what it answered ([`Federated`]).
 ///
 /// Resolution and the fan-out share one overall budget, which runs from the
 /// request's arrival, so the gateway answers within its declared budget
 /// (§11.5). The `{node, ehr_id}` set a resolution produces is held as the
 /// session's resolution bindings (§12.5.1 step 2); without a
 /// session there is nothing to scope them to, and none is held.
-async fn federate(
-    federation: &Federation,
-    query: Query<'_>,
-) -> Result<(StatusCode, ResultSet, Provenance, Option<Accessed>), Failure> {
+async fn federate(federation: &Federation, query: Query<'_>) -> Result<Federated, Failure> {
     let scope = query.scope();
     let Query {
         sent,
@@ -361,7 +391,6 @@ async fn federate(
         (completion, dedup, attributes.clone()),
     );
     let (plan, reached) = accessed::reading(federation, plan, &analysis);
-    let routed_to = routed.map(|owner| owner.endpoint.id().as_str().to_owned());
     let dispatch = Dispatch::of(routed, &plan);
     let mut answer = fan_out::dispatched(
         federation,
@@ -377,6 +406,7 @@ async fn federate(
     if status != StatusCode::OK {
         answer.withhold();
     }
+    let shown = recorded::Shown::of(federation, &answer, (&request, &analysis, stored.is_some()));
     let provenance = answer.attributes().to_vec();
     let mut result_set = answer
         .into_result_set(Some(request.q.clone()), Some(analysis.columns().to_vec()))
@@ -393,7 +423,7 @@ async fn federate(
             stored: stored.as_deref(),
             analysis: &analysis,
             resolved: &targets.resolved,
-            routed: routed_to.as_deref(),
+            routed: routed.map(|owner| owner.endpoint.id().as_str()),
             federation: &kept.0,
             sent: &kept.1,
             reached: reached.as_deref(),
@@ -403,7 +433,7 @@ async fn federate(
         };
         accessed::query(log, federation.snapshot(), &answered)
     });
-    Ok((status, result_set, acting, accessed))
+    Ok((status, result_set, acting, accessed, shown))
 }
 
 #[cfg(test)]

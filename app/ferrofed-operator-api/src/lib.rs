@@ -10,7 +10,7 @@
 //! ([`ferrofed_registry`]) and hold no membership of their own.
 //!
 //! [`operator`] holds the reports the gateway's read-only operator surface
-//! answers with, and [`health`] the body of the gateway's
+//! answers with, [`query`] the record of the federated queries it answered, and [`health`] the body of the gateway's
 //! `GET {base}/operator/dependencies`; each of them names the process that
 //! produced it, a [`Replica`](ferrofed_registry::replica::Replica).
 //! [`console`] holds a member the operator console manages beside the
@@ -30,6 +30,7 @@ pub mod console;
 pub mod health;
 pub mod manufacturer;
 pub mod operator;
+pub mod query;
 pub mod resource;
 pub mod revision;
 pub mod running;

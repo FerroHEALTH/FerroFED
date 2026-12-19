@@ -109,6 +109,7 @@ mod probed_ehr_id;
 mod provenance;
 mod public_url;
 mod query_get;
+mod query_log;
 mod query_media;
 mod readiness;
 mod redb4;
