@@ -46,13 +46,13 @@ type Props = {
     };
 };
 
-/** A node's answer times as `p50 / p95 ms`, or a dash when the gateway measured none. */
+/** A node's answer times as `p50 / p95 ms`, `p50 ms` while the gateway has no p95, or a dash when it measured none. */
 function answerTimes(node: FederationNode, number: (value: number) => string): string {
     const timed = node.endpoints.filter((endpoint) => endpoint.latencyMsP50 !== null);
     const fastest = timed.sort((a, b) => (a.latencyMsP50 ?? 0) - (b.latencyMsP50 ?? 0))[0];
     if (!fastest || fastest.latencyMsP50 === null) return '–';
-    const p95 = fastest.latencyMsP95 === null ? '–' : number(fastest.latencyMsP95);
-    return `${number(fastest.latencyMsP50)} / ${p95} ms`;
+    if (fastest.latencyMsP95 === null) return `${number(fastest.latencyMsP50)} ms`;
+    return `${number(fastest.latencyMsP50)} / ${number(fastest.latencyMsP95)} ms`;
 }
 
 /** The federation as the replica sees it: what needs attention, the figures, the network and the gateway. */
@@ -159,22 +159,27 @@ export default function Overview({ overview }: Readonly<Props>) {
                                     <TableCaption className="sr-only">{o.networkCaption}</TableCaption>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>{o.organisation}</TableHead>
+                                            <TableHead className="hidden sm:table-cell">{o.organisation}</TableHead>
                                             <TableHead>{o.nodes}</TableHead>
                                             <TableHead>{o.state}</TableHead>
-                                            <TableHead className="text-right">{o.answer}</TableHead>
+                                            <TableHead className="hidden text-right sm:table-cell">
+                                                {o.answer}
+                                            </TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {federation.organisations.flatMap((organisation) =>
                                             organisation.nodes.map((node, index) => (
                                                 <TableRow key={`${organisation.id}-${node.id}`}>
-                                                    <TableCell className="font-medium">
+                                                    <TableCell className="hidden font-medium sm:table-cell">
                                                         {index === 0 ? organisation.id : ''}
                                                     </TableCell>
                                                     <TableCell>
                                                         <span className="flex flex-col">
                                                             <span>{node.id}</span>
+                                                            <span className="text-xs text-muted-foreground sm:hidden">
+                                                                {organisation.id}
+                                                            </span>
                                                             {node.systemId ? (
                                                                 <span className="text-xs text-muted-foreground">
                                                                     {node.systemId}
@@ -182,12 +187,12 @@ export default function Overview({ overview }: Readonly<Props>) {
                                                             ) : null}
                                                         </span>
                                                     </TableCell>
-                                                    <TableCell>
+                                                    <TableCell className="whitespace-nowrap">
                                                         <StatusBadge tone={toneOf(node.health)}>
                                                             {t.health[node.health]}
                                                         </StatusBadge>
                                                     </TableCell>
-                                                    <TableCell className="text-right tabular-nums">
+                                                    <TableCell className="hidden text-right tabular-nums sm:table-cell">
                                                         {answerTimes(node, number)}
                                                     </TableCell>
                                                 </TableRow>
@@ -242,11 +247,15 @@ export default function Overview({ overview }: Readonly<Props>) {
                                     id: service.key,
                                     label: o.services_[service.key] ?? service.key,
                                     value: (
-                                        <StatusBadge tone={toneOf(service.health)}>
-                                            {t.health[service.health]}
-                                        </StatusBadge>
+                                        <span className="flex flex-wrap items-center gap-2">
+                                            <StatusBadge tone={toneOf(service.health)}>
+                                                {t.health[service.health]}
+                                            </StatusBadge>
+                                            {service.fault ? (
+                                                <span className="text-xs text-muted-foreground">{service.fault}</span>
+                                            ) : null}
+                                        </span>
                                     ),
-                                    aside: service.fault ?? undefined,
                                 }))}
                             />
                         </CardContent>

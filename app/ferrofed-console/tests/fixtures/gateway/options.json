@@ -39,7 +39,8 @@
             "status": "active",
             "product": "Example CDR",
             "version": "3.4.1",
-            "latency_ms_p50": 120
+            "latency_ms_p50": 120,
+            "latency_ms_p95": 340
         },
         {
             "id": "node-b-pub",
@@ -49,7 +50,8 @@
             "status": "active",
             "product": "Example CDR",
             "version": "3.4.1",
-            "latency_ms_p50": 310
+            "latency_ms_p50": 310,
+            "latency_ms_p95": 720
         },
         {
             "id": "node-c-pub",
@@ -59,7 +61,8 @@
             "status": "active",
             "product": "Example CDR",
             "version": "3.3.0",
-            "latency_ms_p50": 95
+            "latency_ms_p50": 95,
+            "latency_ms_p95": 210
         }
     ]
 }

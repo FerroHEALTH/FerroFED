@@ -12,7 +12,12 @@ import type { FrameProps } from '@/types/global';
 import type { Deployment, Part } from '@/types/view';
 
 /** The book every guide links into. */
-const BOOK = 'https://ferrofed.eu/book/';
+const BOOK = 'https://ferrofed.eu/docs/';
+
+/** The release notes as plain text: a Markdown link keeps its text, so no address runs past the card. */
+function plainNotes(notes: string): string {
+    return notes.replaceAll(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+}
 
 /** This build of the console (`about::About`). */
 type Build = { commit: string; built: string; notes: string; components: { name: string; version: string }[] };
@@ -84,34 +89,34 @@ export default function Help({ build, gateway }: Readonly<{ build: Build; gatewa
                         id: 'organisation',
                         title: h.tasks.organisation.title,
                         description: h.tasks.organisation.description,
-                        href: `${BOOK}operate/operator-console.html`,
+                        href: `${BOOK}operate/registry.html`,
                         icon: <NetworkIcon aria-hidden="true" />,
                     },
                     {
                         id: 'query',
                         title: h.tasks.query.title,
                         description: h.tasks.query.description,
-                        href: `${BOOK}operate/operator-console.html`,
+                        href: `${BOOK}operate/queries-and-areas.html`,
                         icon: <PlayIcon aria-hidden="true" />,
                     },
                     {
                         id: 'integrity',
                         title: h.tasks.integrity.title,
                         description: h.tasks.integrity.description,
-                        href: `${BOOK}operate/operator-console.html`,
+                        href: `${BOOK}operate/registry.html#clearing-a-held-collision`,
                         icon: <ShieldCheckIcon aria-hidden="true" />,
                     },
                 ]}
                 guides={[
                     { id: 'book', title: h.guides.book, href: BOOK },
                     { id: 'console', title: h.guides.console, href: `${BOOK}operate/operator-console.html` },
-                    { id: 'deploy', title: h.guides.deploy, href: `${BOOK}operate/` },
-                    { id: 'api', title: h.guides.api, href: `${BOOK}integrate/` },
+                    { id: 'deploy', title: h.guides.deploy, href: `${BOOK}operate/production.html` },
+                    { id: 'api', title: h.guides.api, href: `${BOOK}integrate/client-contract.html` },
                 ]}
                 shortcuts={everyShortcut(t.shortcuts)}
                 release={{
                     version: product.version,
-                    notes: [build.notes || h.noNotes],
+                    notes: [plainNotes(build.notes) || h.noNotes],
                     allHref: 'https://github.com/FerroHEALTH/FerroFED/blob/main/CHANGELOG.md',
                 }}
                 diagnostic={{
