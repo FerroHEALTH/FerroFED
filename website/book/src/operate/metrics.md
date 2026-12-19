@@ -41,6 +41,8 @@ The admin listener serves `GET /metrics` and the operator's
 (`POST /admin/ehr-ids/{ehr_id}/clear`),
 [export of the identity state](identity-state-export.md)
 (`POST /admin/identity-state/export`), the
+[probe of a node](health.md#probing-a-node)
+(`POST /admin/nodes/{node_id}/probe`), the
 [reload](#reloading-over-the-admin-listener) `SIGHUP` asks for
 (`POST /admin/reload`), and under `config.ui = "managed"`
 the [configuration revisions](configuration-revisions.md#the-routes) under
@@ -287,6 +289,7 @@ the gateway is never a node's `time-out`.
 | A fan-out template upload | one per member sent the upload | its §11.1 status in `meta.federation` | its `latency_ms` |
 | A stored-query distribution, a `PUT` naming members or the admin listener's repair | one per member sent the definition | its §11.1 status in `meta.federation` | its `latency_ms` |
 | A stored-query drift check, a `GET` naming members | one per member asked for its copy | its §11.1 status in `meta.federation` | its `latency_ms` |
+| The operator's [probe of a node](health.md#probing-a-node), `OPTIONS` at each active endpoint of the node | one per endpoint asked | the §11.1 status the probe gives it: `active` for a `200` with an ITS-REST `Options`, `node-error` for any other answer, `offline` or `time-out` for none | its `latency_ms` |
 | A request routed to one node: the `{base}/v1/ehr/` area, `GET {base}/v1/ehr?subject_id=…`, a definition request naming one endpoint, a demographic request | one | the node's answer | from sending it to the answer |
 | The ask-all probe, `GET /ehr/{ehr_id}` at every member for a read whose owner no earlier step named | one per member probed | the node's answer | from sending it to the answer, or to the moment the overall budget ran out |
 

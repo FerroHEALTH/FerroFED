@@ -58,11 +58,12 @@ pub(super) fn config_checked(
             "every peer"
         };
         println!(
-            "ferrofed: note: metrics.listen {address} is not a loopback address: GET {} answers {scrape}, and the admin write actions ({}, {}, {}) answer a caller whose token carries [auth] product_scope",
+            "ferrofed: note: metrics.listen {address} is not a loopback address: GET {} answers {scrape}, and the admin write actions ({}, {}, {}, {}) answer a caller whose token carries [auth] product_scope",
             metrics::PATH,
             admin::DISTRIBUTE,
             admin::CLEAR_EHR_ID,
-            admin::EXPORT_IDENTITY_STATE
+            admin::EXPORT_IDENTITY_STATE,
+            crate::node_times::PROBE
         );
     }
     println!("ferrofed: the configuration is valid");

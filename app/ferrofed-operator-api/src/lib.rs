@@ -11,7 +11,8 @@
 //!
 //! [`operator`] holds the reports the gateway's read-only operator surface
 //! answers with, [`query`] the record of the federated queries it answered, and [`health`] the body of the gateway's
-//! `GET {base}/operator/dependencies`; each of them names the process that
+//! `GET {base}/operator/dependencies`, and [`nodes`] each member node's answer
+//! times with the operator's probe of one; each of them names the process that
 //! produced it, a [`Replica`](ferrofed_registry::replica::Replica).
 //! [`console`] holds a member the operator console manages beside the
 //! document's, owned whole, and the report of who owns each configured
@@ -28,7 +29,9 @@
 
 pub mod console;
 pub mod health;
+mod instant;
 pub mod manufacturer;
+pub mod nodes;
 pub mod operator;
 pub mod query;
 pub mod resource;

@@ -11,6 +11,7 @@
 //! [`DISTRIBUTE`], and the clear of one `ehr_id` from this process's
 //! routing state at `POST` [`CLEAR_EHR_ID`], and the export of the routing
 //! state this process learned at `POST` [`EXPORT_IDENTITY_STATE`], and the
+//! probe of one member node at `POST` [`node_times::PROBE`], and the
 //! reload `SIGHUP` asks for at `POST` [`RELOAD`], for a container no
 //! signal reaches ([`router`]), with the running configuration
 //! at `GET` [`crate::running::RUNNING`] beside it, a read. Under
@@ -19,7 +20,7 @@
 //! pass [`operator_read`]. Every other path is `404`. No route is on the
 //! gateway's client listener, and none is part of the ITS-REST surface.
 //!
-//! Every write or administrative action, the distribution, the clear, the export and the reload among them, is
+//! Every write or administrative action, the distribution, the clear, the export, the probe and the reload among them, is
 //! admitted by the gateway's client authentication ([`Gate`](crate::auth::Gate), built from
 //! `[auth]`) only for a caller whose token carries `[auth] product_scope`,
 //! from any peer ([`operator_only`]). Under `profile = "development"` a
@@ -57,6 +58,7 @@ use crate::config::settings::Settings;
 use crate::error::{self, Code};
 use crate::facade::stored;
 use crate::metrics;
+use crate::node_times;
 use crate::reload::{self, Reloader};
 use crate::request_id;
 use crate::revision;
@@ -224,8 +226,9 @@ impl Access {
 /// Returns the admin listener's application over `state`, admitting as
 /// `access` says.
 ///
-/// It serves `GET /metrics`, `POST` [`DISTRIBUTE`], `POST` [`CLEAR_EHR_ID`]
-/// and `POST` [`EXPORT_IDENTITY_STATE`], and `404` on every other path.
+/// It serves `GET /metrics`, `POST` [`DISTRIBUTE`], `POST` [`CLEAR_EHR_ID`],
+/// `POST` [`EXPORT_IDENTITY_STATE`] and `POST` [`node_times::PROBE`], and
+/// `404` on every other path.
 ///
 /// A development profile admits a loopback peer to the write actions
 /// without a credential; the peer is the [`ConnectInfo<SocketAddr>`] the
@@ -255,6 +258,7 @@ pub fn router(
         .route(DISTRIBUTE, post(distribute))
         .route(CLEAR_EHR_ID, post(clear_ehr_id))
         .route(EXPORT_IDENTITY_STATE, post(export_identity_state))
+        .route(node_times::PROBE, post(node_times::probe))
         .route_layer(middleware::from_fn_with_state(
             Arc::clone(&access),
             operator_only,
@@ -325,6 +329,7 @@ pub async fn bind(address: SocketAddr, tls: bool) -> std::io::Result<tokio::net:
         distribute = DISTRIBUTE,
         clear_ehr_id = CLEAR_EHR_ID,
         export_identity_state = EXPORT_IDENTITY_STATE,
+        probe = node_times::PROBE,
         reload = RELOAD,
         "serving the admin listener"
     );

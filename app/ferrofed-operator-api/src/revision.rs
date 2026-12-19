@@ -119,28 +119,6 @@ impl Author {
     }
 }
 
-/// An instant, written as RFC 3339 text.
-mod instant {
-    use jiff::Timestamp;
-    use serde::{Deserialize, Deserializer, Serializer};
-
-    /// Writes `at` as RFC 3339 text.
-    pub(super) fn serialize<S: Serializer>(
-        at: &Timestamp,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.collect_str(at)
-    }
-
-    /// Reads RFC 3339 text as an instant.
-    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<Timestamp, D::Error> {
-        let text = String::deserialize(deserializer)?;
-        text.parse().map_err(serde::de::Error::custom)
-    }
-}
-
 /// A revision a store holds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -156,7 +134,7 @@ pub struct Revision {
     /// Who made it.
     pub author: Author,
     /// When it was saved.
-    #[serde(with = "instant")]
+    #[serde(with = "crate::instant")]
     pub at: Timestamp,
     /// Why, as its author wrote it.
     pub reason: String,
@@ -195,7 +173,7 @@ pub struct Current {
     /// Who applied it.
     pub applied_by: Author,
     /// When it was applied.
-    #[serde(with = "instant")]
+    #[serde(with = "crate::instant")]
     pub applied_at: Timestamp,
     /// The confirmation it awaits, when it changed a credential or a
     /// binding section: unless an operator confirms it by the deadline,
@@ -212,7 +190,7 @@ pub struct Current {
 #[serde(deny_unknown_fields)]
 pub struct Awaiting {
     /// When the gateway rolls it back unless an operator confirmed it.
-    #[serde(with = "instant")]
+    #[serde(with = "crate::instant")]
     pub deadline: Timestamp,
     /// The resources it changed that take a confirmation, as their tables
     /// are written.
@@ -226,7 +204,7 @@ pub struct Signed {
     /// Who acted.
     pub by: Author,
     /// When.
-    #[serde(with = "instant")]
+    #[serde(with = "crate::instant")]
     pub at: Timestamp,
 }
 

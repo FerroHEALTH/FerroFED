@@ -409,7 +409,13 @@ fn members(federation: &Federation) -> Result<Vec<MemberEndpoint>, DescribeError
     let snapshot = federation.snapshot();
     snapshot
         .endpoints()
-        .map(|endpoint| member(snapshot, endpoint, federation.latency(endpoint.id())))
+        .map(|endpoint| {
+            member(
+                snapshot,
+                endpoint,
+                federation.latencies().of([endpoint.id()]),
+            )
+        })
         .collect()
 }
 

@@ -54,7 +54,7 @@ use crate::config::emergency::EmergencyLimit;
 use crate::config::settings::{ConsentDisclosure, SigningSettings};
 use crate::health::dependencies::Dependencies;
 use crate::localization::LocalizationPolicy;
-use crate::metrics::latency::{Latencies, Percentiles};
+use crate::metrics::latency::Latencies;
 use crate::metrics::nodes::{Instruments, NodeRequests};
 use crate::metrics::resolver::Metered;
 use crate::onward::NodeTransport;
@@ -473,12 +473,11 @@ impl Federation {
         &self.requests
     }
 
-    /// The median and the 95th percentile of the recent requests sent to
-    /// `endpoint`, or `None` when none was sent since the process started
-    /// (§7a.2, N30).
+    /// The recent answer times of each member endpoint, which a registry
+    /// reload carries over (§7a.2, N30).
     #[must_use]
-    pub fn latency(&self, endpoint: &EndpointId) -> Option<Percentiles> {
-        self.observed.latencies.of(endpoint)
+    pub fn latencies(&self) -> &Latencies {
+        &self.observed.latencies
     }
 
     /// The federation's own identifier (§7a.2, N30).
