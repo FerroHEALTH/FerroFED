@@ -119,7 +119,9 @@ syn = { version = "3.0.6", default-features = false, features = ["full", "parsin
 proc-macro2 = { version = "1.0.107", default-features = false, features = ["span-locations"] }
 quote = { version = "1.0.47", default-features = false }
 thiserror = "2.0.21"
-clap = { version = "4.6.7", features = ["derive"] }
+# wrap_help in every build: laravel-rust turns it on, so the book's CLI
+# reference renders the same whichever packages a build selects.
+clap = { version = "4.6.7", features = ["derive", "wrap_help"] }
 serde = { version = "1.0.229", features = ["derive"] }
 # Typed carriers only: serde_json::Value is a disallowed type (clippy.toml).
 # raw_value lets an open wire object keep the members it does not model as
