@@ -169,7 +169,7 @@ async fn incidents(State(state): State<Arc<AppState>>) -> Json<IncidentReport> {
 
 /// `GET {base}/operator/queries`: one page of the records of the federated
 /// queries this replica answered, newest first, that the request's
-/// `result` and `search` admit, with the figures of the last 24 hours;
+/// `result`, `search` and `node` admit, with the figures of the last 24 hours;
 /// empty when the gateway runs without a federation.
 async fn queries(
     State(state): State<Arc<AppState>>,

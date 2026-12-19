@@ -81,6 +81,7 @@ pub async fn index(
         limit: PAGE,
         result: filters.result,
         search: filters.search.clone(),
+        node: None,
     };
     let log = Part::of(
         "query log",

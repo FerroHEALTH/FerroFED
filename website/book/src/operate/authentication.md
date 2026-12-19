@@ -264,7 +264,7 @@ N26).
 
 ## The operator surface
 
-Eight read-only routes on the client listener give the
+Nine read-only routes on the client listener give the
 [operator console](operator-console.md) and your monitoring what no other
 surface carries:
 
@@ -277,6 +277,7 @@ surface carries:
 | `GET {base}/operator/queries` | the federated queries this replica answered in the last 24 hours, newest first, and their figures |
 | `GET {base}/operator/queries/{query_id}` | one recorded query by the gateway's request id; a `404` (`not-found`) once the replica no longer keeps it |
 | `GET {base}/operator/dependencies` | the state the gateway last observed of each member endpoint and service ([Health probes](health.md#the-dependency-report)) |
+| `GET {base}/operator/nodes` | every organisation and member node of the registry with the median and 95th percentile of its recent answer times, each node's state, last answer and the hourly series of each endpoint over the last 24 hours |
 | `GET {base}/operator/deployment` | how the process is deployed: its profile, the product version and the replica |
 
 The incident report is `{"counts": {...}, "recent": [...], "cleared":
@@ -310,8 +311,10 @@ definition of each.
 The query record is one page of records with the figures of the last 24
 hours beside it, as `{"items": [...], "offset": 0, "total": 2, "summary":
 {...}}`. The page takes `offset` and `limit` as the routing table does, and
-two filters: `result` (`complete`, `partial`, `refused`, `timed-out` or
-`failed`) and `search`, text the query id or the stored query's name holds.
+three filters: `result` (`complete`, `partial`, `refused`, `timed-out` or
+`failed`), `search`, text the query id or the stored query's name holds,
+and `node`, a member node's registry id that one of the record's `nodes`
+names. The filters choose the page; the `summary` stays the window's.
 A record names the query by `query_id`, the gateway's own request id that
 every node received, the arrival `at`, the `stored` query's `name` and
 `version`, the caller's `client` and the codes of its `purposes`, the

@@ -8,7 +8,9 @@
 //! A node is named by its registry id and each of its endpoints by theirs,
 //! with the last state the replica observed, the median and the 95th
 //! percentile of its recent answer times, when it last answered and an
-//! hourly series over the last 24 hours. Nothing else: no request, no
+//! hourly series over the last 24 hours. An organisation is named by
+//! its registry id with the percentiles of all its nodes together. Nothing
+//! else: no request, no
 //! patient identifier and no credential. No specification governs the
 //! operator surface: our own design.
 
@@ -28,9 +30,26 @@ pub struct NodeReport {
     /// The replica whose observations these are: each process times its
     /// own requests.
     pub replica: String,
+    /// Every organisation of the registry, in id order, with the answer
+    /// times of all its nodes together; empty when the gateway runs without
+    /// a registry.
+    pub organisations: Vec<OrganisationTimes>,
     /// Every member node, in id order; empty when the gateway runs without
     /// a registry.
     pub nodes: Vec<NodeTimes>,
+}
+
+/// One organisation and the answer times of its nodes taken together.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OrganisationTimes {
+    /// The organisation's registry id.
+    pub organisation: String,
+    /// The answer times over the recent requests to every endpoint of its
+    /// nodes together, absent before any: percentiles of the nodes cannot
+    /// be combined, so they are taken over the samples.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub times: Option<Percentiles>,
 }
 
 /// One member node and the answer times of its endpoints.
@@ -161,8 +180,8 @@ mod tests {
     use jiff::Timestamp;
 
     use super::{
-        EndpointTimes, Hour, LastAnswer, NodeReport, NodeTimes, Percentiles, ProbeReport,
-        ProbedEndpoint,
+        EndpointTimes, Hour, LastAnswer, NodeReport, NodeTimes, OrganisationTimes, Percentiles,
+        ProbeReport, ProbedEndpoint,
     };
     use crate::health::Observed;
 
@@ -182,6 +201,10 @@ mod tests {
         });
         let report = NodeReport {
             replica: "replica-a".to_owned(),
+            organisations: vec![OrganisationTimes {
+                organisation: "org-a".to_owned(),
+                times,
+            }],
             nodes: vec![NodeTimes {
                 node: "node-a".to_owned(),
                 organisation: "org-a".to_owned(),

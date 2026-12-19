@@ -174,6 +174,8 @@ pub struct QueryFilter {
     pub result: Option<QueryResult>,
     /// Only records whose query id or stored query name holds this text.
     pub search: Option<String>,
+    /// Only records whose answers name this node, by its registry id.
+    pub node: Option<String>,
 }
 
 impl QueryFilter {
@@ -188,7 +190,13 @@ impl QueryFilter {
                     .as_ref()
                     .is_some_and(|stored| stored.name.contains(text))
         });
-        result && search
+        let node = self.node.as_deref().is_none_or(|node| {
+            record
+                .nodes
+                .iter()
+                .any(|answer| answer.node.as_deref() == Some(node))
+        });
+        result && search && node
     }
 }
 
@@ -207,6 +215,8 @@ pub struct QueryListRequest {
     pub result: Option<QueryResult>,
     /// Only records whose query id or stored query name holds this text.
     pub search: Option<String>,
+    /// Only records whose answers name this node, by its registry id.
+    pub node: Option<String>,
 }
 
 impl Default for QueryListRequest {
@@ -217,6 +227,7 @@ impl Default for QueryListRequest {
             limit: page.limit,
             result: None,
             search: None,
+            node: None,
         }
     }
 }
@@ -237,6 +248,7 @@ impl QueryListRequest {
         QueryFilter {
             result: self.result,
             search: self.search.clone().filter(|text| !text.is_empty()),
+            node: self.node.clone().filter(|node| !node.is_empty()),
         }
     }
 }
@@ -324,18 +336,34 @@ mod tests {
         let partial = QueryFilter {
             result: Some(QueryResult::Partial),
             search: Some("vital".to_owned()),
+            ..QueryFilter::default()
         };
         assert!(partial.admits(&record));
         let complete = QueryFilter {
             result: Some(QueryResult::Complete),
-            search: None,
+            ..QueryFilter::default()
         };
         assert!(!complete.admits(&record));
         let other = QueryFilter {
-            result: None,
             search: Some("medication".to_owned()),
+            ..QueryFilter::default()
         };
         assert!(!other.admits(&record));
+    }
+
+    #[test]
+    fn a_filter_by_node_admits_a_record_whose_answers_name_it() {
+        let mut record = record();
+        if let Some(answer) = record.nodes.first_mut() {
+            answer.node = Some("node-a".to_owned());
+        }
+        let asked = |node: &str| QueryFilter {
+            node: Some(node.to_owned()),
+            ..QueryFilter::default()
+        };
+        assert!(asked("node-a").admits(&record));
+        assert!(!asked("node-b").admits(&record), "a node no answer names");
+        assert!(!asked("node").admits(&record), "a node id is matched whole");
     }
 
     #[test]

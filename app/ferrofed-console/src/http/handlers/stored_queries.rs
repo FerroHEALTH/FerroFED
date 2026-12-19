@@ -65,8 +65,7 @@ pub async fn index(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
     let runs_asked = QueryListRequest {
         offset: 0,
         limit: 1,
-        result: None,
-        search: None,
+        ..QueryListRequest::default()
     };
     let (held, runs, offered) = tokio::join!(
         gateway.registry(&token, None),

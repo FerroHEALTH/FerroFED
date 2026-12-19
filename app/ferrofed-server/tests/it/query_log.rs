@@ -175,3 +175,54 @@ async fn the_query_record_answers_the_operator_scope_only_and_a_page_at_a_time()
     assert_eq!(StatusCode::NOT_FOUND, status, "{text}");
     Ok(())
 }
+
+#[tokio::test]
+async fn the_node_filter_lists_only_the_queries_whose_answers_name_the_node() -> TestResult {
+    let a = node_answering(ROW_A).await;
+    let b = node_answering(ROW_B).await;
+    let dir = tempfile::tempdir()?;
+    let app = dev_gateway(
+        dir.path(),
+        &a.uri(),
+        &b.uri(),
+        &[("node-a", EHR_A), ("node-b", EHR_B)],
+    )?;
+    let (status, answer) = call(app.clone(), post(body(&literal_query())?)?).await?;
+    assert_eq!(StatusCode::OK, status, "{answer}");
+    let refused = format!(
+        "SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c \
+         WHERE e/ehr_status/subject/external_ref/id/value = '{PATIENT}' \
+         OR c/name/value = 'x'"
+    );
+    let (status, answer) = call(app.clone(), post(body(&refused)?)?).await?;
+    assert!(status.is_client_error(), "{status}: {answer}");
+
+    let (status, text) = read(
+        app.clone(),
+        "/operator/queries?node=node-a",
+        &operator_bearer()?,
+    )
+    .await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let log: QueryLog = serde_json::from_str(&text)?;
+    let [record] = log.page.items.as_slice() else {
+        panic!("the one query that asked node A: {log:?}");
+    };
+    assert!(
+        record
+            .nodes
+            .iter()
+            .any(|answer| answer.node.as_deref() == Some("node-a")),
+        "{record:?}"
+    );
+    assert_eq!(2, log.summary.queries, "the summary stays the window's");
+
+    let (status, text) = read(app, "/operator/queries?node=node-c", &operator_bearer()?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let log: QueryLog = serde_json::from_str(&text)?;
+    assert_eq!(
+        0, log.page.total,
+        "no query asked a node the registry lacks"
+    );
+    Ok(())
+}

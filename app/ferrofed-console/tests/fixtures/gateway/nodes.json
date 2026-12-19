@@ -1,5 +1,9 @@
 {
     "replica": "replica-1",
+    "organisations": [
+        { "organisation": "org-a", "times": { "p50_ms": 120, "p95_ms": 340 } },
+        { "organisation": "org-b", "times": { "p50_ms": 180, "p95_ms": 690 } }
+    ],
     "nodes": [
         {
             "node": "node-a",
