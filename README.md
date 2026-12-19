@@ -126,7 +126,7 @@ point.
 
 ### Operations
 
-- [The operator console](https://ferrofed.eu/docs/operate/operator-console.html): the dashboard of the nodes, services, open incidents and query figures, the query console, the query log and each query's record, the stored queries, with the other operator pages planned (#2436); [versioned configuration revisions](https://ferrofed.eu/docs/operate/configuration-revisions.html) on the admin listener
+- [The operator console](https://ferrofed.eu/docs/operate/operator-console.html): the dashboard of the nodes, services, open incidents and query figures, the query console, the query log and each query's record, the stored queries, the organisations and nodes with their answer times and a probe, with the other operator pages planned (#2436); [versioned configuration revisions](https://ferrofed.eu/docs/operate/configuration-revisions.html) on the admin listener
 - [Admitting a member](https://ferrofed.eu/docs/operate/admission.html) after a check, and a [conformance run](https://ferrofed.eu/docs/operate/conformance-run.html) to score a deployment
 - [Health probes](https://ferrofed.eu/docs/operate/health.html), [metrics](https://ferrofed.eu/docs/operate/metrics.html), [tracing](https://ferrofed.eu/docs/operate/tracing.html) and [overload protection](https://ferrofed.eu/docs/operate/overload.html)
 

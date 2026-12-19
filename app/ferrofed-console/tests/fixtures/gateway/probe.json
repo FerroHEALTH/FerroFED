@@ -1,0 +1,12 @@
+{
+    "replica": "replica-1",
+    "node": "node-c",
+    "endpoints": [
+        {
+            "endpoint": "node-c-pub",
+            "state": "up",
+            "status": 200,
+            "latency_ms": 640
+        }
+    ]
+}

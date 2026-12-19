@@ -65,6 +65,16 @@ what it draws.
   "Send again" repairs a member that lacks it, on the gateway's admin
   listener. A new version is saved with a `PUT` of its AQL, and sent to
   every member when the operator asks.
+- **Organisations and nodes.** The organisations list shows each
+  organisation by name with its nodes, its state and its slowest node's
+  median answer time; an empty federation shows the steps to a first
+  member. An organisation's page shows its answer times over the last 24
+  hours, its facts, and its nodes and endpoints. All nodes lists every node
+  worst first. A node's page says since when it has not answered, shows each
+  endpoint's state, last answer and answer times, and "Probe now" asks the
+  node through the gateway's admin listener and says what it showed. The
+  states and times are what the replica the console reads observed
+  ([Health](health.md#node-answer-times)).
 - **Preferences and Help.** Preferences keeps the operator's language,
   density, date format, time zone and whether single keys act as shortcuts,
   in a cookie of the browser. Help links this book and names the version of
@@ -73,9 +83,9 @@ what it draws.
 - **Not found.** A path the console does not serve answers `404` with its
   page.
 
-The other operator pages (organisations and nodes, services, integrity,
-consent, the audit trail, settings, trust and the topology)
-are planned on the tracker under #2436.
+The other operator pages (adding, editing and removing an organisation,
+services, integrity, consent, the audit trail, settings, trust and the
+topology) are planned on the tracker under #2436.
 
 ## The screens
 

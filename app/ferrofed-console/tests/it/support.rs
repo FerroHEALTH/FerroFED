@@ -30,6 +30,10 @@ pub(crate) const REFRESH: &str = "synthetic-operator-refresh-token";
 /// The session cookie of the console, `Secure` off on loopback.
 pub(crate) const SESSION_COOKIE: &str = "ferrofed_console_session";
 
+/// The cookie of Laravel's session, which carries a flashed outcome to the
+/// next page.
+pub(crate) const LARAVEL_SESSION_COOKIE: &str = "laravel_session";
+
 /// The invented `ehr_id` the incidents fixture names, which no page shows.
 pub(crate) const FIXTURE_EHR_ID: &str = "7d44b88c-4199-4bad-97dc-d78268e01398";
 
@@ -128,6 +132,7 @@ impl Console {
             ("GET", "/operator/deployment", "deployment.json"),
             ("GET", "/operator/stored-queries", "stored-queries.json"),
             ("GET", "/operator/queries", "queries.json"),
+            ("GET", "/operator/nodes", "nodes.json"),
             (
                 "GET",
                 &format!("/operator/queries/{FIXTURE_QUERY_ID}"),

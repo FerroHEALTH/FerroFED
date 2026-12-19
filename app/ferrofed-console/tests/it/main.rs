@@ -12,6 +12,8 @@
 #[cfg(test)]
 mod fixtures;
 #[cfg(test)]
+mod members;
+#[cfg(test)]
 mod overview;
 #[cfg(test)]
 mod preferences;
