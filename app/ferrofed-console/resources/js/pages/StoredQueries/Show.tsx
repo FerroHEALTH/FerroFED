@@ -197,7 +197,11 @@ export default function StoredQueriesShow({ name, detail, shown, copies, offers,
                             <CopyButton text={version.aql} label={s.copy} />
                         </CardHeader>
                         <CardContent className="flex flex-col gap-3">
-                            <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm whitespace-pre-wrap">
+                            <pre
+                                tabIndex={0}
+                                aria-label={fill(s.aqlOf, { version: version.version })}
+                                className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm whitespace-pre-wrap"
+                            >
                                 {version.aql}
                             </pre>
                             <p className="text-sm text-muted-foreground">
