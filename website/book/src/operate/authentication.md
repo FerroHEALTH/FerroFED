@@ -272,7 +272,7 @@ surface carries:
 |---|---|
 | `GET {base}/operator/incidents` | how many integrity incidents of each kind the gateway emitted since it started, and the last 20 of each kind |
 | `GET {base}/operator/creating-systems` | the `creating_system_id` routing table: each member's own `system_id`, each `[[creating_system]]` mapping, and each learned or withdrawn mapping |
-| `GET {base}/operator/stored-queries` | every stored-query version the gateway holds, with its AQL and whether it is read-only |
+| `GET {base}/operator/stored-queries` | every stored-query version the gateway holds, with its AQL and who holds it |
 | `GET {base}/operator/stored-queries/{name}` | every version of the one stored query whose qualified name is `{name}`, such as `org.example::patient_compositions`, lowest first; a `404` (`stored-query-unknown`) when the gateway holds none, and a `400` (`query-name-invalid`) for a name ITS-REST does not admit |
 | `GET {base}/operator/queries` | the federated queries this replica answered in the last 24 hours, newest first, and their figures |
 | `GET {base}/operator/queries/{query_id}` | one recorded query by the gateway's request id; a `404` (`not-found`) once the replica no longer keeps it |
@@ -297,11 +297,12 @@ and `items` holds at most `limit` of them from `offset`. Both query
 parameters are optional: `offset` defaults to `0` and `limit` to `100`, its
 most. A `limit` of `0` or over `100` is a `400` (`parameter-invalid`). A
 stored query is the ITS-REST `StoredQuery`, `name`, `type`, `version`,
-`saved` and `q`, with one member beside them, `read_only`. It is `true` when
-the gateway takes no `PUT` under that name: the name sits in the gateway's
-own namespace `eu.ferrofed.eehrxf`, or the registry reads the read-only
-definition files (`backend = "files"`). The embedded and PostgreSQL stores
-take new versions, so a deployment's own query there is `false`. The bodies are the types of `ferrofed_operator_api::operator`,
+`saved` and `q`, with one member beside them, `owner`, which says who holds
+it. It is `gateway` for a name in the gateway's own namespace
+`eu.ferrofed.eehrxf`, `file` when the registry reads the read-only definition
+files (`backend = "files"`), and `store` for a deployment's own query in the
+embedded or PostgreSQL store, the one owner that takes a new version by
+`PUT`. The bodies are the types of `ferrofed_operator_api::operator`,
 which the operator console reads as well, and the stored query is the
 `openehr-its` `StoredQuery`, so the gateway and the console share one
 definition of each.
@@ -319,7 +320,8 @@ answer's `status`, `result` and error `code`, `duration_ms` against
 `endpoint`, `node`, `organisation`, §11.1 `status`, `latency_ms` and
 `rows`. `summary` counts every query of the last 24 hours by `result` and
 by hour (`hourly`, 24 hours, the current one last), with the `median_ms`
-and `p95_ms` of the kept records. A replica keeps the records of the last
+and `p95_ms` of the kept records, and the runs of each stored query among
+them by qualified name (`stored`). A replica keeps the records of the last
 24 hours, at most 10,000 of them, and counts every query in the figures.
 
 A record keeps no patient identifier, no parameter value and no row

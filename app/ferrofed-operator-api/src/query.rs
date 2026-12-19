@@ -162,6 +162,9 @@ pub struct QuerySummary {
     pub p95_ms: Option<u64>,
     /// The queries per hour, 24 hours, oldest first, the current hour last.
     pub hourly: Vec<HourCount>,
+    /// The runs of each stored query among the recorded queries, by its
+    /// qualified name, every version counted together.
+    pub stored: BTreeMap<String, u64>,
 }
 
 /// Which records `GET {base}/operator/queries` lists.

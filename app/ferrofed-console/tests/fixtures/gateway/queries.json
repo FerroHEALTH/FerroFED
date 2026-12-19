@@ -301,6 +301,11 @@
                 "hour": "2026-12-18T08:00:00Z",
                 "queries": 16
             }
-        ]
+        ],
+        "stored": {
+            "eu.ferrofed.eehrxf::patient-summary-problems": 98,
+            "org.example::blood_pressure_latest": 412,
+            "org.example::medication_summary": 388
+        }
     }
 }

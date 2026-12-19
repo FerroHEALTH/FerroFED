@@ -22,6 +22,7 @@ use std::sync::{Mutex, PoisonError};
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
+use crate::console::Owner;
 use ferrofed_registry::creating_system::LearnedMap;
 use ferrofed_registry::id::{EhrId, NodeId};
 use ferrofed_registry::incident::{self, Incident, Kind, RECENT_PER_KIND};
@@ -396,22 +397,22 @@ pub struct DeploymentReport {
     pub replica: String,
 }
 
-/// One stored-query version as the operator surface lists it, with whether
-/// the gateway takes a write under its name.
+/// One stored-query version as the operator surface lists it, with who
+/// holds it, and so whether the gateway takes a write under its name.
 ///
 /// `Q` is the ITS-REST `StoredQuery` of `openehr-its`, flattened, so a
-/// reader of the plain ITS-REST shape reads `read_only` as one more member.
-// NOTE: no specification governs this: our own design; the flag spares a reader
+/// reader of the plain ITS-REST shape reads `owner` as one more member.
+// NOTE: no specification governs this: our own design; the owner spares a reader
 // a copy of the gateway's reserved-namespace and read-only-store rules.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StoredVersion<Q> {
     /// The version as ITS-REST names it.
     #[serde(flatten)]
     pub definition: Q,
-    /// Whether the gateway refuses a write under this name: it sits in the
-    /// gateway's reserved namespace, or the store refuses every insert, as
-    /// the read-only definition files do.
-    pub read_only: bool,
+    /// Who holds it: the store a `PUT` writes, the one holder that takes a
+    /// new version; the read-only definition files; or the gateway's
+    /// reserved namespace.
+    pub owner: Owner,
 }
 
 /// One page of a listing, with where it starts and how many there are in
@@ -575,15 +576,15 @@ mod tests {
     }
 
     #[test]
-    fn a_stored_version_adds_read_only_beside_the_definitions_own_members() {
+    fn a_stored_version_adds_its_owner_beside_the_definitions_own_members() {
         let listed = super::StoredVersion {
             definition: Definition {
                 name: "org.example::q".to_owned(),
             },
-            read_only: true,
+            owner: Owner::File,
         };
         let text = serde_json::to_string(&listed).expect("a body");
-        assert_eq!(r#"{"name":"org.example::q","read_only":true}"#, text);
+        assert_eq!(r#"{"name":"org.example::q","owner":"file"}"#, text);
         let read: super::StoredVersion<Definition> =
             serde_json::from_str(&text).expect("read back");
         assert_eq!(listed, read);

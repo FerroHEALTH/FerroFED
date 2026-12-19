@@ -11,6 +11,7 @@ use std::error::Error;
 use axum::body::Body;
 use ferrofed_eehrxf::patient_summary::Section;
 use ferrofed_eehrxf::reserved;
+use ferrofed_operator_api::console::Owner;
 use ferrofed_operator_api::operator::{Page, StoredVersion};
 use http::{Request, StatusCode, header};
 use openehr_its::rest::generated::definition::StoredQuery;
@@ -96,7 +97,7 @@ async fn holding_two_versions(dir: &std::path::Path) -> Result<axum::Router, Box
 }
 
 #[tokio::test]
-async fn the_listing_marks_the_gateways_own_versions_read_only_and_a_stored_one_writable()
+async fn the_listing_names_the_gateway_as_owner_of_its_own_versions_and_the_store_of_a_stored_one()
 -> TestResult {
     let dir = tempfile::tempdir()?;
     let app = holding_two_versions(dir.path()).await?;
@@ -116,14 +117,20 @@ async fn the_listing_marks_the_gateways_own_versions_read_only_and_a_stored_one_
         })
         .collect();
     assert_eq!(reserved::definitions()?.len(), own.len(), "{text}");
-    assert!(own.iter().all(|entry| entry.read_only), "{text}");
+    assert!(
+        own.iter().all(|entry| entry.owner == Owner::Gateway),
+        "{text}"
+    );
     let held: Vec<&Listed> = page
         .items
         .iter()
         .filter(|entry| entry.definition.name.to_string() == NAME)
         .collect();
     assert_eq!(2, held.len(), "{text}");
-    assert!(held.iter().all(|entry| !entry.read_only), "{text}");
+    assert!(
+        held.iter().all(|entry| entry.owner == Owner::Store),
+        "{text}"
+    );
     Ok(())
 }
 
@@ -144,21 +151,21 @@ async fn one_name_answers_its_versions_lowest_first_naming_the_replica() -> Test
         .map(ToOwned::to_owned);
     let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024).await?;
     let page: Page<Listed> = serde_json::from_slice(&bytes)?;
-    let versions: Vec<(String, String, bool)> = page
+    let versions: Vec<(String, String, Owner)> = page
         .items
         .iter()
         .map(|entry| {
             (
                 entry.definition.name.to_string(),
                 entry.definition.version.to_string(),
-                entry.read_only,
+                entry.owner,
             )
         })
         .collect();
     assert_eq!(
         vec![
-            (NAME.to_owned(), "1.0.0".to_owned(), false),
-            (NAME.to_owned(), "1.1.0".to_owned(), false)
+            (NAME.to_owned(), "1.0.0".to_owned(), Owner::Store),
+            (NAME.to_owned(), "1.1.0".to_owned(), Owner::Store)
         ],
         versions
     );
@@ -172,7 +179,7 @@ async fn one_name_answers_its_versions_lowest_first_naming_the_replica() -> Test
 }
 
 #[tokio::test]
-async fn one_of_the_gateways_own_names_answers_read_only() -> TestResult {
+async fn one_of_the_gateways_own_names_answers_the_gateway_as_owner() -> TestResult {
     let dir = tempfile::tempdir()?;
     let app = holding_two_versions(dir.path()).await?;
     let section = Section::ALL.first().ok_or("a section")?.name()?;
@@ -184,7 +191,10 @@ async fn one_of_the_gateways_own_names_answers_read_only() -> TestResult {
     assert_eq!(StatusCode::OK, status, "{text}");
     let page: Page<Listed> = serde_json::from_str(&text)?;
     assert_eq!(1, page.items.len(), "{text}");
-    assert!(page.items.iter().all(|entry| entry.read_only), "{text}");
+    assert!(
+        page.items.iter().all(|entry| entry.owner == Owner::Gateway),
+        "{text}"
+    );
     Ok(())
 }
 

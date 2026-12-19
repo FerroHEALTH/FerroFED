@@ -316,7 +316,7 @@ async fn held(state: &AppState, name: Option<QualifiedQueryName>) -> Result<Vec<
             held.iter()
                 .map(|definition| StoredVersion {
                     definition: crate::facade::stored::its_rest(definition),
-                    read_only: crate::stored::is_read_only(definition.name(), store_read_only),
+                    owner: crate::stored::owner(definition.name(), store_read_only),
                 })
                 .collect::<Vec<_>>()
         })
