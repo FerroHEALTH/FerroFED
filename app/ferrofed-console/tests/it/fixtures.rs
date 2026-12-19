@@ -6,8 +6,11 @@
 
 use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::operator::{DeploymentReport, IncidentReport, Page, StoredVersion};
+use ferrofed_operator_api::query::{QueryDetail, QueryLog};
+use openehr_federation::envelope;
 use openehr_federation::options::OptionsRoot;
 use openehr_its::rest::generated::definition::StoredQuery;
+use openehr_its::rest::generated::query::ResultSet;
 
 use crate::support::fixture;
 
@@ -25,6 +28,15 @@ fn every_gateway_fixture_reads_as_its_document() {
         &fixture("stored-queries.json").expect("a fixture"),
     )
     .expect("the stored-query page reads");
+    serde_json::from_str::<QueryLog>(&fixture("queries.json").expect("a fixture"))
+        .expect("the query log reads");
+    serde_json::from_str::<QueryDetail>(&fixture("query.json").expect("a fixture"))
+        .expect("the query record reads");
+    let answer: ResultSet = serde_json::from_str(&fixture("result-set.json").expect("a fixture"))
+        .expect("the answer reads");
+    let federation =
+        envelope::read(answer.meta.as_ref().expect("a meta")).expect("meta.federation reads");
+    envelope::aligned(&federation, answer.rows.len()).expect("each row has its endpoints");
 }
 
 #[test]

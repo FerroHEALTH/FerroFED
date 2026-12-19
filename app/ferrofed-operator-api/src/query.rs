@@ -45,6 +45,18 @@ impl QueryResult {
         Self::TimedOut,
         Self::Failed,
     ];
+
+    /// The result as the wire spells it, the value the `result` filter takes.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Complete => "complete",
+            Self::Partial => "partial",
+            Self::Refused => "refused",
+            Self::TimedOut => "timed-out",
+            Self::Failed => "failed",
+        }
+    }
 }
 
 /// The stored query a record ran, by its qualified name and version (§12.7).
@@ -250,6 +262,14 @@ pub struct QueryDetail {
 #[cfg(test)]
 mod tests {
     use super::{NodeAnswer, QueryFilter, QueryRecord, QueryResult, StoredRef};
+
+    #[test]
+    fn a_result_spells_itself_as_serde_does() {
+        for result in QueryResult::ALL {
+            let wire = serde_json::to_value(result).expect("a result serializes");
+            assert_eq!(Some(result.as_str()), wire.as_str(), "{result:?}");
+        }
+    }
 
     fn node(status: &str) -> NodeAnswer {
         NodeAnswer {

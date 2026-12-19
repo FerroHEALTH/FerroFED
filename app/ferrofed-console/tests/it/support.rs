@@ -33,6 +33,9 @@ pub(crate) const SESSION_COOKIE: &str = "ferrofed_console_session";
 /// The invented `ehr_id` the incidents fixture names, which no page shows.
 pub(crate) const FIXTURE_EHR_ID: &str = "7d44b88c-4199-4bad-97dc-d78268e01398";
 
+/// The id of the query `query.json` records, the newest of `queries.json`.
+pub(crate) const FIXTURE_QUERY_ID: &str = "0b7e5c1a-2f4d-4c8e-9a61-3d5f7e9b1c20";
+
 /// The gateway fixture `name`, as the stub gateway of the browser suite
 /// serves it too.
 pub(crate) fn fixture(name: &str) -> Result<String, Box<dyn Error>> {
@@ -105,6 +108,12 @@ impl Console {
             ("GET", "/operator/incidents", "incidents.json"),
             ("GET", "/operator/deployment", "deployment.json"),
             ("GET", "/operator/stored-queries", "stored-queries.json"),
+            ("GET", "/operator/queries", "queries.json"),
+            (
+                "GET",
+                &format!("/operator/queries/{FIXTURE_QUERY_ID}"),
+                "query.json",
+            ),
         ] {
             Mock::given(method(verb))
                 .and(path(at))

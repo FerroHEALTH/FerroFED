@@ -7,6 +7,7 @@ use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::operator::{
     DeploymentReport, IncidentReport, PageRequest, StoredVersion,
 };
+use ferrofed_operator_api::query::QueryListRequest;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use openehr_federation::options::OptionsRoot;
@@ -16,10 +17,18 @@ use crate::federation::Federation;
 use crate::gateway::Gateway;
 use crate::views::operator::Signed;
 use crate::views::overview::{Deployment, Incidents, Overview, Part};
+use crate::views::queries::Figures;
+
+/// The recent queries the Overview lists.
+const RECENT: u64 = 5;
 
 /// The Overview page.
 pub async fn show(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
-    let (description, dependencies, incidents, deployment, stored) = tokio::join!(
+    let recent = QueryListRequest {
+        limit: RECENT,
+        ..QueryListRequest::default()
+    };
+    let (description, dependencies, incidents, deployment, stored, queries) = tokio::join!(
         gateway.report::<OptionsRoot>(&token),
         gateway.report::<DependencyReport>(&token),
         gateway.report::<IncidentReport>(&token),
@@ -31,6 +40,7 @@ pub async fn show(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
                 limit: 1
             }
         ),
+        gateway.queries(&token, &recent),
     );
     let federation = description.and_then(|description| {
         dependencies.map(|dependencies| Federation::of(&description, &dependencies))
@@ -40,6 +50,7 @@ pub async fn show(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
         incidents: Part::of("incidents", incidents, |report| Incidents::of(&report)),
         deployment: Part::of("deployment", deployment, Deployment::from),
         stored_queries: Part::of("stored queries", stored, |page| page.total),
+        queries: Part::of("query record", queries, Figures::from),
     };
     inertia::render("Overview", props! { overview => overview })
 }

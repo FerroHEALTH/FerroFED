@@ -18,6 +18,8 @@ mod preferences;
 #[cfg(test)]
 mod privacy;
 #[cfg(test)]
+mod queries;
+#[cfg(test)]
 mod sign_in;
 #[cfg(test)]
 mod support;

@@ -8,12 +8,45 @@ import { capture } from './capture';
 /** The invented `ehr_id` the incidents fixture names, which no page shows. */
 const FIXTURE_EHR_ID = '7d44b88c-4199-4bad-97dc-d78268e01398';
 
+/** The query the detail fixture records. */
+const FIXTURE_QUERY_ID = '0b7e5c1a-2f4d-4c8e-9a61-3d5f7e9b1c20';
+
+/** The AQL the console screen runs. */
+const QUERY =
+    'SELECT c/context/start_time/value AS when FROM EHR e CONTAINS COMPOSITION c ORDER BY c/context/start_time/value DESC';
+
 test('the overview reads the gateway', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
     await expect(page.getByText('node-c', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Recent queries').first()).toBeVisible();
     await expect(page.getByText(FIXTURE_EHR_ID)).toHaveCount(0);
     await capture(page, 'overview');
+});
+
+test('the query log lists the recorded queries', async ({ page }) => {
+    await page.goto('/queries');
+    await expect(page.getByRole('heading', { level: 1, name: 'Query log' })).toBeVisible();
+    await expect(page.getByText('org.example::blood_pressure_latest').first()).toBeVisible();
+    await capture(page, 'query-log');
+});
+
+test('a query record shows each node', async ({ page }) => {
+    await page.goto(`/queries/${FIXTURE_QUERY_ID}`);
+    await expect(page.getByRole('heading', { level: 1, name: FIXTURE_QUERY_ID })).toBeVisible();
+    await expect(page.getByText('Answers by node').first()).toBeVisible();
+    await capture(page, 'query-detail');
+});
+
+test('the query console runs a query and shows each node', async ({ page }) => {
+    await page.goto('/queries/run');
+    await expect(page.getByRole('heading', { level: 1, name: 'Query console' })).toBeVisible();
+    await page.locator('#query-aql').fill(QUERY);
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Answer' })).toBeVisible();
+    await expect(page.getByText('node-c-pub').first()).toBeVisible();
+    expect(page.url()).not.toContain('SELECT');
+    await capture(page, 'query-console');
 });
 
 test('the preferences page', async ({ page }) => {
