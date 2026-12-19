@@ -106,10 +106,10 @@ async fn the_report_names_the_owner_of_every_member_and_stored_query() -> TestRe
     Ok(())
 }
 
-/// The console report and the operator listing read one rule, so a version
-/// the console names as the store's is the one the listing calls writable.
+/// The console report and the operator listing read one rule, so they name
+/// one owner for every held version.
 #[tokio::test]
-async fn the_console_owner_and_the_operator_read_only_flag_agree() -> TestResult {
+async fn the_console_owner_and_the_operator_owner_agree() -> TestResult {
     let dir = tempfile::tempdir()?;
     let store = toml::Value::String(dir.path().join("q.redb").display().to_string());
     let gateway = Gateway::start(&format!("\n[stored_queries]\npath = {store}\n"))?;
@@ -142,7 +142,7 @@ async fn the_console_owner_and_the_operator_read_only_flag_agree() -> TestResult
     let (status, text) = crate::support::call(client, request).await?;
     assert_eq!(StatusCode::OK, status, "{text}");
     let page: Page<StoredVersion<StoredQuery>> = serde_json::from_str(&text)?;
-    let flags: BTreeMap<(String, String), bool> = page
+    let listed: BTreeMap<(String, String), Owner> = page
         .items
         .into_iter()
         .map(|entry| {
@@ -151,23 +151,17 @@ async fn the_console_owner_and_the_operator_read_only_flag_agree() -> TestResult
                     entry.definition.name.to_string(),
                     entry.definition.version.to_string(),
                 ),
-                entry.read_only,
+                entry.owner,
             )
         })
         .collect();
 
     assert_eq!(
         owners.keys().collect::<Vec<_>>(),
-        flags.keys().collect::<Vec<_>>(),
+        listed.keys().collect::<Vec<_>>(),
         "both name every held version"
     );
-    for (version, owner) in &owners {
-        assert_eq!(
-            Some(&(*owner != Owner::Store)),
-            flags.get(version),
-            "{version:?} is {owner:?}"
-        );
-    }
+    assert_eq!(owners, listed, "one owner for every version");
     assert!(owners.values().any(|owner| *owner == Owner::Store));
     assert!(owners.values().any(|owner| *owner == Owner::Gateway));
     Ok(())

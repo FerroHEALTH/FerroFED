@@ -19,6 +19,7 @@ use std::sync::Arc;
 use axum::Router;
 use axum::body::Body;
 use ferrofed_eehrxf::reserved;
+use ferrofed_operator_api::console::Owner;
 use ferrofed_operator_api::operator::{Page, StoredVersion};
 use ferrofed_registry::definition::store::StoreError;
 use ferrofed_server::config::Config;
@@ -219,7 +220,7 @@ async fn options_on_a_read_only_definition_lists_no_put() -> TestResult {
 /// The operator surface marks a definition file read-only, in the listing
 /// and by its name, as the registry refuses every `PUT` over the files.
 #[tokio::test]
-async fn the_operator_surface_marks_a_definition_file_read_only() -> TestResult {
+async fn the_operator_surface_names_the_files_as_a_definition_files_owner() -> TestResult {
     let a = Server::start().await;
     let b = Server::start().await;
     let dir = tempfile::tempdir()?;
@@ -244,8 +245,13 @@ async fn the_operator_surface_marks_a_definition_file_read_only() -> TestResult 
             .iter()
             .find(|entry| entry.definition.name.to_string() == NAME)
             .ok_or("the definition file is listed")?;
-        assert!(file.read_only, "{path}: {text}");
-        assert!(page.items.iter().all(|entry| entry.read_only), "{path}");
+        assert_eq!(Owner::File, file.owner, "{path}: {text}");
+        assert!(
+            page.items
+                .iter()
+                .all(|entry| matches!(entry.owner, Owner::File | Owner::Gateway)),
+            "{path}"
+        );
     }
     Ok(())
 }

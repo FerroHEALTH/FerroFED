@@ -7,7 +7,8 @@
 //! The record holds the last [`WINDOW`] of queries and at most [`CAPACITY`]
 //! of them, dropping the oldest first; the hourly counts of the window are
 //! kept beside it, so a burst past the capacity still counts every query.
-//! The median and the 95th percentile are read from the records kept. Each
+//! The median, the 95th percentile and the runs of each stored query are
+//! read from the records kept. Each
 //! replica keeps its own record, and every answer names the replica. A
 //! record holds what [`ferrofed_operator_api::query`] admits and no patient
 //! identifier, parameter value or row (§5.4.1, N33). No specification
@@ -151,6 +152,15 @@ fn summary(held: &Held, now: Timestamp) -> QuerySummary {
         .map(|(_, record)| record.duration_ms)
         .collect();
     durations.sort_unstable();
+    let mut stored: BTreeMap<String, u64> = BTreeMap::new();
+    for ran in held
+        .records
+        .iter()
+        .filter_map(|(_, record)| record.stored.as_ref())
+    {
+        let runs = stored.entry(ran.name.clone()).or_default();
+        *runs = runs.saturating_add(1);
+    }
     QuerySummary {
         queries: held
             .hours
@@ -160,6 +170,7 @@ fn summary(held: &Held, now: Timestamp) -> QuerySummary {
         median_ms: percentile(&durations, 50),
         p95_ms: percentile(&durations, 95),
         hourly,
+        stored,
     }
 }
 
@@ -173,7 +184,7 @@ fn percentile(sorted: &[u64], percent: usize) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use ferrofed_operator_api::operator::PageRequest;
-    use ferrofed_operator_api::query::{QueryFilter, QueryRecord, QueryResult};
+    use ferrofed_operator_api::query::{QueryFilter, QueryRecord, QueryResult, StoredRef};
     use jiff::{SignedDuration, Timestamp};
 
     use super::{CAPACITY, QueryLog, percentile};
@@ -288,6 +299,33 @@ mod tests {
         let (page, summary) = log.listed(at(0), PageRequest::default(), &filter);
         assert_eq!(1, page.total);
         assert_eq!(2, summary.queries);
+    }
+
+    #[test]
+    fn the_summary_counts_the_runs_of_each_stored_query_by_name() {
+        let log = QueryLog::default();
+        for (id, version) in [
+            ("q-1", Some("1.0.0")),
+            ("q-2", Some("1.1.0")),
+            ("q-3", None),
+        ] {
+            let mut ran = record(id, QueryResult::Complete, 1);
+            ran.stored = version.map(|version| StoredRef {
+                name: "org.example::vitals".to_owned(),
+                version: version.to_owned(),
+            });
+            log.record(at(0), ran);
+        }
+        let (_, summary) = log.listed(at(0), PageRequest::default(), &QueryFilter::default());
+        assert_eq!(
+            vec![("org.example::vitals", 2)],
+            summary
+                .stored
+                .iter()
+                .map(|(name, runs)| (name.as_str(), *runs))
+                .collect::<Vec<_>>(),
+            "both versions count, the ad hoc query does not"
+        );
     }
 
     #[test]

@@ -182,13 +182,6 @@ pub fn owner(name: &QualifiedQueryName, store_read_only: bool) -> Owner {
     }
 }
 
-/// Whether the gateway refuses a write under `name`, by [`owner`]: every
-/// holder but the store is read-only.
-#[must_use]
-pub fn is_read_only(name: &QualifiedQueryName, store_read_only: bool) -> bool {
-    owner(name, store_read_only) != Owner::Store
-}
-
 /// No `[store]` is open for the `postgres` backend, which configuration
 /// refuses first.
 #[derive(Debug, thiserror::Error)]
@@ -233,10 +226,10 @@ mod tests {
     use ferrofed_operator_api::console::Owner;
     use ferrofed_registry::definition::query_name;
 
-    use super::{admit, is_read_only, owner};
+    use super::{admit, owner};
 
     #[test]
-    fn the_reserved_namespace_outranks_the_store_and_only_the_store_is_writable() {
+    fn the_reserved_namespace_outranks_the_read_only_files_and_the_store() {
         let reserved = query_name("eu.ferrofed.eehrxf::patient-summary-problems").unwrap();
         let own = query_name("org.example::compositions").unwrap();
         for (name, store_read_only, holder) in [
@@ -246,11 +239,6 @@ mod tests {
             (&own, false, Owner::Store),
         ] {
             assert_eq!(holder, owner(name, store_read_only), "{name}");
-            assert_eq!(
-                holder != Owner::Store,
-                is_read_only(name, store_read_only),
-                "{name}"
-            );
         }
     }
 
