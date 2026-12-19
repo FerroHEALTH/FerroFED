@@ -39,6 +39,7 @@ use url::Url;
 
 use crate::config::GatewaySettings;
 
+pub mod config;
 pub mod nodes;
 pub mod stored;
 
@@ -269,6 +270,9 @@ impl Gateway {
         }
         if let Some(search) = asked.search.as_deref().filter(|text| !text.is_empty()) {
             request.query("search", search);
+        }
+        if let Some(node) = asked.node.as_deref().filter(|node| !node.is_empty()) {
+            request.query("node", node);
         }
         self.send(request, token).await
     }

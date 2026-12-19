@@ -1,0 +1,75 @@
+{
+    "running": 3,
+    "head": 4,
+    "members": [
+        {
+            "node": "node-a",
+            "organisation": "org-a",
+            "system_id": "cdr-a.example.org",
+            "endpoints": ["node-a-pub"],
+            "owner": "file"
+        },
+        {
+            "node": "node-b",
+            "organisation": "org-b",
+            "system_id": "cdr-b.example.org",
+            "endpoints": ["node-b-pub"],
+            "owner": "console",
+            "state": "running",
+            "member": {
+                "organisation": { "id": "org-b", "name": "Example Clinic B" },
+                "node": { "id": "node-b", "system_id": "cdr-b.example.org", "product": "FerroEHR", "version": "0.9.0" },
+                "endpoints": [
+                    {
+                        "id": "node-b-pub",
+                        "url": "https://cdr-b.example.org/openehr/v1",
+                        "connection_type": "openehr-rest-query",
+                        "status": "active"
+                    }
+                ]
+            }
+        },
+        {
+            "node": "node-c",
+            "organisation": "org-b",
+            "system_id": "cdr-c.example.org",
+            "endpoints": ["node-c-pub"],
+            "owner": "console",
+            "state": "running",
+            "member": {
+                "organisation": { "id": "org-b", "name": "Example Clinic B" },
+                "node": { "id": "node-c", "system_id": "cdr-c.example.org" },
+                "endpoints": [
+                    {
+                        "id": "node-c-pub",
+                        "url": "https://cdr-c.example.org/openehr/v1",
+                        "connection_type": "openehr-rest-query",
+                        "status": "active"
+                    }
+                ]
+            }
+        },
+        {
+            "node": "node-d",
+            "organisation": "org-d",
+            "system_id": "cdr-d.example.org",
+            "endpoints": ["node-d-pub"],
+            "owner": "console",
+            "state": "pending",
+            "member": {
+                "organisation": { "id": "org-d", "name": "Example Practice D" },
+                "node": { "id": "node-d", "system_id": "cdr-d.example.org" },
+                "endpoints": [
+                    {
+                        "id": "node-d-pub",
+                        "url": "https://cdr-d.example.org/openehr/v1",
+                        "connection_type": "openehr-rest-query",
+                        "status": "active"
+                    }
+                ]
+            }
+        }
+    ],
+    "stored_query_registry": "writable",
+    "stored_queries": []
+}

@@ -7,6 +7,7 @@ import {
     AlertTitle,
     AppLink,
     Button,
+    buttonVariants,
     Card,
     CardContent,
     CardHeader,
@@ -14,6 +15,7 @@ import {
     DefinitionList,
     PageHeader,
     Spinner,
+    SwitchField,
     Table,
     TableBody,
     TableCell,
@@ -23,19 +25,28 @@ import {
     toast,
     useFormat,
 } from '@ferrohealth/ui';
-import { Head, router, setLayoutProps } from '@inertiajs/react';
-import { CircleAlertIcon } from 'lucide-react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { AnswerTimes, HealthBadge, LastAnswerCell, NotFound, TimesCell } from '@/components/MemberParts';
+import { AskNodeDialog } from '@/components/OrganisationChanges';
+import { useSavedToast } from '@/components/SavedToast';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { millis } from '@/lib/queries';
-import type { Failure, NodeRow, Part, Probed } from '@/types/view';
+import type { Failure, NodeRow, Ownership, Part, Probed, Saved } from '@/types/view';
 
 /** The node's props (`handlers::members::node`). */
-type Props = { id: string; node: Part<NodeRow | null>; probed: Probed | null; action: Failure | null };
+type Props = {
+    id: string;
+    node: Part<NodeRow | null>;
+    ownership: Part<Ownership>;
+    probed: Probed | null;
+    action: Failure | null;
+    saved: Saved | null;
+};
 
 /** What a probe showed, in the words of its toast. */
 function useProbedWords(probed: Probed | null): string | null {
@@ -93,9 +104,13 @@ function EndpointsTable({ node }: Readonly<{ node: NodeRow }>) {
 }
 
 /** One node: its state, its answer times, its facts, its endpoints and Probe now. */
-export default function NodesShow({ id, node, probed, action }: Readonly<Props>) {
+export default function NodesShow({ id, node, ownership, probed, action, saved }: Readonly<Props>) {
     const t = useConsoleMessages();
     const m = t.members;
+    const c = t.change;
+    useSavedToast(saved);
+    const held = ownership.state === 'read' ? ownership.value.nodes.find((owned) => owned.node === id) : undefined;
+    const [asking, setAsking] = useState<boolean | null>(null);
     const { number, moment } = useFormat();
     const [probing, setProbing] = useState(false);
     const words = useProbedWords(probed);
@@ -136,6 +151,11 @@ export default function NodesShow({ id, node, probed, action }: Readonly<Props>)
                         {probing ? <Spinner aria-hidden="true" /> : null}
                         {probing ? m.probing : m.probe}
                     </Button>
+                }
+                secondary={
+                    <Link href={`/queries?node=${row.id}`} className={buttonVariants({ variant: 'outline' })}>
+                        {c.affectedQueries}
+                    </Link>
                 }
             >
                 <HealthBadge health={row.health} />
@@ -192,11 +212,41 @@ export default function NodesShow({ id, node, probed, action }: Readonly<Props>)
                                         label: m.lastAnswer,
                                         value: <LastAnswerCell answer={row.lastAnswer} />,
                                     },
+                                    {
+                                        id: 'owner',
+                                        label: c.owner,
+                                        value: held ? c.owners[held.owner] : c.ownerUnknown,
+                                    },
                                 ]}
                             />
                         </CardContent>
                     </Card>
                 </div>
+                <Card>
+                    <CardContent className="flex flex-col gap-3">
+                        {held?.owner === 'console' ? (
+                            <SwitchField
+                                label={c.askNode}
+                                description={c.askNodeLine}
+                                name="ask-node"
+                                checked={!held.suspended}
+                                onChange={(checked) => setAsking(checked)}
+                            />
+                        ) : (
+                            <>
+                                <p className="font-medium">{c.askNode}</p>
+                                <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                                    <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                                    {ownership.state === 'failed'
+                                        ? c.ownershipFailed
+                                        : fill(c.readOnly, {
+                                              owner: (held ? c.owners[held.owner] : c.ownerUnknown).toLowerCase(),
+                                          })}
+                                </p>
+                            </>
+                        )}
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader>
                         <CardTitle>{m.endpoints}</CardTitle>
@@ -206,6 +256,14 @@ export default function NodesShow({ id, node, probed, action }: Readonly<Props>)
                     </CardContent>
                 </Card>
             </div>
+            {held?.owner === 'console' ? (
+                <AskNodeDialog
+                    open={asking !== null}
+                    onOpenChange={(open) => (open ? undefined : setAsking(null))}
+                    node={row.id}
+                    asked={asking ?? true}
+                />
+            ) : null}
         </>
     );
 }
