@@ -825,6 +825,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash scripts/checks/conflict-markers.sh
 
+      # ---- console-pins ------------------------------------------------
+      # FerroUI's agent kit holds every console's npm pins exact and its
+      # laravel-rust requirement to the version the vendored skills record
+      # (#2437; no specification governs the guard: our own design).
+      - name: console-pins / The guard's self-test
+        if: ${{ !cancelled() }}
+        run: bash .claude/hooks/console_pins_guard.sh --self-test
+      - name: console-pins
+        if: ${{ !cancelled() }}
+        run: bash .claude/hooks/console_pins_guard.sh --all
+
   # ---- Tier 2: the Rust lanes, gated on the workspace existing --------------
 
   # The one job that decides whether the cargo tier runs at all: it checks out
