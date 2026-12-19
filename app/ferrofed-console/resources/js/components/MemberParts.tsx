@@ -33,7 +33,7 @@ export function LastAnswerCell({ answer }: Readonly<{ answer: Answered | null }>
     const { number, moment } = useFormat();
     if (!answer) return <span className="text-muted-foreground">{m.never}</span>;
     return (
-        <span className="whitespace-nowrap tabular-nums">
+        <span className="tabular-nums">
             {fill(m.lastAnswerValue, { time: moment(answer.at), ms: millis(answer.latencyMs, number) })}
         </span>
     );

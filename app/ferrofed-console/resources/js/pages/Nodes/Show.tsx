@@ -96,7 +96,7 @@ function EndpointsTable({ node }: Readonly<{ node: NodeRow }>) {
 export default function NodesShow({ id, node, probed, action }: Readonly<Props>) {
     const t = useConsoleMessages();
     const m = t.members;
-    const { number, time } = useFormat();
+    const { number, moment } = useFormat();
     const [probing, setProbing] = useState(false);
     const words = useProbedWords(probed);
     useEffect(() => {
@@ -156,7 +156,7 @@ export default function NodesShow({ id, node, probed, action }: Readonly<Props>)
                     <Alert variant="destructive">
                         <CircleAlertIcon aria-hidden="true" />
                         <AlertTitle>
-                            {row.lastAnswer ? fill(m.down, { time: time(row.lastAnswer.at) }) : m.downNever}
+                            {row.lastAnswer ? fill(m.down, { time: moment(row.lastAnswer.at) }) : m.downNever}
                         </AlertTitle>
                         <AlertDescription>{m.downLine}</AlertDescription>
                     </Alert>
