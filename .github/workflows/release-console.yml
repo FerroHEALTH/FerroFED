@@ -13,10 +13,10 @@
 # (https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-and-reusable-workflows-to-achieve-slsa-v1-build-level-3).
 #
 # Two jobs. `binary` builds the musl server binary with cargo auditable on a
-# runner of each architecture and attests what it built; the binary draws
-# every page and serves FerroUI's stylesheet, themes and script modules from
-# the crate, so the image carries nothing else. `image` verifies both
-# binaries against this workflow's signer identity before it stages them, so
+# runner of each architecture with the pages' bundle (public/) and the root
+# view (resources/views/) it serves beside it, packs the three into one
+# tarball and attests it. `image` verifies both tarballs against this
+# workflow's signer identity before it stages them, so
 # the image provenance chains to attested inputs, then pushes the index, attests
 # the index and both platform manifests as OCI referrers, and verifies its own
 # output as a consumer would. The console ships as an image alone, so the
@@ -109,25 +109,44 @@ jobs:
         with:
           tool: cargo-auditable@0.7.5
 
+      # The pages' bundle: npm ci installs what package-lock.json locks, and the
+      # Vite build writes public/build/, which the binary serves beside its
+      # root view. --ignore-scripts: no install script runs in a release.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/ferrofed-console/.node-version
+          package-manager-cache: false
+      - name: Build the pages' bundle
+        working-directory: app/ferrofed-console
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+
       - name: Build the console server
         env:
           TARGET: ${{ matrix.target }}
         run: cargo auditable build --release --locked -p ferrofed-console --bin ferrofed-console --target "$TARGET"
 
-      - name: Stage the binary
+      # The tree the binary reads beside it (Laravel for Rust deployment.md):
+      # the bundle and the root view, packed with the binary as one tarball.
+      - name: Stage the binary with its bundle and root view
         env:
           TARGET: ${{ matrix.target }}
           ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          mkdir -p "out/linux_${ARCH}"
-          cp "target/${TARGET}/release/ferrofed-console" "out/linux_${ARCH}/ferrofed-console"
-          strip "out/linux_${ARCH}/ferrofed-console"
+          mkdir -p pkg/public pkg/resources out
+          cp "target/${TARGET}/release/ferrofed-console" pkg/ferrofed-console
+          strip pkg/ferrofed-console
+          cp -R app/ferrofed-console/public/. pkg/public/
+          cp -R app/ferrofed-console/resources/views pkg/resources/views
+          tar -C pkg -czf "out/ferrofed-console-linux_${ARCH}.tar.gz" ferrofed-console public resources
 
-      - name: Attest the binary's provenance
+      - name: Attest the tarball's provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: out/linux_${{ matrix.arch }}/ferrofed-console
+          subject-path: out/ferrofed-console-linux_${{ matrix.arch }}.tar.gz
 
       - name: Hand the binary to the image job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -175,12 +194,11 @@ jobs:
         run: |
           set -euo pipefail
           signer="${GITHUB_REPOSITORY}/.github/workflows/release-console.yml"
-          mkdir -p dist/console
           for arch in amd64 arm64; do
-            binary="inputs/linux_${arch}/ferrofed-console"
-            gh attestation verify "$binary" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
+            tarball="inputs/ferrofed-console-linux_${arch}.tar.gz"
+            gh attestation verify "$tarball" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer"
             mkdir -p "dist/console/linux_${arch}"
-            cp "$binary" "dist/console/linux_${arch}/ferrofed-console"
+            tar -C "dist/console/linux_${arch}" -xzf "$tarball" ferrofed-console public resources
             chmod 0555 "dist/console/linux_${arch}/ferrofed-console"
           done
 
@@ -288,6 +306,17 @@ jobs:
             -o "spdx-json=ferrofed-console-${VERSION}-image-amd64.spdx.json"
           syft scan "registry:${IMAGE}@${ARM64}" --platform linux/arm64 \
             -o "spdx-json=ferrofed-console-${VERSION}-image-arm64.spdx.json"
+          # The pages' bundle carries the npm packages package-lock.json locks,
+          # which no file in the image names, so they join each SBOM from the lock.
+          syft scan "file:app/ferrofed-console/package-lock.json" -o "spdx-json=npm.spdx.json"
+          for f in "ferrofed-console-${VERSION}-image-amd64.spdx.json" "ferrofed-console-${VERSION}-image-arm64.spdx.json"; do
+            jq -s '.[0] as $b | .[0].packages = ($b.packages + .[1].packages) | .[0]' "$f" npm.spdx.json > merged.spdx.json
+            mv merged.spdx.json "$f"
+            if ! jq -e '[.packages[].externalRefs[]? | select(.referenceLocator | startswith("pkg:npm/"))] | length > 0' "$f" > /dev/null; then
+              echo "::error::${f} carries no pkg:npm purl for the pages' bundle" >&2
+              exit 1
+            fi
+          done
           # A `pkg:cargo/` purl comes only from the `.dep-v0` section
           # cargo-auditable wrote into the binary.
           for f in "ferrofed-console-${VERSION}-image-amd64.spdx.json" "ferrofed-console-${VERSION}-image-arm64.spdx.json"; do

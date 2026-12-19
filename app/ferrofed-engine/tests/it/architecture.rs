@@ -339,9 +339,9 @@ fn the_operator_console_reaches_the_gateway_over_http_alone() -> Result<(), Box<
     Ok(())
 }
 
-/// The crates of a page drawn in the browser, which the operator console
-/// links no more: every page is one document its server draws with FerroUI
-/// 0.6, and FerroUI's script modules are files the console serves (#1457).
+/// The crates that compile Rust for the browser, which the operator console
+/// links none of: its server is Laravel for Rust, and every page is a React
+/// page on `@ferrohealth/ui` that Vite builds (#2438).
 const BROWSER_RENDERING: &[&str] = &[
     "leptos",
     "leptos_axum",
@@ -360,11 +360,11 @@ const BROWSER_RENDERING: &[&str] = &[
     clippy::panic_in_result_fn,
     reason = "a test asserts, and returns its setup errors"
 )]
-fn the_operator_console_draws_every_page_on_its_server() -> Result<(), Box<dyn Error>> {
+fn the_operator_console_compiles_no_rust_for_the_browser() -> Result<(), Box<dyn Error>> {
     let reached = closure(CONSOLE)?;
     assert!(
-        reached.contains("ferrohealth-ui"),
-        "cargo tree for {CONSOLE} did not list FerroUI, so its output was not read"
+        reached.contains("laravel-rust"),
+        "cargo tree for {CONSOLE} did not list Laravel for Rust, so its output was not read"
     );
     let breaches: Vec<&str> = BROWSER_RENDERING
         .iter()
@@ -373,7 +373,7 @@ fn the_operator_console_draws_every_page_on_its_server() -> Result<(), Box<dyn E
         .collect();
     assert!(
         breaches.is_empty(),
-        "the operator console links a crate that draws a page in the browser, which FerroUI 0.6 has no place for (#1457): {breaches:?}"
+        "the operator console links a crate that compiles Rust for the browser, where its pages are React (#2438): {breaches:?}"
     );
     Ok(())
 }

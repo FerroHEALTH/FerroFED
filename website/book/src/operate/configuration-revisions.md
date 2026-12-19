@@ -139,8 +139,7 @@ whose parser message is never echoed, and `404 revision-unknown`
 
 ## The running configuration
 
-`GET /admin/config/running` answers the deployment-wide settings the
-console's configuration tabs show, under `off` as well as `managed`. It is a
+`GET /admin/config/running` answers the deployment-wide settings, under `off` as well as `managed`. It is a
 read, admitted for `auth.product_scope` like the other reads. Each setting
 carries:
 
@@ -190,19 +189,6 @@ names:
 | `console` | a member a revision holds under `[[registry.members]]` | the console, through a revision |
 | `gateway` | a stored query of the reserved namespace `eu.ferrofed.eehrxf` | nobody |
 | `store` | a stored-query version in the stored-query store | nobody: a held version is immutable (§12.7, N44) |
-
-The console's Members tab lists each member with its owner and state, and a
-console member is added on a form of its own
-([the console's screens](operator-console.md#configuration-page) show every
-tab).
-
-![The Members tab of the configuration page: node-a read-only from the file and node-b a console member saved and not applied, under the card that shows what the saved revision 2 changes.](img/console/configuration-members.png)
-
-[The Members tab in the dark theme](img/console/configuration-members-dark.png)
-
-![The member form: the organisation, the node with its system_id and CDR product, one Query API endpoint row, the buttons that add a Query API or a FHIR endpoint, a reason, and Save as revision 3.](img/console/configuration-member-form.png)
-
-[The member form in the dark theme](img/console/configuration-member-form-dark.png)
 
 A member is owned whole. A console member is held in the revisions as one
 `[[registry.members]]` entry and joined to the registry document's members,
@@ -254,16 +240,8 @@ refused beside the file's configuration, as when the file drops the
 registry document they join, the file's revision is recorded without them,
 the refusal is logged by key, and the revision before it still holds them.
 
-The operator console's Configuration page shows all of this through the
-first replica it is configured with: the running and the newest revision
-with the newest one's changes, the members and stored queries with their
-owners, and the history, in tabs of their own. A console member is saved or
-removed, the newest revision applied, the running one rolled back, and a
-stored-query version stored, each removal, apply, roll back and store
-confirmed in a step of its own
-([The operator console](operator-console.md#configuration)). Its member
-form writes the `openehr-rest-query` and `hl7-fhir-rest` endpoints, each a
-row of its own fields.
+The operator console's settings and revisions pages are planned (#2451);
+until they are built, the admin routes above read and change the revisions.
 
 ## Credentials and binding sections
 
@@ -279,10 +257,6 @@ as a member is:
 | the Dutch Generic Functions, the NVI localizer and the Mitz pre-filter | `[nl_gf]` | `identity-services`, `localization`, `consent` |
 | the localization failure policy | `[federation.localization]` | `localization` |
 | consent disclosure | `[federation.consent]` | `consent` |
-
-![The Credentials and bindings tab: the console's credentials of node-a-pub, running, with its password set and read from a file, never shown by value.](img/console/configuration-credentials.png)
-
-[The Credentials and bindings tab in the dark theme](img/console/configuration-credentials-dark.png)
 
 The binding sections a build lacks, by its `binding-ihe` and `binding-nl`
 features, are not offered. A resource the configuration file sets is the
@@ -434,10 +408,6 @@ configuration moves between the console and version control.
 | `GET /admin/config/revisions/{id}/export` | the revision as TOML, `Content-Type: application/toml`, as the attachment `ferrofed-revision-{id}.toml` with `Cache-Control: no-store` |
 | `POST /admin/config/import?base=<newest>&reason=<text>` | saves the TOML body as a revision on `base`, `201` with `{"revision": …, "diff": …}`: the revision, and each key it changes against the running revision, as the diff route writes them |
 
-![The Import and export tab: the download of the running configuration as TOML, and the form that imports TOML with a reason as a dry-run revision.](img/console/configuration-import-export.png)
-
-[The Import and export tab in the dark theme](img/console/configuration-import-export-dark.png)
-
 The export is the revision's TOML text under a comment header that names
 the revision, who made it, when, and where it came from. It holds the whole
 configuration a revision holds, the console's members, credentials and
@@ -469,13 +439,6 @@ Each import is recorded under `ferrofed::security` as
 revision imports as the same configuration: its revision holds the same
 TOML, and its diff against the revision exported is empty.
 
-On the Configuration page each revision of the history offers its download
-(Export revision N as TOML), which the console's server reads from the
-first replica with your access token and answers as an attachment. The
-form Import a configuration as TOML takes the TOML pasted into it, saves it
-as a dry-run revision, and shows what it changes; apply it with the form
-Apply revision.
-
 ### File-first and console-first
 
 Two ways of working use the same revisions:
@@ -483,11 +446,10 @@ Two ways of working use the same revisions:
 - **File-first:** the configuration lives in version control and reaches
   the gateway as its file. Each `SIGHUP` reload or start records the file
   as a revision by the file, and its credentials and binding sections are
-  the file's, read-only in the console. Use the console to read the history
-  and the diffs, and to roll back.
+  the file's. Read the history and the diffs, and roll back, through the
+  admin routes.
 - **Console-first:** the file holds the bootstrap core and little else, and
-  operators change the configuration on the Configuration page or the admin
-  routes. Export a revision to keep it in version control or review it as a
+  operators change the configuration through the admin routes. Export a revision to keep it in version control or review it as a
   pull request.
 
 To move from console-first to file-first, export the running revision,

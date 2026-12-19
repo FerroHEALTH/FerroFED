@@ -19,9 +19,8 @@ asks of an EHR system: a record "on every access event or group of events"
 
 A definition request (a template, a stored-query definition) reaches no
 patient data, so it is not recorded. The operator console reaches the
-gateway through the same ITS-REST surface, with the operator's own access
-token, so a query run from the console is recorded with the operator as
-the caller.
+gateway with the operator's own access token, so an access it makes is
+recorded with the operator as the caller.
 
 ## What a record names
 

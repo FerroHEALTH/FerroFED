@@ -1,0 +1,17 @@
+{
+    "counts": { "EhrIdCollision": 1, "UnregisteredCreatingSystem": 0 },
+    "recent": [
+        {
+            "kind": "EhrIdCollision",
+            "at": "2026-12-18T09:12:00Z",
+            "description": "an ehr_id answered by two nodes",
+            "creating_system_id": null,
+            "ehr_id": "7d44b88c-4199-4bad-97dc-d78268e01398",
+            "detection": "index",
+            "endpoints": ["node-a-pub", "node-b-pub"],
+            "nodes": ["node-a", "node-b"]
+        }
+    ],
+    "cleared": [],
+    "replica": "replica-1"
+}

@@ -5,9 +5,8 @@
 //! services directory
 //! offline against stub nodes and the IHE clients, the operator console
 //! against a running gateway, the vendored MyHealth@EU, eHDSI and Xt-EHR
-//! material the architecture cites, the unreachable base, the container harness
-//! behind the `FERROFED_E2E` gate, and the operator console's browser
-//! journeys behind the `FERROFED_JOURNEYS` gate.
+//! material the architecture cites, the unreachable base, and the container harness
+//! behind the `FERROFED_E2E` gate.
 #![cfg_attr(
     target_os = "macos",
     allow(
@@ -19,7 +18,6 @@
 mod console;
 mod crossref;
 mod e2e;
-mod journeys;
 mod keycloak_recipe;
 mod mcsd;
 mod myhealth_eu;

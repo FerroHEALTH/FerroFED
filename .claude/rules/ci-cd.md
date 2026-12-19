@@ -216,10 +216,9 @@ gated JUnit report and the node profile findings; the `e2e (differential)`
 job, which runs the differential run on a runner of its own after building
 the reference implementation's image in a step of its own, and uploads the
 differential report;
-the `journeys (browser)` job, which sets `FERROFED_JOURNEYS=1` and runs the
-testkit's browser journeys in headless Chrome at the pinned Chrome for
-Testing release, with FerroUI's modules loaded and refused (`console-ui.md`
-§4);
+the `console` job, which runs the console's Node lane and its Playwright
+screens against stubs and uploads the `console-screens` artifact
+(`console-ui.md`);
 the `fhir-validator (EEHRxF documents)` job, which runs HL7's FHIR Validator,
 pinned by version and SHA-256, offline over every patient summary document
 the `test` job's suites write under `FERROFED_EMIT_DIR`, against the vendored

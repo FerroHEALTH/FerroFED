@@ -36,11 +36,11 @@ has run on every change since the workspace landed.
 | `release.yml` | a pushed `v*` tag, dispatch at a tag | the release lane: tag checked against the declared version, changelog section as the notes, draft then publish, with a tag whose tree has no root `Cargo.toml` refused at `plan` (`docs/release.md`) |
 | `release-build.yml` | called by `release.yml`, once per target | the SLSA Build Level 3 binary lane: `cargo auditable` build, CycloneDX and syft SBOMs, provenance and SBOM attestations, every asset attached to the draft (`docs/release.md` § The build legs) |
 | `release-image.yml` | called by `release.yml` | the container from the attested musl binaries, pushed to `ghcr.io/ferrohealth/ferrofed` by digest with provenance and SBOM attestations as OCI referrers, verified as a consumer would |
-| `release-console.yml` | called by `release.yml` | the operator console image: the musl `ferrofed-console` binaries built with `cargo auditable`, each attested, verified, and packed into `ghcr.io/ferrohealth/ferrofed-console` with the same provenance and SBOM attestations as the gateway image (`docs/release.md` § The build legs) |
+| `release-console.yml` | called by `release.yml` | the operator console image: the musl `ferrofed-console` binaries built with `cargo auditable`, each packed with the pages' bundle and root view, attested, verified, and packed into `ghcr.io/ferrohealth/ferrofed-console` with the same provenance and SBOM attestations as the gateway image (`docs/release.md` § The build legs) |
 | `scan-and-tag.yml` | called by `release.yml` | the image gate: both pushed digests scanned on both platforms for HIGH and CRITICAL findings that have a fix (`trivy.yaml`), then the `<version>`, `<major>.<minor>` and `latest` tags applied to the digests that passed |
 | `image-scan.yml` | Mondays, dispatch | the published `latest` images, both platforms, scanned with `trivy.yaml` and every OpenVEX document under `security/vex/`, one issue when one carries a finding |
 | `publish-crates.yml` | a pushed `v*` tag, dispatch | the crates.io lane behind the workspace `publish` switch: the publishable set from `cargo metadata`, packaged, then uploaded in dependency order through Trusted Publishing; a successful no-op while the switch is `false` (`docs/release.md` § The crates.io lane) |
-| `ratchet-tighten.yml` | daily, dispatch, on `main` only | runs the `--update` of the duplication, file-length and stray-literal guards and, when a count fell, opens one pull request holding only their ratchet files, or moves its open one; a rise fails the lane and nothing fell does nothing (#1467, #1463) |
+| `ratchet-tighten.yml` | daily, dispatch, on `main` only | runs the `--update` of the duplication, file-length and forwarder guards and, when a count fell, opens one pull request holding only their ratchet files, or moves its open one; a rise fails the lane and nothing fell does nothing (#1467, #1463) |
 | `fuzz.yml` | Wednesdays, dispatch, and pull requests touching `crates/openehr-federation`, `app/ferrofed-server`, `fuzz/` or `scripts/fuzz/` | the four `cargo fuzz` targets over the untrusted inputs, time-boxed and advisory, after a check that the generated seeds are current (§The fuzz lane) |
 
 Dependabot (`.github/dependabot.yml`) is the seventeenth piece and is described
@@ -91,7 +91,7 @@ which delayed every Rust job behind them.
 | `record-issues` | `scripts/checks/record-issues.sh --self-test`, then `scripts/checks/record-issues.sh`: a row of `conformance/annex-ii.tsv`, `conformance/chapter-iii.tsv`, `conformance/cra-technical-documentation.tsv` or `conformance/technical-documentation.tsv` that is not met, documented or not-applicable names at least one open issue; it reads each issue's state from GitHub with the job's token (`issues: read`), and its self-test runs against a stub `gh` |
 | `myhealth-eu` | `scripts/checks/myhealth-eu.sh --self-test`, then `scripts/checks/myhealth-eu.sh`: every requirement id of the MyHealth@EU Requirements Catalogue v10.0.0 and its exception handling has one row in `conformance/myhealth-eu.tsv` under its own section number, with a known status, a conclusion of at most 300 characters with no quotation mark, requirement verb or catalogue term, and evidence files with each named heading, test or decision; the badge file, the README block and the book page block equal what `scripts/conformance/myhealth-eu.sh` renders; and no file of the tree is a copy of the catalogue or named as one |
 | `economic-operators` | `scripts/checks/economic-operators.sh --self-test`, then `scripts/checks/economic-operators.sh`: the public copy of the register of economic operators, `docs/registers/economic-operators.tsv` (Regulation (EU) 2025/327 Art 35, Regulation (EU) 2024/2847 Art 23), has the documented column row and no entry, because the rows are kept outside the public repository. The self-test proves each refusal of the row format and of the retention check the owner runs over the private register with `--register FILE`: no row an earlier commit held is removed before its `keep_until` has passed, or changed except by filling that column |
-| `e2e-placement` | `scripts/checks/e2e-placement.sh --self-test`, then `scripts/checks/e2e-placement.sh`: every Rust file that checks the `FERROFED_E2E` gate sits in an `e2e` module of its crate's test binary, and the `e2e (containers)` job still sets the gate, selects `test(/^e2e::/)` across the workspace, runs on every change with a workspace (no path filter on the triggers, no job condition beyond `detect`'s) and is one of the jobs `conclusion` needs; every Rust file that checks the `FERROFED_JOURNEYS` gate sits in the testkit's `journeys` module, and the `journeys (browser)` job still sets that gate and selects `test(/^journeys::/)` in the testkit |
+| `e2e-placement` | `scripts/checks/e2e-placement.sh --self-test`, then `scripts/checks/e2e-placement.sh`: every Rust file that checks the `FERROFED_E2E` gate sits in an `e2e` module of its crate's test binary, and the `e2e (containers)` job still sets the gate, selects `test(/^e2e::/)` across the workspace, runs on every change with a workspace (no path filter on the triggers, no job condition beyond `detect`'s) and is one of the jobs `conclusion` needs |
 | `usage-report-off` | `scripts/checks/usage-report-off.sh --self-test`, then `scripts/checks/usage-report-off.sh`: every shell script and workflow that starts the gateway with `serve` (the binary, a `docker run` of the image, the production guide's `gateway_run`, `docker compose up`) carries `FERROFED__USAGE_REPORT__ENABLED=false`, a `docker run` on its own command line, and every Rust test that starts the binary with `serve` sets it on that `Command`, so no CI run counts as an installation of the usage report (#1122) |
 | `shared-crates` | `scripts/checks/shared-crates.sh --self-test`, then `scripts/checks/shared-crates.sh`: the root `Cargo.toml` pins every FerroSYS crate the gateway runs on exactly, and no hand-written source under `app/`, `crates/` or `tools/` defines again what one provides (a secret type over a `SecretString` or a key-or-file reader, the health indicator trait or the lifecycle, the usage report section, reporter, state directory or envelope, a certificate verifier that pins a listener's certificate, a readiness check or the readiness path), so a local copy cannot come back (#1397, #1448) |
 | `aql-splice` | `scripts/checks/aql-splice.sh --self-test`, then `scripts/checks/aql-splice.sh`: no Rust file under `app/`, `crates/` or `tools/` outside a `tests/` or `fixtures/` directory and outside `#[cfg(test)]` builds AQL text by splicing, that is a string literal holding `SELECT` before `FROM`, `FROM EHR`, `CONTAINS`, an `ENDPOINT` or `ORGANISATION` directive, or an AQL path compared with a quoted placeholder, as an argument of `format!`, `format_args!`, `concat!`, `write!`, `writeln!`, `push_str`, `insert_str`, `replace` or `replacen`, or as an operand of `+`; a query is a fixed template parsed by `openehr-query`, its values bound into the syntax tree or sent as ITS-REST `query_parameters`, and printed by `printer::to_aql` |
@@ -300,30 +300,19 @@ The `test` job and these legs build their tests first, then run them with
 writes never wait on the runner's disk: a disk stall of 3.7 s on the runner
 once timed out a localization (#2237).
 
-`console (server-drawn)` holds the operator console, `app/ferrofed-console`,
-to the shape FerroUI 0.6 sets (#1457): every page is one document its server
-draws, with no Leptos and no WebAssembly. The workspace lanes build, lint and
-test it; this job builds the release binary the image carries, runs the
-tests that every page answers whole under the strict
-Content-Security-Policy (`script-src 'self'; style-src 'self'`, no nonce),
-and runs the architecture tests that the console links no part of the
-gateway, no Leptos crate and no WebAssembly glue. The console has no Cargo
-feature, so the workspace `--all-features` lanes build it like any other
-member and `features (cargo-hack)` has nothing to add for it.
-
-`journeys (browser)` drives the console in a browser (#608). It installs
-Chrome and chromedriver at the Chrome for Testing release `docs/VERSIONS.md`
-pins through `browser-actions/setup-chrome`,
-names the chromedriver each journey starts on a port of its own, and runs
-the testkit's `journeys` module at the profile's full parallelism with
-`FERROFED_JOURNEYS=1`: sign-in at a test OpenID Provider, each operator view
-with its pagers, a query run that shows every node's status and completeness,
-a refused query, every page with FerroUI's modules refused, every page at
-320 CSS px, and sign-out, each against a running gateway over stub nodes and
-failing on any error the browser logs. Without the gate a journey returns
-at once, so the `test` and `e2e (containers)` jobs need no browser, and the
-`e2e-placement` guard keeps every gated journey where this job's filter
-selects it.
+`console` holds the operator console, `app/ferrofed-console` (#2438), a
+Laravel for Rust app with React pages on `@ferrohealth/ui`. It runs the
+Node lane in the console's directory (Vite Plus lint and format, the type
+check, the unit tests, the bundle build and `npm audit` of the shipped
+dependencies), builds the console, and runs the Playwright screens: each
+page against the console binary over the stub gateway of
+`tests/e2e/gateway.ts` and the test OpenID Provider of
+`tests/e2e/provider.ts`, captured on a desktop, in the dark theme and on a
+phone, and held to WCAG 2.2 AA by axe. It uploads the captures as the
+`console-screens` artifact, which `scripts/site/console-screens.sh` copies
+into the book and the README. The workspace lanes build, lint and test the
+console's Rust like any other member; it has no Cargo feature, so
+`features (cargo-hack)` has nothing to add for it.
 
 `crate-version-guard` runs on pull requests only and fails a change that
 alters a `crates/*` member's packaged content without moving its version,
@@ -354,8 +343,8 @@ the fragments into the version's section (`docs/release.md`).
 `scripts/checks/` that needs no built input passes on a clean branch
 (#1151). With no arguments, `changelog-guard.sh`
 compares `origin/main` with `HEAD` and passes a branch with no commit of its
-own, `crate-version-guard.sh` compares `origin/main` with the working tree,
-and `stray-literals.sh` reads `app/ferrofed-console/src`, as CI does. Some
+own, `crate-version-guard.sh` compares `origin/main` with the working tree, as
+CI does. Some
 guards need an input first, and each one says which when it is missing:
 `kubernetes-example.sh` and `upgrade-notes.sh` need a built `ferrofed`
 binary, `release-compose.sh` needs Docker, and `fhir-validator.sh` needs the
@@ -553,7 +542,7 @@ break a test binary together, and clippy and the feature lints run there for
 the same reason (owner decision 2026-12-09, #2366, after two pull requests
 that each passed clippy put a lint failure on FerroEHR's `main`). The binding
 tests, e2e, the conformance report, the FHIR Validator, release-compose,
-rustdoc, msrv, the console build, the journeys, the publish dry run and the performance gate
+rustdoc, msrv, the console and its screens, the publish dry run and the performance gate
 are skipped at job level, so they start no runner, and run on the pull
 request and on every push to `main`. `conclusion` keeps its name and reads
 a skipped lane as a pass, so it judges the merge group on the light set and

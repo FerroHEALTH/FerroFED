@@ -85,8 +85,7 @@ These are the ones to know before you deploy FerroFED; the
   ([Regulatory status](regulatory-status.md#what-is-built-and-what-is-planned)).
 - **The access records are kept by your Audit Record Repository.** Every
   federated query, stored-query execution, routed read and routed write
-  that reaches a node, a query from the operator console included, is
-  recorded with the verified caller and the patient, and an access whose
+  that reaches a node is recorded with the verified caller and the patient, and an access whose
   record cannot be stored is refused `503 access-unrecorded`, a write
   before any member is asked
   ([The access log](../operate/access-log.md)). The gateway keeps

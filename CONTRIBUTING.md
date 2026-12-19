@@ -75,28 +75,22 @@ A test that checks the gate lives in the `e2e` module of its crate's test
 binary (`tests/it/e2e.rs` or `tests/it/e2e/`), the one place that filter
 selects; `scripts/checks/e2e-placement.sh` refuses it anywhere else.
 
-The operator console's browser journeys need Chrome for Testing with its
-chromedriver at the release CI pins; the console itself builds with
-`cargo build` and needs nothing else. Run `journey-tools.sh` once to install
-both into `target/journey-tools`, where the journeys look first, then run the
-journeys behind their own gate, as the `journeys (browser)` job runs them:
+The operator console, `app/ferrofed-console`, is a Laravel for Rust app
+with React pages; it needs Node.js at the version its `.node-version`
+names. Its Rust suite runs with the workspace's, and its Node lane runs in
+the console's own directory:
 
 ```
-scripts/release/journey-tools.sh target/journey-tools
-FERROFED_JOURNEYS=1 cargo nextest run --locked -p ferrofed-testkit \
-  -E 'test(/^journeys::/)'
+cd app/ferrofed-console
+npm ci --ignore-scripts
+npm run check && npm run types:check && npm test && npm run build
 ```
 
-`journey-tools.sh` takes each download from the Chrome for Testing API and
-checks it against its pinned SHA-256 (Linux x86-64 and macOS arm64). Each
-journey starts that chromedriver on a port the system picks and stops it,
-with the Chrome it launched, when its browser closes, so the journeys run in
-parallel and share no driver. `FERROFED_CHROMEDRIVER` names another
-chromedriver, and without either the journeys use the one on `PATH`.
-
-`FERROFED_WEBDRIVER` names a running WebDriver endpoint every journey shares
-instead, and `FERROFED_CHROME` another Chrome binary. A journey lives in the
-testkit's `tests/it/journeys/`, where the guard above keeps it.
+The Playwright screens (`npm run test:e2e`) start a browser, the console
+and two stubs, so they run in the `console` job of CI and nowhere else on a
+shared machine. Their captures are the `console-screens` artifact, and
+`scripts/site/console-screens.sh <run-id>` copies them into the book and the
+README.
 
 Every cargo invocation uses `--locked`, and `Cargo.lock` is committed.
 

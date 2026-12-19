@@ -74,11 +74,10 @@
 #                          tonic row
 #                          matches the root
 #                          Cargo.toml [workspace.dependencies] requirement.
-#  14. console toolchain    the FerroUI row against the root Cargo.toml
-#                          requirement, the
-#                          thirtyfour row against the root Cargo.toml and the
-#                          Chrome for Testing row against the chrome-version
-#                          ci.yml installs.
+#  14. console toolchain   the Laravel for Rust row against the root
+#                          Cargo.toml requirement, the FerroUI and Playwright
+#                          rows against the console's package.json and the
+#                          Node.js row against its .node-version.
 #  15. support periods     every `## [x.y.z]` release of CHANGELOG.md, a
 #                          pre-release aside, has one row in the SECURITY.md
 #                          support table, with its release date and the end
@@ -1384,80 +1383,48 @@ crate_rows "$matrix" Cargo.toml eehrxf fhirconnect openehr-mapping-core \
 # Each move of the interoperability component is reviewed in the risk file.
 reviewed "$matrix" website/book/src/evaluate/clinical-safety.md eehrxf
 
-echo "== console toolchain ($matrix <-> Cargo.toml, ci.yml)"
-# FerroUI is pinned exactly, so the root Cargo.toml is held to its row; About
-# reads the version from the crate itself (#1471).
-want="$(pin_of "ferrohealth-ui (FerroUI)" "$matrix")"
+echo "== console toolchain ($matrix <-> Cargo.toml, app/ferrofed-console)"
+# Laravel for Rust is pinned exactly in the root Cargo.toml, and FerroUI,
+# Node.js and Playwright in the console's own files, each to its row (#2438).
+console=app/ferrofed-console
+want="$(pin_of "Laravel for Rust (laravel-rust)" "$matrix")"
 if [[ -z "$want" ]]; then
-  bad "$matrix has no ferrohealth-ui (FerroUI) row"
-else
-  if [[ -f Cargo.toml ]]; then
-    req="$(manifest_req "ferrohealth-ui")"
-    if [[ "$req" != "=$want" ]]; then
-      bad "ferrohealth-ui: root Cargo.toml requires ${req:-nothing}, $matrix pins =$want"
-    else
-      note "OK: ferrohealth-ui =$want (root Cargo.toml agrees)"
-    fi
-  fi
-  # The console rule links FerroUI's guides at the tag of the pin (#1934).
-  rule=.claude/rules/console-ui.md
-  if [[ -f "$rule" ]]; then
-    tick=$'\x60'
-    stale="$(grep -oE "FerroUI/(blob|tree)/v[0-9][^/]*|today ${tick}=?v?[0-9][^${tick}]*${tick}" "$rule" |
-      grep -vE "/v$want\$|${tick}=?v?$want${tick}\$" || true)"
-    if [[ -n "$stale" ]]; then
-      bad "$rule names FerroUI $(tr '\n' ' ' <<< "$stale")where $matrix pins $want"
-    else
-      note "OK: $rule links FerroUI v$want"
-    fi
-  fi
-fi
-# The browser journeys: the WebDriver client against the root Cargo.toml, and
-# the Chrome for Testing release the journeys job installs.
-want="$(pin_of "thirtyfour" "$matrix")"
-if [[ -z "$want" ]]; then
-  bad "$matrix has no thirtyfour row"
+  bad "$matrix has no Laravel for Rust (laravel-rust) row"
 elif [[ -f Cargo.toml ]]; then
-  req="$(manifest_req "thirtyfour")"
+  req="$(manifest_req "laravel-rust")"
   if [[ "$req" != "$want" ]]; then
-    bad "thirtyfour: root Cargo.toml requires ${req:-nothing}, $matrix pins $want"
+    bad "laravel-rust: root Cargo.toml requires ${req:-nothing}, $matrix pins $want"
   else
-    note "OK: thirtyfour $want (root Cargo.toml agrees)"
+    note "OK: laravel-rust $want (root Cargo.toml agrees)"
   fi
 fi
-want="$(pin_of "Chrome for Testing (Chrome and chromedriver)" "$matrix")"
-if [[ -f .github/workflows/ci.yml ]]; then
-  found="$(sed -nE 's|^[[:space:]]*chrome-version:[[:space:]]*([^[:space:]#]+).*|\1|p' .github/workflows/ci.yml | sort -u)"
-  if [[ -z "$want" ]]; then
-    bad "$matrix has no Chrome for Testing row"
-  elif [[ -z "$found" ]]; then
-    bad "ci.yml pins no chrome-version"
-  elif [[ "$found" != "$want" ]]; then
-    bad "Chrome for Testing: ci.yml pins $(printf '%s' "$found" | tr '\n' ' '), $matrix pins $want"
-  else
-    note "OK: Chrome for Testing $found"
-  fi
-fi
-# The local install of that release: its version and each zip's SHA-256 in
-# the install script against their rows.
-journey_tools=scripts/release/journey-tools.sh
 for pair in \
-  "Chrome for Testing (Chrome and chromedriver)|chrome_version" \
-  "Chrome for Testing, chrome-linux64.zip SHA-256|chrome_linux64_sha256" \
-  "Chrome for Testing, chrome-mac-arm64.zip SHA-256|chrome_mac_arm64_sha256" \
-  "Chrome for Testing, chromedriver-linux64.zip SHA-256|chromedriver_linux64_sha256" \
-  "Chrome for Testing, chromedriver-mac-arm64.zip SHA-256|chromedriver_mac_arm64_sha256"; do
-  item="${pair%|*}"
+  "FerroUI (@ferrohealth/ui)|.dependencies[\"@ferrohealth/ui\"]" \
+  "Playwright|.devDependencies[\"@playwright/test\"]"; do
+  item="${pair%%|*}"
   want="$(pin_of "$item" "$matrix")"
-  found="$(sed -nE "s|^${pair#*|}=\"([^\"]+)\"\$|\1|p" "$journey_tools" 2>/dev/null)"
   if [[ -z "$want" ]]; then
     bad "$matrix has no '$item' row"
-  elif [[ "$found" != "$want" ]]; then
-    bad "$item: $journey_tools holds ${found:-nothing}, $matrix pins $want"
-  else
-    note "OK: $item $want"
+  elif [[ -f "$console/package.json" ]]; then
+    found="$(jq -r "${pair#*|} // empty" "$console/package.json")"
+    if [[ "$found" != "$want" ]]; then
+      bad "$item: $console/package.json holds ${found:-nothing}, $matrix pins $want"
+    else
+      note "OK: $item $want ($console/package.json agrees)"
+    fi
   fi
 done
+want="$(pin_of "Node.js" "$matrix")"
+if [[ -z "$want" ]]; then
+  bad "$matrix has no Node.js row"
+elif [[ -f "$console/.node-version" ]]; then
+  found="$(tr -d '[:space:]' < "$console/.node-version")"
+  if [[ "$found" != "$want" ]]; then
+    bad "Node.js: $console/.node-version holds ${found:-nothing}, $matrix pins $want"
+  else
+    note "OK: Node.js $want ($console/.node-version agrees)"
+  fi
+fi
 
 echo "== vendored corpora (docs/specs/*/PROVENANCE.md <-> $matrix)"
 # The reference a pin cell names: its first 40-hex token (a commit), else its

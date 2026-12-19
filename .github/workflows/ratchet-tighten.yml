@@ -4,13 +4,12 @@
 # Ratchet tighten (#1467, #1483, #1484). No specification governs this: our
 # own design, carried from FerroHEALTH/FerroEHR#4554.
 #
-# The ratchet guards (scripts/checks/duplication.sh, file-length.sh,
-# stray-literals.sh and forwarders.sh) fail a rise and pass a fall with a
-# note, so a pull request that removes duplication, shortens a listed file,
-# moves strings to the console's catalogs or removes a forwarder touches
-# none of the shared ratchet files and conflicts with no other open pull
-# request on them. This lane does the tightening instead: once a day it runs
-# each guard's --update on main and pushes one branch, chore/ratchet-tighten,
+# The ratchet guards (scripts/checks/duplication.sh, file-length.sh and
+# forwarders.sh) fail a rise and pass a fall with a note, so a pull request
+# that removes duplication, shortens a listed file or removes a forwarder
+# touches none of the shared ratchet files and conflicts with no other open
+# pull request on them. This lane does the tightening instead: once a day it
+# runs each guard's --update on main and pushes one branch, chore/ratchet-tighten,
 # that holds only the ratchet files, or moves an open pull request on it to
 # the new counts. When nothing fell it does nothing.
 #
@@ -68,7 +67,6 @@ jobs:
           set -euo pipefail
           bash scripts/checks/duplication.sh
           bash scripts/checks/file-length.sh
-          bash scripts/checks/stray-literals.sh app/ferrofed-console/src
           bash scripts/checks/forwarders.sh
 
       - name: Lower the counts
@@ -84,7 +82,6 @@ jobs:
             git checkout -- scripts/checks/duplication.count scripts/checks/duplication-baseline.txt
           fi
           bash scripts/checks/file-length.sh --update
-          bash scripts/checks/stray-literals.sh --update app/ferrofed-console/src
           forwarders_before=$(git show HEAD:scripts/checks/forwarders.count | awk '/^[[:space:]]*(#|$)/ { next } { print; exit }')
           bash scripts/checks/forwarders.sh --update
           forwarders_after=$(awk '/^[[:space:]]*(#|$)/ { next } { print; exit }' scripts/checks/forwarders.count)
@@ -95,7 +92,7 @@ jobs:
 
           git diff --name-only -- \
             scripts/checks/duplication.count scripts/checks/duplication-baseline.txt \
-            scripts/checks/file-length-allow.txt scripts/checks/stray-literals.baseline \
+            scripts/checks/file-length-allow.txt \
             scripts/checks/forwarders.count scripts/checks/forwarders-baseline.txt >changed-files.txt
           other=$(git status --porcelain --untracked-files=no | awk '{ print $2 }' | grep -vxF -f changed-files.txt || true)
           if [ -n "$other" ]; then

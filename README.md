@@ -95,8 +95,8 @@ MyHealth@EU, and for vendors and integrators that build applications over
 the records of several organisations.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/book/src/operate/img/console/dashboard-dark.png">
-  <img src="website/book/src/operate/img/console/dashboard.png" alt="The FerroFED operator console dashboard">
+  <source media="(prefers-color-scheme: dark)" srcset="website/book/src/operate/img/console/overview-dark.png">
+  <img src="website/book/src/operate/img/console/overview.png" alt="The FerroFED operator console dashboard: the nodes that need attention, the federation's counters, the open incidents and the network by organisation">
 </picture>
 
 ## What it implements
@@ -126,7 +126,7 @@ point.
 
 ### Operations
 
-- [The operator console](https://ferrofed.eu/docs/operate/operator-console.html), with versioned configuration revisions
+- [The operator console](https://ferrofed.eu/docs/operate/operator-console.html): the dashboard of the nodes, services and open incidents, with the other operator pages planned (#2436); [versioned configuration revisions](https://ferrofed.eu/docs/operate/configuration-revisions.html) on the admin listener
 - [Admitting a member](https://ferrofed.eu/docs/operate/admission.html) after a check, and a [conformance run](https://ferrofed.eu/docs/operate/conformance-run.html) to score a deployment
 - [Health probes](https://ferrofed.eu/docs/operate/health.html), [metrics](https://ferrofed.eu/docs/operate/metrics.html), [tracing](https://ferrofed.eu/docs/operate/tracing.html) and [overload protection](https://ferrofed.eu/docs/operate/overload.html)
 

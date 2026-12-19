@@ -145,8 +145,7 @@ that answers it the same way:
 
 `ferrofed config check` reads the tables, and `OPTIONS {base}/` declares the
 contact point under `federation.national_contact_point`, so the connector's
-operator can check what the gateway expects. You see the running values on
-the operator console's Configuration page, on its Authentication tab, and in
+operator can check what the gateway expects. You see the running values in
 the running configuration of the admin listener
 ([The running configuration](../operate/configuration-revisions.md#the-running-configuration)):
 the contact point's issuer, the correlation header and the added countries,

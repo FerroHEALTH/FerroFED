@@ -88,16 +88,38 @@ impl Provider {
     /// # Errors
     ///
     /// Returns the error of a sign-in the relying party refuses.
-    #[expect(
-        clippy::disallowed_types,
-        reason = "the test's fixtures and wire assertions are JSON"
-    )]
     pub async fn sign_in(
         &self,
         party: &RelyingParty,
         answer: Answer<'_>,
     ) -> Result<(SignedIn, String), Box<dyn Error>> {
         let pending = PendingSignIn::mint()?;
+        let id_token = self.answer_grant(pending.nonce(), answer).await?;
+        let signed = party
+            .exchange(
+                &pending,
+                &Callback::granted("synthetic-code", pending.state()),
+            )
+            .await?;
+        Ok((SignedIn::from_oidc(signed, &[]), id_token))
+    }
+
+    /// Answers the next code grant at the token endpoint with `answer` and
+    /// an ID Token signed with ES256 that carries `nonce`, the one the
+    /// console's authorization request sent, and returns that ID Token.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of an ID Token the issuer cannot sign.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
+    pub async fn answer_grant(
+        &self,
+        nonce: &str,
+        answer: Answer<'_>,
+    ) -> Result<String, Box<dyn Error>> {
         let now = jiff::Timestamp::now().as_second();
         let claims = serde_json::json!({
             "iss": self.issuer.name(),
@@ -105,7 +127,7 @@ impl Provider {
             "sub": "synthetic-operator",
             "iat": now,
             "exp": now + 300,
-            "nonce": pending.nonce(),
+            "nonce": nonce,
             "name": answer.name,
         });
         let mut header = Header::new(Algorithm::ES256);
@@ -131,13 +153,7 @@ impl Provider {
             )
             .mount(&self.server)
             .await;
-        let signed = party
-            .exchange(
-                &pending,
-                &Callback::granted("synthetic-code", pending.state()),
-            )
-            .await?;
-        Ok((SignedIn::from_oidc(signed, &[]), id_token))
+        Ok(id_token)
     }
 }
 

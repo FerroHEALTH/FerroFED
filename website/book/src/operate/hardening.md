@@ -161,13 +161,7 @@ page: our own design.
   listens.
 - [ ] **Keep it on loopback.** Set `allow_remote = true` only when the
   address is reachable from your scraper and your operators and nothing
-  else ([Metrics](metrics.md#who-the-admin-listener-serves)). An operator
-  console configured with `[admin]` reaches it from its own server, so bind
-  it to an internal address the console's server can reach and no public
-  network can ([The operator console](operator-console.md#configuration)).
-  The console presents no client certificate: guard the scrape with
-  `scrape_clients` on a listener the console calls, never with a required
-  client certificate.
+  else ([Metrics](metrics.md#who-the-admin-listener-serves)).
 - [ ] **Authenticate the scrape off loopback.** Register your Prometheus as
   a client of an `[auth.issuer.<name>]`, name it in `metrics.scrape_clients`, and
   give your Prometheus its client secret with `oauth2.client_secret_file`; or

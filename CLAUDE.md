@@ -243,30 +243,20 @@ The Cargo workspace (#28), the crate map of `docs/architecture.md` §11:
   and the running configuration with its save of settings (`running`,
   #1235).
 - `app/ferrofed-console`: the operator console, the `ferrofed-console` binary
-  and its own image (#275, decisions A55, A104 and A111); never published.
-  Every page is one document its server draws whole with FerroUI
-  (`ferrohealth-ui`, pinned exactly), with no Leptos and no WebAssembly
-  (#1457): `routes` draws the page an address names, in the `shell` for a
-  signed-in operator, each page reading the gateway through `read` before it
-  draws, and each action a plain form that posts to the page it sits on,
-  which the server draws again with the answer (`act`); FerroUI's script
-  modules, served by the library's own asset router, add the in-page
-  behaviour, and every page reads and every action posts with them
-  refused. `visit` holds what the server read of the request for the
-  request's task. A pure HTTP client of the gateway (`gateway`, on
-  `openehr-its` `rest-client`) that links no part of it; the operator's
-  OpenID Connect session is held on its server (`session`, `oidc`), the code
-  exchanged and the ID Token checked before a session begins. The pages
-  (`pages`) show the dashboard, the topology, the organisations and their
-  nodes, the services, the integrity incidents, the stored queries and the
-  self-description, through the gateway's read-only operator surface
-  (`{base}/operator/`, behind the `[auth] product_scope`, #1174), the query
-  console runs AQL and the stored queries with every node's status and
-  completeness shown (#277), and the configuration page changes the
-  gateway's configuration revisions (`configure`). Its discipline is
-  `.claude/rules/console-ui.md`. FerroUI leads its UI: its components,
-  design and component rules come from the FerroUI repository at the tag of
-  the pin, and a missing part is a FerroUI issue, never a local copy.
+  and its own image (#275, decisions A55 and A132); never published. A
+  Laravel for Rust app (`laravel-rust`, pinned exactly) whose pages are
+  Inertia React pages drawn with FerroUI (`@ferrohealth/ui`, pinned exactly
+  in `package.json`), under `resources/js`. The Rust side holds the
+  operator's OpenID Connect session (`ferrohealth-session`), the routes and
+  their middleware (`http`), and a pure HTTP client of the gateway
+  (`gateway`, on `openehr-its` `rest-client`) that links no part of it;
+  each page reads the gateway's read-only operator surface
+  (`{base}/operator/`, behind the `[auth] product_scope`, #1174) and hands
+  the page only what it draws, with no `ehr_id`. Built: sign-in, the frame,
+  the dashboard, Preferences, Help and not found (#2438); the other pages
+  are planned under #2436. Its discipline is `.claude/rules/console-ui.md`:
+  a missing generic part is a FerroUI issue, never a local copy. Its
+  Playwright screens run in CI only.
 - `tools/ferrofed-testkit`: test support; never published. The pin-matrix
   reader, the wiremock `Server` that drops off the runtime (`mock`, #361),
   and the harness of `docs/architecture.md` §13 (#39): FerroEHR nodes pinned
@@ -290,9 +280,7 @@ The Cargo workspace (#28), the crate map of `docs/architecture.md` §11:
   the XCPD responding gateway, mCSD directory, PMIR Registry, Audit Record
   Repositories, NVI, Mitz, Nuts node, the OAuth 2.0 and FAPI 2.0
   authorization servers and a national contact point's national connector
-  (`national_connector`, #735), with a mutual-TLS front. Its test binary also holds
-  the operator console's browser journeys behind the `FERROFED_JOURNEYS` gate
-  (#608): headless Chrome over WebDriver against a running gateway and console.
+  (`national_connector`, #735), with a mutual-TLS front.
 - `tools/forwarders`: the forwarder ratchet's detector; never published.
   It parses the hand-written Rust with `syn` and lists every function whose
   whole body forwards to one other call, for `scripts/checks/forwarders.sh`.

@@ -23,9 +23,8 @@
 # European Commission's GitLab against the head of its branch or its newest
 # tag, a document at an unversioned URL against
 # the sha256 of the bytes served there now, an RFC against the RFC Editor's
-# record of what obsoletes it, a dated W3C publication against the newest
-# version the W3C API lists, and the Chrome for Testing release against the
-# newest stable one of its availability feed. A tool taiki-e/install-action
+# record of what obsoletes it, and a dated W3C publication against the newest
+# version the W3C API lists. A tool taiki-e/install-action
 # installs with `fallback: none` is read against the newest version the
 # manifest of the pinned action release lists. Every corpus row of
 # docs/VERSIONS.md has a reader, or its vendor script is listed in
@@ -1440,27 +1439,6 @@ while IFS= read -r label; do
   printf 'UNREADABLE %s: no freshness reader, and its vendor script is not in UNWATCHED_SCRIPTS\n' "$label"
   unreadable=1
 done < <(unwatched_rows "$MATRIX")
-
-# The Chrome for Testing release the browser journeys run Chrome and
-# chromedriver at, read against the newest stable release of the Chrome for
-# Testing availability feed, which publishes no GitHub release.
-readonly CHROME_LABEL="Chrome for Testing (Chrome and chromedriver)"
-readonly CHROME_FEED=https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json
-pinned="$(matrix_pin "$CHROME_LABEL")"
-if [[ -z "$pinned" ]]; then
-  printf 'UNREADABLE %s: no pin row in %s\n' "$CHROME_LABEL" "$MATRIX"
-  unreadable=1
-elif ! latest="$(curl --fail --silent --show-error --user-agent ferrofed-pin-check "$CHROME_FEED" \
-  | jq --raw-output --exit-status '.channels.Stable.version' 2>&1)"; then
-  printf 'UNREADABLE %s: could not read the newest stable release from %s (%s)\n' "$CHROME_LABEL" "$CHROME_FEED" "$latest"
-  unreadable=1
-elif [[ "$pinned" = "$latest" ]]; then
-  current "$CHROME_LABEL" "$pinned" "$CHROME_FEED"
-else
-  printf 'STALE      %s: pinned %s, newest stable release %s (%s)\n' \
-    "$CHROME_LABEL" "$pinned" "$latest" "$CHROME_FEED"
-  stale=1
-fi
 
 # The testkit images, each against the registry that serves it.
 images="$(testkit_images)"

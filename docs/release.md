@@ -195,14 +195,16 @@ names the called workflow as the signer, which a consumer can demand with
 
 - builds the musl `ferrofed-console` binary with `cargo auditable` on a runner
   of each architecture, each from a cold checkout with no cache, and attests
-  the SLSA provenance of each binary (the binary carries FerroUI's
-  stylesheet, themes and script modules, so there is no site bundle);
+  the SLSA provenance of each tarball, which holds the binary beside the
+  pages' bundle (`public/build`) and root view (`resources/views`), built
+  from `package-lock.json` with `npm ci`;
 - verifies both against its own signer before it stages them for
   `docker/console/Dockerfile`;
 - builds, pushes, attests and verifies the `linux/amd64` and `linux/arm64`
   index exactly as `release-image.yml` does for the gateway, with the same
   two document labels, the same provenance and per-platform SPDX SBOM
-  referrers and the same `pkg:cargo` purl check.
+  referrers and the same `pkg:cargo` purl check; each SBOM also holds the
+  bundle's npm packages, checked for their `pkg:npm` purls.
 
 Verify a release:
 

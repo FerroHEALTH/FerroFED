@@ -6,8 +6,7 @@
 # override from website/book/theme/favicon.svg and favicon.png, so the mark
 # exists more than once and nothing but this check keeps the copies in step:
 # change the brand mark, forget a copy, and the book serves the old favicon.
-# The operator console embeds assets/brand/favicon.ico itself and keeps no
-# copy.
+# The operator console serves its copy from app/ferrofed-console/public/.
 #
 #   scripts/checks/favicon-sync.sh
 #
@@ -21,7 +20,8 @@ cd "$(dirname "$0")/../.."
 # writes to both paths.
 readonly PAIRS="\
 website/book/theme/favicon.svg	assets/brand/favicon.svg
-website/book/theme/favicon.png	assets/brand/favicon-32.png"
+website/book/theme/favicon.png	assets/brand/favicon-32.png
+app/ferrofed-console/public/favicon.svg	assets/brand/favicon.svg"
 
 fail=0
 while IFS=$'\t' read -r copy source; do

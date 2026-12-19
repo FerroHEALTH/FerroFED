@@ -1,0 +1,8 @@
+{
+    "replica": "replica-1",
+    "endpoints": { "node-a-pub": "up", "node-b-pub": "up", "node-c-pub": "down" },
+    "resolver": "up",
+    "consent": "up",
+    "directory": "degraded",
+    "directory_fault": "registry-invalid"
+}
