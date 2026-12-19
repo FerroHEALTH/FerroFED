@@ -581,7 +581,7 @@ mod tests {
             definition: Definition {
                 name: "org.example::q".to_owned(),
             },
-            owner: Owner::File,
+            owner: crate::console::Owner::File,
         };
         let text = serde_json::to_string(&listed).expect("a body");
         assert_eq!(r#"{"name":"org.example::q","owner":"file"}"#, text);
