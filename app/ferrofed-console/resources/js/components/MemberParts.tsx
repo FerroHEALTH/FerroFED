@@ -42,7 +42,7 @@ export function LastAnswerCell({ answer }: Readonly<{ answer: Answered | null }>
 /** The answers of the last 24 hours as one bar per hour, or a line where none came. */
 export function AnswerTimes({ series }: Readonly<{ series: HourPoint[] }>) {
     const m = useConsoleMessages().members;
-    const { number, time } = useFormat();
+    const { number, shortTime } = useFormat();
     const answered = series.reduce((sum, hour) => sum + hour.answered, 0);
     const unanswered = series.reduce((sum, hour) => sum + hour.unanswered, 0);
     if (answered + unanswered === 0) {
@@ -61,12 +61,18 @@ export function AnswerTimes({ series }: Readonly<{ series: HourPoint[] }>) {
             data={series.map((hour) => ({ start: hour.start, ms: hour.meanMs ?? 0 }))}
             xKey="start"
             series={[{ key: 'ms', label: m.meanMs }]}
-            formatX={(start) => time(start)}
-            summary={fill(m.answerTimesSummary, {
+            formatX={(start) => shortTime(start)}
+            max={2000}
+            reference={{ value: 1000, label: millis(1000, number) }}
+            failed={{
+                label: m.noAnswer,
+                at: series.filter((hour) => hour.answered === 0 && hour.unanswered > 0).map((hour) => hour.start),
+            }}
+            summary={`${fill(m.answerTimesSummary, {
                 answered: number(answered),
                 unanswered: number(unanswered),
                 slowest: millis(slowest, number),
-            })}
+            })} ${fill(m.referenceLine, { ms: millis(1000, number) })}`}
         />
     );
 }

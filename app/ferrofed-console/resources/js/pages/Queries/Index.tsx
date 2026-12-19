@@ -12,7 +12,7 @@ import {
     useFormat,
 } from '@ferrohealth/ui';
 import { Head, Link, router } from '@inertiajs/react';
-import { HistoryIcon } from 'lucide-react';
+import { HistoryIcon, XIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
@@ -24,7 +24,7 @@ import type { FrameProps } from '@/types/global';
 import { queryResults, type Part, type QueryResult, type QueryRow, type QuerySummary } from '@/types/view';
 
 /** The log's filters (`handlers::queries::Filters`). */
-type Filters = { result: QueryResult | null; search: string | null; page: number };
+type Filters = { result: QueryResult | null; search: string | null; node: string | null; page: number };
 
 /** One page of the log (`views::queries::Log`). */
 type Log = { rows: QueryRow[]; total: number; summary: QuerySummary; replica: string | null };
@@ -66,6 +66,7 @@ export default function QueriesIndex({ log, filters }: Readonly<{ log: Part<Log>
             {
                 ...(wanted.result ? { result: wanted.result } : {}),
                 ...(wanted.search ? { search: wanted.search } : {}),
+                ...(wanted.node ? { node: wanted.node } : {}),
                 ...(wanted.page > 1 ? { page: String(wanted.page) } : {}),
             },
             { preserveState: true },
@@ -75,7 +76,7 @@ export default function QueriesIndex({ log, filters }: Readonly<{ log: Part<Log>
         event.preventDefault();
         visit({ search: text.trim() || null, page: 1 });
     };
-    const filtered = filters.result !== null || filters.search !== null;
+    const filtered = filters.result !== null || filters.search !== null || filters.node !== null;
     const replica = log.state === 'read' ? log.value.replica : null;
 
     return (
@@ -140,6 +141,17 @@ export default function QueriesIndex({ log, filters }: Readonly<{ log: Part<Log>
                                 }
                                 clearLabel={q.clear}
                             />
+                            {filters.node ? (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    title={q.removeNodeFilter}
+                                    onClick={() => visit({ node: null, page: 1 })}
+                                >
+                                    {fill(q.nodeFilter, { node: filters.node })}
+                                    <XIcon aria-hidden="true" />
+                                </Button>
+                            ) : null}
                         </div>
                     }
                 />

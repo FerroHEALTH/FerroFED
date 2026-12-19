@@ -11,5 +11,6 @@
 pub mod members;
 pub mod operator;
 pub mod overview;
+pub mod ownership;
 pub mod queries;
 pub mod stored;

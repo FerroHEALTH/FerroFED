@@ -246,7 +246,7 @@ impl Gateway {
     /// Sends `request` to `root` as the operator and returns the status and
     /// body of any answer, a server error's included, which a distribution
     /// answers with its report.
-    async fn exchange(
+    pub(super) async fn exchange(
         &self,
         root: &Url,
         request: Request,

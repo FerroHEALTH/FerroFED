@@ -56,7 +56,10 @@ async fn the_organisations_list_each_organisation_with_its_nodes() {
         .equals("members.value.organisations.0.health", "reachable")
         .equals("members.value.organisations.1.id", "org-b")
         .equals("members.value.organisations.1.health", "unreachable")
-        .equals("members.value.organisations.1.slowestP50Ms", 310)
+        .equals("members.value.organisations.0.times.p50Ms", 120)
+        .equals("members.value.organisations.0.membership", "active")
+        .equals("members.value.organisations.1.times.p50Ms", 180)
+        .equals("members.value.organisations.1.times.p95Ms", 690)
         .equals("members.value.replica", "replica-1");
 }
 

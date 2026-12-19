@@ -75,6 +75,36 @@ pub struct Point {
     pub max_ms: Option<u64>,
 }
 
+/// Whether the gateway asks a member: every endpoint in service, some, or
+/// none (§11.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Membership {
+    /// Every endpoint is in service.
+    Active,
+    /// Some endpoints are suspended.
+    Partial,
+    /// Every endpoint is suspended, so no query asks it.
+    Suspended,
+}
+
+impl Membership {
+    /// The membership of a member whose endpoints are `suspended`, one flag
+    /// each.
+    fn of(suspended: impl IntoIterator<Item = bool>) -> Self {
+        let (mut held, mut out) = (0_usize, 0_usize);
+        for flag in suspended {
+            held = held.saturating_add(1);
+            out = out.saturating_add(usize::from(flag));
+        }
+        match out {
+            0 => Self::Active,
+            out if out == held => Self::Suspended,
+            _ => Self::Partial,
+        }
+    }
+}
+
 /// One endpoint of a node.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -111,6 +141,8 @@ pub struct NodeRow {
     pub times: Option<Times>,
     /// Its last answer.
     pub last_answer: Option<Answered>,
+    /// Whether the gateway asks it.
+    pub membership: Membership,
     /// Its endpoints, by id.
     pub endpoints: Vec<EndpointRow>,
     /// Its answers per hour over the last 24 hours.
@@ -129,8 +161,11 @@ pub struct OrganisationRow {
     pub health: Health,
     /// Its nodes, by id.
     pub nodes: Vec<String>,
-    /// The median answer time of its slowest node, in milliseconds.
-    pub slowest_p50_ms: Option<u64>,
+    /// Its answer times over every endpoint of its nodes, which the gateway
+    /// takes over their samples together.
+    pub times: Option<Times>,
+    /// Whether the gateway asks it.
+    pub membership: Membership,
     /// Its answers per hour over the last 24 hours.
     pub series: Vec<Point>,
 }
@@ -168,10 +203,17 @@ impl Members {
                 name: nodes.iter().find_map(|node| node.organisation_name.clone()),
                 health: Health::worst(nodes.iter().map(|node| node.health)),
                 nodes: nodes.iter().map(|node| node.id.clone()).collect(),
-                slowest_p50_ms: nodes
+                times: report
+                    .organisations
                     .iter()
-                    .filter_map(|node| node.times.map(|times| times.p50_ms))
-                    .max(),
+                    .find(|timed| timed.organisation == id)
+                    .and_then(|timed| timed.times)
+                    .map(Times::from),
+                membership: Membership::of(nodes.iter().flat_map(|node| {
+                    node.endpoints
+                        .iter()
+                        .map(|endpoint| endpoint.health == Health::Excluded)
+                })),
                 series: summed(
                     nodes
                         .iter()
@@ -233,6 +275,11 @@ impl NodeRow {
         let endpoints: Vec<EndpointRow> =
             node.endpoints.into_iter().map(EndpointRow::from).collect();
         Self {
+            membership: Membership::of(
+                endpoints
+                    .iter()
+                    .map(|endpoint| endpoint.health == Health::Excluded),
+            ),
             health: Health::worst(endpoints.iter().map(|endpoint| endpoint.health)),
             system_id: described.and_then(|endpoint| endpoint.system_id.clone()),
             product: described.and_then(|endpoint| endpoint.product.clone()),
