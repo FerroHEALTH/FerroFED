@@ -555,44 +555,22 @@ and `tonic` on 2026-10-04.
 
 ## Operator console crates and build tools
 
-The operator console, `app/ferrofed-console` (#275), draws every page on its
-server with FerroUI, the `ferrohealth-ui` crate, and serves the crate's
-stylesheet, its FerroFED theme and its script modules from the crate itself
-(#1457). It builds with `cargo build` alone: no WebAssembly target, no site
-bundle and no build tool of its own. FerroUI is pinned exactly, so the
-console moves to a new release deliberately, and the About page names the
-version it draws with, read from the crate. `scripts/checks/versions.sh` holds every row.
+The operator console, `app/ferrofed-console` (#2438), is a Laravel for Rust
+app with Inertia and React, drawn with FerroUI's `@ferrohealth/ui`, pinned
+exactly and moved in lockstep with every FerroHEALTH console on each release
+(`.claude/rules/console-ui.md`). `npm ci` installs what `package-lock.json`
+locks; the rows below are the pins a person moves by hand. Playwright's
+browser is the Chromium build its locked release names, installed in the
+`console` job of `ci.yml`. The Help page names each version the console is
+built on, read from `Cargo.lock` and `package.json` at build time.
+`scripts/checks/versions.sh` holds every row.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| `ferrohealth-ui` (FerroUI) | 0.6.14 | the root `Cargo.toml` `[workspace.dependencies]` (pinned exactly), `.claude/rules/console-ui.md` |
-
-The browser journeys (#608) drive the console in headless Chrome over
-WebDriver, through chromedriver, with the `thirtyfour` client, a test-only
-dependency of the testkit. Chrome and chromedriver come as one Chrome for
-Testing release, which `browser-actions/setup-chrome` installs in the
-`journeys (browser)` job of `ci.yml`, so the browser and its driver always
-match. `thirtyfour` was the latest on crates.io on 2026-10-29, and the Chrome
-for Testing release was the newest stable one on 2026-12-16. `scripts/checks/versions.sh`
-holds both rows, and the weekly `scripts/checks/pin-freshness.sh` reports a
-newer stable Chrome for Testing release.
-
-For a local run, `scripts/release/journey-tools.sh` installs the same
-release into `target/journey-tools`, where the journeys look first. It takes
-each download URL from the Chrome for Testing JSON API
-(`known-good-versions-with-downloads.json`) and checks each zip against the
-SHA-256 below before it unpacks it. Chrome for Testing publishes no SHA-256,
-so each digest was taken on 2026-12-16 of a download whose MD5 equals the
-`x-goog-hash` the storage bucket serves with it.
-
-| Item | Pin | Repeated in |
-|---|---|---|
-| `thirtyfour` | 0.38.1 | the root `Cargo.toml` `[workspace.dependencies]` |
-| Chrome for Testing (Chrome and chromedriver) | 159.0.8154.107 | the `chrome-version` of `.github/workflows/ci.yml`, and `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-linux64.zip` SHA-256 | `76051ef38b0273029d6593f9a6667e626dc7b7ae1651d036c62986782777bc6c` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chrome-mac-arm64.zip` SHA-256 | `fc62ec5f509e67da3e354f9ca1b65621965120fb7aa4dfa7e40521586b18351a` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-linux64.zip` SHA-256 | `a338d50cb169cf28bd6ad24b32384d4eac482bc24711ae150ddac052d9ada770` | `scripts/release/journey-tools.sh` |
-| Chrome for Testing, `chromedriver-mac-arm64.zip` SHA-256 | `11c6a23e0ec2d2673f47c2fe2dd03ead70078bc394af1a1c3efb3ebacaef563c` | `scripts/release/journey-tools.sh` |
+| Laravel for Rust (`laravel-rust`) | =0.4.0 | the root `Cargo.toml` `[workspace.dependencies]` (pinned exactly) |
+| FerroUI (`@ferrohealth/ui`) | 0.14.0 | `app/ferrofed-console/package.json` |
+| Node.js | 26.15.0 | `app/ferrofed-console/.node-version` |
+| Playwright | 1.66.1 | `app/ferrofed-console/package.json` |
 
 ## Language and runtime
 

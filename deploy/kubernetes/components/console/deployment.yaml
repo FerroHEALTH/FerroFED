@@ -3,7 +3,7 @@
 #
 # The operator console: one replica, since its sessions live in its memory.
 # It writes no file, so the root filesystem is read-only and no volume but
-# its configuration and its Secret is mounted. The probes ask GET /health,
+# its configuration and its Secret is mounted. The probes ask GET /up,
 # which answers while the process serves. The image tag is the product
 # version, which scripts/checks/versions.sh holds equal to docs/VERSIONS.md.
 apiVersion: apps/v1
@@ -45,7 +45,6 @@ spec:
         - name: ferrofed-console
           image: ghcr.io/ferrohealth/ferrofed-console:0.0.26
           imagePullPolicy: IfNotPresent
-          args: ["serve"]
           ports:
             - name: http
               containerPort: 3000
@@ -53,23 +52,32 @@ spec:
           env:
             - name: FERROFED_CONSOLE_CONFIG
               value: /etc/ferrofed-console/console.toml
+            # EDIT: the console's public address, Laravel for Rust's APP_URL.
+            - name: APP_URL
+              value: https://console.example.org
+            # The key the console seals its cookies with, from the Secret.
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ferrofed-console-secrets
+                  key: app-key
           startupProbe:
             httpGet:
-              path: /health
+              path: /up
               port: http
             periodSeconds: 2
             timeoutSeconds: 3
             failureThreshold: 30
           livenessProbe:
             httpGet:
-              path: /health/liveness
+              path: /up
               port: http
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /health/readiness
+              path: /up
               port: http
             periodSeconds: 5
             timeoutSeconds: 3

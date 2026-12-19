@@ -3,11 +3,12 @@
 # SPDX-License-Identifier: BUSL-1.1
 #
 # The FerroFED Console image: one static binary on distroless static, per
-# platform. The binary draws every page and serves FerroUI's stylesheet,
-# themes and script modules itself. Nothing is compiled here. The release
-# lane builds the musl binaries and stages them under dist/console/ before
-# this file is built for linux/amd64 and linux/arm64
-# (.github/workflows/release-console.yml). The root .dockerignore holds the
+# platform, with the pages' bundle (public/) and the root view
+# (resources/views/) it serves beside it under /app. Nothing is compiled
+# here, and the image carries no Node runtime: the pages render in the
+# browser. The release lane builds the musl binaries with the bundle and
+# stages them under dist/console/ before this file is built for linux/amd64
+# and linux/arm64 (.github/workflows/release-console.yml). The root .dockerignore holds the
 # build context to dist/.
 #
 # Build from a staged dist/console tree, at the repository root:
@@ -27,11 +28,14 @@ ARG TARGETARCH
 
 # Root-owned, executable, and not writable by the runtime user.
 COPY --chmod=0555 dist/console/${TARGETOS}_${TARGETARCH}/ferrofed-console /usr/local/bin/ferrofed-console
+COPY --chmod=0555 dist/console/${TARGETOS}_${TARGETARCH}/public /app/public
+COPY --chmod=0555 dist/console/${TARGETOS}_${TARGETARCH}/resources /app/resources
+WORKDIR /app
 
-# The binary's own default is loopback, so the image listens on every
-# interface on the documented port. Every override is
+# Laravel for Rust listens on loopback by default, so the image listens on
+# every interface on the documented port. The console's own settings are
 # FERROFED_CONSOLE__<SECTION>__<KEY>.
-ENV FERROFED_CONSOLE__SERVER__LISTEN=0.0.0.0:3000
+ENV APP_ENV=production APP_DEBUG=false SERVER_HOST=0.0.0.0 SERVER_PORT=3000
 EXPOSE 3000/tcp
 
 # Numeric on purpose: the kubelet cannot resolve a user name against an image
@@ -39,14 +43,13 @@ EXPOSE 3000/tcp
 USER 65532:65532
 
 # The base has no shell and no HTTP client, so the healthcheck is the binary's
-# own subcommand: it asks GET /health on the configured listen port over
-# loopback and exits 0 on 200, 1 otherwise.
+# own subcommand: it asks GET /up on the configured port over loopback and
+# exits 0 on 200, 1 otherwise.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD ["/usr/local/bin/ferrofed-console", "healthcheck"]
 
 # Exec form: the binary is PID 1 and receives SIGTERM itself.
 ENTRYPOINT ["/usr/local/bin/ferrofed-console"]
-CMD ["serve"]
 
 # Build-independent labels only. The release lane sets the version, revision
 # and created labels at build time, and eu.ferrofed.information-sheet and

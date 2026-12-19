@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The operator console against a running gateway over a stub node: both
-//! listen on loopback, the console reaches the gateway over HTTP as the
-//! signed-in operator, and each view renders from the gateway's own answers.
+//! The operator console against a running gateway over a stub node: the
+//! gateway listens on loopback, the console reaches it over HTTP as the
+//! operator signed in at a test provider, and each page renders from the
+//! gateway's own answers.
 #![allow(
     clippy::panic_in_result_fn,
     reason = "test assertions in tests that return their setup errors"
@@ -17,10 +18,15 @@ use std::time::Duration;
 use ferrofed_registry::incident::{Detection, Incident};
 use ferrofed_server::federation::Federation;
 use ferrofed_server::state::AppState;
-use ferrofed_testkit::console_sign_in;
+use ferrofed_testkit::console_sign_in::{Answer, Provider};
 use ferrofed_testkit::issuer::{Claims, Issuer};
 use ferrofed_testkit::mock::Server;
+use ferrohealth_session::clock::Clock;
+use ferrohealth_session::config::session::SessionSection;
+use laravel::Application;
+use laravel::testing::MakesHttpRequests as _;
 use tokio::net::TcpListener;
+use url::Url;
 
 /// The issuer the gateway trusts and the operator's token comes from.
 pub(crate) const ISSUER: &str = "https://issuer.example.test";
@@ -64,21 +70,27 @@ fn gateway_configuration(
     ))
 }
 
-/// A running gateway over one stub node and a running console pointed at
-/// it, with one operator signed in.
+/// The session cookie of the console, `Secure` off on loopback.
+const SESSION_COOKIE: &str = "ferrofed_console_session";
+
+/// A running gateway over one stub node and the console pointed at it, with
+/// one operator signed in.
 struct Running {
     /// The stub node, kept so it outlives the gateway.
     _node: Server,
     /// The temporary directory the registry and the signing key live in.
     _dir: tempfile::TempDir,
-    /// The console's base URL.
-    console: String,
-    /// The `Cookie` value of the signed-in operator's session.
-    cookie: String,
+    /// The test provider the operator signed in at, kept for the session.
+    _provider: Provider,
+    /// The console.
+    app: Application,
+    /// The signed-in operator's session cookie.
+    session: String,
 }
 
 impl Running {
-    /// Starts the stub node, the gateway and the console.
+    /// Starts the stub node, the gateway and the console, and signs the
+    /// operator in.
     async fn start() -> Result<Self, Box<dyn Error>> {
         let node = Server::start().await;
         let dir = tempfile::tempdir()?;
@@ -109,89 +121,87 @@ impl Running {
             Duration::from_secs(1),
         ));
 
-        let console_settings = ferrofed_console::config::Config::from_sources(
-            Some(&format!(
-                "[gateway]\nbase_url = \"http://{gateway_address}/\"\n\n[session]\nsecure_cookie = false\n"
-            )),
-            &BTreeMap::new(),
-        )?
-        .resolve()?;
-        let state = ferrofed_console::server::ConsoleState::new(console_settings).await?;
+        let provider = Provider::start().await?;
+        let config = app::config::Config {
+            gateway: app::config::Gateway {
+                base_url: format!("http://{gateway_address}/"),
+                ..app::config::Gateway::default()
+            },
+            oidc: Some(provider.section()),
+            session: SessionSection {
+                secure_cookie: false,
+                ..SessionSection::default()
+            },
+            ..app::config::Config::default()
+        };
+        let console_settings = config.resolve()?;
+        let sign_in = app::sign_in::sign_in(&console_settings, Clock::system()).await?;
+        let app = app::testing::configure(
+            console_settings.site,
+            sign_in,
+            app::gateway::Gateway::new(&console_settings.gateway)?,
+        )
+        .create();
+
         let mut claims = Claims::new(ISSUER, AUDIENCE);
         let scope = claims.scope.take().unwrap_or_default();
         claims.scope = Some(format!("{scope} {OPERATOR_SCOPE}"));
         let token = issuer.mint(&claims)?;
-        let (signed, _id_token) = console_sign_in::signed_in(console_sign_in::Answer {
-            access_token: &token,
-            name: None,
-            expires_in: None,
-            refresh_token: None,
-        })
-        .await?;
-        let set = state
-            .sessions()
-            .establish(&http::HeaderMap::new(), signed)?;
-        let cookie = set
-            .to_str()?
-            .split(';')
-            .next()
-            .ok_or("the sign-in set a session cookie")?
-            .to_owned();
-        let console = TcpListener::bind("127.0.0.1:0").await?;
-        let console_address = console.local_addr()?;
-        tokio::spawn(ferrohealth_server::serve::serve(
-            console,
-            ferrofed_console::server::router(state),
-            ferrohealth_health::lifecycle::Lifecycle::default(),
-            std::future::pending(),
-            Duration::ZERO,
-            Duration::from_secs(1),
-        ));
+        let begun = app.get("/login?return=%2F").await;
+        let location = Url::parse(begun.header("location").ok_or("a redirect")?)?;
+        let query: BTreeMap<String, String> = location.query_pairs().into_owned().collect();
+        provider
+            .answer_grant(
+                query.get("nonce").ok_or("a nonce")?,
+                Answer {
+                    access_token: &token,
+                    name: None,
+                    expires_in: None,
+                    refresh_token: None,
+                },
+            )
+            .await?;
+        let state = query.get("state").ok_or("a state")?;
+        let back = app
+            .get(format!("/auth/callback?code=synthetic-code&state={state}"))
+            .with_cookies_from(&begun)
+            .await;
+        let session = back.cookie(SESSION_COOKIE).ok_or("a session cookie")?;
         Ok(Self {
             _node: node,
             _dir: dir,
-            console: format!("http://{console_address}"),
-            cookie,
+            _provider: provider,
+            app,
+            session,
         })
     }
-
-    /// The status and the page of the view at `path`, as the operator.
-    async fn view(&self, path: &str) -> Result<(reqwest::StatusCode, String), Box<dyn Error>> {
-        let response = reqwest::Client::new()
-            .get(format!("{}{path}", self.console))
-            .header("cookie", &self.cookie)
-            .send()
-            .await?;
-        let status = response.status();
-        Ok((status, response.text().await?))
-    }
-}
-
-/// Asserts that `page` rendered a view, never a refusal of it.
-fn rendered(path: &str, page: &str) -> Result<(), Box<dyn Error>> {
-    if page.contains("role=\"alert\"") {
-        return Err(format!("{path} rendered a refusal: {page}").into());
-    }
-    Ok(())
 }
 
 #[tokio::test]
-async fn the_nodes_page_renders_from_the_running_gateway() -> Result<(), Box<dyn Error>> {
+async fn the_overview_renders_from_the_running_gateway() -> Result<(), Box<dyn Error>> {
     let running = Running::start().await?;
-    let (status, page) = running.view("/organisations/nodes").await?;
-    assert_eq!(reqwest::StatusCode::OK, status, "{page}");
-    rendered("/organisations/nodes", &page)?;
-    assert!(
-        page.contains(r#"href="/organisations/org-a/node-a""#),
-        "{page}"
-    );
-    assert!(page.contains("cdr-a.example.org"), "{page}");
+    let page = running
+        .app
+        .get("/")
+        .cookie(SESSION_COOKIE, &running.session)
+        .await;
+    page.assert_ok();
+    page.assert_inertia()
+        .component("Overview")
+        .equals("overview.federation.state", "read")
+        .equals("overview.federation.value.organisations.0.id", "org-a")
+        .equals(
+            "overview.federation.value.organisations.0.nodes.0.systemId",
+            "cdr-a.example.org",
+        )
+        .equals("overview.deployment.state", "read")
+        .equals("overview.storedQueries.state", "read")
+        .equals("overview.incidents.state", "read");
     Ok(())
 }
 
 #[tokio::test]
-async fn the_integrity_page_renders_the_incidents_and_a_node_its_routes()
--> Result<(), Box<dyn Error>> {
+async fn an_incident_reaches_the_overview_without_its_ehr_id() -> Result<(), Box<dyn Error>> {
     let running = Running::start().await?;
     Incident::EhrIdCollision {
         ehr_id: EHR_ID.parse()?,
@@ -199,102 +209,14 @@ async fn the_integrity_page_renders_the_incidents_and_a_node_its_routes()
         claimants: vec!["node-a-pub".parse()?],
     }
     .emit();
-    let (status, page) = running.view("/integrity").await?;
-    assert_eq!(reqwest::StatusCode::OK, status, "{page}");
-    rendered("/integrity", &page)?;
-    assert!(page.contains("EhrIdCollision"), "{page}");
-    assert!(page.contains(EHR_ID), "{page}");
-    assert!(page.contains("1 open incident"), "{page}");
-
-    let path = "/organisations/org-a/node-a/routes";
-    let (status, page) = running.view(path).await?;
-    assert_eq!(reqwest::StatusCode::OK, status, "{page}");
-    rendered(path, &page)?;
-    assert!(page.contains("<code>legacy-a.example.org</code>"), "{page}");
-    assert!(page.contains("Registered"), "{page}");
-    assert!(page.contains("<code>cdr-a.example.org</code>"), "{page}");
-    Ok(())
-}
-
-#[tokio::test]
-async fn the_stored_query_page_renders_what_the_gateway_holds() -> Result<(), Box<dyn Error>> {
-    let running = Running::start().await?;
-    let (status, page) = running.view("/stored-queries").await?;
-    assert_eq!(reqwest::StatusCode::OK, status, "{page}");
-    rendered("/stored-queries", &page)?;
-    assert!(
-        page.contains("The gateway holds no stored query."),
-        "{page}"
-    );
-    Ok(())
-}
-
-#[tokio::test]
-async fn the_self_description_renders_the_gateways_options() -> Result<(), Box<dyn Error>> {
-    let running = Running::start().await?;
-    let (status, page) = running.view("/self-description").await?;
-    assert_eq!(reqwest::StatusCode::OK, status, "{page}");
-    rendered("/self-description", &page)?;
-    assert!(page.contains("example-federation"), "{page}");
-    Ok(())
-}
-
-// A page whose content comes from the gateway is whole in the HTML the
-// console sends, every time: nothing waits in a `<template>` for an inline
-// script to move it into place, so the page reads with no script at all.
-#[tokio::test(flavor = "multi_thread")]
-async fn every_gateway_page_is_whole_in_the_html_the_console_sends() -> Result<(), Box<dyn Error>> {
-    let running = Running::start().await?;
-    for (path, content) in [
-        ("/", "Nodes reachable"),
-        ("/organisations", r#"href="/organisations/org-a""#),
-        ("/organisations/org-a/node-a", "node-a-pub"),
-        ("/organisations/org-a/node-a/routes", "legacy-a.example.org"),
-        ("/integrity", "Counts since the start"),
-        ("/stored-queries", "The gateway holds no stored query."),
-        ("/self-description", "example-federation"),
-        ("/query", r#"id="query-form""#),
-    ] {
-        for round in 1..=10 {
-            let (status, page) = running.view(path).await?;
-            assert_eq!(reqwest::StatusCode::OK, status, "{path} #{round}: {page}");
-            let document = page
-                .split_once("</html>")
-                .map_or(page.as_str(), |(document, _after)| document);
-            assert!(document.contains(content), "{path} #{round}: {page}");
-            assert!(!page.contains("<template id="), "{path} #{round}: {page}");
-            assert!(
-                !page.contains("createTreeWalker"),
-                "{path} #{round}: {page}"
-            );
-        }
-    }
-    Ok(())
-}
-
-// A stored query's page reads its name from the route; fetched again and
-// again for a name the gateway holds nothing under, it answers its 404 whole
-// every time and the render never panics.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_stored_querys_detail_renders_with_its_title_every_time() -> Result<(), Box<dyn Error>> {
-    let running = Running::start().await?;
-    let path = "/stored-queries/org.example::compositions?version=1.0.0";
-    for round in 1..=50 {
-        let (status, page) = running.view(path).await?;
-        assert_eq!(
-            reqwest::StatusCode::NOT_FOUND,
-            status,
-            "{path} #{round}: {page}"
-        );
-        assert!(
-            page.contains("<title>Not found · "),
-            "{path} #{round}: {page}"
-        );
-        assert!(
-            page.contains("/stored-queries/org.example::compositions"),
-            "{path} #{round}: {page}"
-        );
-        assert!(!page.contains("<template id="), "{path} #{round}: {page}");
-    }
+    let page = running
+        .app
+        .get("/")
+        .cookie(SESSION_COOKIE, &running.session)
+        .await;
+    page.assert_ok();
+    page.assert_inertia()
+        .equals("overview.incidents.value.open.0.kind", "EhrIdCollision");
+    page.assert_dont_see(EHR_ID);
     Ok(())
 }

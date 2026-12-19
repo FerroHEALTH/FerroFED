@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BUSL-1.1
 [package]
 name = "ferrofed-console"
-description = "The FerroFED Console, the operator console: pages the server draws whole with FerroUI's components, and a backend-for-frontend over the gateway's public surface"
+description = "The FerroFED Console, the operator console: a Laravel for Rust app with Inertia and React over the gateway's public surface"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,91 +13,63 @@ authors.workspace = true
 # The application is never published, whatever the workspace switch says.
 publish = false
 
+# Laravel for Rust names an application's own library `app`.
 [lib]
+name = "app"
 path = "src/lib.rs"
 
 [[bin]]
 name = "ferrofed-console"
 path = "src/main.rs"
 
-[dependencies]
-# The FerroHEALTH components every page is drawn with, their stylesheet,
-# their icons and their script modules, served by the library's own asset
-# router (FerroUI `docs/consoles.md`, "How a console builds").
-ferrohealth-ui.workspace = true
-serde.workspace = true
+# Help's About states the build's commit, its date and the components it is
+# built on, which the build script reads from the lockfiles.
+[build-dependencies]
 serde_json.workspace = true
-# The console's own string catalogs under locales/.
-fluent-templates.workspace = true
-# The gateway's operator reports and configuration resources a page draws,
-# and the `Secret` and `WriteOnly` its forms hold.
+
+# The console is a client of the gateway over HTTP and links no part of it
+# (`ferrofed-engine`, `ferrofed-identity`, `ferrofed-server`), which the
+# engine's architecture test holds.
+[dependencies]
+# The console app: routing, the web group's cookies and forgery check,
+# Inertia with history encryption, the CSP nonce and the request log.
+laravel-rust.workspace = true
+# The operator reports the gateway answers, as the gateway writes them.
 ferrofed-operator-api.workspace = true
-ferrofed-registry.workspace = true
-ferrohealth-secret.workspace = true
-ferrohealth-session = { workspace = true, features = ["axum"] }
-ferrohealth-smart = { workspace = true, features = ["oidc"] }
-# The gateway's self-description and federation metadata (§7a.2, §11) a page
-# draws, and the ITS-REST stored query definition and query parameters, with
-# the client the gateway is called through.
+# The gateway's self-description (`OPTIONS {base}/`, §7a.2), read through
+# the `openehr-its` client every call to the gateway goes through.
 openehr-federation.workspace = true
 openehr-its = { workspace = true, features = ["rest-client"] }
-# The times of an incident and of a clear, compared to mark the incident
-# resolved, and the wall clock the countdown of a revision awaiting its
-# confirmation starts from.
-jiff.workspace = true
-http.workspace = true
-thiserror.workspace = true
-# The words of a find and a posted form's fields, read as the browser
-# encodes them.
-url.workspace = true
-# A route parameter decoded from the address path.
-percent-encoding.workspace = true
-# The settings a credential or a binding section holds, read and written as
-# TOML on the configuration page.
-toml.workspace = true
-# A secret the operator types into a form, zeroed when dropped.
-secrecy.workspace = true
-axum.workspace = true
-clap.workspace = true
-# The configuration loader, the command line, the health routes and their
-# lifecycle, the drain, the healthcheck, the console's browser security
-# headers and same-origin check, and the console log of FerroHEALTH/FerroSYS
-# (#1445), which every FerroHEALTH console runs on.
+# The sign-in and the session: the code flow with PKCE, the server-side
+# store that keeps every token in this process, and its handlers and layer.
+ferrohealth-session = { workspace = true, features = ["axum"] }
+ferrohealth-smart = { workspace = true, features = ["oidc", "server-tls"] }
+# The `[site]`, `[gateway]`, `[oidc]` and `[session]` file the console
+# reads, with its `FERROFED_CONSOLE__` overrides and the `_file` rule.
 ferrohealth-config.workspace = true
-ferrohealth-health = { workspace = true, features = ["registry"] }
-ferrohealth-server = { workspace = true, features = ["console"] }
-# The process default provider the client of the gateway is built over.
+ferrohealth-secret.workspace = true
+# The family TLS provider, X25519MLKEM768 first, installed as the process
+# default every client of the console is built over.
+ferrohealth-server.workspace = true
 rustls.workspace = true
-ferrohealth-telemetry.workspace = true
-# Each request's body is read up to its limit before anything else reads it.
-http-body-util.workspace = true
+axum.workspace = true
+http.workspace = true
+# The time zone a site and an operator name, checked against the bundled
+# IANA database, so a container without `/usr/share/zoneinfo` knows them.
+jiff = { workspace = true, features = ["tzdb-bundle-always"] }
 reqwest.workspace = true
-# The request's visit rides a task-local beside the handler that draws it.
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 tracing.workspace = true
+url.workspace = true
 
 [dev-dependencies]
-# The S256 code challenge a test computes from the verifier the token request
-# carries (RFC 7636 §4.2), and a published `oct` key.
-aws-lc-rs.workspace = true
-base64.workspace = true
-# The log lines a test captures and reads.
-tracing-subscriber.workspace = true
-# The manual clock a test counts session and sign-in lifetimes on, so a
-# lifetime of a second never depends on where the wall clock's second falls.
-ferrohealth-session = { workspace = true, features = ["axum", "test-clock"] }
-# The test OpenID Provider: an issuer whose key pair is generated at run
-# time, so no private key is committed, and the ID Tokens it signs.
+# The test OpenID Provider an in-process sign-in completes at.
 ferrofed-testkit.workspace = true
-jiff.workspace = true
-jsonwebtoken.workspace = true
-serde_json.workspace = true
-tempfile.workspace = true
-# A request body that stalls is timed out on a paused clock.
-tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "test-util"] }
-# The frames of a request body a test sends chunked, breaking off or stalling.
-hyper.workspace = true
-tower.workspace = true
+ferrohealth-session = { workspace = true, features = ["axum", "test-clock"] }
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }
 wiremock.workspace = true
 
 [lints]

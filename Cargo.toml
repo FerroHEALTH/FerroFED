@@ -276,17 +276,6 @@ hyper = { version = "1.11.1", default-features = false }
 hyper-util = { version = "0.1.21", default-features = false }
 http-body-util = "0.1.5"
 bytes = "1.12.1"
-# Test-only for the operator console's browser journeys (#608; no
-# specification governs them: our own design): a WebDriver client in Rust
-# that drives headless Chrome through a chromedriver already running, both
-# pinned in docs/VERSIONS.md, with no driver download and no WebSocket.
-# Verified against crates.io on 2026-10-05.
-thirtyfour = { version = "0.38.1", default-features = false, features = ["reqwest", "cdp"] }
-# Test-only for the browser journeys (#1052): stops the process group of the
-# chromedriver a journey starts, so the Chrome it launched goes with it, in
-# safe Rust. Already in the tree through testcontainers. Verified against
-# crates.io on 2026-10-16.
-rustix = { version = "1.1.5", default-features = false, features = ["std", "process"] }
 # Test-only for the wire types (#33): schema validation of every emitted body
 # (draft 2020-12, the remote resolvers off) and property tests (#2183).
 # Verified against crates.io on 2026-11-30.
@@ -327,18 +316,13 @@ rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs"
 der = { version = "0.8.3", default-features = false, features = ["std", "oid"] }
 x509-cert = { version = "0.3.0", default-features = false, features = ["std"] }
 x509-ocsp = { version = "0.3.0-rc.0", default-features = false }
-# The FerroHEALTH component library of the operator console (#275; no
-# specification governs it: our own design): the components, rendered on the
-# server from Askama templates, the plain script modules and the asset router
-# that serves them, the table model, the highlighter, the Lucide icons, the
-# stylesheet and the role tokens, shared by every FerroHEALTH console. Pinned
-# exactly, so the console moves to a new version deliberately. From 0.6 every
-# page is one document the server draws, with no Leptos and no WebAssembly
-# (#1457, FerroUI#510); 0.6.8 draws the menu separators as <hr> and the
-# live regions as <output> (#1682); 0.6.10 adds the FerroSMART brand, the 400
-# page and `surface::page_card` (#1895). Verified against crates.io on
-# 2026-12-17.
-ferrohealth-ui = "=0.6.14"
+# The operator console's application framework (#2438; no specification
+# governs it: our own design, the owner's decision of 2026-12-18 for every
+# FerroHEALTH console): routing, middleware, the encrypted cookie session,
+# Inertia and the root view. Pinned exactly, so the console and the
+# framework skills under .agents/skills/ move together. Verified against
+# crates.io on 2026-12-19.
+laravel-rust = { version = "=0.4.0", features = ["opentelemetry"] }
 # The FerroHEALTH SMART and OAuth 2.0 resource-server crate (#1174):
 # every caller's token checked against its issuer's metadata and key set and
 # read from its standard claims, the SMART on openEHR grant rules over the
@@ -359,8 +343,8 @@ ferrohealth-secret = "=0.2.3"
 # FerroHEALTH/FerroSMART (#1504): the `[oidc]` and `[session]` sections, the
 # session store, the four sign-in routes and the middleware every page sits
 # behind, over ferrohealth-smart's relying party. Pinned exactly, as a product
-# pins every family crate, at the release on ferrohealth-smart 0.41 (#2303).
-ferrohealth-session = { version = "=0.43.0", default-features = false }
+# pins every family crate, at the release on ferrohealth-smart 0.45 (#2438).
+ferrohealth-session = { version = "=0.45.0", default-features = false }
 # The configuration loader of FerroHEALTH/FerroSYS (#1397, #1408): the
 # defaults, the file, the `FERROFED__` overrides and the `--set` pairs read
 # into one typed tree, with where each key came from and the merged table the
@@ -396,11 +380,6 @@ ferrohealth-telemetry = { version = "=0.6.5", default-features = false }
 # release on ferrohealth-server 0.16.5; it speaks TLS 1.3 alone to the
 # collector unless `[usage_report] min_version` lowers it.
 ferrohealth-usage-report = { version = "=0.10.0", default-features = false }
-# The console's string catalogs (#1162): Project Fluent messages embedded at
-# build time from app/ferrofed-console/locales/, the crate and version
-# ferrohealth-ui catalogs its own words with, so one locale drives both.
-# Verified against crates.io on 2026-10-19.
-fluent-templates = { version = "0.15.1", default-features = false, features = ["macros", "walkdir"] }
 
 # The reliability bar (no specification governs it: our own design). Groups sit
 # at priority -1 so every named lint below overrides its group.

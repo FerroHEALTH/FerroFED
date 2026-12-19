@@ -6,7 +6,7 @@
 - [Family architecture](family-architecture.md): five separate servers that
   reach each other only over published protocols, shared crates for
   cross-cutting work, nothing hand-written that a shared crate covers,
-  server-rendered consoles; FerroFORMS and Veredictum out of scope, the umbrella active again;
+  consoles on Laravel for Rust with React pages; FerroFORMS and Veredictum out of scope, the umbrella active again;
   owner 2026-10-25
 
 ## FerroFED decisions
@@ -105,10 +105,9 @@
 - [Cut releases promptly](cut-releases-promptly.md): cut when the milestone's code is done; move owner-side or upstream-blocked stragglers to the next milestone, never hold the cut; owner 2026-10-02
 - [No personal data in requests](no-personal-data-in-requests.md): no worker sends the owner's email or contact to an external service, User-Agent included; a neutral agent string, and a slip is reported
 - [Native issue types and fields](native-issue-types-and-priority.md): type, priority and effort are the native issue type and the FerroHEALTH Priority and Effort fields, set with scripts/gh/fields.sh; bug, enhancement and P0 to P3 retired; owner 2026-10-02 (#154)
-- [FerroUI](ferroui.md): every console draws in FerroUI; uniform design, shared components, server-rendered since FerroUI 0.6, every console moves in lockstep with each FerroUI release; owner 2026-10-18
+- [FerroUI](ferroui.md): every console draws in FerroUI's `@ferrohealth/ui` on Laravel for Rust, Inertia and React; uniform design, shared components, every console moves in lockstep with each FerroUI release; owner 2026-12-18
 - [Release closes milestone](release-closes-milestone.md): release.yml refuses a tag whose milestone is missing or not empty and closes it after every leg; check it after a manual or recovery release; owner 2026-10-19 (#1170)
 - [Helm and Kubernetes in Podman](helm-kubernetes-in-podman.md): owner 2026-10-25, test charts locally on kind over Podman; install helm when missing; never build images locally
-- [Reactive console UI](reactive-console-ui.md): owner 2026-10-29 (FerroUI #510), server-rendered consoles on FerroUI 0.6: in-page state kept by a module, a navigation one document; supersedes the 2026-10-25 client-navigation ruling
 
 ## Family rules (carried in every FerroHEALTH repository, 2026-11-09)
 

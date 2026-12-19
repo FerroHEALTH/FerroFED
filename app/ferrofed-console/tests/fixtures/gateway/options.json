@@ -1,0 +1,65 @@
+{
+    "federation": {
+        "id": "example-federation",
+        "spec_version": "1.1",
+        "aql": { "fan_out": true },
+        "dedup": {
+            "default": "none",
+            "modes": ["none", "version-identity"],
+            "request_header": "openEHR-federation-dedup"
+        },
+        "timeout": { "per_node_ms": 5000, "overall_ms": 15000, "policy": "all-or-nothing" },
+        "completeness": {
+            "default": "all-or-nothing",
+            "best_effort": true,
+            "opt_in": { "header": "openEHR-federation-completeness", "value": "partial" }
+        },
+        "paging": { "offset_strategy": "reject" },
+        "aggregates": { "decomposable": ["COUNT", "SUM", "MIN", "MAX"] },
+        "definition": {
+            "fan_out_template_upload": false,
+            "stored_query_registry": true,
+            "stored_query_fan_out": false
+        },
+        "localization": { "on_failure": "closed" },
+        "auth": { "jwks_uri": "https://gateway.example.org/.well-known/jwks.json" },
+        "its_rest": {
+            "query": "federated",
+            "ehr": "routed",
+            "definition": "routed-single-node; stored queries at the gateway registry",
+            "demographic": "unsupported"
+        }
+    },
+    "endpoints": [
+        {
+            "id": "node-a-pub",
+            "node_id": "node-a",
+            "system_id": "cdr-a.example.org",
+            "organisation": "org-a",
+            "status": "active",
+            "product": "Example CDR",
+            "version": "3.4.1",
+            "latency_ms_p50": 120
+        },
+        {
+            "id": "node-b-pub",
+            "node_id": "node-b",
+            "system_id": "cdr-b.example.org",
+            "organisation": "org-b",
+            "status": "active",
+            "product": "Example CDR",
+            "version": "3.4.1",
+            "latency_ms_p50": 310
+        },
+        {
+            "id": "node-c-pub",
+            "node_id": "node-c",
+            "system_id": "cdr-c.example.org",
+            "organisation": "org-b",
+            "status": "active",
+            "product": "Example CDR",
+            "version": "3.3.0",
+            "latency_ms_p50": 95
+        }
+    ]
+}

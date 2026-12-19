@@ -320,7 +320,7 @@ probes included, and a `time-out` timed to its deadline. Each is the
 nearest-rank percentile, so it is a time a request took, in whole
 milliseconds. The window lives as long as the process and survives a
 registry reload; an endpoint sent no request since the gateway started has
-neither member. The operator console shows both side by side, and the
+neither member. The
 `ferrofed_node_request_duration_seconds` histogram carries the same
 requests, so you can read a percentile over any range from Prometheus with
 `histogram_quantile(0.95, sum by (le, endpoint) (rate(ferrofed_node_request_duration_seconds_bucket[5m])))`.

@@ -168,8 +168,8 @@ restart ([Reloading the registry](registry.md#reloading-the-registry),
 [Reloading over the admin listener](metrics.md#reloading-over-the-admin-listener)).
 A key that needs a restart takes effect on the next rollout, `kubectl -n
 ferrofed rollout restart statefulset/ferrofed`. Under `config.ui =
-"managed"` the operator console saves, applies and confirms a revision, and
-every replica follows it with no reload by hand
+"managed"` an operator saves, applies and confirms a revision through the
+admin routes, and every replica follows it with no reload by hand
 ([Configuration revisions](configuration-revisions.md)).
 
 The console reads its configuration at start alone: after a change to

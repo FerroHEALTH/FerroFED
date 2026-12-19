@@ -278,22 +278,22 @@ one member by naming it in `openEHR-federation-endpoint`
 
 ### The operator console shows a refusal
 
-**Symptom.** A view of the operator console shows a status and a code where
-its rows should be.
+**Symptom.** A part of the operator console's dashboard says the gateway
+refused it, with its status, where its figures should be.
 
 **Cause.** The gateway refused the operator's token. A `403
 scope-insufficient` is a token without `auth.product_scope`, which
-the `/integrity` and `/stored-queries` views need; a `401` is a token that
+every read of the operator surface needs; a `401` is a token that
 does not verify or a session that ended.
 
 **Confirm.** The gateway logs the refusal as `caller-refused` under
 `ferrofed::security`, with `reason` `scope` or the `401`'s reason.
 
 **Fix.** Set `auth.product_scope` and have the operator's provider grant it ([The operator surface](authentication.md#the-operator-surface)).
-On a `401`, sign in again. An `/integrity` view that lists no incident is
-a gateway that has raised none since it started
-([The operator console](operator-console.md#what-is-built)), and no view is
-ever silently empty.
+On a `401`, sign in again. A dashboard that lists no open incident reads a
+gateway that has raised none since it started, or whose incidents an
+operator cleared ([The operator console](operator-console.md#what-is-built));
+a read that failed is always drawn as its failure, never as an empty part.
 
 ### Readiness answers `503`
 

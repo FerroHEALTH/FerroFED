@@ -79,8 +79,7 @@ Every other outbound connection goes to a URL your configuration names.
 
 The gateway records every access to patient data it intermediates: each
 federated query and stored-query execution that a member was sent, and each
-routed read and write a node acted on, the operator console's queries
-included. Each record names the verified caller, the patient and every
+routed read and write a node acted on. Each record names the verified caller, the patient and every
 `ehr_id` reached, each endpoint asked and the categories of the data. The
 gateway stores it in the `[audit]` spool before the answer leaves, and
 answers an access whose record cannot be stored with `503

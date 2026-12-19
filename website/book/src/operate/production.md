@@ -670,9 +670,7 @@ loopback unless you allow otherwise, and never sits under the base path.
 Off loopback, the scrape needs a client-credentials token of a scrape
 client, which your Prometheus obtains with `oauth2`, and a write action such as the
 stored-query distribution needs an access token with `auth.product_scope`
-([Metrics](metrics.md#who-the-admin-listener-serves)). A
-console with `[admin]` needs it on an internal address its server reaches
-and no public network does ([Console](operator-console.md#configuration)):
+([Metrics](metrics.md#who-the-admin-listener-serves)):
 
 ```toml
 # ferrofed.toml

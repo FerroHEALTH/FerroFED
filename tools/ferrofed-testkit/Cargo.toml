@@ -139,11 +139,11 @@ ferrofed-eehrxf.workspace = true
 # The ITS-REST query body the node profile's captured queries are read as
 # (#739).
 openehr-its = { workspace = true, features = ["rest"] }
-# The operator console, driven against a running gateway over stub nodes, as
-# an operator's browser reaches both (#276), and the mark FerroUI's loader
-# writes once a page's modules have loaded (#1457).
+# The operator console, driven in process against a running gateway over a
+# stub node, as an operator's browser reaches both (#276, #2438).
 ferrofed-console.workspace = true
-ferrohealth-ui.workspace = true
+# The console's own test client, which drives its routes in process (#2438).
+laravel-rust.workspace = true
 # The gateway and the console served as `ferrofed serve` serves its
 # listeners (#1397).
 ferrohealth-health.workspace = true
@@ -154,16 +154,7 @@ ihe-iti = { workspace = true, features = ["mcsd", "pmir", "xcpd"] }
 # Whom a client exchange is made for (`user::OnBehalfOf`), from the family's
 # audit library (FerroHEALTH/FerroAUDIT).
 ihe-atna.workspace = true
-# The browser journeys of the operator console, behind the FERROFED_JOURNEYS
-# gate (#608), each through a chromedriver of its own, which tokio starts and
-# reads the port of (#1052).
-thirtyfour.workspace = true
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "time", "net", "sync", "process", "io-util"] }
-
-# The browser journeys stop each chromedriver's process group, a Unix
-# notion (#1052).
-[target.'cfg(unix)'.dev-dependencies]
-rustix.workspace = true
 
 [lints]
 workspace = true
