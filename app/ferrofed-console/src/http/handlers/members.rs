@@ -16,10 +16,12 @@ use laravel::prelude::*;
 use openehr_federation::options::OptionsRoot;
 
 use crate::gateway::{AccessToken, Failure, Gateway, GatewayError};
+use crate::http::handlers::membership::{SAVED, Saved};
 use crate::http::middleware::handle_inertia_requests::ACTION_FAILURE;
 use crate::views::members::{Members, Probed};
 use crate::views::operator::Signed;
 use crate::views::overview::Part;
+use crate::views::ownership::Ownership;
 
 /// The session key of what a probe showed, which the node's page draws once.
 const PROBED: &str = "probed";
@@ -34,16 +36,39 @@ async fn members(gateway: &Gateway, token: &AccessToken) -> Result<Members, Gate
     Ok(Members::of(&description?, report?))
 }
 
+/// The members with who owns each, read at once.
+async fn owned(
+    gateway: &Gateway,
+    token: &AccessToken,
+) -> (Result<Members, GatewayError>, Part<Ownership>) {
+    let (members, resources) = tokio::join!(members(gateway, token), gateway.resources(token));
+    (members, Part::of("resources", resources, Ownership::from))
+}
+
+/// What the change before this page saved, once.
+fn saved(request: &Request) -> Option<Saved> {
+    request
+        .session()
+        .ok()
+        .and_then(|session| session.pull::<Saved>(SAVED))
+}
+
 /// The organisations.
-pub async fn organisations(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
-    let members = Part::of("members", members(&gateway, &token).await, |members| {
-        members
-    });
-    inertia::render("Organisations/Index", props! { members => members })
+pub async fn organisations(
+    gateway: Inject<Gateway>,
+    Signed(token): Signed,
+    request: Request,
+) -> Page {
+    let (members, ownership) = owned(&gateway, &token).await;
+    let members = Part::of("members", members, |members| members);
+    inertia::render(
+        "Organisations/Index",
+        props! { members => members, ownership => ownership, saved => saved(&request) },
+    )
 }
 
 /// One organisation with its nodes, `value: null` for one the federation
-/// does not hold.
+/// does not hold, with who owns it.
 ///
 /// # Errors
 /// Fails with `404` for a path that names no organisation.
@@ -53,12 +78,21 @@ pub async fn organisation(
     request: Request,
 ) -> laravel::Result<Page> {
     let id = request.route("organisation").or_abort(404)?.to_owned();
-    let organisation = Part::of("members", members(&gateway, &token).await, |members| {
-        members.organisation(&id)
-    });
+    let (members, ownership) = owned(&gateway, &token).await;
+    let organisation = Part::of("members", members, |members| members.organisation(&id));
+    let action = request
+        .session()
+        .ok()
+        .and_then(|session| session.pull::<Failure>(ACTION_FAILURE));
     Ok(inertia::render(
         "Organisations/Show",
-        props! { id => id, organisation => organisation },
+        props! {
+            id => id,
+            organisation => organisation,
+            ownership => ownership,
+            saved => saved(&request),
+            action => action,
+        },
     ))
 }
 
@@ -86,12 +120,18 @@ pub async fn node(
         .as_ref()
         .and_then(|session| session.pull::<Probed>(PROBED));
     let action = session.and_then(|session| session.pull::<Failure>(ACTION_FAILURE));
-    let node = Part::of("members", members(&gateway, &token).await, |members| {
-        members.node(id.as_str())
-    });
+    let (members, ownership) = owned(&gateway, &token).await;
+    let node = Part::of("members", members, |members| members.node(id.as_str()));
     Ok(inertia::render(
         "Nodes/Show",
-        props! { id => id.as_str(), node => node, probed => probed, action => action },
+        props! {
+            id => id.as_str(),
+            node => node,
+            ownership => ownership,
+            probed => probed,
+            action => action,
+            saved => saved(&request),
+        },
     ))
 }
 

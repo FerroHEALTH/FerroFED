@@ -61,6 +61,32 @@ async fn the_log_forwards_its_filters_and_draws_the_page() {
 }
 
 #[tokio::test]
+async fn the_log_of_one_node_forwards_its_node() {
+    let console = Console::start().await.expect("the console starts");
+    let (session, _) = console.sign_in().await.expect("the operator signs in");
+    Mock::given(method("GET"))
+        .and(path("/operator/queries"))
+        .and(query_param("node", "node-c"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(
+            fixture("queries.json").expect("a fixture"),
+            "application/json",
+        ))
+        .expect(1)
+        .mount(&console.gateway)
+        .await;
+    let page = console
+        .app
+        .get("/queries?node=node-c")
+        .cookie(SESSION_COOKIE, &session)
+        .await;
+    page.assert_ok();
+    page.assert_inertia()
+        .equals("log.state", "read")
+        .equals("filters.node", "node-c")
+        .equals("filters.page", 1);
+}
+
+#[tokio::test]
 async fn a_result_that_is_none_of_the_five_is_refused() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");

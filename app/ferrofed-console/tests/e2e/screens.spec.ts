@@ -105,6 +105,67 @@ test('Probe now answers in a toast', async ({ page }) => {
     await capture(page, 'node-probed', { fullPage: false });
 });
 
+test('the organisations name who owns each and the one waiting to apply', async ({ page }) => {
+    await page.goto('/organisations');
+    await expect(page.getByRole('heading', { level: 1, name: 'Organisations' })).toBeVisible();
+    await expect(page.getByText('Example Practice D').first()).toBeVisible();
+    await expect(page.getByText('Waiting to apply').first()).toBeVisible();
+    await expect(page.getByText('Registry file').first()).toBeVisible();
+});
+
+test('an organisation is added in steps and saved as a revision', async ({ page }) => {
+    await page.goto('/organisations/new');
+    await expect(page.getByRole('heading', { level: 1, name: 'Add organisation' })).toBeVisible();
+    await capture(page, 'organisation-new');
+    await page.locator('#member-organisation').fill('org-e');
+    await page.locator('#member-organisation-name').fill('Example Hospice E');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.locator('#member-node').fill('node-e');
+    await page.locator('#member-system-id').fill('cdr-e.example.org');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.locator('#member-endpoint').fill('node-e-pub');
+    await page.locator('#member-url').fill('https://cdr-e.example.org/openehr/v1');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText('Saved as revision 5 on base revision 4.', { exact: false })).toBeVisible();
+    await page.locator('#member-reason').fill('A new member');
+    await capture(page, 'organisation-new-review');
+    await page.getByRole('button', { name: 'Save as revision' }).click();
+    await expect(page).toHaveURL(/\/organisations$/);
+    await expect(page.getByText('Saved as revision 5.', { exact: false })).toBeVisible();
+});
+
+test('an organisation the console owns is edited in a sheet', async ({ page }) => {
+    await page.goto('/organisations/org-b?edit=1');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('#edit-organisation-name')).toHaveValue('Example Clinic B');
+    await capture(page, 'organisation-edit', { fullPage: false });
+});
+
+test('removing an organisation asks for its id and a reason', async ({ page }) => {
+    await page.goto('/organisations/org-b?remove=1');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await capture(page, 'organisation-remove', { fullPage: false });
+});
+
+test('an organisation the registry file provides is read-only', async ({ page }) => {
+    await page.goto('/organisations/org-a');
+    await expect(page.getByText('Provided by the registry file.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+});
+
+test('a node the console owns can stop being asked', async ({ page }) => {
+    await page.goto('/nodes/node-b');
+    await expect(page.getByRole('link', { name: 'Affected queries' })).toHaveAttribute('href', '/queries?node=node-b');
+    await page.getByRole('switch', { name: 'Ask this node' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await capture(page, 'node-ask', { fullPage: false });
+});
+
+test('the query log of one node names its filter', async ({ page }) => {
+    await page.goto('/queries?node=node-c');
+    await expect(page.getByRole('button', { name: 'Node node-c' })).toBeVisible();
+});
+
 test('the preferences page', async ({ page }) => {
     await page.goto('/preferences');
     await expect(page.getByRole('heading', { level: 1, name: 'Preferences' })).toBeVisible();

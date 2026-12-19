@@ -37,6 +37,8 @@ pub struct LogQuery {
     pub result: Option<String>,
     /// Text a stored query name, client or purpose holds.
     pub search: Option<String>,
+    /// One node, by its registry id: only the queries its answers name.
+    pub node: Option<String>,
     /// The page, from 1.
     #[default = 1]
     pub page: u64,
@@ -47,6 +49,7 @@ pub struct LogQuery {
 struct Filters {
     result: Option<QueryResult>,
     search: Option<String>,
+    node: Option<String>,
     page: u64,
 }
 
@@ -74,6 +77,10 @@ pub async fn index(
             .search
             .map(|text| text.trim().to_owned())
             .filter(|text| !text.is_empty()),
+        node: query
+            .node
+            .map(|node| node.trim().to_owned())
+            .filter(|node| !node.is_empty()),
         page: query.page.max(1),
     };
     let asked = QueryListRequest {
@@ -81,7 +88,7 @@ pub async fn index(
         limit: PAGE,
         result: filters.result,
         search: filters.search.clone(),
-        node: None,
+        node: filters.node.clone(),
     };
     let log = Part::of(
         "query log",

@@ -32,6 +32,12 @@ const answers = new Map<string, string>([
     ['GET /definition/query/org.example::vital_signs/1.2.0', 'copies.json'],
     ['POST /admin/stored-queries/org.example::vital_signs/1.2.0/distribute', 'copies.json'],
     ['POST /admin/nodes/node-c/probe', 'probe.json'],
+    ['GET /admin/config/resources', 'resources.json'],
+    ['PUT /admin/config/members/node-e', 'revision.json'],
+    ['PUT /admin/config/members/node-b', 'revision.json'],
+    ['PUT /admin/config/members/node-c', 'revision.json'],
+    ['POST /admin/config/members/node-b/remove', 'revision.json'],
+    ['POST /admin/config/members/node-c/remove', 'revision.json'],
 ]);
 
 const server = createServer((request, response) => {
@@ -47,7 +53,9 @@ const server = createServer((request, response) => {
         response.end(JSON.stringify({ code: 'not-found', message: 'the stub gateway has no such read' }));
         return;
     }
-    response.writeHead(200, {
+    // The admin listener answers a saved revision 201 Created, as the gateway does.
+    const created = fixture === 'revision.json';
+    response.writeHead(created ? 201 : 200, {
         'content-type': 'application/json',
         'cache-control': 'no-store',
         'x-request-id': FIXTURE_QUERY_ID,

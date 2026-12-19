@@ -125,6 +125,9 @@ export type HourPoint = {
     maxMs: number | null;
 };
 
+/** Whether the gateway asks a member (`views::members::Membership`). */
+export type Membership = 'active' | 'partial' | 'suspended';
+
 /** One endpoint of a node (`views::members::EndpointRow`). */
 export type EndpointRow = { id: string; health: Health; times: Times | null; lastAnswer: Answered | null };
 
@@ -141,6 +144,7 @@ export type NodeRow = {
     lastAnswer: Answered | null;
     endpoints: EndpointRow[];
     series: HourPoint[];
+    membership: Membership;
 };
 
 /** One organisation (`views::members::OrganisationRow`). */
@@ -149,7 +153,8 @@ export type OrganisationRow = {
     name: string | null;
     health: Health;
     nodes: string[];
-    slowestP50Ms: number | null;
+    times: Times | null;
+    membership: Membership;
     series: HourPoint[];
 };
 
@@ -158,3 +163,28 @@ export type Members = { organisations: OrganisationRow[]; nodes: NodeRow[]; repl
 
 /** What a probe showed (`views::members::Probed`). */
 export type Probed = { node: string; health: Health; latencyMs: number | null; status: number | null };
+
+/** Who provides a member (`ferrofed_operator_api::console::Owner`). */
+export type Owner = 'file' | 'directory' | 'console' | 'gateway' | 'store';
+
+/** Where a member the console holds stands (`ferrofed_operator_api::console::ConsoleState`). */
+export type ConsoleState = 'running' | 'pending' | 'removing' | 'shadowed';
+
+/** One member and its owner (`views::ownership::OwnedNode`). */
+export type OwnedNode = {
+    node: string;
+    organisation: string;
+    organisationName: string | null;
+    systemId: string;
+    product: string | null;
+    owner: Owner;
+    state: ConsoleState | null;
+    suspended: boolean;
+    endpoints: string[];
+};
+
+/** Who owns each member (`views::ownership::Ownership`). */
+export type Ownership = { head: number | null; running: number | null; nodes: OwnedNode[] };
+
+/** The revision a change saved (`handlers::membership::Saved`). */
+export type Saved = { revision: number; change: 'added' | 'edited' | 'removed' };

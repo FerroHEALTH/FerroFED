@@ -1,0 +1,10 @@
+{
+    "id": 5,
+    "base": 4,
+    "origin": "operator",
+    "restores": null,
+    "author": { "kind": "operator", "issuer": "https://smart.example.org", "subject": "operator-1" },
+    "at": "2026-12-19T10:00:00Z",
+    "reason": "New member",
+    "toml": ""
+}
