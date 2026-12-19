@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The Overview's props: the federation, the open integrity incidents, the
-//! deployment and the stored queries, each read on its own so one that
-//! fails is drawn as its failure beside the others.
+//! The Overview's props, each read on its own.
+//!
+//! The federation, the open integrity incidents, the deployment, the stored
+//! queries and the query figures are read apart, so one that fails is drawn
+//! as its failure beside the others.
 //!
 //! An incident is shown by its kind, its time and the members it names,
 //! never by its `ehr_id` or its description, which can carry one.
@@ -15,6 +17,7 @@ use serde::Serialize;
 
 use crate::federation::Federation;
 use crate::gateway::{Failure, GatewayError};
+use crate::views::queries::Figures;
 
 /// One part of a page, read on its own.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -150,6 +153,8 @@ pub struct Overview {
     pub deployment: Part<Deployment>,
     /// How many stored query versions the gateway holds.
     pub stored_queries: Part<u64>,
+    /// The query figures of the last day and the newest queries.
+    pub queries: Part<Figures>,
 }
 
 #[cfg(test)]

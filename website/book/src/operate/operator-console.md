@@ -33,13 +33,28 @@ what it draws.
   menu below it (Preferences, the language and Sign out), and on a phone a
   menu that opens over the page. `Ctrl+K` or `Cmd+K` opens the command
   menu, and `?` lists the keyboard shortcuts.
-- **The dashboard.** The nodes that need attention, four counters (the nodes
-  reachable, the organisations, the open integrity incidents and the stored
-  queries), the open incidents by kind, time and the members they name, the
+- **The dashboard.** The nodes and the integrity incidents that need
+  attention, four counters (the nodes reachable, the queries of the last
+  24 hours, the median answer time with its 95th percentile and the share of
+  complete answers), "Run a query", the open incidents by kind, time and the members they name, the
   network by organisation with each node's state and `system_id`, the
   running gateway's version and replica, and the state of each service the
-  gateway depends on. Each part reads the gateway on its own, so a read the
-  gateway refuses is drawn as its failure beside the others.
+  gateway depends on, the queries per hour and the five newest queries. Each
+  part reads the gateway on its own, so a read the gateway refuses is drawn
+  as its failure beside the others.
+- **Queries.** The query console runs an AQL query or a stored query at a
+  version as the signed-in operator, through the gateway's ITS-REST face,
+  with its parameters, the endpoints to ask, the dedup mode and best-effort
+  completion. The query and its parameters travel in the request body,
+  never in an address. The answer shows whether it is complete, each node's
+  status, rows and answer time, the rows, and the raw result set. The query
+  log lists the gateway's query record a page at a time, newest first, with
+  the last day's share of complete, partial and refused or failed queries,
+  filtered by result or by a stored query, client or purpose. A query's
+  page shows who asked, how many nodes answered in how long against the
+  budget, each node's part and the AQL the gateway sent to each node, when
+  it kept it ([Client authentication](authentication.md) describes the
+  record).
 - **Preferences and Help.** Preferences keeps the operator's language,
   density, date format, time zone and whether single keys act as shortcuts,
   in a cookie of the browser. Help links this book and names the version of
@@ -49,8 +64,8 @@ what it draws.
   page.
 
 The other operator pages (organisations and nodes, services, integrity,
-consent, the audit trail, queries, stored queries, settings, trust and the
-topology) are planned on the tracker under #2436.
+consent, the audit trail, stored queries, settings, trust and the topology)
+are planned on the tracker under #2436.
 
 ## The screens
 
@@ -61,7 +76,7 @@ captures as the `console-screens` artifact, and
 `scripts/site/console-screens.sh <run-id>` copies them into this book and
 the README.
 
-![The dashboard: the nodes that need attention, four counters for the nodes reachable, the organisations, the open incidents and the stored queries, the open incidents, the network by organisation, the running gateway and its services.](img/console/overview.png)
+![The dashboard: what needs attention, four counters for the nodes reachable, the queries today, the median answer and the complete answers, the open incidents, the network by organisation, the running gateway, its services, the queries per hour and the recent queries.](img/console/overview.png)
 
 [The dashboard in the dark theme](img/console/overview-dark.png)
 

@@ -1,0 +1,306 @@
+{
+    "items": [
+        {
+            "query_id": "0b7e5c1a-2f4d-4c8e-9a61-3d5f7e9b1c20",
+            "at": "2026-12-18T08:41:12Z",
+            "stored": {
+                "name": "org.example::blood_pressure_latest",
+                "version": "1.0.2"
+            },
+            "aql": null,
+            "parameters": 1,
+            "client": "ward-portal",
+            "purposes": ["TREAT"],
+            "status": 200,
+            "code": null,
+            "result": "complete",
+            "duration_ms": 412,
+            "budget_ms": 15000,
+            "rows": 6,
+            "nodes": [
+                {
+                    "endpoint": "node-a-pub",
+                    "node": "node-a",
+                    "organisation": "org-a",
+                    "status": "active",
+                    "latency_ms": 118,
+                    "rows": 4
+                },
+                {
+                    "endpoint": "node-b-pub",
+                    "node": "node-b",
+                    "organisation": "org-b",
+                    "status": "active",
+                    "latency_ms": 341,
+                    "rows": 2
+                },
+                {
+                    "endpoint": "node-c-pub",
+                    "node": "node-c",
+                    "organisation": "org-b",
+                    "status": "active",
+                    "latency_ms": 402,
+                    "rows": 0
+                }
+            ]
+        },
+        {
+            "query_id": "5c2d8e9f-1a3b-4d6e-8f70-2b4c6d8e0a13",
+            "at": "2026-12-18T08:37:55Z",
+            "stored": null,
+            "aql": "SELECT c/name/value FROM EHR e CONTAINS COMPOSITION c[openEHR-EHR-COMPOSITION.encounter.v1] WHERE e/ehr_id/value = $ferrofed_node_ehr_id",
+            "parameters": 0,
+            "client": "gp-desktop",
+            "purposes": ["TREAT"],
+            "status": 200,
+            "code": null,
+            "result": "partial",
+            "duration_ms": 5012,
+            "budget_ms": 15000,
+            "rows": 2,
+            "nodes": [
+                {
+                    "endpoint": "node-a-pub",
+                    "node": "node-a",
+                    "organisation": "org-a",
+                    "status": "active",
+                    "latency_ms": 131,
+                    "rows": 1
+                },
+                {
+                    "endpoint": "node-b-pub",
+                    "node": "node-b",
+                    "organisation": "org-b",
+                    "status": "time-out",
+                    "latency_ms": 5000,
+                    "rows": null
+                },
+                {
+                    "endpoint": "node-c-pub",
+                    "node": "node-c",
+                    "organisation": "org-b",
+                    "status": "active",
+                    "latency_ms": 388,
+                    "rows": 1
+                }
+            ]
+        },
+        {
+            "query_id": "9a1f3c5e-7b2d-4e8a-b6c4-1d3f5a7c9e21",
+            "at": "2026-12-18T08:30:02Z",
+            "stored": {
+                "name": "org.example::medication_list",
+                "version": "2.1.0"
+            },
+            "aql": null,
+            "parameters": 1,
+            "client": "pharmacy-app",
+            "purposes": ["TREAT"],
+            "status": 200,
+            "code": null,
+            "result": "complete",
+            "duration_ms": 286,
+            "budget_ms": 15000,
+            "rows": 11,
+            "nodes": [
+                {
+                    "endpoint": "node-a-pub",
+                    "node": "node-a",
+                    "organisation": "org-a",
+                    "status": "active",
+                    "latency_ms": 118,
+                    "rows": 4
+                },
+                {
+                    "endpoint": "node-b-pub",
+                    "node": "node-b",
+                    "organisation": "org-b",
+                    "status": "active",
+                    "latency_ms": 341,
+                    "rows": 2
+                },
+                {
+                    "endpoint": "node-c-pub",
+                    "node": "node-c",
+                    "organisation": "org-b",
+                    "status": "active",
+                    "latency_ms": 402,
+                    "rows": 0
+                }
+            ]
+        },
+        {
+            "query_id": "3e5a7c9b-1d2f-4a6c-8e0b-5f7a9c1e3b42",
+            "at": "2026-12-18T08:22:47Z",
+            "stored": null,
+            "aql": null,
+            "parameters": 2,
+            "client": "research-export",
+            "purposes": ["HRESCH"],
+            "status": 403,
+            "code": "forbidden",
+            "result": "refused",
+            "duration_ms": 14,
+            "budget_ms": 15000,
+            "rows": 0,
+            "nodes": []
+        },
+        {
+            "query_id": "7d9b1e3a-5c4f-4b8d-a2e6-9c1b3d5f7a63",
+            "at": "2026-12-18T08:15:30Z",
+            "stored": {
+                "name": "org.example::lab_results_recent",
+                "version": "1.4.0"
+            },
+            "aql": null,
+            "parameters": 1,
+            "client": "ward-portal",
+            "purposes": ["TREAT"],
+            "status": 200,
+            "code": null,
+            "result": "complete",
+            "duration_ms": 538,
+            "budget_ms": 15000,
+            "rows": 9,
+            "nodes": [
+                {
+                    "endpoint": "node-a-pub",
+                    "node": "node-a",
+                    "organisation": "org-a",
+                    "status": "active",
+                    "latency_ms": 118,
+                    "rows": 4
+                },
+                {
+                    "endpoint": "node-b-pub",
+                    "node": "node-b",
+                    "organisation": "org-b",
+                    "status": "active",
+                    "latency_ms": 341,
+                    "rows": 2
+                },
+                {
+                    "endpoint": "node-c-pub",
+                    "node": "node-c",
+                    "organisation": "org-b",
+                    "status": "active",
+                    "latency_ms": 402,
+                    "rows": 0
+                }
+            ]
+        }
+    ],
+    "offset": 0,
+    "total": 925,
+    "replica": "replica-a",
+    "summary": {
+        "queries": 925,
+        "results": {
+            "complete": 821,
+            "partial": 87,
+            "refused": 11,
+            "timed-out": 4,
+            "failed": 2
+        },
+        "median_ms": 412,
+        "p95_ms": 1840,
+        "hourly": [
+            {
+                "hour": "2026-12-17T09:00:00Z",
+                "queries": 0
+            },
+            {
+                "hour": "2026-12-17T10:00:00Z",
+                "queries": 12
+            },
+            {
+                "hour": "2026-12-17T11:00:00Z",
+                "queries": 8
+            },
+            {
+                "hour": "2026-12-17T12:00:00Z",
+                "queries": 5
+            },
+            {
+                "hour": "2026-12-17T13:00:00Z",
+                "queries": 3
+            },
+            {
+                "hour": "2026-12-17T14:00:00Z",
+                "queries": 2
+            },
+            {
+                "hour": "2026-12-17T15:00:00Z",
+                "queries": 2
+            },
+            {
+                "hour": "2026-12-17T16:00:00Z",
+                "queries": 4
+            },
+            {
+                "hour": "2026-12-17T17:00:00Z",
+                "queries": 9
+            },
+            {
+                "hour": "2026-12-17T18:00:00Z",
+                "queries": 31
+            },
+            {
+                "hour": "2026-12-17T19:00:00Z",
+                "queries": 58
+            },
+            {
+                "hour": "2026-12-17T20:00:00Z",
+                "queries": 74
+            },
+            {
+                "hour": "2026-12-17T21:00:00Z",
+                "queries": 81
+            },
+            {
+                "hour": "2026-12-17T22:00:00Z",
+                "queries": 69
+            },
+            {
+                "hour": "2026-12-17T23:00:00Z",
+                "queries": 77
+            },
+            {
+                "hour": "2026-12-18T00:00:00Z",
+                "queries": 88
+            },
+            {
+                "hour": "2026-12-18T01:00:00Z",
+                "queries": 92
+            },
+            {
+                "hour": "2026-12-18T02:00:00Z",
+                "queries": 85
+            },
+            {
+                "hour": "2026-12-18T03:00:00Z",
+                "queries": 71
+            },
+            {
+                "hour": "2026-12-18T04:00:00Z",
+                "queries": 52
+            },
+            {
+                "hour": "2026-12-18T05:00:00Z",
+                "queries": 38
+            },
+            {
+                "hour": "2026-12-18T06:00:00Z",
+                "queries": 27
+            },
+            {
+                "hour": "2026-12-18T07:00:00Z",
+                "queries": 21
+            },
+            {
+                "hour": "2026-12-18T08:00:00Z",
+                "queries": 16
+            }
+        ]
+    }
+}

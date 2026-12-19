@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    buttonVariants,
     Card,
     CardContent,
     CardHeader,
     CardTitle,
+    ChartCard,
+    DataTable,
     DefinitionList,
     EmptyState,
     NeedsAttention,
@@ -23,15 +26,17 @@ import {
     type AttentionItem,
     type Stat,
 } from '@ferrohealth/ui';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { NetworkIcon } from 'lucide-react';
 
 import { FailureNote } from '@/components/FailureNote';
+import { useQueryColumns } from '@/components/QueryCells';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { toneOf } from '@/lib/health';
+import { millis, percent, unanswered } from '@/lib/queries';
 import type { FrameProps } from '@/types/global';
-import type { Deployment, Federation, FederationNode, Part } from '@/types/view';
+import type { Deployment, Federation, FederationNode, Part, QueryFigures } from '@/types/view';
 
 /** One open integrity incident (`views::overview::Incident`). */
 type Incident = { kind: string; at: string; members: string[] };
@@ -43,6 +48,7 @@ type Props = {
         incidents: Part<{ open: Incident[] }>;
         deployment: Part<Deployment>;
         storedQueries: Part<number>;
+        queries: Part<QueryFigures>;
     };
 };
 
@@ -59,7 +65,10 @@ function answerTimes(node: FederationNode, number: (value: number) => string): s
 export default function Overview({ overview }: Readonly<Props>) {
     const t = useConsoleMessages();
     const o = t.overview;
-    const { number, moment } = useFormat();
+    const { number, moment, time } = useFormat();
+    const recentColumns = useQueryColumns(false);
+    const figures = overview.queries.state === 'read' ? overview.queries.value : null;
+    const summary = figures?.summary ?? null;
     const federation = overview.federation.state === 'read' ? overview.federation.value : null;
     const incidents = overview.incidents.state === 'read' ? overview.incidents.value.open : null;
     const nodes = federation?.organisations.flatMap((organisation) => organisation.nodes) ?? [];
@@ -76,7 +85,17 @@ export default function Overview({ overview }: Readonly<Props>) {
             tone: toneOf(node.health),
             state: t.health[node.health],
             href: '#network',
-        }));
+        }))
+        .concat(
+            (incidents ?? []).map((incident) => ({
+                id: `incident-${incident.kind}-${incident.at}`,
+                title: t.incidents[incident.kind] ?? incident.kind,
+                meta: `${incident.members.join(', ')} · ${moment(incident.at)}`,
+                tone: 'warn' as const,
+                state: o.incident,
+                href: '#incidents',
+            })),
+        );
 
     const stats: Stat[] = [
         {
@@ -88,29 +107,39 @@ export default function Overview({ overview }: Readonly<Props>) {
                 : undefined,
         },
         {
-            id: 'organisations',
-            label: o.organisations,
-            value: federation ? number(federation.organisations.length) : '–',
-            line: federation ? fill(o.organisationsLine, { nodes: number(nodes.length) }) : undefined,
+            id: 'queries',
+            label: o.queriesToday,
+            value: summary ? number(summary.queries) : '–',
+            line: o.queriesTodayLine,
         },
         {
-            id: 'incidents',
-            label: o.incidentsOpen,
-            value: incidents ? number(incidents.length) : '–',
-            line: o.incidentsLine,
+            id: 'median',
+            label: o.medianAnswer,
+            value: summary?.medianMs == null ? '–' : millis(summary.medianMs, number),
+            line: summary?.p95Ms == null ? undefined : fill(o.medianLine, { p95: millis(summary.p95Ms, number) }),
         },
         {
-            id: 'stored',
-            label: o.storedQueries,
-            value: overview.storedQueries.state === 'read' ? number(overview.storedQueries.value) : '–',
-            line: o.storedQueriesLine,
+            id: 'complete',
+            label: o.completeAnswers,
+            value: summary ? percent(summary.results.complete, summary.queries) : '–',
+            line: summary
+                ? fill(o.completeLine, { partial: number(summary.results.partial), other: number(unanswered(summary)) })
+                : undefined,
         },
     ];
 
     return (
         <>
             <Head title={o.title} />
-            <PageHeader title={o.title} description={replica ? fill(o.line, { replica }) : o.lineUnknown} />
+            <PageHeader
+                title={o.title}
+                description={replica ? fill(o.line, { replica }) : o.lineUnknown}
+                primary={
+                    <Link href="/queries/run" className={buttonVariants()}>
+                        {o.runQuery}
+                    </Link>
+                }
+            />
             <div className="flex flex-col gap-4">
                 {overview.federation.state === 'failed' ? (
                     <FailureNote failure={overview.federation.failure} />
@@ -119,8 +148,9 @@ export default function Overview({ overview }: Readonly<Props>) {
                 )}
                 <StatCards stats={stats} />
                 {overview.incidents.state === 'failed' ? <FailureNote failure={overview.incidents.failure} /> : null}
+                {overview.queries.state === 'failed' ? <FailureNote failure={overview.queries.failure} /> : null}
                 {incidents && incidents.length > 0 ? (
-                    <Card>
+                    <Card id="incidents">
                         <CardHeader>
                             <CardTitle>{o.incidentsOpen}</CardTitle>
                         </CardHeader>
@@ -236,6 +266,46 @@ export default function Overview({ overview }: Readonly<Props>) {
                         </CardContent>
                     </Card>
                 </div>
+                {figures ? (
+                    <div className="grid gap-4 lg:grid-cols-3">
+                        <div className="lg:col-span-1">
+                            <ChartCard
+                                title={o.perHour}
+                                data={figures.summary.hourly}
+                                xKey="hour"
+                                series={[{ key: 'queries', label: o.queries }]}
+                                summary={fill(o.perHourSummary, {
+                                    count: number(figures.summary.queries),
+                                    peak: number(Math.max(0, ...figures.summary.hourly.map((hour) => hour.queries))),
+                                })}
+                                formatX={(hour) => time(hour).replace(/(\d{1,2}:\d{2}):\d{2}/, '$1')}
+                            />
+                        </div>
+                        <Card className="lg:col-span-2">
+                            <CardHeader className="flex flex-row items-center justify-between">
+                                <CardTitle>{o.recent}</CardTitle>
+                                <Link href="/queries" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                                    {o.viewAll}
+                                </Link>
+                            </CardHeader>
+                            <CardContent>
+                                <DataTable
+                                    caption={o.recentCaption}
+                                    columns={recentColumns}
+                                    rows={figures.recent}
+                                    rowId={(row) => row.id}
+                                    page={{ index: 0, size: 25, total: figures.recent.length }}
+                                    sorting={[]}
+                                    onSortingChange={() => undefined}
+                                    onPageChange={() => undefined}
+                                    empty={
+                                        <p className="py-6 text-center text-sm text-muted-foreground">{o.noQueries}</p>
+                                    }
+                                />
+                            </CardContent>
+                        </Card>
+                    </div>
+                ) : null}
                 {federation && federation.services.length > 0 ? (
                     <Card>
                         <CardHeader>

@@ -12,6 +12,9 @@ import { createServer } from 'node:http';
 /** Where the gateway listens; the console's `[gateway]` names the same address. */
 const BASE = 'http://127.0.0.1:18080';
 
+/** The query the detail fixture records; a query the console runs is answered as this one. */
+const FIXTURE_QUERY_ID = '0b7e5c1a-2f4d-4c8e-9a61-3d5f7e9b1c20';
+
 const fixtures = new URL('../fixtures/gateway/', import.meta.url);
 
 /** The fixture each read is answered with, by method and path. */
@@ -21,6 +24,9 @@ const answers = new Map<string, string>([
     ['GET /operator/incidents', 'incidents.json'],
     ['GET /operator/deployment', 'deployment.json'],
     ['GET /operator/stored-queries', 'stored-queries.json'],
+    ['GET /operator/queries', 'queries.json'],
+    ['GET /operator/queries/' + FIXTURE_QUERY_ID, 'query.json'],
+    ['POST /query/aql', 'result-set.json'],
 ]);
 
 const server = createServer((request, response) => {
@@ -36,7 +42,11 @@ const server = createServer((request, response) => {
         response.end(JSON.stringify({ code: 'not-found', message: 'the stub gateway has no such read' }));
         return;
     }
-    response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    response.writeHead(200, {
+        'content-type': 'application/json',
+        'cache-control': 'no-store',
+        'x-request-id': FIXTURE_QUERY_ID,
+    });
     response.end(readFileSync(new URL(fixture, fixtures)));
 });
 

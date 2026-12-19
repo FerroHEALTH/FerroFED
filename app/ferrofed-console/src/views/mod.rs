@@ -10,3 +10,4 @@
 
 pub mod operator;
 pub mod overview;
+pub mod queries;

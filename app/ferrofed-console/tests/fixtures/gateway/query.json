@@ -1,0 +1,45 @@
+{
+    "query_id": "0b7e5c1a-2f4d-4c8e-9a61-3d5f7e9b1c20",
+    "at": "2026-12-18T08:41:12Z",
+    "stored": {
+        "name": "org.example::blood_pressure_latest",
+        "version": "1.0.2"
+    },
+    "aql": null,
+    "parameters": 1,
+    "client": "ward-portal",
+    "purposes": ["TREAT"],
+    "status": 200,
+    "code": null,
+    "result": "complete",
+    "duration_ms": 412,
+    "budget_ms": 15000,
+    "rows": 6,
+    "nodes": [
+        {
+            "endpoint": "node-a-pub",
+            "node": "node-a",
+            "organisation": "org-a",
+            "status": "active",
+            "latency_ms": 118,
+            "rows": 4
+        },
+        {
+            "endpoint": "node-b-pub",
+            "node": "node-b",
+            "organisation": "org-b",
+            "status": "active",
+            "latency_ms": 341,
+            "rows": 2
+        },
+        {
+            "endpoint": "node-c-pub",
+            "node": "node-c",
+            "organisation": "org-b",
+            "status": "active",
+            "latency_ms": 402,
+            "rows": 0
+        }
+    ],
+    "replica": "replica-a"
+}

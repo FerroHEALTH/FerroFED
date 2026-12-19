@@ -10,21 +10,29 @@
 //! client's. [`Gateway::report`] reads `OPTIONS {base}/` into the typed
 //! federation body (§7a.2, N30) and the read-only operator surface under
 //! `{base}/operator/` into the reports of `ferrofed_operator_api`;
-//! [`Gateway::page`] reads one of its listings a page at a time. A refusal
+//! [`Gateway::page`] reads one of its listings a page at a time, and
+//! [`Gateway::queries`] and [`Gateway::query`] its query record.
+//! [`Gateway::run`] runs a query through the ITS-REST face as the operator,
+//! the one call that is no read of the operator surface. A refusal
 //! or a failure is a typed [`GatewayError`] carrying the gateway's status,
 //! never an empty answer, and its body never reaches a log or the browser.
+
+use std::collections::BTreeMap;
 
 use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::operator::{
     DeploymentReport, IncidentReport, Page, PageRequest, StoredVersion,
 };
+use ferrofed_operator_api::query::{QueryDetail, QueryListRequest, QueryLog};
 use ferrohealth_secret::secret::Secret;
 use http::{Method, StatusCode};
+use openehr_federation::headers;
 use openehr_federation::options::OptionsRoot;
 use openehr_its::rest::client::{
-    Client, ClientError, Credentials, ErrorBody, Request, ReqwestTransport,
+    Answer, Client, ClientError, Credentials, ErrorBody, Request, ReqwestTransport,
 };
 use openehr_its::rest::generated::definition::StoredQuery;
+use openehr_its::rest::generated::query::ResultSet;
 use url::Url;
 
 use crate::config::GatewaySettings;
@@ -215,6 +223,98 @@ impl Gateway {
         self.send(request, token).await
     }
 
+    /// Reads one page of the gateway's query record, newest first, with the
+    /// summary of the record's last day (`GET {base}/operator/queries`).
+    ///
+    /// # Errors
+    /// As [`Gateway::report`].
+    pub async fn queries(
+        &self,
+        token: &AccessToken,
+        asked: &QueryListRequest,
+    ) -> Result<QueryLog, GatewayError> {
+        let mut request = Request::new(Method::GET, "/operator/queries".to_owned());
+        request.query("offset", asked.offset);
+        request.query("limit", asked.limit);
+        if let Some(result) = asked.result {
+            request.query("result", result.as_str());
+        }
+        if let Some(search) = asked.search.as_deref().filter(|text| !text.is_empty()) {
+            request.query("search", search);
+        }
+        self.send(request, token).await
+    }
+
+    /// Reads the record of the query the gateway named `query_id`
+    /// (`GET {base}/operator/queries/{query_id}`).
+    ///
+    /// # Errors
+    /// As [`Gateway::report`], a `404` among them for an id the record does
+    /// not hold.
+    pub async fn query(
+        &self,
+        token: &AccessToken,
+        query_id: &QueryId,
+    ) -> Result<QueryDetail, GatewayError> {
+        let request = Request::new(Method::GET, format!("/operator/queries/{}", query_id.0));
+        self.send(request, token).await
+    }
+
+    /// Runs `ask` through the gateway's ITS-REST face as the operator:
+    /// `POST {base}/query/aql`, or `POST {base}/query/{name}[/{version}]`
+    /// for a stored query (ITS-REST 1.1.0 Query API), with the federation
+    /// headers `ask` chooses (§7a.2, §8.4, §11.4). The query and its
+    /// parameters travel in the body.
+    ///
+    /// # Errors
+    /// As [`Gateway::report`]; a refusal of the query is a
+    /// [`GatewayError::Status`] carrying the gateway's status and code.
+    pub async fn run(&self, token: &AccessToken, ask: &Ask) -> Result<Ran, GatewayError> {
+        let call = |source| GatewayError::Call { source };
+        let mut request = match &ask.target {
+            Target::Aql(aql) => {
+                let mut request = Request::new(Method::POST, "/query/aql".to_owned());
+                let body = QueryBody {
+                    q: Some(aql),
+                    query_parameters: &ask.parameters,
+                };
+                request.json_body(&body, None).map_err(call)?;
+                request
+            }
+            Target::Stored { name, version } => {
+                let path = match version {
+                    Some(version) => format!("/query/{}/{}", name.0, version.0),
+                    None => format!("/query/{}", name.0),
+                };
+                let mut request = Request::new(Method::POST, path);
+                let body = QueryBody {
+                    q: None,
+                    query_parameters: &ask.parameters,
+                };
+                request.json_body(&body, None).map_err(call)?;
+                request
+            }
+        };
+        if !ask.endpoints.is_empty() {
+            request
+                .header(headers::ENDPOINT, &ask.endpoints.join(", "))
+                .map_err(call)?;
+        }
+        if let Some(dedup) = &ask.dedup {
+            request.header(headers::DEDUP, dedup).map_err(call)?;
+        }
+        if ask.partial {
+            request
+                .header(headers::COMPLETENESS, headers::COMPLETENESS_PARTIAL)
+                .map_err(call)?;
+        }
+        let answer = self.answer(request, token).await?;
+        Ok(Ran {
+            query_id: answer.header(REQUEST_ID).and_then(QueryId::new),
+            body: answer.json().map_err(call)?,
+        })
+    }
+
     /// Sends `request` below `{base}` as the operator and decodes a `200`
     /// answer.
     async fn send<T: serde::de::DeserializeOwned>(
@@ -222,6 +322,15 @@ impl Gateway {
         request: Request,
         token: &AccessToken,
     ) -> Result<T, GatewayError> {
+        self.answer(request, token)
+            .await?
+            .json()
+            .map_err(|source| GatewayError::Call { source })
+    }
+
+    /// Sends `request` below `{base}` as the operator and returns its `200`
+    /// answer; any other status is a [`GatewayError::Status`].
+    async fn answer(&self, request: Request, token: &AccessToken) -> Result<Answer, GatewayError> {
         let client = Client::new(self.transport.clone(), self.base.clone())
             .map(|client| client.with_credentials(Credentials::bearer(token.0.to_secret_string())))
             .map_err(|source| GatewayError::Call { source })?;
@@ -235,9 +344,138 @@ impl Gateway {
                 body: answer.error_body(),
             });
         }
-        answer
-            .json()
-            .map_err(|source| GatewayError::Call { source })
+        Ok(answer)
+    }
+}
+
+/// The body of a query request (ITS-REST 1.1.0, Query API): the AQL of an
+/// ad hoc query and the parameters of either kind.
+#[derive(serde::Serialize)]
+struct QueryBody<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    q: Option<&'a str>,
+    query_parameters: &'a BTreeMap<String, String>,
+}
+
+/// The header the gateway names its request in, the query id its record
+/// keeps (`ferrohealth_server::request_id`).
+const REQUEST_ID: &str = "x-request-id";
+
+/// The id the gateway gave one query, its own request id: letters, digits
+/// and dashes, so it is a path segment as written and names no patient.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct QueryId(String);
+
+impl QueryId {
+    /// `text` as a query id, `None` for text that is not one.
+    #[must_use]
+    pub fn new(text: impl Into<String>) -> Option<Self> {
+        let text = text.into();
+        let legal = !text.is_empty()
+            && text.len() <= 64
+            && text
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+        legal.then_some(Self(text))
+    }
+}
+
+/// The qualified name of a stored query (§12.7), checked so it is one path
+/// segment as written: `org.example::name`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredName(String);
+
+impl StoredName {
+    /// `text` as a stored query name, `None` for text that is not one.
+    #[must_use]
+    pub fn new(text: &str) -> Option<Self> {
+        let legal = !text.is_empty()
+            && text.len() <= 255
+            && text.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b':' | b'_' | b'-')
+            });
+        legal.then(|| Self(text.to_owned()))
+    }
+}
+
+/// The version of a stored query, `MAJOR[.MINOR[.PATCH]]` (ITS-REST 1.1.0,
+/// Query API, "Execute stored query").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredVersionNumber(String);
+
+impl StoredVersionNumber {
+    /// `text` as a version, `None` for text that is not one.
+    #[must_use]
+    pub fn new(text: &str) -> Option<Self> {
+        let parts: Vec<&str> = text.split('.').collect();
+        let legal = parts.len() <= 3
+            && parts.iter().all(|part| {
+                !part.is_empty() && part.len() <= 9 && part.bytes().all(|b| b.is_ascii_digit())
+            });
+        legal.then(|| Self(text.to_owned()))
+    }
+}
+
+/// What a query asks of the gateway.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    /// An ad hoc AQL query.
+    Aql(String),
+    /// A stored query, at a version or its latest.
+    Stored {
+        /// Its qualified name.
+        name: StoredName,
+        /// Its version, `None` for the latest.
+        version: Option<StoredVersionNumber>,
+    },
+}
+
+/// One query the operator runs, with its parameters and the federation
+/// options of its request.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Ask {
+    /// The query.
+    pub target: Target,
+    /// The query parameters, by name.
+    pub parameters: BTreeMap<String, String>,
+    /// The endpoints the request names (§8.4), none for every one.
+    pub endpoints: Vec<String>,
+    /// The dedup mode the request selects (§10, N15), `None` for the default.
+    pub dedup: Option<String>,
+    /// Whether the request opts into best-effort completion (§11.4).
+    pub partial: bool,
+}
+
+impl std::fmt::Debug for Ask {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // NOTE: §5.4.1, N33: the query and its parameter values may name a patient.
+        formatter
+            .debug_struct("Ask")
+            .field("parameters", &self.parameters.len())
+            .field("endpoints", &self.endpoints)
+            .field("dedup", &self.dedup)
+            .field("partial", &self.partial)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The gateway's answer to a query it ran.
+#[derive(Clone)]
+pub struct Ran {
+    /// The id the gateway's query record keeps it under.
+    pub query_id: Option<QueryId>,
+    /// The result set as the gateway answered it.
+    pub body: ResultSet,
+}
+
+impl std::fmt::Debug for Ran {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // NOTE: §5.4.1, N33: the rows are the patient's data.
+        formatter
+            .debug_struct("Ran")
+            .field("query_id", &self.query_id)
+            .finish_non_exhaustive()
     }
 }
 
