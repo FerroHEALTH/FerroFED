@@ -45,7 +45,7 @@ test('the stored-query registry lists each stored query', async ({ page }) => {
     await capture(page, 'stored-queries');
 });
 
-test('a stored query shows its AQL, its versions and each member\'s copy', async ({ page }) => {
+test("a stored query shows its AQL, its versions and each member's copy", async ({ page }) => {
     await page.goto('/stored-queries/org.example::vital_signs');
     await expect(page.getByRole('heading', { level: 1, name: 'org.example::vital_signs' })).toBeVisible();
     await expect(page.getByText('node-c-pub').first()).toBeVisible();
