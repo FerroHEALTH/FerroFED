@@ -172,7 +172,7 @@ test('credentials the configuration file provides are read-only', async ({ page 
     await page.goto('/nodes/node-a?credentials=node-a-pub');
     await expect(page.getByText('The configuration file provides these credentials.', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Save as revision' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+    await expect(page.locator('[data-slot="sheet-footer"]').getByRole('button', { name: 'Close' })).toBeVisible();
     await capture(page, 'credentials-file', { fullPage: false });
 });
 
