@@ -21,7 +21,7 @@ export function QueryName({ row }: Readonly<{ row: QueryRow }>) {
     }
     if (row.aql) {
         return (
-            <span className="block max-w-md truncate font-mono text-xs" title={row.aql}>
+            <span className="block max-w-xs truncate font-mono text-xs" title={row.aql}>
                 {row.aql}
             </span>
         );

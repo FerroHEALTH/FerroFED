@@ -194,7 +194,9 @@ export default function QueriesRun({ choices, stored, answer, problems = {} }: R
                                             }
                                         >
                                             <SelectTrigger id="query-version">
-                                                <SelectValue />
+                                                <SelectValue>
+                                                    {(value: string) => (value === 'latest' ? q.latest : value)}
+                                                </SelectValue>
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="latest">{q.latest}</SelectItem>
@@ -302,7 +304,11 @@ export default function QueriesRun({ choices, stored, answer, problems = {} }: R
                                                 }
                                             >
                                                 <SelectTrigger id="query-dedup" className="w-60">
-                                                    <SelectValue />
+                                                    <SelectValue>
+                                                        {(value: string) =>
+                                                            value === 'default' ? q.dedupDefault : value
+                                                        }
+                                                    </SelectValue>
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value="default">{q.dedupDefault}</SelectItem>

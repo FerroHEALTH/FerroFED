@@ -121,10 +121,10 @@ pub async fn show(
 #[laravel::input]
 #[derive(Debug, Clone)]
 pub struct Parameter {
-    /// Its name, without the `$`.
-    pub name: String,
-    /// Its value.
-    pub value: String,
+    /// Its name, with or without the `$`; a blank one arrives as `None`.
+    pub name: Option<String>,
+    /// Its value; a blank one arrives as `None`.
+    pub value: Option<String>,
 }
 
 /// The query console's form.
@@ -203,19 +203,22 @@ impl RunForm {
         };
         let mut parameters = BTreeMap::new();
         for parameter in &self.parameters {
-            let name = parameter.name.trim().trim_start_matches('$');
-            if name.is_empty() && parameter.value.is_empty() {
+            // NOTE: laravel-rust 0.4 validation.md, "Optional fields": a blank text arrives as null.
+            let name = parameter
+                .name
+                .as_deref()
+                .unwrap_or("")
+                .trim()
+                .trim_start_matches('$');
+            let value = parameter.value.clone().unwrap_or_default();
+            if name.is_empty() && value.is_empty() {
                 continue;
             }
             let legal = !name.is_empty()
                 && name
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_');
-            if !legal
-                || parameters
-                    .insert(name.to_owned(), parameter.value.clone())
-                    .is_some()
-            {
+            if !legal || parameters.insert(name.to_owned(), value).is_some() {
                 problems.insert("parameters", "parameterInvalid");
             }
         }

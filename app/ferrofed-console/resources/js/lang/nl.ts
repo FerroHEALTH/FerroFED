@@ -133,7 +133,7 @@ export const nl: ConsoleMessages = {
         timingSummary: 'De traagste node deed er {slowest} over; het totale budget is {budget}.',
         aql: 'AQL naar elke node',
         aqlNotKept: 'De gateway bewaart de AQL alleen als er geen parameterwaarde of patiënt in staat.',
-        parameters: '{count} parameters gebonden',
+        parameters: 'Gebonden queryparameters: {count}',
         consoleTitle: 'Queryconsole',
         consoleLine:
             'Bevraag de federatie als uzelf. De query gaat mee in de body van het verzoek en wordt niet vastgelegd.',

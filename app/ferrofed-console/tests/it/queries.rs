@@ -364,3 +364,46 @@ async fn a_refused_query_record_leaves_the_rest_of_the_overview() {
         .equals("overview.queries.failure.status", 503)
         .equals("overview.deployment.state", "read");
 }
+
+#[tokio::test]
+async fn the_form_as_the_browser_posts_it_runs_with_its_blank_fields_left_out() {
+    let console = Console::start().await.expect("the console starts");
+    let (session, _) = console.sign_in().await.expect("the operator signs in");
+    console.serve_fixtures().await.expect("the fixtures mount");
+    Mock::given(method("POST"))
+        .and(path("/query/aql"))
+        .and(body_partial_json(
+            json!({ "q": AQL, "query_parameters": {} }),
+        ))
+        .and(|request: &wiremock::Request| {
+            !request.headers.contains_key("openEHR-federation-endpoint")
+                && !request.headers.contains_key("openEHR-federation-dedup")
+                && !request
+                    .headers
+                    .contains_key("openEHR-federation-completeness")
+        })
+        .respond_with(ResponseTemplate::new(200).set_body_raw(
+            fixture("result-set.json").expect("a fixture"),
+            "application/json",
+        ))
+        .expect(1)
+        .mount(&console.gateway)
+        .await;
+    let page = console
+        .app
+        .post("/queries/run")
+        .json(json!({
+            "kind": "aql",
+            "aql": AQL,
+            "name": "",
+            "version": "",
+            "parameters": [{ "name": "", "value": "" }],
+            "endpoints": [],
+            "dedup": "",
+            "partial": false,
+        }))
+        .cookie(SESSION_COOKIE, &session)
+        .await;
+    page.assert_ok();
+    page.assert_inertia().equals("answer.state", "read");
+}

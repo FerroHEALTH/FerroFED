@@ -131,7 +131,7 @@ export const en = {
         timingSummary: 'The slowest node took {slowest}; the overall budget is {budget}.',
         aql: 'AQL sent to each node',
         aqlNotKept: 'The gateway keeps the AQL only when no parameter value or patient is written in it.',
-        parameters: '{count} parameters bound',
+        parameters: 'Query parameters bound: {count}',
         consoleTitle: 'Query console',
         consoleLine: 'Ask the federation as yourself. The query travels in the request body and is not logged.',
         kind: 'Query',

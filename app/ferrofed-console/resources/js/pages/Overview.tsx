@@ -267,21 +267,19 @@ export default function Overview({ overview }: Readonly<Props>) {
                     </Card>
                 </div>
                 {figures ? (
-                    <div className="grid gap-4 lg:grid-cols-3">
-                        <div className="lg:col-span-1">
-                            <ChartCard
-                                title={o.perHour}
-                                data={figures.summary.hourly}
-                                xKey="hour"
-                                series={[{ key: 'queries', label: o.queries }]}
-                                summary={fill(o.perHourSummary, {
-                                    count: number(figures.summary.queries),
-                                    peak: number(Math.max(0, ...figures.summary.hourly.map((hour) => hour.queries))),
-                                })}
-                                formatX={(hour) => time(hour).replace(/(\d{1,2}:\d{2}):\d{2}/, '$1')}
-                            />
-                        </div>
-                        <Card className="lg:col-span-2">
+                    <div className="flex flex-col gap-4">
+                        <ChartCard
+                            title={o.perHour}
+                            data={figures.summary.hourly}
+                            xKey="hour"
+                            series={[{ key: 'queries', label: o.queries }]}
+                            summary={fill(o.perHourSummary, {
+                                count: number(figures.summary.queries),
+                                peak: number(Math.max(0, ...figures.summary.hourly.map((hour) => hour.queries))),
+                            })}
+                            formatX={(hour) => time(hour).replace(/(\d{1,2}:\d{2}):\d{2}/, '$1')}
+                        />
+                        <Card>
                             <CardHeader className="flex flex-row items-center justify-between">
                                 <CardTitle>{o.recent}</CardTitle>
                                 <Link href="/queries" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
