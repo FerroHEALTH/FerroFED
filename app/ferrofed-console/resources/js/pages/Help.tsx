@@ -67,6 +67,16 @@ export default function Help({ build, gateway }: Readonly<{ build: Build; gatewa
                             <StatusBadge tone="bad">{h.unreachable}</StatusBadge>
                         ),
                 },
+                ...(gateway.state === 'read'
+                    ? [
+                          { id: 'replica', label: h.replica, value: gateway.value.replica },
+                          {
+                              id: 'profile',
+                              label: h.profile,
+                              value: gateway.value.production ? h.production : h.development,
+                          },
+                      ]
+                    : []),
             ],
         },
         {

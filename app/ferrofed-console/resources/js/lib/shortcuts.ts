@@ -8,7 +8,7 @@ import type { ConsoleMessages } from '@/lang/en';
 /** The pages `G` then a letter opens, which the shell answers and its dialog lists under "Go to". */
 export function goToKeys(t: ConsoleMessages['shortcuts']): GoTo[] {
     return [
-        { key: 'd', href: '/', label: t.dashboard },
+        { key: 'o', href: '/', label: t.overview },
         { key: 'h', href: '/help', label: t.help },
     ];
 }
