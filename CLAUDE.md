@@ -476,15 +476,14 @@ apply always. Read the relevant one before working in that area.
 - `.claude/rules/ci-cd.md`, `ai-code-review.md`, `crates-publishing.md`: the
   workflow-security discipline, the advisory-analyzer policy (SonarQube Cloud,
   CodeQL), and the crates.io rules behind the `publish` switch.
-- `.claude/rules/console-ui.md`: the operator console's discipline.
-  FerroUI leads the UI: the rule, the `ui-implementer` and `ui-reviewer`
-  agents and the `/ferroui-lookup` and `/ui-gates` skills read FerroUI's
-  consumer guide and component rules first and keep only what is particular
-  to this console.
+- `AGENTS.md` and `.claude/rules/console-laravel.md` (FerroUI's agent kit:
+  the Laravel for Rust skills under `.agents/skills/` and the family
+  console skills) lead console work; `.claude/rules/console-ui.md` keeps
+  what is particular to this console.
 - `.claude/rules/issue-workflow.md`, `issue-relationships.md`,
   `project-board.md`: the tracker work style.
-- Skills: `/spec-lookup`, `/ferroui-lookup`, `/ui-gates`, `/next-task`,
-  `/phase-done`, `/phase-status`.
+- Skills: `/spec-lookup`, `/next-task`, `/phase-done`, `/phase-status`, and
+  the console skills of the agent kit.
 - Agents: `spec-researcher`, `implementer`, and for the console
   `ui-implementer` and `ui-reviewer` (all on Opus).
 - Memory: `.claude/memory/`, indexed by `MEMORY.md`, tracked and shared
