@@ -279,7 +279,9 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
                             {step === 'review' ? (
                                 <>
                                     <pre
+                                        role="region"
                                         aria-label={c.stepReview}
+                                        tabIndex={0}
                                         className="overflow-x-auto rounded-md border bg-muted/40 p-3 font-mono text-xs leading-relaxed"
                                     >
                                         {memberToml(form)
