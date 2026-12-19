@@ -145,9 +145,10 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
             <Head title={title} />
             <PageHeader title={title} description={c.addLine} />
             {ownership.state === 'failed' ? <FailureNote failure={ownership.failure} /> : null}
-            <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+            <div className="flex max-w-2xl flex-col gap-6">
                 <Stepper
                     label={c.steps}
+                    orientation="horizontal"
                     steps={keys.map((key, index) => ({
                         id: key,
                         title: names[key][0],
@@ -155,7 +156,7 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
                         detail: names[key][1],
                     }))}
                 />
-                <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4">
+                <form onSubmit={submit} className="flex flex-col gap-4">
                     {failure ? <FailureNote failure={failure} /> : null}
                     <Card>
                         <CardHeader>

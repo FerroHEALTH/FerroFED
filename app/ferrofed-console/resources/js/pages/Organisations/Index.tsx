@@ -288,6 +288,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
                             )}
                         </>
                     }
+                    optionalColumns={['owner', 'membership']}
                     rowActions={actions}
                     empty={
                         <div className="flex flex-col items-center gap-2 py-8 text-center">
