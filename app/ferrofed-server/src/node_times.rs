@@ -8,7 +8,9 @@
 //! last state ([`crate::health::dependencies`]) and its answer times
 //! ([`crate::metrics::latency`]). A node's own state is the worst its
 //! active endpoints showed, and its percentiles are taken over the recent
-//! requests of all its endpoints together.
+//! requests of all its endpoints together. An organisation's are taken
+//! over the recent requests of every endpoint of its nodes, because the
+//! nodes' percentiles cannot be combined.
 //!
 //! The probe sends each active endpoint of one node the ITS-REST `OPTIONS`
 //! of its service root under the gateway's own conveyance, within the
@@ -29,7 +31,8 @@ use ferrofed_engine::dispatch::Contact;
 use ferrofed_engine::outbound_id::OutboundId;
 use ferrofed_operator_api::health::Observed;
 use ferrofed_operator_api::nodes::{
-    EndpointTimes, LastAnswer, NodeReport, NodeTimes, Percentiles, ProbeReport, ProbedEndpoint,
+    EndpointTimes, LastAnswer, NodeReport, NodeTimes, OrganisationTimes, Percentiles, ProbeReport,
+    ProbedEndpoint,
 };
 use ferrofed_registry::id::NodeId;
 use ferrofed_registry::snapshot::{Endpoint, EndpointStatus};
@@ -56,34 +59,54 @@ pub const PROBE: &str = "/admin/nodes/{node_id}/probe";
 const PROBE_TAKES_NO_BODY: &str =
     "the probe of a node takes no body: it names the node in the path alone";
 
-/// Returns the report `GET {base}/operator/nodes` answers with at `now`:
-/// every member node of the registry in id order, each with its endpoints;
-/// no node when the gateway runs without a registry.
+/// Returns the report `GET {base}/operator/nodes` answers with at `now`.
+///
+/// It holds every organisation and every member node of the registry in id
+/// order, each node with its endpoints; none when the gateway runs without
+/// a registry.
 #[must_use]
 pub fn report(state: &AppState, now: Timestamp) -> NodeReport {
-    let nodes = state.federation().map_or_else(Vec::new, |federation| {
-        let observed = federation.dependencies().report().endpoints;
-        let snapshot = federation.snapshot();
-        let mut nodes: Vec<NodeTimes> = snapshot
-            .nodes()
-            .map(|node| {
-                let endpoints: Vec<&Endpoint> = snapshot.endpoints_of(node.id()).collect();
-                let named = snapshot
-                    .organisation(node.organisation())
-                    .and_then(|organisation| organisation.name());
-                timed(
-                    (node.id().as_str(), node.organisation().as_str(), named),
-                    &endpoints,
-                    (&observed, federation.latencies()),
-                    now,
-                )
-            })
-            .collect();
-        nodes.sort_by(|a, b| a.node.cmp(&b.node));
-        nodes
-    });
+    let (organisations, nodes) = state.federation().map_or_else(
+        || (Vec::new(), Vec::new()),
+        |federation| {
+            let observed = federation.dependencies().report().endpoints;
+            let snapshot = federation.snapshot();
+            let latencies = federation.latencies();
+            let organisations = snapshot
+                .organisations()
+                .map(|organisation| OrganisationTimes {
+                    organisation: organisation.id().as_str().to_owned(),
+                    times: latencies
+                        .of(snapshot
+                            .nodes()
+                            .filter(|node| node.organisation() == organisation.id())
+                            .flat_map(|node| snapshot.endpoints_of(node.id()))
+                            .map(Endpoint::id))
+                        .map(percentiles),
+                })
+                .collect();
+            let mut nodes: Vec<NodeTimes> = snapshot
+                .nodes()
+                .map(|node| {
+                    let endpoints: Vec<&Endpoint> = snapshot.endpoints_of(node.id()).collect();
+                    let named = snapshot
+                        .organisation(node.organisation())
+                        .and_then(|organisation| organisation.name());
+                    timed(
+                        (node.id().as_str(), node.organisation().as_str(), named),
+                        &endpoints,
+                        (&observed, latencies),
+                        now,
+                    )
+                })
+                .collect();
+            nodes.sort_by(|a, b| a.node.cmp(&b.node));
+            (organisations, nodes)
+        },
+    );
     NodeReport {
         replica: state.replica().to_string(),
+        organisations,
         nodes,
     }
 }

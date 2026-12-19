@@ -294,7 +294,7 @@ mod tests {
         log.record(at(0), record("q-2", QueryResult::Refused, 1));
         let filter = QueryFilter {
             result: Some(QueryResult::Refused),
-            search: None,
+            ..QueryFilter::default()
         };
         let (page, summary) = log.listed(at(0), PageRequest::default(), &filter);
         assert_eq!(1, page.total);

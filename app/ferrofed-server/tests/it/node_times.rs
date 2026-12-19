@@ -147,6 +147,12 @@ async fn a_node_never_asked_is_reported_unknown_with_no_times() -> TestResult {
     assert_eq!(REPLICA, report.replica);
     let ids: Vec<&str> = report.nodes.iter().map(|node| node.node.as_str()).collect();
     assert_eq!(vec!["node-a", "node-b"], ids);
+    let organisations: Vec<_> = report
+        .organisations
+        .iter()
+        .map(|organisation| (organisation.organisation.as_str(), organisation.times))
+        .collect();
+    assert_eq!(vec![("org-a", None), ("org-b", None)], organisations);
     let node = report.nodes.first().ok_or("node A")?;
     assert_eq!(
         ("org-a", Some(ORGANISATION_A)),
@@ -200,6 +206,14 @@ async fn a_probe_reaches_the_node_and_its_answer_time_reaches_the_report() -> Te
     assert_eq!((1, 0), (hour.answered, hour.unanswered), "{hour:?}");
     let other = report.nodes.get(1).ok_or("node B")?;
     assert_eq!(Observed::Unknown, other.state, "node B was not asked");
+    let [a, b] = report.organisations.as_slice() else {
+        panic!("two organisations: {report:?}");
+    };
+    assert_eq!(
+        node.times, a.times,
+        "one node's organisation is timed over the same samples"
+    );
+    assert_eq!(None, b.times, "organisation B was not asked");
     Ok(())
 }
 
