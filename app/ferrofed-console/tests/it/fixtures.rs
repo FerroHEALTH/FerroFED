@@ -8,11 +8,28 @@ use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::operator::{DeploymentReport, IncidentReport, Page, StoredVersion};
 use ferrofed_operator_api::query::{QueryDetail, QueryLog};
 use openehr_federation::envelope;
+use openehr_federation::meta::FederationMeta;
 use openehr_federation::options::OptionsRoot;
 use openehr_its::rest::generated::definition::StoredQuery;
 use openehr_its::rest::generated::query::ResultSet;
 
 use crate::support::fixture;
+
+/// The `meta` of an answer that reports each member, as the console reads it.
+#[derive(serde::Deserialize)]
+struct Reported {
+    /// The answer's `meta`.
+    #[expect(dead_code, reason = "read only to hold the fixture to its type")]
+    meta: ReportedMeta,
+}
+
+/// The `meta.federation` of an answer that reports each member.
+#[derive(serde::Deserialize)]
+struct ReportedMeta {
+    /// Each member's outcome.
+    #[expect(dead_code, reason = "read only to hold the fixture to its type")]
+    federation: FederationMeta,
+}
 
 #[test]
 fn every_gateway_fixture_reads_as_its_document() {
@@ -28,6 +45,14 @@ fn every_gateway_fixture_reads_as_its_document() {
         &fixture("stored-queries.json").expect("a fixture"),
     )
     .expect("the stored-query page reads");
+    serde_json::from_str::<Page<StoredVersion<StoredQuery>>>(
+        &fixture("stored-query.json").expect("a fixture"),
+    )
+    .expect("one stored query's page reads");
+    serde_json::from_str::<StoredQuery>(&fixture("copies.json").expect("a fixture"))
+        .expect("the registry's copy reads");
+    serde_json::from_str::<Reported>(&fixture("copies.json").expect("a fixture"))
+        .expect("each member's copy reads as meta.federation");
     serde_json::from_str::<QueryLog>(&fixture("queries.json").expect("a fixture"))
         .expect("the query log reads");
     serde_json::from_str::<QueryDetail>(&fixture("query.json").expect("a fixture"))

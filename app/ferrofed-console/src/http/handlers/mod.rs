@@ -9,3 +9,4 @@ pub mod help;
 pub mod overview;
 pub mod preferences;
 pub mod queries;
+pub mod stored_queries;

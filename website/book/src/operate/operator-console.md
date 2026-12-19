@@ -55,6 +55,16 @@ what it draws.
   budget, each node's part and the AQL the gateway sent to each node, when
   it kept it ([Client authentication](authentication.md) describes the
   record).
+- **Stored queries.** The registry lists every stored query by its
+  qualified name, with its newest version, how many versions it has, who
+  holds it (the console, the definition files or the gateway itself), its
+  runs of the last day and when it was saved, filtered by namespace or
+  owner. A stored query's page shows the AQL of a version with the
+  parameters it binds, every version, and, where the gateway sends stored
+  queries to its members, whether each member holds the version, read live.
+  "Send again" repairs a member that lacks it, on the gateway's admin
+  listener. A new version is saved with a `PUT` of its AQL, and sent to
+  every member when the operator asks.
 - **Preferences and Help.** Preferences keeps the operator's language,
   density, date format, time zone and whether single keys act as shortcuts,
   in a cookie of the browser. Help links this book and names the version of
@@ -64,7 +74,7 @@ what it draws.
   page.
 
 The other operator pages (organisations and nodes, services, integrity,
-consent, the audit trail, stored queries, settings, trust and the topology)
+consent, the audit trail, settings, trust and the topology)
 are planned on the tracker under #2436.
 
 ## The screens
@@ -114,6 +124,7 @@ products = [{ id = "ferropix", url = "https://pix.example.org/" }]
 
 [gateway]
 base_url = "https://gateway.example.org/"
+admin_url = "http://ferrofed-0.ferrofed-admin.internal:9464/"
 timeout = "30s"
 
 [session]
@@ -136,7 +147,10 @@ link to the operator's profile at the provider, the time zone dates are
 written in unless the operator chooses another, and the other FerroHEALTH
 products the site runs, which the switcher lists. `[gateway] base_url` is
 the gateway's `{base}`; the operator's token must carry the gateway's
-`auth.product_scope`.
+`auth.product_scope`. `admin_url` is the admin listener of one
+replica, which runs "Send again" for a stored query; without it the console
+does not offer the action. The admin listener belongs on an internal network
+only.
 
 The `[oidc]` and `[session]` tables are those of `ferrohealth-session`, the
 family's console sign-in. With `issuer` alone, the console reads the

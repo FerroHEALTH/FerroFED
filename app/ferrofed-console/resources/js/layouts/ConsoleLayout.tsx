@@ -11,7 +11,14 @@ import {
     toast,
 } from '@ferrohealth/ui';
 import { Link, router, usePage } from '@inertiajs/react';
-import { HistoryIcon, LayoutGridIcon, LifeBuoyIcon, SlidersHorizontalIcon, TerminalIcon } from 'lucide-react';
+import {
+    FileCodeIcon,
+    HistoryIcon,
+    LayoutGridIcon,
+    LifeBuoyIcon,
+    SlidersHorizontalIcon,
+    TerminalIcon,
+} from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 
 import { languages, useConsoleMessages } from '@/lang';
@@ -60,6 +67,12 @@ function useNav(url: string): NavGroup[] {
                     href: '/queries',
                     icon: <HistoryIcon aria-hidden="true" />,
                     isActive: within(url, '/queries') && !within(url, '/queries/run'),
+                },
+                {
+                    title: t.storedQueries,
+                    href: '/stored-queries',
+                    icon: <FileCodeIcon aria-hidden="true" />,
+                    isActive: within(url, '/stored-queries'),
                 },
             ],
         },

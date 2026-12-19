@@ -37,6 +37,8 @@ use url::Url;
 
 use crate::config::GatewaySettings;
 
+pub mod stored;
+
 /// The operator's access token, sent to the gateway as a bearer credential,
 /// held in the family's redacting [`Secret`].
 #[derive(Debug, Clone)]
@@ -76,10 +78,21 @@ pub enum GatewayError {
         /// The body it sent with it.
         body: ErrorBody,
     },
+    /// The gateway answered a status that carries a report with a body that
+    /// is none.
+    #[error("the gateway answered {status} with no report")]
+    Unreported {
+        /// The status the gateway answered with.
+        status: StatusCode,
+    },
+    /// The action runs on the admin listener, and `[gateway] admin_url` is
+    /// not set.
+    #[error("no admin listener of the gateway is configured")]
+    NoAdmin,
 }
 
 /// How a failed call is drawn and logged: a kind and a status, never a body.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Failure {
     /// What went wrong, as the page names it.
@@ -91,7 +104,7 @@ pub struct Failure {
 }
 
 /// The kinds of failure a page draws in words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FailureKind {
     /// The gateway refused the operator, `401` or `403`.
@@ -102,6 +115,8 @@ pub enum FailureKind {
     Unreachable,
     /// The gateway answered a body the console cannot read.
     Unreadable,
+    /// The console is not configured with the gateway's admin listener.
+    NoAdmin,
 }
 
 impl GatewayError {
@@ -115,14 +130,19 @@ impl GatewayError {
             (
                 Self::Call {
                     source: ClientError::Body { .. },
-                },
+                }
+                | Self::Unreported { .. },
                 None,
             ) => FailureKind::Unreadable,
+            (Self::NoAdmin, None) => FailureKind::NoAdmin,
             _ => FailureKind::Unreachable,
         };
         Failure {
             kind,
-            status: refused.as_ref().map(|(status, _)| status.as_u16()),
+            status: match self {
+                Self::Unreported { status } => Some(status.as_u16()),
+                _ => refused.as_ref().map(|(status, _)| status.as_u16()),
+            },
             code: refused.and_then(|(_, body)| code_of(body)),
         }
     }
@@ -152,7 +172,10 @@ impl GatewayError {
             Self::Call {
                 source: ClientError::Forbidden { body, .. },
             } => Some((StatusCode::FORBIDDEN, body)),
-            Self::Transport { .. } | Self::Call { .. } => None,
+            Self::Transport { .. }
+            | Self::Call { .. }
+            | Self::Unreported { .. }
+            | Self::NoAdmin => None,
         }
     }
 }
@@ -177,6 +200,7 @@ fn code_of(body: &ErrorBody) -> Option<String> {
 pub struct Gateway {
     transport: ReqwestTransport,
     base: Url,
+    admin: Option<Url>,
 }
 
 impl Gateway {
@@ -191,6 +215,7 @@ impl Gateway {
         Ok(Self {
             transport,
             base: settings.base.clone(),
+            admin: settings.admin.clone(),
         })
     }
 
@@ -331,10 +356,8 @@ impl Gateway {
     /// Sends `request` below `{base}` as the operator and returns its `200`
     /// answer; any other status is a [`GatewayError::Status`].
     async fn answer(&self, request: Request, token: &AccessToken) -> Result<Answer, GatewayError> {
-        let client = Client::new(self.transport.clone(), self.base.clone())
-            .map(|client| client.with_credentials(Credentials::bearer(token.0.to_secret_string())))
-            .map_err(|source| GatewayError::Call { source })?;
-        let answer = client
+        let answer = self
+            .client(&self.base, token)?
             .execute(request)
             .await
             .map_err(|source| GatewayError::Call { source })?;
@@ -345,6 +368,18 @@ impl Gateway {
             });
         }
         Ok(answer)
+    }
+
+    /// A client of `root`, the gateway's `{base}` or its admin listener,
+    /// sending the operator's token.
+    fn client(
+        &self,
+        root: &Url,
+        token: &AccessToken,
+    ) -> Result<Client<ReqwestTransport>, GatewayError> {
+        Client::new(self.transport.clone(), root.clone())
+            .map(|client| client.with_credentials(Credentials::bearer(token.0.to_secret_string())))
+            .map_err(|source| GatewayError::Call { source })
     }
 }
 

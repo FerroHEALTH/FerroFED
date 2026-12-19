@@ -50,7 +50,7 @@ async fn the_federation_joins_the_self_description_and_the_dependency_report() {
             "overview.federation.value.organisations.1.health",
             "unreachable",
         )
-        .equals("overview.storedQueries.value", 4);
+        .equals("overview.storedQueries.value", 5);
 }
 
 #[tokio::test]

@@ -1,0 +1,23 @@
+{
+    "items": [
+        {
+            "name": "org.example::vital_signs",
+            "type": "AQL",
+            "version": "1.0.0",
+            "saved": "2026-10-02T08:00:00Z",
+            "q": "SELECT c/uid/value AS uid FROM EHR e CONTAINS COMPOSITION c CONTAINS OBSERVATION o[openEHR-EHR-OBSERVATION.blood_pressure.v2] WHERE e/ehr_id/value = $ehr_id",
+            "owner": "store"
+        },
+        {
+            "name": "org.example::vital_signs",
+            "type": "AQL",
+            "version": "1.2.0",
+            "saved": "2026-12-18T08:10:00Z",
+            "q": "SELECT c/context/start_time/value AS when,\n       o/data[at0001]/events[at0006]/data[at0003]/items[at0004]/value/magnitude AS systolic\nFROM EHR e[ehr_id/value=$ehr_id]\n  CONTAINS COMPOSITION c\n  CONTAINS OBSERVATION o[openEHR-EHR-OBSERVATION.blood_pressure.v2]\nWHERE c/context/start_time/value >= $since\nORDER BY c/context/start_time/value DESC",
+            "owner": "store"
+        }
+    ],
+    "offset": 0,
+    "total": 2,
+    "replica": "replica-1"
+}
