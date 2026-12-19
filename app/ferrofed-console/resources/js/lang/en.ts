@@ -477,6 +477,7 @@ export const en = {
     credentials: {
         column: 'Credentials',
         open: 'Credentials',
+        close: 'Close',
         title: 'Credentials of {endpoint}',
         line: 'How the gateway signs in to this endpoint.',
         method: 'Method',

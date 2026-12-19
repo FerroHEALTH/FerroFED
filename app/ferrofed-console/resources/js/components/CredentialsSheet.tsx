@@ -82,6 +82,9 @@ function SecretField({
     const modes: SecretMode[] = required ? ['keep', 'value', 'file'] : ['keep', 'value', 'file', 'clear'];
     return (
         <Field>
+            <span aria-hidden="true" className="text-sm font-medium">
+                {label}
+            </span>
             <SegmentedChoice
                 label={label}
                 name="credentials-secret"
@@ -332,7 +335,7 @@ export function CredentialsSheet({
                             </Button>
                         )}
                         <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-                            {c.cancel}
+                            {fileOwned ? k.close : c.cancel}
                         </Button>
                     </SheetFooter>
                 </form>

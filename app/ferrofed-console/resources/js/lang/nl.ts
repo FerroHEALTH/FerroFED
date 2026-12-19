@@ -483,6 +483,7 @@ export const nl: ConsoleMessages = {
     credentials: {
         column: 'Inloggegevens',
         open: 'Inloggegevens',
+        close: 'Sluiten',
         title: 'Inloggegevens van {endpoint}',
         line: 'Hoe de gateway zich bij dit endpoint aanmeldt.',
         method: 'Methode',
