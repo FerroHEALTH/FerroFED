@@ -8,6 +8,7 @@
 //! patient identifier (§5.4.1, N33) and no error body. No specification
 //! governs the shape: our own design.
 
+pub mod members;
 pub mod operator;
 pub mod overview;
 pub mod queries;

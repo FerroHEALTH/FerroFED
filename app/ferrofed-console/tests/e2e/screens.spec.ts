@@ -70,6 +70,41 @@ test('the query console runs a query and shows each node', async ({ page }) => {
     await capture(page, 'query-console');
 });
 
+test('the organisations list each organisation with its state', async ({ page }) => {
+    await page.goto('/organisations');
+    await expect(page.getByRole('heading', { level: 1, name: 'Organisations' })).toBeVisible();
+    await expect(page.getByText('Example Clinic B').first()).toBeVisible();
+    await capture(page, 'organisations');
+});
+
+test('an organisation shows its answer times and its nodes', async ({ page }) => {
+    await page.goto('/organisations/org-b');
+    await expect(page.getByRole('heading', { level: 1, name: 'Example Clinic B' })).toBeVisible();
+    await expect(page.getByText('node-c').first()).toBeVisible();
+    await capture(page, 'organisation');
+});
+
+test('all nodes list the worst first', async ({ page }) => {
+    await page.goto('/nodes');
+    await expect(page.getByRole('heading', { level: 1, name: 'All nodes' })).toBeVisible();
+    await expect(page.getByRole('row').nth(1)).toContainText('node-c');
+    await capture(page, 'nodes');
+});
+
+test('a node that does not answer says since when', async ({ page }) => {
+    await page.goto('/nodes/node-c');
+    await expect(page.getByRole('heading', { level: 1, name: 'node-c' })).toBeVisible();
+    await expect(page.getByText('Queries leave this node out').first()).toBeVisible();
+    await capture(page, 'node');
+});
+
+test('Probe now answers in a toast', async ({ page }) => {
+    await page.goto('/nodes/node-c');
+    await page.getByRole('button', { name: 'Probe now' }).click();
+    await expect(page.getByText('node-c answered in 640 ms.')).toBeVisible();
+    await capture(page, 'node-probed', { fullPage: false });
+});
+
 test('the preferences page', async ({ page }) => {
     await page.goto('/preferences');
     await expect(page.getByRole('heading', { level: 1, name: 'Preferences' })).toBeVisible();

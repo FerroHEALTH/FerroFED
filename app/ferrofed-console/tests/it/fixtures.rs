@@ -5,6 +5,7 @@
 //! so the browser suite's stub gateway serves only conformant answers.
 
 use ferrofed_operator_api::health::DependencyReport;
+use ferrofed_operator_api::nodes::{NodeReport, ProbeReport};
 use ferrofed_operator_api::operator::{DeploymentReport, IncidentReport, Page, StoredVersion};
 use ferrofed_operator_api::query::{QueryDetail, QueryLog};
 use openehr_federation::envelope;
@@ -53,6 +54,10 @@ fn every_gateway_fixture_reads_as_its_document() {
         .expect("the registry's copy reads");
     serde_json::from_str::<Reported>(&fixture("copies.json").expect("a fixture"))
         .expect("each member's copy reads as meta.federation");
+    serde_json::from_str::<NodeReport>(&fixture("nodes.json").expect("a fixture"))
+        .expect("the node report reads");
+    serde_json::from_str::<ProbeReport>(&fixture("probe.json").expect("a fixture"))
+        .expect("the probe report reads");
     serde_json::from_str::<QueryLog>(&fixture("queries.json").expect("a fixture"))
         .expect("the query log reads");
     serde_json::from_str::<QueryDetail>(&fixture("query.json").expect("a fixture"))

@@ -17,10 +17,10 @@ use std::collections::BTreeMap;
 
 use ferrofed_operator_api::health::{DependencyReport, Indication, Observed};
 use openehr_federation::options::{MemberEndpoint, OptionsRoot};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// The state of an endpoint, a node, an organisation or a service.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Health {
     /// It answered the last request.
@@ -55,7 +55,7 @@ impl Health {
 
     /// How bad it is, for the worst of several: a problem outranks a
     /// healthy state, and an excluded part counts least.
-    const fn rank(self) -> u8 {
+    pub(crate) const fn rank(self) -> u8 {
         match self {
             Self::Excluded => 0,
             Self::Reachable => 1,

@@ -109,3 +109,52 @@ export type StoredCopies = { status: number; registry: string | null; members: S
 
 /** What the gateway offers for stored queries (`handlers::stored_queries::Offers`). */
 export type StoredOffers = { registry: boolean; fanOut: boolean; admin: boolean };
+
+/** The median and 95th percentile answer times (`views::members::Times`). */
+export type Times = { p50Ms: number; p95Ms: number };
+
+/** The last answer (`views::members::Answered`). */
+export type Answered = { at: string; latencyMs: number };
+
+/** One hour of an answer-time chart (`views::members::Point`). */
+export type HourPoint = {
+    start: string;
+    answered: number;
+    unanswered: number;
+    meanMs: number | null;
+    maxMs: number | null;
+};
+
+/** One endpoint of a node (`views::members::EndpointRow`). */
+export type EndpointRow = { id: string; health: Health; times: Times | null; lastAnswer: Answered | null };
+
+/** One node (`views::members::NodeRow`). */
+export type NodeRow = {
+    id: string;
+    organisation: string;
+    organisationName: string | null;
+    systemId: string | null;
+    product: string | null;
+    version: string | null;
+    health: Health;
+    times: Times | null;
+    lastAnswer: Answered | null;
+    endpoints: EndpointRow[];
+    series: HourPoint[];
+};
+
+/** One organisation (`views::members::OrganisationRow`). */
+export type OrganisationRow = {
+    id: string;
+    name: string | null;
+    health: Health;
+    nodes: string[];
+    slowestP50Ms: number | null;
+    series: HourPoint[];
+};
+
+/** The organisations and nodes (`views::members::Members`). */
+export type Members = { organisations: OrganisationRow[]; nodes: NodeRow[]; replica: string };
+
+/** What a probe showed (`views::members::Probed`). */
+export type Probed = { node: string; health: Health; latencyMs: number | null; status: number | null };

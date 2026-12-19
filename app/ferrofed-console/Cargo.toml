@@ -36,6 +36,9 @@ serde_json.workspace = true
 laravel-rust.workspace = true
 # The operator reports the gateway answers, as the gateway writes them.
 ferrofed-operator-api.workspace = true
+# The registry's ids, so a node named in a path is checked by the rule the
+# gateway holds it to.
+ferrofed-registry.workspace = true
 # The gateway's self-description (`OPTIONS {base}/`, §7a.2), read through
 # the `openehr-its` client every call to the gateway goes through.
 openehr-federation.workspace = true

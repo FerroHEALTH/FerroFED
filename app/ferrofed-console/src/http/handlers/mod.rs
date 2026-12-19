@@ -6,6 +6,7 @@
 pub mod auth;
 pub mod errors;
 pub mod help;
+pub mod members;
 pub mod overview;
 pub mod preferences;
 pub mod queries;

@@ -15,6 +15,10 @@ use crate::views::operator::Operator;
 /// The session key of the notice a page shows once, such as an expired form.
 pub const NOTICE: &str = "notice";
 
+/// The session key of the failure of an action, which the page it returns
+/// to draws once.
+pub const ACTION_FAILURE: &str = "actionFailure";
+
 /// What the session has left, for the page's session watch.
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

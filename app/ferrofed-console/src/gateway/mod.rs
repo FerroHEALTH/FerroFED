@@ -12,6 +12,7 @@
 //! `{base}/operator/` into the reports of `ferrofed_operator_api`;
 //! [`Gateway::page`] reads one of its listings a page at a time, and
 //! [`Gateway::queries`] and [`Gateway::query`] its query record.
+//! [`Gateway::probe`] asks the admin listener to probe one node.
 //! [`Gateway::run`] runs a query through the ITS-REST face as the operator,
 //! the one call that is no read of the operator surface. A refusal
 //! or a failure is a typed [`GatewayError`] carrying the gateway's status,
@@ -20,6 +21,7 @@
 use std::collections::BTreeMap;
 
 use ferrofed_operator_api::health::DependencyReport;
+use ferrofed_operator_api::nodes::NodeReport;
 use ferrofed_operator_api::operator::{
     DeploymentReport, IncidentReport, Page, PageRequest, StoredVersion,
 };
@@ -37,6 +39,7 @@ use url::Url;
 
 use crate::config::GatewaySettings;
 
+pub mod nodes;
 pub mod stored;
 
 /// The operator's access token, sent to the gateway as a bearer credential,
@@ -333,7 +336,7 @@ impl Gateway {
                 .header(headers::COMPLETENESS, headers::COMPLETENESS_PARTIAL)
                 .map_err(call)?;
         }
-        let answer = self.answer(request, token).await?;
+        let answer = self.answer(&self.base, request, token).await?;
         Ok(Ran {
             query_id: answer.header(REQUEST_ID).and_then(QueryId::new),
             body: answer.json().map_err(call)?,
@@ -347,17 +350,23 @@ impl Gateway {
         request: Request,
         token: &AccessToken,
     ) -> Result<T, GatewayError> {
-        self.answer(request, token)
+        self.answer(&self.base, request, token)
             .await?
             .json()
             .map_err(|source| GatewayError::Call { source })
     }
 
-    /// Sends `request` below `{base}` as the operator and returns its `200`
-    /// answer; any other status is a [`GatewayError::Status`].
-    async fn answer(&self, request: Request, token: &AccessToken) -> Result<Answer, GatewayError> {
+    /// Sends `request` below `root`, the gateway's `{base}` or its admin
+    /// listener, as the operator and returns its `200` answer; any other
+    /// status is a [`GatewayError::Status`].
+    async fn answer(
+        &self,
+        root: &Url,
+        request: Request,
+        token: &AccessToken,
+    ) -> Result<Answer, GatewayError> {
         let answer = self
-            .client(&self.base, token)?
+            .client(root, token)?
             .execute(request)
             .await
             .map_err(|source| GatewayError::Call { source })?;
@@ -541,6 +550,11 @@ impl Report for DeploymentReport {
 impl Report for IncidentReport {
     const METHOD: Method = Method::GET;
     const PATH: &str = "/operator/incidents";
+}
+
+impl Report for NodeReport {
+    const METHOD: Method = Method::GET;
+    const PATH: &str = "/operator/nodes";
 }
 
 /// An item of a listing the operator surface answers a page at a time, read

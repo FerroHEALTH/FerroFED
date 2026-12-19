@@ -24,14 +24,10 @@ use serde::Serialize;
 
 use crate::gateway::stored::{Saved, StoredAt};
 use crate::gateway::{AccessToken, Failure, Gateway};
-use crate::http::middleware::handle_inertia_requests::NOTICE;
+use crate::http::middleware::handle_inertia_requests::{ACTION_FAILURE, NOTICE};
 use crate::views::operator::Signed;
 use crate::views::overview::Part;
 use crate::views::stored::{Copies, Detail, registry};
-
-/// The session key of the failure of an action, which the page it returns
-/// to draws once.
-const ACTION_FAILURE: &str = "actionFailure";
 
 /// What the gateway offers for stored queries, as it describes itself
 /// (§7a.2).

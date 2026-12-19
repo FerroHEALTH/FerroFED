@@ -16,14 +16,10 @@ use serde_json::json;
 use wiremock::matchers::{body_string, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-use crate::support::{ACCESS, Console, SESSION_COOKIE, fixture};
+use crate::support::{ACCESS, Console, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture};
 
 /// The stored query the fixtures hold two versions of.
 const NAME: &str = "org.example::vital_signs";
-
-/// The cookie of Laravel's session, which carries a flashed outcome to the
-/// next page.
-const LARAVEL_SESSION_COOKIE: &str = "laravel_session";
 
 /// The AQL of a new version.
 const AQL: &str = "SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c";

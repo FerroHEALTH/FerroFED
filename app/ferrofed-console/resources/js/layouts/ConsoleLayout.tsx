@@ -12,10 +12,12 @@ import {
 } from '@ferrohealth/ui';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    Building2Icon,
     FileCodeIcon,
     HistoryIcon,
     LayoutGridIcon,
     LifeBuoyIcon,
+    ServerIcon,
     SlidersHorizontalIcon,
     TerminalIcon,
 } from 'lucide-react';
@@ -50,6 +52,23 @@ function useNav(url: string): NavGroup[] {
                     href: '/',
                     icon: <LayoutGridIcon aria-hidden="true" />,
                     isActive: within(url, '/'),
+                },
+            ],
+        },
+        {
+            label: t.federation,
+            items: [
+                {
+                    title: t.organisations,
+                    href: '/organisations',
+                    icon: <Building2Icon aria-hidden="true" />,
+                    isActive: within(url, '/organisations'),
+                },
+                {
+                    title: t.allNodes,
+                    href: '/nodes',
+                    icon: <ServerIcon aria-hidden="true" />,
+                    isActive: within(url, '/nodes'),
                 },
             ],
         },

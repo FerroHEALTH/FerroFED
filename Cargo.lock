@@ -1538,6 +1538,7 @@ version = "0.0.26"
 dependencies = [
  "axum",
  "ferrofed-operator-api",
+ "ferrofed-registry",
  "ferrofed-testkit",
  "ferrohealth-config",
  "ferrohealth-secret",

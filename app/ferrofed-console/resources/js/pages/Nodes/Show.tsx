@@ -1,0 +1,211 @@
+// SPDX-FileCopyrightText: Cadasto B.V.
+// SPDX-License-Identifier: BUSL-1.1
+
+import {
+    Alert,
+    AlertDescription,
+    AlertTitle,
+    AppLink,
+    Button,
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    DefinitionList,
+    PageHeader,
+    Spinner,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+    toast,
+    useFormat,
+} from '@ferrohealth/ui';
+import { Head, router, setLayoutProps } from '@inertiajs/react';
+import { CircleAlertIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+import { FailureNote } from '@/components/FailureNote';
+import { AnswerTimes, HealthBadge, LastAnswerCell, NotFound, TimesCell } from '@/components/MemberParts';
+import { useConsoleMessages } from '@/lang';
+import { fill } from '@/lib/format';
+import { millis } from '@/lib/queries';
+import type { Failure, NodeRow, Part, Probed } from '@/types/view';
+
+/** The node's props (`handlers::members::node`). */
+type Props = { id: string; node: Part<NodeRow | null>; probed: Probed | null; action: Failure | null };
+
+/** What a probe showed, in the words of its toast. */
+function useProbedWords(probed: Probed | null): string | null {
+    const m = useConsoleMessages().members;
+    const { number } = useFormat();
+    if (!probed) return null;
+    switch (probed.health) {
+        case 'reachable':
+        case 'notProbed':
+        case 'excluded':
+            return fill(m.probedReachable, {
+                node: probed.node,
+                ms: millis(probed.latencyMs ?? 0, number),
+            });
+        case 'degraded':
+            return probed.status === null
+                ? fill(m.probedFailing, { node: probed.node })
+                : fill(m.probedDegraded, { node: probed.node, status: probed.status });
+        case 'unreachable':
+            return fill(m.probedUnreachable, { node: probed.node });
+    }
+}
+
+/** The node's endpoints, each with its state, its last answer and its times. */
+function EndpointsTable({ node }: Readonly<{ node: NodeRow }>) {
+    const m = useConsoleMessages().members;
+    return (
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>{m.endpoint}</TableHead>
+                    <TableHead>{m.state}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{m.lastAnswer}</TableHead>
+                    <TableHead className="hidden text-right md:table-cell">{m.p50p95}</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {node.endpoints.map((endpoint) => (
+                    <TableRow key={endpoint.id}>
+                        <TableCell className="font-mono text-sm">{endpoint.id}</TableCell>
+                        <TableCell>
+                            <HealthBadge health={endpoint.health} />
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                            <LastAnswerCell answer={endpoint.lastAnswer} />
+                        </TableCell>
+                        <TableCell className="hidden text-right md:table-cell">
+                            <TimesCell times={endpoint.times} />
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    );
+}
+
+/** One node: its state, its answer times, its facts, its endpoints and Probe now. */
+export default function NodesShow({ id, node, probed, action }: Readonly<Props>) {
+    const t = useConsoleMessages();
+    const m = t.members;
+    const { number, time } = useFormat();
+    const [probing, setProbing] = useState(false);
+    const words = useProbedWords(probed);
+    useEffect(() => {
+        if (words) toast(words);
+    }, [words]);
+    setLayoutProps({ crumbs: [{ nav: 'allNodes', href: '/nodes' }, { title: id }] });
+
+    if (node.state === 'failed' || !node.value) {
+        return (
+            <>
+                <Head title={id} />
+                <PageHeader title={id} />
+                {node.state === 'failed' ? <FailureNote failure={node.failure} /> : <NotFound />}
+            </>
+        );
+    }
+    const row = node.value;
+    const organisation = row.organisationName ?? row.organisation;
+    const product = [row.product, row.version].filter(Boolean).join(' ');
+    const answered = row.series.reduce((sum, hour) => sum + hour.answered, 0);
+    const unanswered = row.series.reduce((sum, hour) => sum + hour.unanswered, 0);
+    const probe = () =>
+        router.post(
+            `/nodes/${row.id}/probe`,
+            {},
+            { onStart: () => setProbing(true), onFinish: () => setProbing(false) },
+        );
+
+    return (
+        <>
+            <Head title={row.id} />
+            <PageHeader
+                title={row.id}
+                description={[fill(m.nodeLine, { organisation }), product].filter(Boolean).join(' · ')}
+                primary={
+                    <Button onClick={probe} disabled={probing}>
+                        {probing ? <Spinner aria-hidden="true" /> : null}
+                        {probing ? m.probing : m.probe}
+                    </Button>
+                }
+            >
+                <HealthBadge health={row.health} />
+            </PageHeader>
+            <div className="flex flex-col gap-4">
+                {action ? (
+                    action.kind === 'noAdmin' ? (
+                        <Alert>
+                            <CircleAlertIcon aria-hidden="true" />
+                            <AlertTitle>{m.probeFailed}</AlertTitle>
+                            <AlertDescription>{m.noAdminProbe}</AlertDescription>
+                        </Alert>
+                    ) : (
+                        <FailureNote failure={action} />
+                    )
+                ) : null}
+                {row.health === 'unreachable' ? (
+                    <Alert variant="destructive">
+                        <CircleAlertIcon aria-hidden="true" />
+                        <AlertTitle>
+                            {row.lastAnswer ? fill(m.down, { time: time(row.lastAnswer.at) }) : m.downNever}
+                        </AlertTitle>
+                        <AlertDescription>{m.downLine}</AlertDescription>
+                    </Alert>
+                ) : null}
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                    <AnswerTimes series={row.series} />
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{m.facts}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <DefinitionList
+                                items={[
+                                    {
+                                        id: 'organisation',
+                                        label: m.organisation,
+                                        value: (
+                                            <AppLink href={`/organisations/${row.organisation}`} className="underline">
+                                                {organisation}
+                                            </AppLink>
+                                        ),
+                                    },
+                                    {
+                                        id: 'system',
+                                        label: m.systemId,
+                                        value: <span className="font-mono text-sm">{row.systemId ?? '–'}</span>,
+                                    },
+                                    { id: 'times', label: m.p50p95, value: <TimesCell times={row.times} /> },
+                                    { id: 'answered', label: m.answersToday, value: number(answered) },
+                                    { id: 'unanswered', label: m.unansweredToday, value: number(unanswered) },
+                                    {
+                                        id: 'last',
+                                        label: m.lastAnswer,
+                                        value: <LastAnswerCell answer={row.lastAnswer} />,
+                                    },
+                                ]}
+                            />
+                        </CardContent>
+                    </Card>
+                </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{m.endpoints}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <EndpointsTable node={row} />
+                    </CardContent>
+                </Card>
+            </div>
+        </>
+    );
+}
