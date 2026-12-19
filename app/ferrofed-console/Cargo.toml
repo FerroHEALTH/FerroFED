@@ -63,6 +63,9 @@ jiff = { workspace = true, features = ["tzdb-bundle-always"] }
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+# An onward credential read as `ferrohealth-smart`'s table and edited in place,
+# its untouched keys kept.
+toml_edit.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 tracing.workspace = true

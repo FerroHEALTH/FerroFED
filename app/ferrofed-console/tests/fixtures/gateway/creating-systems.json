@@ -1,0 +1,23 @@
+{
+    "items": [
+        { "creating_system_id": "cdr-a.example.org", "source": "member", "node": "node-a", "endpoint": null },
+        { "creating_system_id": "cdr-b.example.org", "source": "member", "node": "node-b", "endpoint": null },
+        { "creating_system_id": "cdr-c.example.org", "source": "member", "node": "node-c", "endpoint": null },
+        {
+            "creating_system_id": "his-b.example.org",
+            "source": "registered",
+            "node": "node-b",
+            "endpoint": "node-b-pub"
+        },
+        {
+            "creating_system_id": "portal-b.example.org",
+            "source": "learned",
+            "node": "node-c",
+            "endpoint": "node-c-pub"
+        },
+        { "creating_system_id": "retired-b.example.org", "source": "withdrawn", "node": null, "endpoint": null }
+    ],
+    "offset": 0,
+    "total": 6,
+    "replica": "replica-1"
+}

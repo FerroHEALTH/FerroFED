@@ -71,5 +71,24 @@
         }
     ],
     "stored_query_registry": "writable",
-    "stored_queries": []
+    "stored_queries": [],
+    "sections": [
+        {
+            "resource": { "credentials": "node-a-pub" },
+            "owner": "file",
+            "secrets": [{ "key": "credentials.password", "reference": "/run/secrets/node-a-password" }]
+        },
+        {
+            "resource": { "credentials": "node-b-pub" },
+            "owner": "console",
+            "state": "running",
+            "settings": "{ credentials = { oauth = { issuer = \"https://auth.example.org/\", client_id = \"ferrofed-gateway\", scope = \"system/*.read\", refresh_margin = \"30s\" } } }",
+            "secrets": [
+                {
+                    "key": "credentials.oauth.client_secret",
+                    "reference": "/var/lib/ferrofed/secrets/node-b-pub-client_secret"
+                }
+            ]
+        }
+    ]
 }

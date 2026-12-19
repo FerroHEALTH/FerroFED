@@ -7,15 +7,19 @@
 //! (`GET /admin/config/resources`). A change saves a configuration revision
 //! on the newest one, which the operator applies on the Settings page: a
 //! member in place (`PUT /admin/config/members/{node_id}`) or its removal
-//! (`POST /admin/config/members/{node_id}/remove`), each answered `201`
-//! with the revision. A member the registry file or a directory provides is
-//! refused `409` (`resource-file-owned`). No `PUT` or `POST` is retried. A
+//! (`POST /admin/config/members/{node_id}/remove`), and an endpoint's onward
+//! credentials in place (`PUT /admin/config/credentials/{endpoint_id}`) or
+//! their removal (`POST /admin/config/credentials/{endpoint_id}/remove`),
+//! each answered `201` with the revision. A member or a section the
+//! configuration file or a directory provides is refused `409`
+//! (`resource-file-owned`). No `PUT` or `POST` is retried. A
 //! member names registry ids and URLs, never a patient. No specification
 //! governs the console's resources: our own design.
 
 use ferrofed_operator_api::console::{ConsoleMember, Resources};
+use ferrofed_operator_api::resource::SectionRequest;
 use ferrofed_operator_api::revision::{Revision, RevisionId};
-use ferrofed_registry::id::NodeId;
+use ferrofed_registry::id::{EndpointId, NodeId};
 use http::{Method, StatusCode};
 use openehr_its::rest::client::{ErrorBody, Request, path_segment};
 
@@ -29,15 +33,9 @@ struct MemberSave<'a> {
     member: &'a ConsoleMember,
 }
 
-/// The body of a member's removal.
-#[derive(serde::Serialize)]
-struct MemberRemoval<'a> {
-    base: Option<RevisionId>,
-    reason: &'a str,
-}
-
-/// The revision a change is saved on and why the operator makes it.
-#[derive(Debug, Clone, Copy)]
+/// The revision a change is saved on and why the operator makes it, the
+/// body of a removal.
+#[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct Change<'a> {
     /// The newest revision, which the change is saved on top of.
     pub base: Option<RevisionId>,
@@ -77,22 +75,16 @@ impl Gateway {
         member: &ConsoleMember,
         change: Change<'_>,
     ) -> Result<Revision, GatewayError> {
-        let mut request = Request::new(
-            Method::PUT,
-            format!(
-                "/admin/config/members/{}",
-                path_segment(&member.node.id.as_str())
-            ),
+        let path = format!(
+            "/admin/config/members/{}",
+            path_segment(&member.node.id.as_str())
         );
         let body = MemberSave {
             base: change.base,
             reason: change.reason,
             member,
         };
-        request
-            .json_body(&body, None)
-            .map_err(|source| GatewayError::Call { source })?;
-        self.saved(request, token).await
+        self.saved(token, (Method::PUT, path), &body).await
     }
 
     /// Saves the revision after `change.base` without the console's member
@@ -107,27 +99,67 @@ impl Gateway {
         node: &NodeId,
         change: Change<'_>,
     ) -> Result<Revision, GatewayError> {
-        let mut request = Request::new(
-            Method::POST,
-            format!(
-                "/admin/config/members/{}/remove",
-                path_segment(&node.as_str())
-            ),
+        let path = format!(
+            "/admin/config/members/{}/remove",
+            path_segment(&node.as_str())
         );
-        let body = MemberRemoval {
-            base: change.base,
-            reason: change.reason,
-        };
-        request
-            .json_body(&body, None)
-            .map_err(|source| GatewayError::Call { source })?;
-        self.saved(request, token).await
+        self.saved(token, (Method::POST, path), &change).await
     }
 
-    /// Sends a change to the admin listener and reads the revision its
-    /// `201` carries.
-    async fn saved(&self, request: Request, token: &AccessToken) -> Result<Revision, GatewayError> {
+    /// Saves `section` as the onward credentials of `endpoint`, in place of
+    /// the console's or beside the others, as the revision after
+    /// `section.base`. A secret the section does not name keeps its
+    /// reference.
+    ///
+    /// # Errors
+    /// As [`Gateway::save_member`]; also `400` (`body-invalid`) for a
+    /// secret the gateway cannot take, and `409`
+    /// (`secret-store-unavailable`) for a value it has nowhere to write.
+    pub async fn save_credentials(
+        &self,
+        token: &AccessToken,
+        endpoint: &EndpointId,
+        section: &SectionRequest,
+    ) -> Result<Revision, GatewayError> {
+        let path = format!(
+            "/admin/config/credentials/{}",
+            path_segment(&endpoint.as_str())
+        );
+        self.saved(token, (Method::PUT, path), section).await
+    }
+
+    /// Saves the revision after `change.base` without the console's onward
+    /// credentials of `endpoint`.
+    ///
+    /// # Errors
+    /// As [`Gateway::save_member`], a `404` (`resource-unknown`) among them
+    /// for credentials the newest revision does not hold.
+    pub async fn remove_credentials(
+        &self,
+        token: &AccessToken,
+        endpoint: &EndpointId,
+        change: Change<'_>,
+    ) -> Result<Revision, GatewayError> {
+        let path = format!(
+            "/admin/config/credentials/{}/remove",
+            path_segment(&endpoint.as_str())
+        );
+        self.saved(token, (Method::POST, path), &change).await
+    }
+
+    /// Sends `body` as a change to the admin listener at `path` and reads
+    /// the revision its `201` carries.
+    async fn saved(
+        &self,
+        token: &AccessToken,
+        (method, path): (Method, String),
+        body: &impl serde::Serialize,
+    ) -> Result<Revision, GatewayError> {
         let admin = self.admin.as_ref().ok_or(GatewayError::NoAdmin)?;
+        let mut request = Request::new(method, path);
+        request
+            .json_body(body, None)
+            .map_err(|source| GatewayError::Call { source })?;
         let (status, body) = self.exchange(admin, request, token).await?;
         revision(status, body)
     }

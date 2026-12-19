@@ -117,6 +117,8 @@ pub struct EndpointRow {
     pub times: Option<Times>,
     /// Its last answer.
     pub last_answer: Option<Answered>,
+    /// Its base URL, as the self-description names it.
+    pub url: Option<String>,
 }
 
 /// One node.
@@ -272,8 +274,20 @@ impl NodeRow {
                 .iter()
                 .map(|hour| Summed::from(&Point::from(hour)))
         }));
-        let endpoints: Vec<EndpointRow> =
-            node.endpoints.into_iter().map(EndpointRow::from).collect();
+        let endpoints: Vec<EndpointRow> = node
+            .endpoints
+            .into_iter()
+            .map(|endpoint| {
+                let mut row = EndpointRow::from(endpoint);
+                row.url = description
+                    .endpoints
+                    .iter()
+                    .find(|described| described.id.as_str() == row.id)
+                    .and_then(|described| described.url.as_ref())
+                    .map(ToString::to_string);
+                row
+            })
+            .collect();
         Self {
             membership: Membership::of(
                 endpoints
@@ -305,6 +319,7 @@ impl From<EndpointTimes> for EndpointRow {
             },
             times: endpoint.times.map(Times::from),
             last_answer: endpoint.last_answer.map(Answered::from),
+            url: None,
             id: endpoint.endpoint,
         }
     }

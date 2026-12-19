@@ -129,7 +129,13 @@ export type HourPoint = {
 export type Membership = 'active' | 'partial' | 'suspended';
 
 /** One endpoint of a node (`views::members::EndpointRow`). */
-export type EndpointRow = { id: string; health: Health; times: Times | null; lastAnswer: Answered | null };
+export type EndpointRow = {
+    id: string;
+    health: Health;
+    times: Times | null;
+    lastAnswer: Answered | null;
+    url: string | null;
+};
 
 /** One node (`views::members::NodeRow`). */
 export type NodeRow = {
@@ -188,3 +194,31 @@ export type Ownership = { head: number | null; running: number | null; nodes: Ow
 
 /** The revision a change saved (`handlers::membership::Saved`). */
 export type Saved = { revision: number; change: 'added' | 'edited' | 'removed' };
+
+/** How the gateway signs in to an endpoint (`views::credentials::Method`). */
+export type CredentialsMethod = 'oauth' | 'mutualTls' | 'basic' | 'other';
+
+/** The settings of credentials the console holds (`views::credentials::Settings`). */
+export type CredentialsSettings = {
+    method: CredentialsMethod | null;
+    server: string | null;
+    clientId: string | null;
+    scope: string | null;
+    certificateBound: boolean;
+    user: string | null;
+};
+
+/** One endpoint's onward credentials, its secrets named by key alone (`views::credentials::Credentials`). */
+export type Credentials = {
+    endpoint: string;
+    owner: Owner;
+    state: ConsoleState | null;
+    settings: CredentialsSettings | null;
+    secrets: string[];
+};
+
+/** Where a route to a node comes from (`ferrofed_operator_api::operator::RouteSource`). */
+export type RouteSource = 'member' | 'registered' | 'learned' | 'withdrawn';
+
+/** One `creating_system_id` route to a node (`views::routing::Route`). */
+export type Route = { creatingSystemId: string; node: string; endpoint: string | null; source: RouteSource };

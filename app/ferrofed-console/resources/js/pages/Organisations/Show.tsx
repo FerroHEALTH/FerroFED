@@ -31,6 +31,7 @@ import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import { InfoIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { CredentialsCell, useCredentialsSheet } from '@/components/CredentialsSheet';
 import { FailureNote } from '@/components/FailureNote';
 import { AnswerTimes, HealthBadge, LastAnswerCell, NotFound, TimesCell } from '@/components/MemberParts';
 import { EditOrganisationSheet, RemoveOrganisationDialog } from '@/components/OrganisationChanges';
@@ -38,13 +39,15 @@ import { useSavedToast } from '@/components/SavedToast';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { consoleOwns, nodesOf, ownerOf } from '@/lib/ownership';
-import type { Failure, NodeRow, OrganisationRow, Ownership, Part, Saved } from '@/types/view';
+import type { Credentials, Failure, NodeRow, OrganisationRow, Ownership, Part, Route, Saved } from '@/types/view';
 
 /** The organisation's props (`handlers::members::organisation`). */
 type Props = {
     id: string;
     organisation: Part<[OrganisationRow, NodeRow[]] | null>;
     ownership: Part<Ownership>;
+    credentials: Part<Credentials[]>;
+    routes: Part<Route[]>;
     saved: Saved | null;
     action: Failure | null;
 };
@@ -88,16 +91,22 @@ function NodesTable({ nodes }: Readonly<{ nodes: NodeRow[] }>) {
     );
 }
 
-/** Every endpoint of the organisation's nodes, with its node and its last answer. */
-function EndpointsTable({ nodes }: Readonly<{ nodes: NodeRow[] }>) {
-    const m = useConsoleMessages().members;
+/** Every endpoint of the organisation's nodes, with its base URL, its credentials and its node. */
+function EndpointsTable({
+    nodes,
+    credentials,
+}: Readonly<{ nodes: NodeRow[]; credentials: ReturnType<typeof useCredentialsSheet> }>) {
+    const t = useConsoleMessages();
+    const m = t.members;
     return (
         <Table>
             <TableHeader>
                 <TableRow>
                     <TableHead>{m.endpoint}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t.change.url}</TableHead>
                     <TableHead>{m.state}</TableHead>
                     <TableHead className="hidden sm:table-cell">{m.lastAnswer}</TableHead>
+                    <TableHead>{t.credentials.column}</TableHead>
                     <TableHead className="hidden md:table-cell">{m.node}</TableHead>
                 </TableRow>
             </TableHeader>
@@ -106,11 +115,22 @@ function EndpointsTable({ nodes }: Readonly<{ nodes: NodeRow[] }>) {
                     node.endpoints.map((endpoint) => (
                         <TableRow key={endpoint.id}>
                             <TableCell className="font-mono text-sm">{endpoint.id}</TableCell>
+                            <TableCell className="hidden font-mono text-sm lg:table-cell">
+                                {endpoint.url ?? '–'}
+                            </TableCell>
                             <TableCell>
                                 <HealthBadge health={endpoint.health} />
                             </TableCell>
                             <TableCell className="hidden sm:table-cell">
                                 <LastAnswerCell answer={endpoint.lastAnswer} />
+                            </TableCell>
+                            <TableCell>
+                                <CredentialsCell
+                                    endpoint={endpoint.id}
+                                    held={credentials.heldOf(endpoint.id)}
+                                    readable={credentials.readable}
+                                    onOpen={credentials.open}
+                                />
                             </TableCell>
                             <TableCell className="hidden md:table-cell">{node.id}</TableCell>
                         </TableRow>
@@ -120,18 +140,68 @@ function EndpointsTable({ nodes }: Readonly<{ nodes: NodeRow[] }>) {
         </Table>
     );
 }
+
+/** The `creating_system_id` routes to the organisation's nodes, or how their read failed. */
+function RoutingTable({ routes }: Readonly<{ routes: Part<Route[]> }>) {
+    const r = useConsoleMessages().routing;
+    if (routes.state === 'failed') return <FailureNote failure={routes.failure} />;
+    if (routes.value.length === 0) return <p className="text-sm text-muted-foreground">{r.empty}</p>;
+    return (
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>{r.creatingSystem}</TableHead>
+                    <TableHead>{r.routesTo}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{r.through}</TableHead>
+                    <TableHead>{r.how}</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {routes.value.map((route) => (
+                    <TableRow key={`${route.source} ${route.creatingSystemId}`}>
+                        <TableCell className="font-mono text-sm">{route.creatingSystemId}</TableCell>
+                        <TableCell>
+                            <AppLink href={`/nodes/${route.node}`} className="underline">
+                                {route.node}
+                            </AppLink>
+                        </TableCell>
+                        <TableCell className="hidden font-mono text-sm sm:table-cell">
+                            {route.endpoint ?? '–'}
+                        </TableCell>
+                        <TableCell>{r.sources[route.source]}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    );
+}
+/** The tab the address opens, `?tab=endpoints` or `?tab=routing`, the nodes otherwise. */
+function tabOf(url: string): string {
+    const tab = new URLSearchParams(url.split('?')[1] ?? '').get('tab');
+    return tab === 'endpoints' || tab === 'routing' ? tab : 'nodes';
+}
+
 /** Whether the address asks for one of the page's dialogs, as a row action of the list does. */
 function asked(url: string, key: string): boolean {
     return new URLSearchParams(url.split('?')[1] ?? '').get(key) === '1';
 }
 
 /** One organisation: its answer times, its facts, its nodes and their endpoints, and its changes. */
-export default function OrganisationsShow({ id, organisation, ownership, saved, action }: Readonly<Props>) {
+export default function OrganisationsShow({
+    id,
+    organisation,
+    ownership,
+    credentials,
+    routes,
+    saved,
+    action,
+}: Readonly<Props>) {
     const t = useConsoleMessages();
     const m = t.members;
     const c = t.change;
     const { number } = useFormat();
     const { url } = usePage();
+    const sheet = useCredentialsSheet(credentials, url);
     useSavedToast(saved);
     const owned = ownership.state === 'read' ? ownership.value : null;
     const held = nodesOf(owned, id);
@@ -252,10 +322,11 @@ export default function OrganisationsShow({ id, organisation, ownership, saved, 
                     </CardContent>
                 </Card>
             </div>
-            <Tabs defaultValue="nodes" className="mt-4">
+            <Tabs defaultValue={tabOf(url)} className="mt-4">
                 <TabsList>
                     <TabsTrigger value="nodes">{m.nodes}</TabsTrigger>
                     <TabsTrigger value="endpoints">{m.endpoints}</TabsTrigger>
+                    <TabsTrigger value="routing">{t.routing.tab}</TabsTrigger>
                 </TabsList>
                 <TabsContent value="nodes">
                     <Card>
@@ -267,12 +338,20 @@ export default function OrganisationsShow({ id, organisation, ownership, saved, 
                 <TabsContent value="endpoints">
                     <Card>
                         <CardContent>
-                            <EndpointsTable nodes={nodes} />
+                            <EndpointsTable nodes={nodes} credentials={sheet} />
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+                <TabsContent value="routing">
+                    <Card>
+                        <CardContent>
+                            <RoutingTable routes={routes} />
                         </CardContent>
                     </Card>
                 </TabsContent>
             </Tabs>
             {changes}
+            {sheet.sheet}
         </>
     );
 }

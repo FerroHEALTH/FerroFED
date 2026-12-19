@@ -52,6 +52,24 @@ impl<T> Part<T> {
             }
         }
     }
+
+    /// A second part drawn from what this one read, failed as it failed.
+    pub fn view<U>(&self, view: impl FnOnce(&T) -> U) -> Part<U> {
+        match self {
+            Self::Read { value } => Part::Read { value: view(value) },
+            Self::Failed { failure } => Part::Failed {
+                failure: failure.clone(),
+            },
+        }
+    }
+
+    /// This part with what it read drawn as `view` draws it.
+    pub fn map<U>(self, view: impl FnOnce(T) -> U) -> Part<U> {
+        match self {
+            Self::Read { value } => Part::Read { value: view(value) },
+            Self::Failed { failure } => Part::Failed { failure },
+        }
+    }
 }
 
 /// One open integrity incident.

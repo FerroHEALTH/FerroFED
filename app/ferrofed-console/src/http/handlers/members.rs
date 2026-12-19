@@ -9,8 +9,12 @@
 //! The probe runs on the gateway's admin listener as the operator and
 //! returns to the node's page, which says what it showed in a toast.
 
+use std::collections::BTreeSet;
+
+use ferrofed_operator_api::console::{MemberResource, Resources};
 use ferrofed_operator_api::nodes::NodeReport;
-use ferrofed_registry::id::NodeId;
+use ferrofed_operator_api::operator::CreatingSystemEntry;
+use ferrofed_registry::id::{EndpointId, NodeId};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use openehr_federation::options::OptionsRoot;
@@ -18,10 +22,12 @@ use openehr_federation::options::OptionsRoot;
 use crate::gateway::{AccessToken, Failure, Gateway, GatewayError};
 use crate::http::handlers::membership::{SAVED, Saved};
 use crate::http::middleware::handle_inertia_requests::ACTION_FAILURE;
+use crate::views::credentials::Credentials;
 use crate::views::members::{Members, Probed};
 use crate::views::operator::Signed;
 use crate::views::overview::Part;
 use crate::views::ownership::Ownership;
+use crate::views::routing::routes_to;
 
 /// The session key of what a probe showed, which the node's page draws once.
 const PROBED: &str = "probed";
@@ -40,9 +46,32 @@ async fn members(gateway: &Gateway, token: &AccessToken) -> Result<Members, Gate
 async fn owned(
     gateway: &Gateway,
     token: &AccessToken,
-) -> (Result<Members, GatewayError>, Part<Ownership>) {
+) -> (Result<Members, GatewayError>, Part<Resources>) {
     let (members, resources) = tokio::join!(members(gateway, token), gateway.resources(token));
-    (members, Part::of("resources", resources, Ownership::from))
+    (members, Part::of("resources", resources, |read| read))
+}
+
+/// Who owns each member, and the onward credentials of the endpoints of the
+/// members `held` picks.
+fn owned_with_credentials(
+    resources: Part<Resources>,
+    held: impl Fn(&MemberResource) -> bool,
+) -> (Part<Ownership>, Part<Vec<Credentials>>) {
+    let credentials = resources.view(|resources| {
+        let endpoints: BTreeSet<&str> = resources
+            .members
+            .iter()
+            .filter(|member| held(member))
+            .flat_map(|member| member.endpoints.iter().map(EndpointId::as_str))
+            .collect();
+        resources
+            .sections
+            .iter()
+            .filter_map(Credentials::of)
+            .filter(|credentials| endpoints.contains(credentials.endpoint.as_str()))
+            .collect()
+    });
+    (resources.map(Ownership::from), credentials)
 }
 
 /// What the change before this page saved, once.
@@ -59,16 +88,17 @@ pub async fn organisations(
     Signed(token): Signed,
     request: Request,
 ) -> Page {
-    let (members, ownership) = owned(&gateway, &token).await;
+    let (members, resources) = owned(&gateway, &token).await;
     let members = Part::of("members", members, |members| members);
     inertia::render(
         "Organisations/Index",
-        props! { members => members, ownership => ownership, saved => saved(&request) },
+        props! { members => members, ownership => resources.map(Ownership::from), saved => saved(&request) },
     )
 }
 
 /// One organisation with its nodes, `value: null` for one the federation
-/// does not hold, with who owns it.
+/// does not hold, with who owns it, its endpoints' onward credentials and
+/// the `creating_system_id` routes to its nodes.
 ///
 /// # Errors
 /// Fails with `404` for a path that names no organisation.
@@ -78,8 +108,30 @@ pub async fn organisation(
     request: Request,
 ) -> laravel::Result<Page> {
     let id = request.route("organisation").or_abort(404)?.to_owned();
-    let (members, ownership) = owned(&gateway, &token).await;
+    let ((members, resources), table) = tokio::join!(
+        owned(&gateway, &token),
+        gateway.every::<CreatingSystemEntry>(&token),
+    );
     let organisation = Part::of("members", members, |members| members.organisation(&id));
+    let mut nodes: BTreeSet<String> = BTreeSet::new();
+    if let Part::Read {
+        value: Some((_, rows)),
+    } = &organisation
+    {
+        nodes.extend(rows.iter().map(|node| node.id.clone()));
+    }
+    if let Part::Read { value } = &resources {
+        nodes.extend(
+            value
+                .members
+                .iter()
+                .filter(|member| member.organisation.as_str() == id)
+                .map(|member| member.node.as_str().to_owned()),
+        );
+    }
+    let routes = Part::of("creating systems", table, |table| routes_to(table, &nodes));
+    let (ownership, credentials) =
+        owned_with_credentials(resources, |member| member.organisation.as_str() == id);
     let action = request
         .session()
         .ok()
@@ -90,6 +142,8 @@ pub async fn organisation(
             id => id,
             organisation => organisation,
             ownership => ownership,
+            credentials => credentials,
+            routes => routes,
             saved => saved(&request),
             action => action,
         },
@@ -120,14 +174,16 @@ pub async fn node(
         .as_ref()
         .and_then(|session| session.pull::<Probed>(PROBED));
     let action = session.and_then(|session| session.pull::<Failure>(ACTION_FAILURE));
-    let (members, ownership) = owned(&gateway, &token).await;
+    let (members, resources) = owned(&gateway, &token).await;
     let node = Part::of("members", members, |members| members.node(id.as_str()));
+    let (ownership, credentials) = owned_with_credentials(resources, |member| member.node == id);
     Ok(inertia::render(
         "Nodes/Show",
         props! {
             id => id.as_str(),
             node => node,
             ownership => ownership,
+            credentials => credentials,
             probed => probed,
             action => action,
             saved => saved(&request),

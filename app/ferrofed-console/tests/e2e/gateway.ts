@@ -26,6 +26,7 @@ const answers = new Map<string, string>([
     ['GET /operator/stored-queries', 'stored-queries.json'],
     ['GET /operator/queries', 'queries.json'],
     ['GET /operator/nodes', 'nodes.json'],
+    ['GET /operator/creating-systems', 'creating-systems.json'],
     ['GET /operator/queries/' + FIXTURE_QUERY_ID, 'query.json'],
     ['POST /query/aql', 'result-set.json'],
     ['GET /operator/stored-queries/org.example::vital_signs', 'stored-query.json'],
@@ -38,6 +39,9 @@ const answers = new Map<string, string>([
     ['PUT /admin/config/members/node-c', 'revision.json'],
     ['POST /admin/config/members/node-b/remove', 'revision.json'],
     ['POST /admin/config/members/node-c/remove', 'revision.json'],
+    ['PUT /admin/config/credentials/node-b-pub', 'revision.json'],
+    ['PUT /admin/config/credentials/node-c-pub', 'revision.json'],
+    ['POST /admin/config/credentials/node-b-pub/remove', 'revision.json'],
 ]);
 
 const server = createServer((request, response) => {

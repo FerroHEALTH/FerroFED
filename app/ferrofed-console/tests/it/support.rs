@@ -133,6 +133,7 @@ impl Console {
             ("GET", "/operator/stored-queries", "stored-queries.json"),
             ("GET", "/operator/queries", "queries.json"),
             ("GET", "/operator/nodes", "nodes.json"),
+            ("GET", "/operator/creating-systems", "creating-systems.json"),
             (
                 "GET",
                 &format!("/operator/queries/{FIXTURE_QUERY_ID}"),

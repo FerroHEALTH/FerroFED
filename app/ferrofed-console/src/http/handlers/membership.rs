@@ -231,7 +231,7 @@ impl MemberForm {
 
 /// Whether `text` is an absolute `http` or `https` URL with a host and no
 /// user name or password, as the registry takes a base URL.
-fn is_base_url(text: &str) -> bool {
+pub(crate) fn is_base_url(text: &str) -> bool {
     // NOTE: no specification governs this: our own design; text that is no URL is
     // the field's problem, which the page names, and nothing is sent.
     url::Url::parse(text).is_ok_and(|url| {

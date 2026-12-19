@@ -34,6 +34,7 @@
         {
             "id": "node-a-pub",
             "node_id": "node-a",
+            "url": "https://cdr-a.example.org/openehr/v1",
             "system_id": "cdr-a.example.org",
             "organisation": "org-a",
             "status": "active",
@@ -45,6 +46,7 @@
         {
             "id": "node-b-pub",
             "node_id": "node-b",
+            "url": "https://cdr-b.example.org/openehr/v1",
             "system_id": "cdr-b.example.org",
             "organisation": "org-b",
             "status": "active",
@@ -56,6 +58,7 @@
         {
             "id": "node-c-pub",
             "node_id": "node-c",
+            "url": "https://cdr-c.example.org/openehr/v1",
             "system_id": "cdr-c.example.org",
             "organisation": "org-b",
             "status": "active",
