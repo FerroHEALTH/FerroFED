@@ -63,7 +63,7 @@ export function AnswerTimes({ series }: Readonly<{ series: HourPoint[] }>) {
             series={[{ key: 'ms', label: m.meanMs }]}
             formatX={(start) => shortTime(start)}
             max={2000}
-            reference={{ value: 1000, label: millis(1000, number) }}
+            reference={{ value: 1000, label: `${number(1000)} ms` }}
             failed={{
                 label: m.noAnswer,
                 at: series.filter((hour) => hour.answered === 0 && hour.unanswered > 0).map((hour) => hour.start),
@@ -72,7 +72,7 @@ export function AnswerTimes({ series }: Readonly<{ series: HourPoint[] }>) {
                 answered: number(answered),
                 unanswered: number(unanswered),
                 slowest: millis(slowest, number),
-            })} ${fill(m.referenceLine, { ms: millis(1000, number) })}`}
+            })} ${fill(m.referenceLine, { ms: `${number(1000)} ms` })}`}
         />
     );
 }
