@@ -10,6 +10,7 @@ import {
     CardHeader,
     CardTitle,
     PageHeader,
+    KeyText,
     StatusBadge,
     Table,
     TableBody,
@@ -159,14 +160,18 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                         <TableRow key={`${certificate.used}-${certificate.sha256}`}>
                             <TableCell className="max-w-72 whitespace-normal">
                                 <span className="flex flex-col gap-0.5">
-                                    <span className="font-medium break-all">{certificate.subject}</span>
+                                    <span className="font-medium">
+                                        <KeyText text={certificate.subject} />
+                                    </span>
                                     <span className="font-mono text-xs text-muted-foreground break-all">
                                         {fill(r.fingerprint, { fingerprint: certificate.sha256 })}
                                     </span>
                                 </span>
                             </TableCell>
                             <TableCell>{used(certificate)}</TableCell>
-                            <TableCell className="max-w-56 whitespace-normal break-all">{certificate.issuer}</TableCell>
+                            <TableCell className="max-w-56 whitespace-normal">
+                                <KeyText text={certificate.issuer} />
+                            </TableCell>
                             <TableCell>{certificate.key}</TableCell>
                             <TableCell>
                                 {certificate.validity === 'unreadable'
@@ -187,8 +192,8 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                     empty={r.noIssuers}
                     rows={issuers.map((issuer) => (
                         <TableRow key={issuer.iss}>
-                            <TableCell className="font-mono text-sm break-all whitespace-normal">
-                                {issuer.iss}
+                            <TableCell className="font-mono text-sm whitespace-normal">
+                                <KeyText text={issuer.iss} />
                             </TableCell>
                             <TableCell>{r.roles[issuer.role]}</TableCell>
                             <TableCell className="font-mono text-sm whitespace-normal">
