@@ -11,7 +11,6 @@ import {
     CardTitle,
     DataTable,
     DataTableFacet,
-    DefinitionList,
     Input,
     PageHeader,
     SettingSourceBadge,
@@ -22,7 +21,7 @@ import {
 } from '@ferrohealth/ui';
 import { Head, router } from '@inertiajs/react';
 import { ShieldCheckIcon, XIcon } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
@@ -35,6 +34,7 @@ import {
     type ConsentDecisions,
     type ConsentOutcome,
     type Part,
+    type SettingSource,
 } from '@/types/view';
 
 /** The page's filters (`handlers::consent::Filters`). */
@@ -123,6 +123,23 @@ function useColumns(): DataTableColumn<ConsentDecision>[] {
     ];
 }
 
+/** One setting stacked for a narrow card: its name and where its value comes from, then the value. */
+function SettingRow({
+    label,
+    source,
+    children,
+}: Readonly<{ label: string; source: SettingSource | undefined; children: ReactNode }>) {
+    return (
+        <div className="flex flex-col gap-1 border-b py-3 first:pt-0 last:border-b-0">
+            <div className="flex items-center gap-2">
+                <dt className="mr-auto font-medium">{label}</dt>
+                {source ? <SettingSourceBadge source={source} /> : null}
+            </div>
+            <dd className="text-muted-foreground">{children}</dd>
+        </div>
+    );
+}
+
 /** The settings that decide what callers learn, read from the running configuration. */
 function Settings({ settings }: Readonly<{ settings: Part<CallersLearn> }>) {
     const c = useConsoleMessages().consent;
@@ -139,38 +156,21 @@ function Settings({ settings }: Readonly<{ settings: Part<CallersLearn> }>) {
                 <CardDescription>{revision === null ? c.fromFile : fill(c.revision, { revision })}</CardDescription>
             </CardHeader>
             <CardContent>
-                <DefinitionList
-                    items={[
-                        {
-                            id: 'disclose',
-                            label: c.disclose,
-                            value: disclose ? (
-                                <span className="font-normal text-muted-foreground">
-                                    {disclose.value ? c.discloseOn : c.discloseOff}
-                                </span>
-                            ) : (
-                                c.unknown
-                            ),
-                            aside: disclose ? <SettingSourceBadge source={disclose.source} /> : undefined,
-                        },
-                        {
-                            id: 'emergency',
-                            label: c.inEmergency,
-                            value: emergency ? (c.emergencies[emergency.value] ?? emergency.value) : c.unknown,
-                            aside: emergency ? <SettingSourceBadge source={emergency.source} /> : undefined,
-                        },
-                        {
-                            id: 'purposes',
-                            label: c.purposes,
-                            value: purposes ? (
-                                <span className="font-mono">{purposes.value.join(', ') || c.noPurposes}</span>
-                            ) : (
-                                c.unknown
-                            ),
-                            aside: purposes ? <SettingSourceBadge source={purposes.source} /> : undefined,
-                        },
-                    ]}
-                />
+                <dl className="flex flex-col text-sm">
+                    <SettingRow label={c.disclose} source={disclose?.source}>
+                        {disclose ? (disclose.value ? c.discloseOn : c.discloseOff) : c.unknown}
+                    </SettingRow>
+                    <SettingRow label={c.inEmergency} source={emergency?.source}>
+                        {emergency ? (c.emergencies[emergency.value] ?? emergency.value) : c.unknown}
+                    </SettingRow>
+                    <SettingRow label={c.purposes} source={purposes?.source}>
+                        {purposes ? (
+                            <span className="font-mono">{purposes.value.join(', ') || c.noPurposes}</span>
+                        ) : (
+                            c.unknown
+                        )}
+                    </SettingRow>
+                </dl>
                 {approval ? <p className="mt-3 text-xs text-muted-foreground">{c.approval}</p> : null}
             </CardContent>
         </Card>
