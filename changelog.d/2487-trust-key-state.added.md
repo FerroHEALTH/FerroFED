@@ -1,0 +1,1 @@
+- `GET {base}/operator/trust` names where each key of the signing key ring stands in its rotation: `current`, the key that signs; `previous`, published through the overlap window; or `next`, published ahead of a rotation (#2487).

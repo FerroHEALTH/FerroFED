@@ -84,15 +84,33 @@ pub struct TrustedIssuer {
 
 /// What a published key signs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
+#[serde(tag = "role", rename_all = "kebab-case")]
 pub enum KeyRole {
-    /// The gateway's signing key ring, which signs its onward requests.
-    Signing,
+    /// A key of the gateway's signing key ring, which signs its onward
+    /// requests while it is the ring's current key.
+    Signing {
+        /// Where the key stands in the ring's rotation.
+        state: RotationState,
+    },
     /// The post-quantum ML-DSA key of `[signing]`.
     PostQuantum,
     /// The client key of an outbound grant, which its authorization server
     /// checks the gateway's client assertions against.
     Client,
+}
+
+/// Where a key of the signing key ring stands in its rotation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RotationState {
+    /// The key every onward request is signed with.
+    Current,
+    /// The key the current one replaced, published during the rotation's
+    /// overlap window and signing nothing.
+    Previous,
+    /// The key published ahead of a rotation, signing nothing until it is
+    /// made the current key.
+    Next,
 }
 
 /// One public key the gateway publishes.
@@ -107,6 +125,7 @@ pub struct PublishedKey {
     /// The key's RFC 7638 thumbprint, base64url.
     pub thumbprint: String,
     /// What it signs.
+    #[serde(flatten)]
     pub role: KeyRole,
 }
 
@@ -152,7 +171,7 @@ pub struct CertificateReport {
 
 #[cfg(test)]
 mod tests {
-    use super::{CertificateReport, CertificateUse};
+    use super::{CertificateReport, CertificateUse, KeyRole, PublishedKey, RotationState};
 
     #[test]
     #[expect(
@@ -175,6 +194,34 @@ mod tests {
             written.starts_with(r#"{"use":"onward","endpoint":"node-a-pub","subject""#),
             "{written}"
         );
+        Ok(())
+    }
+
+    #[test]
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "a test asserts, and returns its setup errors"
+    )]
+    fn a_signing_key_names_its_rotation_state_beside_its_role() -> Result<(), serde_json::Error> {
+        let written = serde_json::to_string(&PublishedKey {
+            kid: Some("fed-2026-12".to_owned()),
+            alg: Some("ES256".to_owned()),
+            thumbprint: "dGh1bWI".to_owned(),
+            role: KeyRole::Signing {
+                state: RotationState::Next,
+            },
+        })?;
+        assert_eq!(
+            r#"{"kid":"fed-2026-12","alg":"ES256","thumbprint":"dGh1bWI","role":"signing","state":"next"}"#,
+            written
+        );
+        let client = serde_json::to_string(&PublishedKey {
+            kid: None,
+            alg: None,
+            thumbprint: "dGh1bWI".to_owned(),
+            role: KeyRole::Client,
+        })?;
+        assert_eq!(r#"{"thumbprint":"dGh1bWI","role":"client"}"#, client);
         Ok(())
     }
 }

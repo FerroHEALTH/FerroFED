@@ -16,10 +16,11 @@
 //! private key material. A gateway with no key to publish answers `404`.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use ferrofed_operator_api::trust::KeyRole;
+use ferrofed_operator_api::trust::{KeyRole, RotationState};
 use ferrohealth_smart::jws::jwk::Jwk;
 use http::{HeaderMap, HeaderValue, StatusCode, header};
 use serde::{Deserialize, Serialize};
@@ -68,9 +69,16 @@ pub fn published(
 ) -> Result<Vec<(KeyRole, Jwk)>, serde_json::Error> {
     let mut keys = Vec::new();
     if let Some(signing) = signing {
-        let ring = serde_json::from_value::<JwkSet>(signing.keys.published())?;
-        for key in ring.keys {
-            add(&mut keys, KeyRole::Signing, key);
+        let ring = &signing.keys;
+        let rotation = std::iter::once((RotationState::Current, ring.current()))
+            .chain(
+                ring.previous_at(Instant::now())
+                    .map(|key| (RotationState::Previous, key)),
+            )
+            .chain(ring.next().map(|key| (RotationState::Next, key)));
+        for (state, key) in rotation {
+            let key = serde_json::from_value::<Jwk>(key.public_jwk())?;
+            add(&mut keys, KeyRole::Signing { state }, key);
         }
         if let Some(ml_dsa) = &signing.ml_dsa {
             let key = serde_json::from_value::<Jwk>(ml_dsa.public_jwk())?;
