@@ -152,7 +152,7 @@ readonly EMERGENCY_HPS=(urn:oid:2.999.9.71 urn:oid:2.999.9.74 urn:oid:2.999.9.75
 readonly ATTEMPTS="SELECT coalesce(sum(n_tup_ins + n_tup_upd), 0) FROM pg_stat_user_tables WHERE schemaname = 'ferrofed' AND relname = 'emergency_access';"
 readonly STATS_WAIT=30
 # admin_url DB: the superuser on DB, which the gate counts transactions as.
-admin_url() { printf 'postgresql://postgres:%s@127.0.0.1:%s/%s?sslmode=disable' "$STORE_PASSWORD" "$STORE_PORT" "$1"; }
+admin_url() { printf 'postgresql://postgres:%s@127.0.0.1:%s/%s?sslmode=verify-full&sslrootcert=%s' "$STORE_PASSWORD" "$STORE_PORT" "$1" "$WORK/store-ca.pem"; }
 
 # A poll of the emergency count of the store (app/ferrofed-server/src/store/
 # emergency.rs) with no wait between two reads.

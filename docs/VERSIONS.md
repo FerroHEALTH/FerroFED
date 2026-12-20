@@ -734,11 +734,16 @@ longer fails a group's p99 (FerroHEALTH/FerroSYS#522, #2281), and 0.26.1
 leaves a stalled phase's unexpected answers out of the judgement, as its
 latencies already were, so a stall is a run that cannot be judged (exit 2)
 and no longer a failure (FerroHEALTH/FerroSYS#548, #2284).
+0.30.0 reaches every database only with `sslmode=verify-full`, loopback
+included, so the gate names the store CA in each URL it hands the tool, and
+0.33.3 judges a run whose base answered any request other than expected as
+one that cannot be judged (exit 2), since a failure on the base shows the
+runner failed (FerroHEALTH/FerroSYS#690, #2496).
 No specification governs the choice: our own design.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| ferrohealth-perf | `0.26.1` | `.github/workflows/perf.yml` |
+| ferrohealth-perf | `0.33.3` | `.github/workflows/perf.yml` |
 
 ## Product and citation version
 
