@@ -104,6 +104,7 @@ export default function ServicesIndex({ services }: Readonly<Props>) {
                     onSortingChange={() => undefined}
                     onPageChange={(page) => setIndex(page.index)}
                     search={{
+                        kind: 'live',
                         value: search,
                         onChange: (value) => {
                             setSearch(value);

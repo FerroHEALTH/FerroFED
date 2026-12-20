@@ -124,6 +124,7 @@ export default function NodesIndex({ members }: Readonly<Props>) {
                     onPageChange={(page) => setIndex(page.index)}
                     optionalColumns={['system', 'cdr']}
                     search={{
+                        kind: 'live',
                         value: search,
                         onChange: (value) => {
                             setSearch(value);

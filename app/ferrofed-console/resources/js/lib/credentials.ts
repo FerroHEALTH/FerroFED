@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
+import { secretDraft, type SecretDraft, type SecretMode } from '@ferrohealth/ui';
+
 import type { Credentials, CredentialsMethod } from '@/types/view';
 
 /** A method the sheet offers: one the gateway signs in with, or none. */
 export type SheetMethod = CredentialsMethod | 'none';
-
-/** What happens to the method's secret. */
-export type SecretMode = 'keep' | 'value' | 'file' | 'clear';
 
 /** The credentials sheet's form, as it posts to `handlers::credentials`. */
 export type CredentialsDraft = {
@@ -48,10 +47,24 @@ export function secretSet(held: Credentials | null, method: SheetMethod): boolea
     return key !== null && (held?.secrets.includes(key) ?? false);
 }
 
+/** Whether the secret of `method` must be set: every method's but the OAuth client secret. */
+export function secretRequired(method: SheetMethod): boolean {
+    return method !== 'oauth';
+}
+
+/** The secret part of `draft` as the secret field draws it. */
+export function secretPart(draft: CredentialsDraft): SecretDraft {
+    return { mode: draft.secret, value: draft.secretValue, file: draft.secretFile };
+}
+
+/** `draft` with the secret field's `secret` in place of its own. */
+export function withSecret(draft: CredentialsDraft, secret: SecretDraft): CredentialsDraft {
+    return { ...draft, secret: secret.mode, secretValue: secret.value, secretFile: secret.file };
+}
+
 /** `draft` with `method` chosen: its secret kept where it is set or optional, else asked for. */
 export function withMethod(draft: CredentialsDraft, method: SheetMethod, held: Credentials | null): CredentialsDraft {
-    const keep = secretSet(held, method) || method === 'oauth';
-    return { ...draft, method, secret: keep ? 'keep' : 'value' };
+    return withSecret({ ...draft, method }, secretDraft(secretSet(held, method), secretRequired(method)));
 }
 
 /** Whether `text` is an absolute http or https URL with a host and no user name or password. */
@@ -63,7 +76,7 @@ export function isBaseUrl(text: string): boolean {
 
 /** Whether the secret part of `draft` says what to do with the method's secret. */
 function secretReady(draft: CredentialsDraft, held: Credentials | null): boolean {
-    const required = draft.method !== 'oauth';
+    const required = secretRequired(draft.method);
     switch (draft.secret) {
         case 'keep':
             return !required || secretSet(held, draft.method);

@@ -764,17 +764,10 @@ export const en = {
         password: 'Password',
         identity: 'Client certificate and key',
         identityHint: 'One PEM with the certificate chain and its private key.',
-        modes: { keep: 'Keep', value: 'Set a value', file: 'Read from a file', clear: 'Clear' },
-        modeLines: {
-            keep: 'Write-only: the gateway never shows it. It stays as it is.',
+        secretLines: {
             value: 'Stored encrypted. Nobody can read it back.',
             file: 'The gateway reads it at each start and on change.',
-            clear: 'The endpoint gets no secret.',
         },
-        notSet: 'Not set. Set a value or name a file.',
-        value: 'Value',
-        file: 'File',
-        fileHint: 'An absolute path on the gateway.',
         revisionLine: 'Saving makes a revision you apply on the Settings page.',
         fileOwned:
             'The configuration file provides these credentials. Change them there; the console shows them read-only.',
