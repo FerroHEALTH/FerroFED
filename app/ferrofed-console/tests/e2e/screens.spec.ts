@@ -278,6 +278,40 @@ test('the consent page links to its settings', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 2, name: 'Consent' })).toBeVisible();
 });
 
+test('revisions draws where the configuration stands, its history and the newest revision', async ({ page }) => {
+    await page.goto('/revisions');
+    await expect(page.getByRole('heading', { level: 1, name: 'Revisions' })).toBeVisible();
+    await expect(page.getByText('Revision 5 is saved and not applied')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Revision 5 against 4' })).toBeVisible();
+    await expect(page.getByText('+ consent.opt_out_default = false')).toBeVisible();
+    await capture(page, 'revisions');
+    await page.getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByText('Your approval is recorded.')).toBeVisible();
+});
+
+test('a TOML file is imported as a revision', async ({ page }) => {
+    await page.goto('/revisions');
+    await page.getByRole('button', { name: 'Import' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByLabel('TOML file').setInputFiles({
+        name: 'policy.toml',
+        mimeType: 'application/toml',
+        buffer: Buffer.from('[consent]\nemergency = "pass-to-node"\n'),
+    });
+    await page.getByLabel('Reason').fill('Consent rules from the policy file');
+    await capture(page, 'revisions-import', { fullPage: false });
+    await page.getByRole('button', { name: 'Save as revision' }).click();
+    await expect(page).toHaveURL(/\/revisions\?revision=6$/);
+    await expect(page.getByText('The file is saved as a revision.').first()).toBeVisible();
+});
+
+test('resources lists who owns each resource', async ({ page }) => {
+    await page.goto('/resources');
+    await expect(page.getByRole('heading', { level: 1, name: 'Resources and owners' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'org-a / node-a' })).toBeVisible();
+    await capture(page, 'resources');
+});
+
 test('the audit trail lists the records the gateway reads back', async ({ page }) => {
     await page.goto('/audit');
     await expect(page.getByRole('heading', { level: 1, name: 'Audit trail' })).toBeVisible();

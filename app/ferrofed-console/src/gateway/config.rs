@@ -5,7 +5,7 @@
 //!
 //! `Gateway::admin_report::<Resources>` reads who owns each member
 //! (`GET /admin/config/resources`). A change saves a configuration revision
-//! on the newest one, which the operator applies on the Settings page: a
+//! on the newest one, which the operator applies on the Revisions page: a
 //! member in place (`PUT /admin/config/members/{node_id}`) or its removal
 //! (`POST /admin/config/members/{node_id}/remove`), and an endpoint's onward
 //! credentials in place (`PUT /admin/config/credentials/{endpoint_id}`) or

@@ -33,6 +33,7 @@ use ferrofed_operator_api::operator::{
     StoredVersion,
 };
 use ferrofed_operator_api::query::{QueryDetail, QueryListRequest, QueryLog, QueryResult};
+use ferrofed_operator_api::revision::Standing;
 use ferrofed_operator_api::running::RunningConfig;
 use ferrofed_operator_api::trust::TrustReport;
 use ferrohealth_secret::secret::Secret;
@@ -52,6 +53,7 @@ pub mod audit;
 pub mod config;
 pub mod incidents;
 pub mod nodes;
+pub mod revisions;
 pub mod stored;
 
 /// The operator's access token, sent to the gateway as a bearer credential,
@@ -340,8 +342,18 @@ impl Gateway {
         &self,
         token: &AccessToken,
     ) -> Result<R, GatewayError> {
+        self.admin_read(token, Request::new(Method::GET, R::PATH.to_owned()))
+            .await
+    }
+
+    /// Sends `request` to the admin listener as the operator and decodes its
+    /// `200` answer.
+    async fn admin_read<T: serde::de::DeserializeOwned>(
+        &self,
+        token: &AccessToken,
+        request: Request,
+    ) -> Result<T, GatewayError> {
         let admin = self.admin.as_ref().ok_or(GatewayError::NoAdmin)?;
-        let request = Request::new(Method::GET, R::PATH.to_owned());
         self.answer(admin, request, token)
             .await?
             .json()
@@ -711,4 +723,8 @@ impl AdminReport for Resources {
 
 impl AdminReport for RunningConfig {
     const PATH: &str = "/admin/config/running";
+}
+
+impl AdminReport for Standing {
+    const PATH: &str = "/admin/config";
 }

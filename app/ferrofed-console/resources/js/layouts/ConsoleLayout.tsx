@@ -14,6 +14,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     Building2Icon,
     FileCodeIcon,
+    FileCogIcon,
     FileJsonIcon,
     HistoryIcon,
     KeyRoundIcon,
@@ -129,6 +130,16 @@ function useNav(url: string): NavGroup[] {
         {
             label: t.gateway,
             items: [
+                {
+                    title: t.configuration,
+                    icon: <FileCogIcon aria-hidden="true" />,
+                    isActive: within(url, '/revisions') || within(url, '/resources'),
+                    defaultOpen: within(url, '/revisions') || within(url, '/resources'),
+                    items: [
+                        { title: t.revisions, href: '/revisions', isActive: within(url, '/revisions') },
+                        { title: t.resources, href: '/resources', isActive: within(url, '/resources') },
+                    ],
+                },
                 {
                     title: t.trust,
                     href: '/trust',

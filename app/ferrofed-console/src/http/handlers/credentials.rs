@@ -10,7 +10,7 @@
 //! file of its own, read from a file the operator names, or cleared; the
 //! value goes to the gateway once and is never read back. Choosing no method
 //! removes the section. Each change is a configuration revision on the
-//! newest one, applied on the Settings page; a section the configuration
+//! newest one, applied on the Revisions page; a section the configuration
 //! file provides is never changed here, and the gateway refuses one
 //! (`resource-file-owned`). No specification governs the console: our own
 //! design.

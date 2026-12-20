@@ -1,0 +1,56 @@
+{
+    "items": [
+        {
+            "id": 5,
+            "base": 4,
+            "origin": "import",
+            "restores": null,
+            "author": { "kind": "operator", "issuer": "https://smart.example.org", "subject": "operator-1" },
+            "at": "2026-12-19T10:00:00Z",
+            "reason": "Consent rules from the policy file",
+            "toml": ""
+        },
+        {
+            "id": 4,
+            "base": 3,
+            "origin": "operator",
+            "restores": null,
+            "author": { "kind": "operator", "issuer": "https://smart.example.org", "subject": "operator-2" },
+            "at": "2026-12-19T08:55:00Z",
+            "reason": "Rotate the client secret of node-b-pub",
+            "toml": ""
+        },
+        {
+            "id": 3,
+            "base": 2,
+            "origin": "rollback",
+            "restores": 1,
+            "author": { "kind": "gateway" },
+            "at": "2026-12-18T16:00:00Z",
+            "reason": "Not confirmed before its deadline",
+            "toml": ""
+        },
+        {
+            "id": 2,
+            "base": 1,
+            "origin": "operator",
+            "restores": null,
+            "author": { "kind": "operator", "issuer": "https://smart.example.org", "subject": "operator-1" },
+            "at": "2026-12-18T15:50:00Z",
+            "reason": "Raise the per-node timeout",
+            "toml": ""
+        },
+        {
+            "id": 1,
+            "base": null,
+            "origin": "file",
+            "restores": null,
+            "author": { "kind": "file" },
+            "at": "2026-12-18T09:00:00Z",
+            "reason": "Seeded from the configuration file",
+            "toml": ""
+        }
+    ],
+    "offset": 0,
+    "total": 5
+}
