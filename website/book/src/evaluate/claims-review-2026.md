@@ -866,3 +866,32 @@ Against Art 28(b), no limitation was left out:
   built and that the others are planned (#2436).
 
 No text suggested a use outside the intended purpose, (c).
+
+## Findings of 2026-12-21
+
+The review at the v0.0.28 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet, the Upgrading page, the operator console page, the
+performance gate page and the assembled release notes. Every other page of
+the book, `SUPPORT.md`, `SECURITY.md`, `llms.txt` and `README.md` was
+searched for "v0.0.27", "topology" and the `ferrohealth-perf` pin of earlier
+releases (0.26).
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+118. The Upgrading page gave the notes of v0.0.27 alone, a release that
+     published no binary, image or console. It now says a configuration
+     0.0.27 accepts starts 0.0.28 unchanged, and that a deployment on
+     0.0.26 follows the notes for 0.0.27 first
+     ([#2497](https://github.com/FerroHEALTH/FerroFED/issues/2497)).
+119. The performance gate page installed `ferrohealth-perf` 0.26.1 and said
+     a request the base answered other than expected is a note. It installs
+     0.33.3, under which such a run cannot be judged
+     ([#2496](https://github.com/FerroHEALTH/FerroFED/issues/2496)).
+
+Against Art 28(b), no limitation was left out:
+- The README and the operator console page say which console pages are
+  built and that the others are planned (#2436), and the topology page
+  says it draws only what the gateway reports.
+
+No text suggested a use outside the intended purpose, (c).
