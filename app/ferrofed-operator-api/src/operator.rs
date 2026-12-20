@@ -216,6 +216,9 @@ pub struct ClearedEhrId {
     pub indexed: bool,
     /// How many client sessions held a binding of it.
     pub sessions: usize,
+    /// The incidents this process keeps about the `ehr_id`, by their
+    /// sequence, oldest first: the incidents the clear resolves.
+    pub incidents: Vec<u64>,
     /// Where the clear took effect.
     pub scope: ClearScope,
 }
@@ -241,6 +244,7 @@ impl ClearedEhrId {
             claimants: claimants.into_iter().map(ToString::to_string).collect(),
             indexed: !indexed.is_empty(),
             sessions,
+            incidents: incident::about(ehr_id),
             scope: ClearScope::Replica,
         }
     }
@@ -260,6 +264,7 @@ impl ClearedEhrId {
             at: Timestamp::now().to_string(),
             ehr_id: self.ehr_id.clone(),
             claimants: self.claimants.clone(),
+            incidents: self.incidents.clone(),
             operator,
             reason,
         });
@@ -279,6 +284,8 @@ pub struct RecordedClear {
     pub ehr_id: Option<String>,
     /// The members the process held it at, in `node_id` order.
     pub claimants: Vec<String>,
+    /// The incidents it resolved, by their sequence, oldest first.
+    pub incidents: Vec<u64>,
     /// The operator who cleared it.
     pub operator: Author,
     /// Why, as the operator wrote it.

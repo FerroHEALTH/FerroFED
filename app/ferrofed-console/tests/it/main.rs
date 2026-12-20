@@ -14,6 +14,8 @@ mod credentials;
 #[cfg(test)]
 mod fixtures;
 #[cfg(test)]
+mod integrity;
+#[cfg(test)]
 mod members;
 #[cfg(test)]
 mod membership;

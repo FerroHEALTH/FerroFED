@@ -20,10 +20,16 @@ import { fill } from '@/lib/format';
 import { toneOf } from '@/lib/health';
 import { millis, percent, unanswered } from '@/lib/queries';
 import type { FrameProps } from '@/types/global';
-import type { Deployment, Failure, Federation, FederationNode, Health, Part, QueryFigures } from '@/types/view';
-
-/** One open integrity incident (`views::overview::Incident`). */
-type Incident = { kind: string; at: string; members: string[] };
+import type {
+    Deployment,
+    Failure,
+    Federation,
+    FederationNode,
+    Health,
+    Incident,
+    Part,
+    QueryFigures,
+} from '@/types/view';
 
 /** The Overview's props (`views::overview::Overview`). */
 type Props = {
@@ -50,6 +56,7 @@ export default function Overview({ overview }: Readonly<Props>) {
     const federation = overview.federation.state === 'read' ? overview.federation.value : null;
     const incidents = overview.incidents.state === 'read' ? overview.incidents.value.open : [];
     const nodes = federation?.organisations.flatMap((organisation) => organisation.nodes) ?? [];
+    const services = federation?.services ?? [];
     const count = (health: FederationNode['health']) => nodes.filter((node) => node.health === health).length;
     const replica =
         federation?.replica ?? (overview.deployment.state === 'read' ? overview.deployment.value.replica : null);
@@ -80,7 +87,7 @@ export default function Overview({ overview }: Readonly<Props>) {
                 state: t.health[node.health],
                 href: `/nodes/${node.id}`,
             })),
-        ...(federation?.services ?? [])
+        ...services
             .filter((service) => service.health === 'unreachable' || service.health === 'degraded')
             .map((service) => ({
                 id: `service-${service.key}`,
@@ -91,12 +98,12 @@ export default function Overview({ overview }: Readonly<Props>) {
                 href: `/services/${service.key}`,
             })),
         ...incidents.map((incident) => ({
-            id: `incident-${incident.kind}-${incident.at}`,
+            id: `incident-${incident.sequence}`,
             title: t.incidents[incident.kind] ?? incident.kind,
-            meta: `${incident.members.join(', ')} · ${moment(incident.at)}`,
+            meta: `${[...incident.nodes, ...incident.endpoints].join(', ')} · ${moment(incident.at)}`,
             tone: 'warn' as const,
             state: o.incident,
-            href: '/nodes',
+            href: '/integrity',
         })),
     ];
 
@@ -157,18 +164,28 @@ export default function Overview({ overview }: Readonly<Props>) {
                             </span>
                         ),
                     },
-                    ...overview.federation.value.services.map((service) => ({
-                        id: service.key,
-                        label: t.services.names[service.key] ?? service.key,
+                    {
+                        id: 'services',
+                        label: t.nav.services,
                         value: (
                             <span className="flex flex-wrap items-center gap-2">
-                                <StatusBadge tone={toneOf(service.health)}>{t.health[service.health]}</StatusBadge>
-                                {service.fault ? (
-                                    <span className="text-xs text-muted-foreground">{service.fault}</span>
-                                ) : null}
+                                {STATES.map(
+                                    (health) =>
+                                        [
+                                            health,
+                                            services.filter((service) => service.health === health).length,
+                                        ] as const,
+                                )
+                                    .filter(([, many]) => many > 0)
+                                    .map(([health, many]) => (
+                                        <StatusBadge key={health} tone={toneOf(health)}>
+                                            {`${number(many)} ${t.health[health].toLowerCase()}`}
+                                        </StatusBadge>
+                                    ))}
+                                {services.length === 0 ? o.noServices : null}
                             </span>
                         ),
-                    })),
+                    },
                     {
                         id: 'stored',
                         label: o.storedQueries,

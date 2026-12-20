@@ -189,6 +189,16 @@ pub fn ehr_id_of(sequence: u64) -> Option<EhrId> {
         .and_then(|emitted| emitted.incident.ehr_id().cloned())
 }
 
+/// The sequence of every kept incident about `ehr_id`, oldest first.
+#[must_use]
+pub fn about(ehr_id: &EhrId) -> Vec<u64> {
+    recent()
+        .into_iter()
+        .filter(|emitted| emitted.incident.ehr_id() == Some(ehr_id))
+        .map(|emitted| emitted.sequence)
+        .collect()
+}
+
 impl Kind {
     /// Every kind, in declaration order.
     pub const ALL: [Self; 5] = [
@@ -509,5 +519,30 @@ mod tests {
         };
         let shown = collision.to_string();
         assert!(!shown.contains("12345"), "{shown}");
+    }
+
+    #[test]
+    fn the_incidents_about_an_ehr_id_are_found_by_the_whole_id() {
+        let ehr_id: crate::id::EhrId = "2.999.1.4242".parse().unwrap();
+        let other: crate::id::EhrId = "2.999.1.4243".parse().unwrap();
+        let index = |ehr_id: &crate::id::EhrId| Incident::IndexInsertCollision {
+            ehr_id: ehr_id.clone(),
+            claimants: vec!["node-a".parse().unwrap(), "node-b".parse().unwrap()],
+        };
+        index(&ehr_id).emit();
+        index(&other).emit();
+        Incident::EhrIdCollision {
+            ehr_id: ehr_id.clone(),
+            detection: Detection::AskAll,
+            claimants: vec!["node-a-pub".parse().unwrap(), "node-b-pub".parse().unwrap()],
+        }
+        .emit();
+        let about = super::about(&ehr_id);
+        assert_eq!(2, about.len(), "{about:?}");
+        assert!(about[0] < about[1], "oldest first: {about:?}");
+        for sequence in &about {
+            assert_eq!(Some(ehr_id.clone()), super::ehr_id_of(*sequence));
+        }
+        assert_eq!(1, super::about(&other).len());
     }
 }

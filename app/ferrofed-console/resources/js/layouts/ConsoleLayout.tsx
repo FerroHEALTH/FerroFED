@@ -19,6 +19,7 @@ import {
     LifeBuoyIcon,
     PlugIcon,
     ServerIcon,
+    ShieldAlertIcon,
     SlidersHorizontalIcon,
     TerminalIcon,
 } from 'lucide-react';
@@ -53,6 +54,12 @@ function useNav(url: string): NavGroup[] {
                     href: '/',
                     icon: <LayoutGridIcon aria-hidden="true" />,
                     isActive: within(url, '/'),
+                },
+                {
+                    title: t.integrity,
+                    href: '/integrity',
+                    icon: <ShieldAlertIcon aria-hidden="true" />,
+                    isActive: within(url, '/integrity'),
                 },
             ],
         },

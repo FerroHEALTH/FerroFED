@@ -228,3 +228,39 @@ export type Services = { replica: string | null; services: Service[] };
 
 /** One service of one dependency report (`views::services::Observed`). */
 export type ObservedService = { replica: string | null; service: Service | null };
+
+/** One integrity incident the replica keeps (`views::integrity::Incident`). */
+export type Incident = {
+    sequence: number;
+    kind: string;
+    at: string;
+    nodes: string[];
+    endpoints: string[];
+    creatingSystemId: string | null;
+    detection: string | null;
+    clearable: boolean;
+};
+
+/** Who made a clear (`views::integrity::Clearer`). */
+export type Clearer = { kind: 'operator'; subject: string } | { kind: 'loopback' } | { kind: 'other' };
+
+/** One clear of a collision (`views::integrity::Resolution`). */
+export type Resolution = {
+    at: string;
+    incidents: number[];
+    kinds: string[];
+    claimants: string[];
+    by: Clearer;
+    reason: string;
+};
+
+/** The Integrity page (`views::integrity::Integrity`). */
+export type Integrity = {
+    replica: string | null;
+    open: Incident[];
+    resolved: Resolution[];
+    counts: { kind: string; count: number }[];
+};
+
+/** What a clear forgot (`views::integrity::Cleared`). */
+export type Cleared = { sequence: number; held: 'collision' | 'owner' | 'nothing'; claimants: string[] };

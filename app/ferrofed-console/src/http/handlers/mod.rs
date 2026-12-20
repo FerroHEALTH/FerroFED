@@ -7,6 +7,7 @@ pub mod auth;
 pub mod credentials;
 pub mod errors;
 pub mod help;
+pub mod integrity;
 pub mod members;
 pub mod membership;
 pub mod overview;
