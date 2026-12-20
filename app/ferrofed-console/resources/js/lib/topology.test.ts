@@ -10,6 +10,7 @@ import type { Service, Topology } from '@/types/view';
 const words: TopologyWords = {
     gateway: 'Gateway',
     service: 'Service',
+    organisation: 'Organisation',
     node: 'Node',
     replica: (replica) => `Replica ${replica}`,
     serviceName: (key) => key,
@@ -60,14 +61,16 @@ describe('topology', () => {
             'node:node-b',
             'node:node-c',
         ]);
-        expect(graph.nodes.find((node) => node.id === 'node:node-c')?.parentId).toBe('organisation:org-b');
-        expect(graph.edges.every((edge) => edge.source === GATEWAY)).toBe(true);
-        expect(graph.edges.map((edge) => edge.target)).toEqual([
-            'service:resolver',
-            'service:directory',
-            'organisation:org-a',
-            'organisation:org-b',
+        expect(graph.edges.map((edge) => `${edge.source} > ${edge.target}`)).toEqual([
+            'gateway > service:resolver',
+            'gateway > service:directory',
+            'gateway > organisation:org-a',
+            'organisation:org-a > node:node-a',
+            'gateway > organisation:org-b',
+            'organisation:org-b > node:node-b',
+            'organisation:org-b > node:node-c',
         ]);
+        expect(graph.nodes.map((node) => node.partition)).toEqual([0, 1, 1, 1, 2, 1, 2, 2]);
     });
 
     it('marks the path to a part in trouble with its tone', () => {
@@ -81,7 +84,7 @@ describe('topology', () => {
     it('names a node with its answer time and an organisation without a name by its id', () => {
         const graph = topologyGraph(topology, services, words);
         expect(graph.nodes.find((node) => node.id === 'node:node-a')?.data).toMatchObject({ kind: 'Node · 120 ms' });
-        expect(graph.nodes.find((node) => node.id === 'organisation:org-b')?.data).toMatchObject({ tag: 'org-b' });
+        expect(graph.nodes.find((node) => node.id === 'organisation:org-b')?.data).toMatchObject({ title: 'org-b' });
     });
 
     it('finds the picked part, and none for an id the reports do not hold', () => {

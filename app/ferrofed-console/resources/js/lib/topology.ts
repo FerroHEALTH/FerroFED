@@ -18,6 +18,7 @@ const nodeId = (id: string) => `node:${id}`;
 export type TopologyWords = {
     gateway: string;
     service: string;
+    organisation: string;
     node: string;
     replica: (replica: string) => string;
     serviceName: (key: string) => string;
@@ -30,19 +31,20 @@ export type TopologyWords = {
 const NODE = { width: 168, height: 68 };
 
 // An edge to a part in trouble carries the part's tone, so the path reads without colour alone.
-function edgeTo(id: string, target: string, health: Health, words: TopologyWords): FlowEdgeSpec {
+function edgeTo(source: string, id: string, target: string, health: Health, words: TopologyWords): FlowEdgeSpec {
     const tone = words.tone(health);
     return {
         id,
-        source: GATEWAY,
+        source,
         target,
         data: tone === 'warn' || tone === 'bad' ? { tone } : {},
     };
 }
 
 /**
- * The graph of a topology and the services the gateway asks: the gateway, then an edge to each
- * service and to each organisation, which holds its nodes. Nothing is drawn the reports do not name.
+ * The graph of a topology and the services the gateway asks, in three columns: the gateway; each
+ * service and each organisation; and the nodes of each organisation. Nothing is drawn the reports do
+ * not name.
  */
 export function topologyGraph(topology: Topology, services: readonly Service[], words: TopologyWords): FlowGraph {
     const nodes: FlowNodeSpec[] = [
@@ -72,24 +74,30 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
             ...NODE,
             partition: 1,
         });
-        edges.push(edgeTo(`to:${id}`, id, service.health, words));
+        edges.push(edgeTo(GATEWAY, `to:${id}`, id, service.health, words));
     }
     for (const organisation of topology.organisations) {
         const id = organisationId(organisation.id);
         const name = organisation.name ?? organisation.id;
         nodes.push({
             id,
-            type: 'container',
-            partition: 2,
-            label: `${name}, ${words.health(organisation.health)}`,
-            data: { tag: name, tone: words.tone(organisation.health), state: words.health(organisation.health) },
+            type: 'status',
+            label: `${words.organisation} ${name}, ${words.health(organisation.health)}`,
+            data: {
+                kind: words.organisation,
+                title: name,
+                tone: words.tone(organisation.health),
+                state: words.health(organisation.health),
+            },
+            ...NODE,
+            partition: 1,
         });
+        edges.push(edgeTo(GATEWAY, `to:${id}`, id, organisation.health, words));
         for (const node of organisation.nodes) {
             const time = node.times ? words.time(node.times.p50Ms) : null;
             nodes.push({
                 id: nodeId(node.id),
                 type: 'status',
-                parentId: id,
                 label: [`${words.node} ${node.id}`, words.health(node.health), time].filter(Boolean).join(', '),
                 data: {
                     kind: time ? `${words.node} · ${time}` : words.node,
@@ -98,9 +106,10 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
                     state: words.health(node.health),
                 },
                 ...NODE,
+                partition: 2,
             });
+            edges.push(edgeTo(id, `to:${nodeId(node.id)}`, nodeId(node.id), node.health, words));
         }
-        edges.push(edgeTo(`to:${id}`, id, organisation.health, words));
     }
     return { nodes, edges };
 }

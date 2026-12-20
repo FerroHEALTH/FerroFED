@@ -147,6 +147,7 @@ export default function Topology({ topology, services }: Readonly<Props>) {
                 ? topologyGraph(read, asked, {
                       gateway: g.gateway,
                       service: g.service,
+                      organisation: g.organisation,
                       node: g.node,
                       replica: (replica) => fill(g.replicaValue, { replica }),
                       serviceName: (key) => t.services.names[key] ?? key,
