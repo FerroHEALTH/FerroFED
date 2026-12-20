@@ -4,6 +4,7 @@
 import {
     AppLink,
     Button,
+    buttonVariants,
     CopyButton,
     DataTable,
     DataTableDateRange,
@@ -24,7 +25,7 @@ import {
     type Definition,
     type Tone,
 } from '@ferrohealth/ui';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { CalendarRangeIcon, DownloadIcon, ScrollTextIcon } from 'lucide-react';
 
 import { FailureNote } from '@/components/FailureNote';
@@ -294,19 +295,20 @@ function RecordBody({ record, onClose }: Readonly<{ record: AuditRecordView; onC
                 </SheetTitle>
                 <SheetDescription>{moment(record.recorded)}</SheetDescription>
             </SheetHeader>
-            <div className="flex flex-col gap-4 overflow-y-auto px-4">
+            <div
+                role="region"
+                aria-label={a.sheetFacts}
+                tabIndex={0}
+                className="flex flex-col gap-4 overflow-y-auto px-4"
+            >
                 <DefinitionList items={facts} />
                 <p className="text-xs text-muted-foreground">{a.letOut}</p>
             </div>
             <SheetFooter className="flex-row flex-wrap">
                 {record.kind === 'access' && record.requestId ? (
-                    <Button
-                        variant="outline"
-                        nativeButton={false}
-                        render={<AppLink href={`/queries/${record.requestId}`} />}
-                    >
+                    <Link href={`/queries/${record.requestId}`} className={buttonVariants({ variant: 'outline' })}>
                         {a.openQuery}
-                    </Button>
+                    </Link>
                 ) : null}
                 <CopyButton text={record.json} label={a.copyJson} />
                 <Button variant="ghost" className="ml-auto" onClick={onClose}>
@@ -368,13 +370,14 @@ export default function AuditIndex({ trail, record, filters, action }: Readonly<
                 description={a.line}
                 primary={
                     kept && kept.total > 0 ? (
-                        <Button
-                            nativeButton={false}
-                            render={<a href={address('/audit/export', { ...filters, page: 1 })} download />}
+                        <a
+                            href={address('/audit/export', { ...filters, page: 1 })}
+                            download
+                            className={buttonVariants()}
                         >
                             <DownloadIcon aria-hidden="true" />
                             {a.export}
-                        </Button>
+                        </a>
                     ) : undefined
                 }
             />

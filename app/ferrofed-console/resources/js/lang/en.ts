@@ -557,6 +557,7 @@ export const en = {
         requestId: 'Request id',
         openQuery: 'Open the query',
         copyJson: 'Copy as JSON',
+        sheetFacts: 'The record',
         close: 'Close',
         letOut: 'The gateway lets no patient, ehr_id or query text out of a record; the repository keeps the full record.',
         recordFailed: 'The record could not be read',

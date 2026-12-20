@@ -564,6 +564,7 @@ export const nl: ConsoleMessages = {
         requestId: 'Verzoek-id',
         openQuery: 'Query openen',
         copyJson: 'Kopiëren als JSON',
+        sheetFacts: 'Het record',
         close: 'Sluiten',
         letOut: 'De gateway laat geen patiënt, ehr_id of querytekst uit een record; de repository bewaart het volledige record.',
         recordFailed: 'Het record kon niet worden gelezen',
