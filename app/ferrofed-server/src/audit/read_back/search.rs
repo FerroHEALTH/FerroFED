@@ -1,17 +1,21 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The ITI-81 search the read-back sends.
+//! The ITI-81 search the read-back and the operator's audit trail send, and
+//! the read of one record the trail sends.
 //!
 //! It is `GET [base]/AuditEvent` with a `date` range (IHE `RESTful` ATNA
 //! §3.81.4.1.2.1). Each page of the `searchset` Bundle the repository
 //! answers is read (§3.81.4.2.2), and the `next` link is followed (FHIR R4
-//! Search §3.1.1.6) while it stays at the repository's own origin.
+//! Search §3.1.1.6) while it stays at the repository's own origin. One record is read
+//! as `GET [base]/AuditEvent/[id]` (FHIR R4 `RESTful` API §3.1.0.1.1).
 
 use std::collections::BTreeMap;
+use std::ops::ControlFlow;
 
 use ferrohealth_smart::client::outbound::{OutboundClient, SendError};
-use fhir_types::codec::{Json as _, Path, Value};
+use fhir_types::codec::{Json as _, Object, Path, Value};
+use fhir_types::r4::audit_event::AuditEvent;
 use fhir_types::r4::bundle::Bundle;
 use fhir_types::r4::resource::Resource;
 use http::header::ACCEPT;
@@ -81,21 +85,46 @@ pub(crate) async fn held(
     from: Timestamp,
     to: Timestamp,
 ) -> Result<BTreeMap<String, Vec<Mark>>, SearchError> {
+    let mut held: BTreeMap<String, Vec<Mark>> = BTreeMap::new();
+    each(client, base, (from, to, &[]), |event| {
+        if let Some(written) = Written::of_event(&event) {
+            held.entry(written.request).or_default().push(written.mark);
+        }
+        ControlFlow::Continue(())
+    })
+    .await?;
+    Ok(held)
+}
+
+/// Hands `visit` each `AuditEvent` the repository at `base` holds recorded
+/// in `[from, to)` that the search parameters `more` match, page by page,
+/// until the answer ends or `visit` breaks.
+///
+/// # Errors
+///
+/// A [`SearchError`] for a repository that cannot be reached, refuses the
+/// search or answers with what does not read.
+pub(crate) async fn each(
+    client: &OutboundClient,
+    base: &Url,
+    (from, to, more): (Timestamp, Timestamp, &[(&str, &str)]),
+    mut visit: impl FnMut(AuditEvent) -> ControlFlow<()>,
+) -> Result<(), SearchError> {
     let mut url = base
         .join("AuditEvent")
         .map_err(|error| SearchError::Unreached(Box::new(error)))?;
     url.query_pairs_mut()
         .append_pair("date", &format!("ge{from}"))
         .append_pair("date", &format!("lt{to}"))
+        .extend_pairs(more)
         .append_pair("_count", PAGE);
-    let mut held: BTreeMap<String, Vec<Mark>> = BTreeMap::new();
     for _ in 0..PAGES {
-        let bundle = page(client, &url).await?;
-        for entry in &bundle.entry {
-            if let Some(Resource::AuditEvent(event)) = &entry.resource
-                && let Some(written) = Written::of_event(event)
+        let mut bundle = page(client, &url).await?;
+        for entry in std::mem::take(&mut bundle.entry) {
+            if let Some(Resource::AuditEvent(event)) = entry.resource
+                && visit(*event).is_break()
             {
-                held.entry(written.request).or_default().push(written.mark);
+                return Ok(());
             }
         }
         let next = bundle
@@ -104,7 +133,7 @@ pub(crate) async fn held(
             .find(|link| link.relation.value.as_deref() == Some("next"))
             .and_then(|link| link.url.value.as_deref());
         let Some(next) = next else {
-            return Ok(held);
+            return Ok(());
         };
         let next = Url::parse(next).map_err(|error| SearchError::Unreadable(Box::new(error)))?;
         if next.origin() != base.origin() {
@@ -117,6 +146,44 @@ pub(crate) async fn held(
 
 /// The page at `url`.
 async fn page(client: &OutboundClient, url: &Url) -> Result<Bundle, SearchError> {
+    let object = object(client, url)
+        .await?
+        .map_err(|status| SearchError::Refused { status })?;
+    Bundle::from_json(&object, &mut Path::lenient("Bundle"))
+        .map_err(|error| SearchError::Unreadable(Box::new(error)))
+}
+
+/// The `AuditEvent` the repository at `base` holds as `id`, a FHIR R4 read
+/// (`GET [base]/AuditEvent/[id]`, FHIR R4 `RESTful` API §3.1.0.1.1), or
+/// `None` when it holds none: it answers `404` or `410`.
+///
+/// # Errors
+///
+/// A [`SearchError`] for a repository that cannot be reached, refuses the
+/// read or answers with what does not read.
+pub(crate) async fn read(
+    client: &OutboundClient,
+    base: &Url,
+    id: &str,
+) -> Result<Option<AuditEvent>, SearchError> {
+    let url = base
+        .join("AuditEvent/")
+        .and_then(|events| events.join(id))
+        .map_err(|error| SearchError::Unreached(Box::new(error)))?;
+    let Ok(object) = object(client, &url).await? else {
+        return Ok(None);
+    };
+    AuditEvent::from_json(&object, &mut Path::lenient("AuditEvent"))
+        .map(Some)
+        .map_err(|error| SearchError::Unreadable(Box::new(error)))
+}
+
+/// The JSON object the repository answers `GET url` with, or the status of
+/// a `404` or a `410`, which say it holds nothing there.
+async fn object(
+    client: &OutboundClient,
+    url: &Url,
+) -> Result<Result<Object, StatusCode>, SearchError> {
     let answer = client
         .send(&Method::GET, url, |request| {
             request.header(ACCEPT, FHIR_JSON)
@@ -127,6 +194,9 @@ async fn page(client: &OutboundClient, url: &Url) -> Result<Bundle, SearchError>
             other => SearchError::Unreached(Box::new(other)),
         })?;
     let status = answer.status();
+    if status == StatusCode::NOT_FOUND || status == StatusCode::GONE {
+        return Ok(Err(status));
+    }
     if status != StatusCode::OK {
         return Err(SearchError::Refused { status });
     }
@@ -141,6 +211,5 @@ async fn page(client: &OutboundClient, url: &Url) -> Result<Bundle, SearchError>
             "the answer is no JSON object".into(),
         ));
     };
-    Bundle::from_json(&object, &mut Path::lenient("Bundle"))
-        .map_err(|error| SearchError::Unreadable(Box::new(error)))
+    Ok(Ok(object))
 }

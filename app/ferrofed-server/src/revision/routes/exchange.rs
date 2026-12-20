@@ -32,6 +32,7 @@ use serde::Deserialize;
 
 use super::console::{ConsoleError, created, guarded};
 use super::{Managed, answered, held, number, record, refused};
+use crate::audit::operator::RevisionNote;
 use crate::auth::operator::Operator;
 use crate::config::tree::{CORE, diff};
 use crate::error::{self, Code};
@@ -166,6 +167,7 @@ fn is_toml(headers: &HeaderMap) -> bool {
 pub(super) async fn import(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(note): Extension<RevisionNote>,
     query: Result<Query<ImportQuery>, QueryRejection>,
     headers: HeaderMap,
     body: Body,
@@ -195,7 +197,7 @@ pub(super) async fn import(
         answered(&headers, move || {
             let base = query.base.as_deref().map(number).transpose()?;
             let imported = imported(&managed, (base, query.reason), &operator, &text)?;
-            record(IMPORTED, imported.revision.id, &operator);
+            record(IMPORTED, imported.revision.id, (&operator, &note));
             Ok::<_, ConsoleError>(imported)
         })
         .await,

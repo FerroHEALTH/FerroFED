@@ -53,6 +53,7 @@ use ferrofed_operator_api::operator::{MAX_PAGE, Page, PageRequest};
 use http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 
+use crate::audit::operator::RevisionNote;
 use crate::auth::operator::Operator;
 use crate::config::tree::diff;
 use crate::error::{self, Code};
@@ -141,8 +142,8 @@ pub fn writes(managed: Arc<Managed>) -> Router {
         .route(REVISIONS, post(save))
         .route(
             APPLY,
-            post(|managed, operator, id, headers, body| {
-                reviewed(Review::Apply, managed, operator, id, headers, body)
+            post(|managed, operator, note, id, headers, body| {
+                reviewed(Review::Apply, managed, (operator, note), id, headers, body)
             }),
         )
         .route(ROLLBACK, post(rollback))
@@ -150,14 +151,28 @@ pub fn writes(managed: Arc<Managed>) -> Router {
         .route(MEMBER_REMOVE, post(console::remove_member))
         .route(
             CONFIRM,
-            post(|managed, operator, id, headers, body| {
-                reviewed(Review::Confirm, managed, operator, id, headers, body)
+            post(|managed, operator, note, id, headers, body| {
+                reviewed(
+                    Review::Confirm,
+                    managed,
+                    (operator, note),
+                    id,
+                    headers,
+                    body,
+                )
             }),
         )
         .route(
             APPROVE,
-            post(|managed, operator, id, headers, body| {
-                reviewed(Review::Approve, managed, operator, id, headers, body)
+            post(|managed, operator, note, id, headers, body| {
+                reviewed(
+                    Review::Approve,
+                    managed,
+                    (operator, note),
+                    id,
+                    headers,
+                    body,
+                )
             }),
         )
         .route(sections::CREDENTIALS, put(sections::save_credentials))
@@ -388,9 +403,10 @@ fn body_refused(headers: &HeaderMap, shape: &str) -> Response {
     )
 }
 
-/// Records `event` for `revision` by `operator`, never its configuration or
-/// its reason.
-fn record(event: &'static str, revision: RevisionId, operator: &Operator) {
+/// Records `event` for `revision` by `operator` and notes it in `note` for
+/// the action's audit record, never its configuration or its reason.
+fn record(event: &'static str, revision: RevisionId, (operator, note): (&Operator, &RevisionNote)) {
+    note.note(event, revision.to_string());
     tracing::info!(
         target: crate::security::TARGET,
         event,
@@ -407,6 +423,7 @@ fn record(event: &'static str, revision: RevisionId, operator: &Operator) {
 async fn save(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(note): Extension<RevisionNote>,
     headers: HeaderMap,
     ActionBody(request): ActionBody<SaveRequest>,
 ) -> Response {
@@ -419,7 +436,7 @@ async fn save(
             (author, request.reason),
             &request.toml,
         )?;
-        record(SAVED, saved.id, &operator);
+        record(SAVED, saved.id, (&operator, &note));
         Ok::<_, console::ConsoleError>(saved)
     })
     .await;
@@ -435,6 +452,7 @@ async fn save(
 async fn rollback(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(note): Extension<RevisionNote>,
     headers: HeaderMap,
     ActionBody(request): ActionBody<RollbackRequest>,
 ) -> Response {
@@ -445,7 +463,7 @@ async fn rollback(
             request.current,
             (Author::from(&operator), request.reason),
         )?;
-        record(ROLLED_BACK, revision.id, &operator);
+        record(ROLLED_BACK, revision.id, (&operator, &note));
         Ok(Applied { revision, current })
     })
     .await
@@ -493,7 +511,7 @@ enum Reviewed {
 async fn reviewed(
     review: Review,
     State(managed): State<Arc<Managed>>,
-    Extension(operator): Extension<Operator>,
+    (Extension(operator), Extension(note)): (Extension<Operator>, Extension<RevisionNote>),
     Path(id): Path<String>,
     headers: HeaderMap,
     body: Bytes,
@@ -514,17 +532,17 @@ async fn reviewed(
             Review::Apply => {
                 let revision = held(revisions, id)?;
                 let current = revisions.apply(&managed.reloader, id, author)?;
-                record(APPLIED, id, &operator);
+                record(APPLIED, id, (&operator, &note));
                 Reviewed::Applied(Applied { revision, current })
             }
             Review::Confirm => {
                 let current = revisions.confirm(id, author, jiff::Timestamp::now())?;
-                record(CONFIRMED, id, &operator);
+                record(CONFIRMED, id, (&operator, &note));
                 Reviewed::Confirmed(current)
             }
             Review::Approve => {
                 let review = revisions.approve(id, author)?;
-                record(APPROVED, id, &operator);
+                record(APPROVED, id, (&operator, &note));
                 Reviewed::Approved(review)
             }
         };

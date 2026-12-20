@@ -315,6 +315,9 @@ pub enum Code {
     /// bind: a population query, the creation of an EHR or a DEMOGRAPHIC
     /// request (eHDSI XCA Profile 8.0.1 §4.2.1); nothing is sent.
     TrcUnbound,
+    /// The Audit Record Repository the operator surface reads the audit trail
+    /// back from could not be searched or read.
+    AuditTrailUnavailable,
 }
 
 /// The code of a refused query: the refusal's stable kind

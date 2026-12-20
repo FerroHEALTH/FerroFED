@@ -34,6 +34,7 @@ mod relayed;
 mod retention;
 mod routed;
 mod search;
+mod trail;
 mod unbound;
 mod under_load;
 mod written;

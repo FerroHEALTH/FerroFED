@@ -26,6 +26,7 @@ use http::HeaderMap;
 
 use super::console::{ConsoleError, RemoveRequest, base_table, created, saved_as};
 use super::{ActionBody, Managed, Shaped, answered, held};
+use crate::audit::operator::RevisionNote;
 use crate::auth::operator::Operator;
 use crate::error::{self, Code};
 use crate::request_id;
@@ -184,12 +185,13 @@ fn unknown(headers: &HeaderMap, what: &str) -> Response {
 pub(super) async fn save_credentials(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(note): Extension<RevisionNote>,
     Path(endpoint): Path<String>,
     headers: HeaderMap,
     body: Result<ActionBody<SectionRequest>, Response>,
 ) -> Response {
     match credentials(endpoint) {
-        Some(resource) => save(managed, operator, resource, &headers, body).await,
+        Some(resource) => save(managed, (operator, note), resource, &headers, body).await,
         None => unknown(&headers, "endpoint_id"),
     }
 }
@@ -199,12 +201,13 @@ pub(super) async fn save_credentials(
 pub(super) async fn remove_credentials(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(note): Extension<RevisionNote>,
     Path(endpoint): Path<String>,
     headers: HeaderMap,
     body: Result<ActionBody<RemoveRequest>, Response>,
 ) -> Response {
     match credentials(endpoint) {
-        Some(resource) => removal(managed, operator, resource, &headers, body).await,
+        Some(resource) => removal(managed, (operator, note), resource, &headers, body).await,
         None => unknown(&headers, "endpoint_id"),
     }
 }
@@ -214,12 +217,13 @@ pub(super) async fn remove_credentials(
 pub(super) async fn save_binding(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(note): Extension<RevisionNote>,
     Path(section): Path<String>,
     headers: HeaderMap,
     body: Result<ActionBody<SectionRequest>, Response>,
 ) -> Response {
     match binding(&section) {
-        Some(resource) => save(managed, operator, resource, &headers, body).await,
+        Some(resource) => save(managed, (operator, note), resource, &headers, body).await,
         None => unknown(&headers, "binding section"),
     }
 }
@@ -229,12 +233,13 @@ pub(super) async fn save_binding(
 pub(super) async fn remove_binding(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(note): Extension<RevisionNote>,
     Path(section): Path<String>,
     headers: HeaderMap,
     body: Result<ActionBody<RemoveRequest>, Response>,
 ) -> Response {
     match binding(&section) {
-        Some(resource) => removal(managed, operator, resource, &headers, body).await,
+        Some(resource) => removal(managed, (operator, note), resource, &headers, body).await,
         None => unknown(&headers, "binding section"),
     }
 }
@@ -244,7 +249,7 @@ pub(super) async fn remove_binding(
 /// the save is refused.
 async fn save(
     managed: Arc<Managed>,
-    operator: Operator,
+    (operator, note): (Operator, RevisionNote),
     resource: Resource,
     headers: &HeaderMap,
     body: Result<ActionBody<SectionRequest>, Response>,
@@ -279,7 +284,7 @@ async fn save(
             });
             let outcome = composed.map_err(ConsoleError::from).and_then(|composed| {
                 set(&mut table, &resource, toml::Value::Table(composed));
-                saved_as(&managed, (base, &table), (&operator, reason))
+                saved_as(&managed, (base, &table), (&operator, &note, reason))
             });
             if outcome.is_err() {
                 discard(&written);
@@ -305,7 +310,7 @@ fn discard(written: &[std::path::PathBuf]) {
 /// Saves a revision on the body's base without `resource`.
 async fn removal(
     managed: Arc<Managed>,
-    operator: Operator,
+    (operator, note): (Operator, RevisionNote),
     resource: Resource,
     headers: &HeaderMap,
     body: Result<ActionBody<RemoveRequest>, Response>,
@@ -326,7 +331,7 @@ async fn removal(
             saved_as(
                 &managed,
                 (request.base, &table),
-                (&operator, request.reason),
+                (&operator, &note, request.reason),
             )
         })
         .await,

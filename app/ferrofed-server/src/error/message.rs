@@ -209,6 +209,9 @@ impl Code {
             Self::TrcUnbound => {
                 "the national contact point's request names no patient or EHR its treatment relationship confirmation binds, so nothing was sent"
             }
+            Self::AuditTrailUnavailable => {
+                "the Audit Record Repository could not be searched or read for the audit trail"
+            }
         }
     }
 }

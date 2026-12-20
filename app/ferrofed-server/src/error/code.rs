@@ -11,7 +11,7 @@ use super::{Code, RefusalCode};
 
 impl Code {
     /// Every code that is not a refusal, in declaration order.
-    pub const GATEWAY: [Self; 78] = [
+    pub const GATEWAY: [Self; 79] = [
         Self::BodyInvalid,
         Self::CompletenessInvalid,
         Self::PartialUnsupported,
@@ -90,6 +90,7 @@ impl Code {
         Self::EmergencyUncounted,
         Self::TrcMissing,
         Self::TrcUnbound,
+        Self::AuditTrailUnavailable,
     ];
 
     /// Every code: [`Code::GATEWAY`], then one per [`Refusal::KINDS`].
@@ -201,6 +202,7 @@ impl Code {
             Self::EmergencyUncounted => "emergency-uncounted",
             Self::TrcMissing => "trc-missing",
             Self::TrcUnbound => "trc-unbound",
+            Self::AuditTrailUnavailable => "audit-trail-unavailable",
         }
     }
 
@@ -262,7 +264,8 @@ impl Code {
             | Self::NodeError
             | Self::ResolutionUnavailable
             | Self::LocalizationUnavailable
-            | Self::PatientContextUnavailable => StatusCode::FAILED_DEPENDENCY,
+            | Self::PatientContextUnavailable
+            | Self::AuditTrailUnavailable => StatusCode::FAILED_DEPENDENCY,
             Self::MediaTypeNotAcceptable => StatusCode::NOT_ACCEPTABLE,
             Self::MediaTypeUnsupported => StatusCode::UNSUPPORTED_MEDIA_TYPE,
             Self::StoredQueryReadOnly => StatusCode::METHOD_NOT_ALLOWED,
@@ -382,6 +385,7 @@ mod tests {
             Code::EmergencyUncounted => Some(75),
             Code::TrcMissing => Some(76),
             Code::TrcUnbound => Some(77),
+            Code::AuditTrailUnavailable => Some(78),
         }
     }
 
@@ -537,6 +541,7 @@ mod tests {
             (Code::EmergencyUncounted, StatusCode::SERVICE_UNAVAILABLE),
             (Code::TrcMissing, StatusCode::FORBIDDEN),
             (Code::TrcUnbound, StatusCode::FORBIDDEN),
+            (Code::AuditTrailUnavailable, StatusCode::FAILED_DEPENDENCY),
         ];
         assert_eq!(Code::GATEWAY.len(), table.len());
         for (code, status) in table {

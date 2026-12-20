@@ -222,6 +222,12 @@ impl ReadBack {
         }
     }
 
+    /// The client and the FHIR base the repository is searched with.
+    #[must_use]
+    pub fn searching(&self) -> (&OutboundClient, &Url) {
+        (&self.client, &self.base)
+    }
+
     /// How the read-back went.
     #[must_use]
     pub fn status(&self) -> Status {

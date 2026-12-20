@@ -28,7 +28,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use wiremock::matchers::{method, path};
+use wiremock::matchers::{method, path, path_regex};
 use wiremock::{Mock, Request, Respond, ResponseTemplate};
 
 use crate::mock::Server;
@@ -159,6 +159,13 @@ impl FeedRepository {
             .respond_with(search::Search {
                 held: Arc::clone(&held),
                 base,
+            })
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path_regex(format!("^{BASE}AuditEvent/[^/]+$")))
+            .respond_with(search::Read {
+                held: Arc::clone(&held),
             })
             .mount(&server)
             .await;

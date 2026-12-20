@@ -70,6 +70,9 @@ pub struct AppState {
     /// The deployment profile the process started with, which a reload
     /// never changes.
     mode: DeploymentMode,
+    /// Where the audit records go and how the operator surface reads them
+    /// back; fixed for the life of the process.
+    trail: Arc<crate::audit::trail::Trail>,
 }
 
 /// A state that cannot be built from the settings.
@@ -114,6 +117,9 @@ pub enum StateError {
     /// A binding's process cannot be built.
     #[error(transparent)]
     Binding(#[from] BindingError),
+    /// The audit trail cannot be started.
+    #[error(transparent)]
+    Audit(#[from] crate::audit::AuditTrailError),
 }
 
 impl AppState {
@@ -223,6 +229,7 @@ impl AppState {
                 Profile::Production => DeploymentMode::Production,
                 Profile::Development => DeploymentMode::Development,
             },
+            trail: Arc::new(crate::audit::trail::Trail::of(settings)?),
         })
     }
 
@@ -278,6 +285,7 @@ impl AppState {
             processes: Processes::default(),
             replica: Replica::default(),
             mode: DeploymentMode::default(),
+            trail: Arc::default(),
         }
     }
 
@@ -298,6 +306,7 @@ impl AppState {
             processes: Processes::default(),
             replica: Replica::default(),
             mode: DeploymentMode::default(),
+            trail: Arc::default(),
         }
     }
 
@@ -351,6 +360,13 @@ impl AppState {
     #[must_use]
     pub const fn health(&self) -> &Registry {
         &self.health
+    }
+
+    /// Returns where the audit records go and how the operator surface
+    /// reads them back.
+    #[must_use]
+    pub fn trail(&self) -> &Arc<crate::audit::trail::Trail> {
+        &self.trail
     }
 
     /// Returns the federation, when the gateway federates.
