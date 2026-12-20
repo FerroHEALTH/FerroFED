@@ -18,6 +18,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use axum::body::Body;
+use ferrofed_operator_api::trust::{KeyRole, RotationState};
 use ferrofed_server::config::Config;
 use ferrofed_server::config::error::Error as ConfigError;
 use ferrofed_server::config::error::credentials::CredentialsFault;
@@ -143,6 +144,52 @@ async fn a_previous_and_a_next_key_are_published_together() -> TestResult {
     assert_eq!(
         vec![Some(current_kid), Some(previous_kid), Some(next_kid)],
         kids(&set)
+    );
+    Ok(())
+}
+
+/// Each key of a rotation in flight is named by where it stands, as the
+/// trust report reads them: the current one, the previous one and the next
+/// one. No specification governs the report: our own design.
+#[test]
+fn each_key_of_a_rotation_names_its_state() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let (current, current_kid) = key_file(dir.path(), "current.pem", &oauth::Curve::P384.pem()?)?;
+    let (previous, previous_kid) =
+        key_file(dir.path(), "previous.pem", &oauth::Curve::P384.pem()?)?;
+    let (next, next_kid) = key_file(dir.path(), "next.pem", &oauth::Curve::P384.pem()?)?;
+    let text = text(
+        dir.path(),
+        &format!("key_file = {current}\nprevious_key_file = {previous}\nnext_key_file = {next}\n"),
+    )?;
+    let settings = Config::from_sources(Some(&injected(&text)), &BTreeMap::new())?.resolve()?;
+    let named: Vec<(KeyRole, Option<String>)> =
+        ferrofed_server::jwks::published(settings.signing.as_ref(), &[])?
+            .into_iter()
+            .map(|(role, key)| (role, key.kid().map(str::to_owned)))
+            .collect();
+    assert_eq!(
+        vec![
+            (
+                KeyRole::Signing {
+                    state: RotationState::Current
+                },
+                Some(current_kid)
+            ),
+            (
+                KeyRole::Signing {
+                    state: RotationState::Previous
+                },
+                Some(previous_kid)
+            ),
+            (
+                KeyRole::Signing {
+                    state: RotationState::Next
+                },
+                Some(next_kid)
+            ),
+        ],
+        named
     );
     Ok(())
 }

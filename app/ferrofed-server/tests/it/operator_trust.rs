@@ -14,7 +14,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use axum::body::Body;
-use ferrofed_operator_api::trust::{CertificateUse, KeyRole, TrustReport};
+use ferrofed_operator_api::trust::{CertificateUse, KeyRole, RotationState, TrustReport};
 use ferrofed_server::config::Config;
 use ferrofed_server::state::AppState;
 use ferrofed_testkit::listener::ListenerCertificates;
@@ -95,8 +95,11 @@ async fn the_report_names_the_issuers_the_keys_and_every_certificate() -> TestRe
         "the operator's issuer is on the list: {report:?}"
     );
     assert!(
-        report.keys.iter().any(|key| key.role == KeyRole::Signing),
-        "the signing key is published: {report:?}"
+        report.keys.iter().any(|key| key.role
+            == KeyRole::Signing {
+                state: RotationState::Current
+            }),
+        "the current signing key is published: {report:?}"
     );
     let used: Vec<&CertificateUse> = report.certificates.iter().map(|c| &c.used).collect();
     assert_eq!(
