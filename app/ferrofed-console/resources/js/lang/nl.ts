@@ -559,7 +559,7 @@ export const nl: ConsoleMessages = {
         operator: 'Beheerder',
         operation: 'Handeling',
         revision: 'Revisie',
-        site: 'Vastgelegd door',
+        site: 'Organisatielocatie',
         recordId: 'Record-id',
         requestId: 'Verzoek-id',
         openQuery: 'Query openen',

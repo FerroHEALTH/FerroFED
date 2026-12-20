@@ -552,7 +552,7 @@ export const en = {
         operator: 'Operator',
         operation: 'Operation',
         revision: 'Revision',
-        site: 'Recorded by',
+        site: 'Enterprise site',
         recordId: 'Record id',
         requestId: 'Request id',
         openQuery: 'Open the query',
