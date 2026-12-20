@@ -1791,7 +1791,6 @@ dependencies = [
  "ferrofed-console",
  "ferrofed-eehrxf",
  "ferrofed-identity",
- "ferrofed-operator-api",
  "ferrofed-registry",
  "ferrofed-server",
  "ferrohealth-config",
