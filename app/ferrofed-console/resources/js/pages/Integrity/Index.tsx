@@ -30,6 +30,7 @@ import {
     buttonVariants,
     toast,
     useFormat,
+    useLocale,
 } from '@ferrohealth/ui';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CircleAlertIcon } from 'lucide-react';
@@ -78,10 +79,12 @@ function OpenIncident({ incident, onClear }: Readonly<{ incident: Incident; onCl
         moment(incident.at),
     ].filter((part) => part !== null);
     return (
-        <Item variant="outline" className="items-start sm:items-center">
+        <Item role="listitem" variant="outline" className="items-start sm:items-center">
             <ItemContent className="gap-2">
                 <ItemTitle className="flex flex-wrap items-center gap-2">
-                    <StatusBadge tone="warn">{t.incidents[incident.kind] ?? incident.kind}</StatusBadge>
+                    <StatusBadge tone="warn" className="h-auto max-w-full whitespace-normal text-left">
+                        {t.incidents[incident.kind] ?? incident.kind}
+                    </StatusBadge>
                 </ItemTitle>
                 {i.explain[incident.kind] ? (
                     <ItemDescription className="line-clamp-none">{i.explain[incident.kind]}</ItemDescription>
@@ -134,14 +137,15 @@ function ResolvedRow({ resolution }: Readonly<{ resolution: Integrity['resolved'
             <TableCell className="font-mono text-sm">
                 {resolution.incidents.map((sequence) => `#${sequence}`).join(', ') || '–'}
             </TableCell>
-            <TableCell className="whitespace-normal">
+            <TableCell className="hidden whitespace-normal sm:table-cell">
                 {resolution.kinds.map((kind) => t.incidents[kind] ?? kind).join(', ') || '–'}
             </TableCell>
-            <TableCell className="text-muted-foreground">{moment(resolution.at)}</TableCell>
+            <TableCell className="hidden text-muted-foreground md:table-cell">{moment(resolution.at)}</TableCell>
             <TableCell className="whitespace-normal">
                 <span className="flex flex-col gap-0.5">
                     <span>{fill(i.clearedBy, { who })}</span>
                     <span className="text-xs text-muted-foreground">{resolution.reason}</span>
+                    <span className="text-xs text-muted-foreground md:hidden">{moment(resolution.at)}</span>
                 </span>
             </TableCell>
         </TableRow>
@@ -155,6 +159,7 @@ function ClearDialog({
     onOpenChange,
 }: Readonly<{ incident: Incident | null; replica: string; onOpenChange: (open: boolean) => void }>) {
     const i = useConsoleMessages().integrity;
+    const locale = useLocale();
     const [reason, setReason] = useState('');
     const [clearing, setClearing] = useState(false);
     const clear = () => {
@@ -175,7 +180,9 @@ function ClearDialog({
             onOpenChange={onOpenChange}
             title={fill(i.clearTitle, { sequence: incident?.sequence ?? '' })}
             description={fill(i.clearLine, {
-                members: incident ? membersOf(incident).join(', ') : '',
+                members: incident
+                    ? new Intl.ListFormat(locale, { type: 'conjunction' }).format(membersOf(incident))
+                    : '',
                 replica,
             })}
             confirmLabel={i.clearConfirm}
@@ -253,8 +260,8 @@ export default function IntegrityIndex({ integrity, cleared, action }: Readonly<
                                         <TableHeader>
                                             <TableRow>
                                                 <TableHead>{i.incident}</TableHead>
-                                                <TableHead>{i.kind}</TableHead>
-                                                <TableHead>{i.resolvedAt}</TableHead>
+                                                <TableHead className="hidden sm:table-cell">{i.kind}</TableHead>
+                                                <TableHead className="hidden md:table-cell">{i.resolvedAt}</TableHead>
                                                 <TableHead>{i.how}</TableHead>
                                             </TableRow>
                                         </TableHeader>
