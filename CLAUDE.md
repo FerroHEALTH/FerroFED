@@ -255,8 +255,8 @@ The Cargo workspace (#28), the crate map of `docs/architecture.md` §11:
   the page only what it draws, with no `ehr_id`. Built: sign-in, the frame,
   the dashboard, Preferences, Help and not found (#2438), the queries
   (#2449), the stored queries (#2450), the organisations and nodes
-  (#2465, #2466, #2469), the services (#2445) and integrity (#2446); the
-  other pages are planned under #2436. Its discipline is `.claude/rules/console-ui.md`:
+  (#2465, #2466, #2469), the services (#2445), integrity (#2446) and
+  consent (#2447); the other pages are planned under #2436. Its discipline is `.claude/rules/console-ui.md`:
   a missing generic part is a FerroUI issue, never a local copy. Its
   Playwright screens run in CI only.
 - `tools/ferrofed-testkit`: test support; never published. The pin-matrix

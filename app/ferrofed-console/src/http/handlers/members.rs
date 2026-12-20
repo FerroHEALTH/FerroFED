@@ -47,7 +47,10 @@ async fn owned(
     gateway: &Gateway,
     token: &AccessToken,
 ) -> (Result<Members, GatewayError>, Part<Resources>) {
-    let (members, resources) = tokio::join!(members(gateway, token), gateway.resources(token));
+    let (members, resources) = tokio::join!(
+        members(gateway, token),
+        gateway.admin_report::<Resources>(token)
+    );
     (members, Part::of("resources", resources, |read| read))
 }
 

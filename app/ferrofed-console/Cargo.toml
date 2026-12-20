@@ -66,6 +66,8 @@ serde_json.workspace = true
 # An onward credential read as `ferrohealth-smart`'s table and edited in place,
 # its untouched keys kept.
 toml_edit.workspace = true
+# The running configuration's values, which the gateway writes as TOML values.
+toml.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 tracing.workspace = true

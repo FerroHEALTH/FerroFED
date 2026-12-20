@@ -1556,6 +1556,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tokio",
+ "toml",
  "toml_edit",
  "tracing",
  "url",

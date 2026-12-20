@@ -18,7 +18,7 @@
 use std::collections::BTreeMap;
 
 use ferrofed_operator_api::console::{
-    ConsoleEndpoint, ConsoleMember, ConsoleNode, ConsoleOrganisation, Owner,
+    ConsoleEndpoint, ConsoleMember, ConsoleNode, ConsoleOrganisation, Owner, Resources,
 };
 use ferrofed_operator_api::revision::RevisionId;
 use ferrofed_registry::id::{EndpointId, NodeId, OrganisationId, SystemId};
@@ -62,7 +62,11 @@ pub enum Changed {
 
 /// Who owns each member, read from the admin listener.
 async fn ownership(gateway: &Gateway, token: &AccessToken) -> Part<Ownership> {
-    Part::of("resources", gateway.resources(token).await, Ownership::from)
+    Part::of(
+        "resources",
+        gateway.admin_report::<Resources>(token).await,
+        Ownership::from,
+    )
 }
 
 /// The form's starting point, from its address.
@@ -267,7 +271,7 @@ pub async fn store(
 ) -> laravel::Result<Response> {
     let form: MemberForm = request.parse()?;
     let asked = optional(request.query::<NewMember>().await?.organisation.as_ref());
-    let held = gateway.resources(&token).await;
+    let held = gateway.admin_report::<Resources>(&token).await;
     let refused = |held: Part<Ownership>, problems: Option<Problems>, failure: Option<Failure>| {
         inertia::render(
             "Organisations/New",
@@ -352,7 +356,7 @@ async fn held_of(
     organisation: Option<&str>,
     node: Option<&str>,
 ) -> Result<Option<(Vec<ConsoleMember>, Option<RevisionId>)>, GatewayError> {
-    let resources = gateway.resources(token).await?;
+    let resources = gateway.admin_report::<Resources>(token).await?;
     let members: Vec<ConsoleMember> = resources
         .members
         .into_iter()

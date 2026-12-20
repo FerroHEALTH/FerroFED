@@ -40,7 +40,7 @@ pub async fn show(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
                 limit: 1
             }
         ),
-        gateway.queries(&token, &recent),
+        gateway.record(&token, &recent),
     );
     let federation = description.and_then(|description| {
         dependencies.map(|dependencies| Federation::of(&description, &dependencies))

@@ -246,6 +246,15 @@ test('a service the gateway does not report is not found', async ({ page }) => {
     await expect(page.getByText('The gateway reports no such service')).toBeVisible();
 });
 
+test('the consent page lists the decisions and what callers learn', async ({ page }) => {
+    await page.goto('/consent');
+    await expect(page.getByRole('heading', { level: 1, name: 'Consent' })).toBeVisible();
+    await expect(page.getByText('1,467 decisions today')).toBeVisible();
+    await expect(page.getByText('Refused: every node denied').first()).toBeVisible();
+    await expect(page.getByText('ETREAT, BTG')).toBeVisible();
+    await capture(page, 'consent');
+});
+
 test('the query log of one node names its filter', async ({ page }) => {
     await page.goto('/queries?node=node-c');
     await expect(page.getByRole('button', { name: 'Node node-c' })).toBeVisible();

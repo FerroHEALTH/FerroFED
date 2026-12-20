@@ -1,0 +1,36 @@
+{
+    "ui": "managed",
+    "revision": 3,
+    "settings": [
+        {
+            "key": "federation.consent.disclose",
+            "section": "consent",
+            "value": false,
+            "source": "revision",
+            "default": true,
+            "restart": false,
+            "editable": true
+        },
+        {
+            "key": "federation.consent.emergency",
+            "section": "consent",
+            "value": "apply",
+            "source": "default",
+            "default": "apply",
+            "restart": false,
+            "editable": true
+        },
+        {
+            "key": "access_log.emergency_purpose",
+            "section": "access-log",
+            "value": [
+                { "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason", "code": "ETREAT" },
+                { "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason", "code": "BTG" }
+            ],
+            "source": "file",
+            "default": [],
+            "restart": false,
+            "editable": true
+        }
+    ]
+}

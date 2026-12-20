@@ -264,3 +264,44 @@ export type Integrity = {
 
 /** What a clear forgot (`views::integrity::Cleared`). */
 export type Cleared = { sequence: number; held: 'collision' | 'owner' | 'nothing'; claimants: string[] };
+
+/** What the consent pre-filter's denials did to a request (`ferrofed_operator_api::consent::ConsentOutcome`). */
+export type ConsentOutcome = 'refused' | 'excluded' | 'emergency';
+
+/** Every outcome, in the order the figures count them. */
+export const consentOutcomes: readonly ConsentOutcome[] = ['refused', 'excluded', 'emergency'];
+
+/** One decision of the pre-filter (`views::consent::Decision`). */
+export type ConsentDecision = {
+    query: string;
+    at: string;
+    client: string | null;
+    purposes: string[];
+    outcome: ConsentOutcome;
+    nodes: string[];
+    candidates: number;
+};
+
+/** One page of the decisions with the figures of the last day (`views::consent::Decisions`). */
+export type ConsentDecisions = {
+    rows: ConsentDecision[];
+    total: number;
+    asked: number;
+    outcomes: Record<ConsentOutcome, number>;
+    nodesExcluded: number;
+    replica: string | null;
+};
+
+/** Where a setting's value comes from (`views::consent::SettingSource`). */
+export type SettingSource = 'file' | 'environment' | 'set' | 'runtime' | 'default';
+
+/** A setting's value and where it comes from (`views::consent::Valued`). */
+export type Valued<T> = { value: T; source: SettingSource };
+
+/** The settings that decide what callers learn of consent (`views::consent::CallersLearn`). */
+export type CallersLearn = {
+    revision: number | null;
+    disclose: Valued<boolean> | null;
+    emergency: Valued<string> | null;
+    purposes: Valued<string[]> | null;
+};
