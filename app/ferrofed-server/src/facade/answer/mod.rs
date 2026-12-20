@@ -16,7 +16,7 @@
 pub(super) mod confinement;
 pub(super) mod fan_out;
 pub(super) mod planning;
-mod recorded;
+pub(super) mod recorded;
 mod result;
 pub(super) mod trc;
 
@@ -41,7 +41,9 @@ use crate::error::{self, Code};
 use crate::facade::accessed;
 use crate::facade::provenance::{Dispatch, Provenance};
 use crate::facade::request::{Arrived, Submitted, read};
-use crate::facade::{cells, completeness, confined, dedup, intake, plan, prefer, scoped, target};
+use crate::facade::{
+    cells, completeness, confined, consent, dedup, intake, plan, prefer, scoped, target,
+};
 use crate::federation::Federation;
 use ferrofed_operator_api::query::StoredRef;
 
@@ -369,7 +371,7 @@ async fn federate(federation: &Federation, query: Query<'_>) -> Result<Federated
     let (targets, subject) = planning::targeted(
         federation,
         (&analysis, selection),
-        (requester, on_behalf),
+        consent::Asking::new(requester, on_behalf, outbound),
         (
             deadline,
             disclosed,

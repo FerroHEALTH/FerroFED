@@ -53,6 +53,7 @@ use crate::config::EmergencyConsent;
 use crate::config::anomaly::AnomalyRules;
 use crate::config::emergency::EmergencyLimit;
 use crate::config::settings::{ConsentDisclosure, SigningSettings};
+use crate::consent_log::ConsentLog;
 use crate::health::dependencies::Dependencies;
 use crate::localization::LocalizationPolicy;
 use crate::metrics::latency::Latencies;
@@ -107,6 +108,7 @@ struct Observed {
     learned: Mutex<LearnedMap>,
     latencies: Arc<Latencies>,
     queries: QueryLog,
+    consent: ConsentLog,
 }
 
 impl Observed {
@@ -119,6 +121,7 @@ impl Observed {
             learned: Mutex::new(LearnedMap::default()),
             latencies: Arc::default(),
             queries: QueryLog::default(),
+            consent: ConsentLog::default(),
         }
     }
 }
@@ -466,6 +469,13 @@ impl Federation {
     #[must_use]
     pub fn queries(&self) -> &QueryLog {
         &self.observed.queries
+    }
+
+    /// The record of the consent pre-filter's decisions this replica made,
+    /// which a registry reload carries over.
+    #[must_use]
+    pub fn consent_decisions(&self) -> &ConsentLog {
+        &self.observed.consent
     }
 
     /// The record of the requests sent to each member endpoint, for the

@@ -8,8 +8,6 @@
 use std::time::Instant;
 
 use ferrofed_engine::fanout::{Completion, Plan};
-use ferrofed_identity::role::behalf::OnBehalfOf;
-use ferrofed_identity::role::consent::Requester;
 use ferrofed_identity::session::SessionKey;
 use openehr_federation::aql::Analysis;
 use openehr_federation::aql::subject::Subject;
@@ -18,7 +16,7 @@ use openehr_federation::dedup::DedupMode;
 use openehr_federation::outcome::ErrorDetail;
 
 use super::Failure;
-use crate::facade::{owner, plan};
+use crate::facade::{consent, owner, plan};
 use crate::federation::Federation;
 
 /// Drops the `session`'s bindings that name a member the consent pre-filter
@@ -91,7 +89,7 @@ pub(in crate::facade) fn planned(
 pub(in crate::facade) async fn targeted<'q>(
     federation: &Federation,
     (analysis, selection): (&'q Analysis, plan::Selection<'_>),
-    (requester, on_behalf): (Option<&Requester>, &OnBehalfOf),
+    asking: consent::Asking<'_>,
     (deadline, disclosed, set_aside): (Instant, bool, bool),
 ) -> Result<(plan::Targets, Option<&'q Subject>), Failure> {
     Ok(match analysis {
@@ -99,7 +97,7 @@ pub(in crate::facade) async fn targeted<'q>(
             plan::patient(
                 federation,
                 selection,
-                (query, requester, on_behalf),
+                (query, asking),
                 (deadline, disclosed, set_aside),
             )
             .await

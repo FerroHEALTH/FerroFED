@@ -4,9 +4,8 @@
 //! The bounded record of the federated queries this replica answered, which
 //! the operator surface lists (`GET {base}/operator/queries`).
 //!
-//! The record holds the last [`WINDOW`] of queries and at most [`CAPACITY`]
-//! of them, dropping the oldest first; the hourly counts of the window are
-//! kept beside it, so a burst past the capacity still counts every query.
+//! The record holds the queries of the last 24 hours, at most [`CAPACITY`]
+//! of them ([`crate::window`]), and counts each hour's queries beside them.
 //! The median, the 95th percentile and the runs of each stored query are
 //! read from the records kept. Each
 //! replica keeps its own record, and every answer names the replica. A
@@ -14,26 +13,19 @@
 //! identifier, parameter value or row (§5.4.1, N33). No specification
 //! governs the record: our own design.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
 use ferrofed_operator_api::operator::{Page, PageRequest};
 use ferrofed_operator_api::query::{
     HourCount, QueryFilter, QueryRecord, QueryResult, QuerySummary,
 };
-use jiff::{SignedDuration, Timestamp};
+use jiff::Timestamp;
+
+use crate::window::{Hourly, Kept};
 
 /// The most records a replica keeps.
 pub const CAPACITY: usize = 10_000;
-
-/// How long a record is kept, and the window the summary counts.
-pub const WINDOW: SignedDuration = SignedDuration::from_hours(24);
-
-/// The seconds of one hour.
-const HOUR: i64 = 3600;
-
-/// How many hours the summary counts.
-const HOURS: i64 = 24;
 
 /// The record of the queries this replica answered.
 #[derive(Debug, Default)]
@@ -44,35 +36,17 @@ pub struct QueryLog {
 /// What the log holds under its lock.
 #[derive(Debug, Default)]
 struct Held {
-    /// The records, oldest first, each with when it arrived.
-    records: VecDeque<(Timestamp, QueryRecord)>,
-    /// How many queries arrived in each hour of the window, by the hour's
-    /// number since the epoch.
-    hours: BTreeMap<i64, u64>,
+    /// The records of the window.
+    records: Kept<QueryRecord, CAPACITY>,
     /// How many queries of the window settled each way, by hour.
-    results: BTreeMap<i64, BTreeMap<QueryResult, u64>>,
-}
-
-/// The number of the hour `at` falls in, counted from the epoch.
-fn hour_of(at: Timestamp) -> i64 {
-    at.as_second().div_euclid(HOUR)
+    results: Hourly<QueryResult>,
 }
 
 impl Held {
-    /// Drops what fell out of the window ending at `now`, and the oldest
-    /// records past the capacity.
+    /// Drops what fell out of the window ending at `now`.
     fn prune(&mut self, now: Timestamp) {
-        let oldest = now.checked_sub(WINDOW).unwrap_or(Timestamp::MIN);
-        while self
-            .records
-            .front()
-            .is_some_and(|(at, _)| *at < oldest || self.records.len() > CAPACITY)
-        {
-            self.records.pop_front();
-        }
-        let first_hour = hour_of(now).saturating_sub(HOURS.saturating_sub(1));
-        self.hours.retain(|hour, _| *hour >= first_hour);
-        self.results.retain(|hour, _| *hour >= first_hour);
+        self.records.prune(now);
+        self.results.prune(now);
     }
 }
 
@@ -80,18 +54,8 @@ impl QueryLog {
     /// Keeps `record` of a query that arrived `at`.
     pub fn record(&self, at: Timestamp, record: QueryRecord) {
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        let hour = hour_of(at);
-        let counted = held.hours.entry(hour).or_default();
-        *counted = counted.saturating_add(1);
-        let settled = held
-            .results
-            .entry(hour)
-            .or_default()
-            .entry(record.result)
-            .or_default();
-        *settled = settled.saturating_add(1);
-        held.records.push_back((at, record));
-        held.prune(at);
+        held.results.add(at, record.result, 1);
+        held.records.push(at, record);
     }
 
     /// One page of the records `filter` admits, newest first, and the
@@ -106,10 +70,9 @@ impl QueryLog {
         held.prune(now);
         let admitted: Vec<QueryRecord> = held
             .records
-            .iter()
-            .rev()
-            .filter(|(_, record)| filter.admits(record))
-            .map(|(_, record)| record.clone())
+            .newest_first()
+            .filter(|record| filter.admits(record))
+            .cloned()
             .collect();
         (Page::of(admitted, request), summary(&held, now))
     }
@@ -119,51 +82,43 @@ impl QueryLog {
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         held.prune(now);
         held.records
-            .iter()
-            .rev()
-            .find(|(_, record)| record.query_id == query_id)
-            .map(|(_, record)| record.clone())
+            .newest_first()
+            .find(|record| record.query_id == query_id)
+            .cloned()
     }
 }
 
 /// The summary of what `held` counts in the window ending at `now`.
 fn summary(held: &Held, now: Timestamp) -> QuerySummary {
-    let last = hour_of(now);
-    let first = last.saturating_sub(HOURS.saturating_sub(1));
-    let hourly = (first..=last)
-        .map(|hour| HourCount {
-            hour: Timestamp::from_second(hour.saturating_mul(HOUR))
-                .unwrap_or(Timestamp::UNIX_EPOCH)
-                .to_string(),
-            queries: held.hours.get(&hour).copied().unwrap_or(0),
+    let hourly = held
+        .results
+        .per_hour(now)
+        .into_iter()
+        .map(|(hour, queries)| HourCount {
+            hour: hour.to_string(),
+            queries,
         })
         .collect();
     let mut results: BTreeMap<QueryResult, u64> =
         QueryResult::ALL.iter().map(|result| (*result, 0)).collect();
-    for by_result in held.results.values() {
-        for (result, count) in by_result {
-            let total = results.entry(*result).or_default();
-            *total = total.saturating_add(*count);
-        }
-    }
+    results.extend(held.results.totals());
     let mut durations: Vec<u64> = held
         .records
-        .iter()
-        .map(|(_, record)| record.duration_ms)
+        .newest_first()
+        .map(|record| record.duration_ms)
         .collect();
     durations.sort_unstable();
     let mut stored: BTreeMap<String, u64> = BTreeMap::new();
     for ran in held
         .records
-        .iter()
-        .filter_map(|(_, record)| record.stored.as_ref())
+        .newest_first()
+        .filter_map(|record| record.stored.as_ref())
     {
         let runs = stored.entry(ran.name.clone()).or_default();
         *runs = runs.saturating_add(1);
     }
     QuerySummary {
-        queries: held
-            .hours
+        queries: results
             .values()
             .fold(0, |sum, count| sum.saturating_add(*count)),
         results,

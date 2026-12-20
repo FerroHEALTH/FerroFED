@@ -75,6 +75,7 @@ pub mod cli;
 pub mod command;
 pub mod config;
 pub mod conformance;
+pub mod consent_log;
 pub mod conveyed;
 pub mod digest;
 pub mod documents;
@@ -110,6 +111,7 @@ pub mod store;
 pub mod stored;
 pub mod support;
 pub mod usage_report;
+pub mod window;
 
 use std::sync::Arc;
 

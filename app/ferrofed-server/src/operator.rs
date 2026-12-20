@@ -6,7 +6,8 @@
 //!
 //! It serves the integrity incidents, the `creating_system_id` routing
 //! table, the stored-query registry, the record of the federated queries the
-//! replica answered ([`crate::query_log`]), the last observed state of each
+//! replica answered ([`crate::query_log`]), the record of the consent
+//! pre-filter's decisions it made ([`crate::consent_log`]), the last observed state of each
 //! dependency, each member node's answer times ([`crate::node_times`]), and
 //! how the process is deployed. Every route is admitted by client
 //! authentication only for a caller whose token carries the operator scope
@@ -27,6 +28,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
+use ferrofed_operator_api::consent::{ConsentDecisions, ConsentListRequest, ConsentSummary};
 use ferrofed_operator_api::nodes::NodeReport;
 use ferrofed_operator_api::operator::{
     DeploymentReport, IncidentReport, MAX_PAGE, Page, PageRequest, StoredVersion, routing_table,
@@ -69,6 +71,10 @@ pub const QUERIES: &str = "/operator/queries";
 /// The path of one recorded query by the gateway's request id, below
 /// `{base}`.
 pub const QUERY: &str = "/operator/queries/{query_id}";
+
+/// The path of the record of the consent pre-filter's decisions this replica
+/// made, below `{base}`.
+pub const CONSENT: &str = "/operator/consent";
 
 /// The path of the dependency report, below `{base}`.
 // NOTE: no specification governs this: our own design; the report names every member
@@ -115,6 +121,7 @@ pub fn routes(
         .route(STORED_QUERY, axum::routing::get(stored_query))
         .route(QUERIES, axum::routing::get(queries))
         .route(QUERY, axum::routing::get(query))
+        .route(CONSENT, axum::routing::get(consent))
         .route(DEPENDENCIES, axum::routing::get(dependencies))
         .route(NODES, axum::routing::get(nodes))
         .route(DEPLOYMENT, axum::routing::get(deployment))
@@ -189,6 +196,38 @@ async fn queries(
         },
     );
     Json(QueryLog {
+        page: page.answered_by(state.replica()),
+        summary,
+    })
+    .into_response()
+}
+
+/// `GET {base}/operator/consent`: one page of the records of the consent
+/// pre-filter's decisions this replica made, newest first, that the
+/// request's `outcome`, `search` and `client` admit, with the figures of the
+/// last 24 hours; empty when the gateway runs without a federation.
+async fn consent(
+    State(state): State<Arc<AppState>>,
+    Query(request): Query<ConsentListRequest>,
+    headers: HeaderMap,
+) -> Response {
+    if !request.page().is_valid() {
+        return page_refused(&headers);
+    }
+    let (page, summary) = state.federation().map_or_else(
+        || {
+            (
+                Page::of(Vec::new(), request.page()),
+                ConsentSummary::default(),
+            )
+        },
+        |federation| {
+            federation
+                .consent_decisions()
+                .listed(Timestamp::now(), &request)
+        },
+    );
+    Json(ConsentDecisions {
         page: page.answered_by(state.replica()),
         summary,
     })

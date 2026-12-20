@@ -52,22 +52,33 @@ impl Asked {
         stored: Option<StoredRef>,
         budget_ms: u64,
     ) -> Self {
-        let caller = on_behalf.caller();
+        let (client, purposes) = caller_named(on_behalf);
         Self {
             query_id,
             started,
             stored,
-            client: caller.map(|caller| caller.client_id().to_owned()),
-            purposes: caller.map_or_else(Vec::new, |caller| {
-                caller
-                    .purposes()
-                    .iter()
-                    .map(|purpose| purpose.code.clone())
-                    .collect()
-            }),
+            client,
+            purposes,
             budget_ms,
         }
     }
+}
+
+/// The client the verified caller of `on_behalf` used, and the codes of the
+/// purposes of use its token declares: what the operator's records name a
+/// caller by.
+pub(in crate::facade) fn caller_named(on_behalf: &OnBehalfOf) -> (Option<String>, Vec<String>) {
+    let caller = on_behalf.caller();
+    (
+        caller.map(|caller| caller.client_id().to_owned()),
+        caller.map_or_else(Vec::new, |caller| {
+            caller
+                .purposes()
+                .iter()
+                .map(|purpose| purpose.code.clone())
+                .collect()
+        }),
+    )
 }
 
 /// What the answer to a dispatched query showed.
