@@ -283,13 +283,16 @@ surface carries:
 The incident report is `{"counts": {...}, "recent": [...], "cleared":
 [...]}`: `counts` names every incident kind with how many the gateway
 emitted since it started, and `recent` lists the kept incidents oldest
-first, each with its `kind`, its RFC 3339 `at`, its `description`, and the
-`creating_system_id`, `ehr_id`, `detection`, `endpoints` and `nodes` it is
+first, each with its `sequence` (its number among the incidents this replica
+emitted since it started), its `kind`, its RFC 3339 `at`, its `description`,
+and the `creating_system_id`, `ehr_id`, `detection`, `endpoints` and `nodes` it is
 about. The gateway keeps the last 20 of each of the five kinds, so the
 report is one page of at most 100 incidents and takes no paging parameters.
 `cleared` lists the last 20 collisions you cleared on this replica, oldest
-first, each with its `at`, its `ehr_id` (a bare UUID, else `null`) and the
-member node ids as `claimants`; a clear removes no incident
+first, each with its `at`, its `ehr_id` (a bare UUID, else `null`), the
+member node ids as `claimants`, the `operator` who cleared it (`kind`
+`operator` with its `issuer` and `subject`, or `development-loopback`) and
+your `reason`; a clear removes no incident
 ([Clearing a held collision](registry.md#clearing-a-held-collision)).
 
 The routing table and both stored-query routes answer one page, as

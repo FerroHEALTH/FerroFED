@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use ferrofed_operator_api::resource::Resource;
 use ferrofed_operator_api::revision::{Origin, Revision, RevisionId};
 
-use super::{REASON_LIMIT, Refused, RevisionError, Revisions, Stale, held_table};
+use super::{Refused, RevisionError, Revisions, Stale, held_table};
 use crate::config::Config;
 use crate::config::error::Error;
 use crate::config::settings::Settings;
@@ -19,13 +19,12 @@ use crate::revision::Saved;
 use crate::revision::resources::{present, value_at};
 use crate::state::{AppState, StateError};
 
-/// `reason`, trimmed, when it is 1 to [`REASON_LIMIT`] characters.
+/// `reason`, trimmed, when an operator's reason may hold it
+/// ([`ferrofed_operator_api::revision::reason`]).
 pub(super) fn reason_of(reason: &str) -> Result<String, Refused> {
-    let trimmed = reason.trim();
-    if trimmed.is_empty() || trimmed.chars().count() > REASON_LIMIT {
-        return Err(Refused::Reason);
-    }
-    Ok(trimmed.to_owned())
+    ferrofed_operator_api::revision::reason(reason)
+        .map(str::to_owned)
+        .ok_or(Refused::Reason)
 }
 
 /// The revision `saved` stored over `base`.

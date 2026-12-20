@@ -23,7 +23,10 @@ use axum::Router;
 use axum::body::Body;
 use axum::extract::connect_info::MockConnectInfo;
 use ferrofed_identity::profile::Profile;
-use ferrofed_operator_api::operator::{ClearScope, ClearedEhrId, HeldBefore, IncidentReport};
+use ferrofed_operator_api::operator::{
+    ClearRequest, ClearScope, ClearedEhrId, HeldBefore, IncidentReport,
+};
+use ferrofed_operator_api::revision::Author;
 use ferrofed_registry::ehr_index::Indexed;
 use ferrofed_server::admin::{self, Access, FINISHED};
 use ferrofed_server::state::AppState;
@@ -74,17 +77,41 @@ fn over(
     )
 }
 
-/// The clear of `ehr_id` as `authorization`, with its status and body text.
+/// The reason the operator gives for each clear the tests make.
+const REASON: &str = "node-b removed its copy of the record";
+
+/// The clear of `ehr_id` as `authorization` for [`REASON`], with its status
+/// and body text.
 async fn clear(
     admin: &Router,
     ehr_id: &str,
     authorization: Option<&str>,
 ) -> Result<(StatusCode, String), Box<dyn Error>> {
-    let mut request = Request::post(format!("/admin/ehr-ids/{ehr_id}/clear"));
+    let reason = reason_body(REASON)?;
+    clear_with(admin, ehr_id, authorization, reason).await
+}
+
+/// The body of a clear that gives `reason`.
+fn reason_body(reason: &str) -> Result<String, serde_json::Error> {
+    serde_json::to_string(&ClearRequest {
+        reason: reason.to_owned(),
+    })
+}
+
+/// The clear of `ehr_id` as `authorization` with `body`, with its status
+/// and body text.
+async fn clear_with(
+    admin: &Router,
+    ehr_id: &str,
+    authorization: Option<&str>,
+    body: String,
+) -> Result<(StatusCode, String), Box<dyn Error>> {
+    let mut request = Request::post(format!("/admin/ehr-ids/{ehr_id}/clear"))
+        .header(header::CONTENT_TYPE, "application/json");
     if let Some(value) = authorization {
         request = request.header(header::AUTHORIZATION, value);
     }
-    let response = send_as_is(admin.clone(), request.body(Body::empty())?).await?;
+    let response = send_as_is(admin.clone(), request.body(Body::from(body))?).await?;
     let status = response.status();
     let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024).await?;
     Ok((status, String::from_utf8(bytes.to_vec())?))
@@ -366,7 +393,7 @@ async fn an_ehr_id_held_nowhere_answers_that_nothing_was_held() -> TestResult {
 }
 
 #[tokio::test]
-async fn a_value_that_is_no_ehr_id_and_a_body_are_refused_400() -> TestResult {
+async fn a_value_that_is_no_ehr_id_is_refused_400() -> TestResult {
     let a = holder().await;
     let b = holder().await;
     let dir = tempfile::tempdir()?;
@@ -384,14 +411,52 @@ async fn a_value_that_is_no_ehr_id_and_a_body_are_refused_400() -> TestResult {
     );
     let (status, _) = clear(&admin, "%FF%FE", Some(&operator_bearer()?)).await?;
     assert_eq!(StatusCode::BAD_REQUEST, status);
-    let request = Request::post(format!("/admin/ehr-ids/{EHR_A}/clear"))
-        .header(header::AUTHORIZATION, operator_bearer()?)
-        .body(Body::from(PATIENT))?;
-    let response = send_as_is(admin, request).await?;
-    assert_eq!(StatusCode::BAD_REQUEST, response.status());
-    let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024).await?;
-    let text = String::from_utf8(bytes.to_vec())?;
-    assert_eq!("body-invalid", error_body(&text)?.code, "{text}");
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_clear_without_a_reason_is_refused_400_and_forgets_nothing() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let (_app, state, _a, _b) = held_collision(dir.path()).await?;
+    let admin = admin_over(&state);
+    let long = reason_body(&"x".repeat(1_001))?;
+    for body in [
+        String::new(),
+        String::from(PATIENT),
+        String::from("{}"),
+        String::from(r#"{"reason": "   "}"#),
+        String::from(r#"{"reason": "why", "node": "node-a"}"#),
+        long,
+    ] {
+        let (status, text) =
+            clear_with(&admin, EHR_A, Some(&operator_bearer()?), body.clone()).await?;
+        assert_eq!(
+            (StatusCode::BAD_REQUEST, "body-invalid".to_owned()),
+            (status, error_body(&text)?.code),
+            "{body}: {text}"
+        );
+        assert!(!text.contains(PATIENT), "the body is not echoed: {text}");
+    }
+    let federation = state.federation().ok_or("a federation")?;
+    assert!(
+        matches!(
+            federation.index().lookup(&EHR_A.parse()?),
+            Indexed::Several(_)
+        ),
+        "a refused clear forgets nothing"
+    );
+    let (status, text) = clear_with(
+        &admin,
+        EHR_A,
+        Some(&operator_bearer()?),
+        reason_body(&"y".repeat(1_000))?,
+    )
+    .await?;
+    assert_eq!(
+        StatusCode::OK,
+        status,
+        "a reason of 1000 characters is taken: {text}"
+    );
     Ok(())
 }
 
@@ -451,7 +516,7 @@ async fn the_clear_is_recorded_with_its_operator_listed_and_names_no_patient_ide
         (HeldBefore::Collision, None),
         (oid.held, oid.ehr_id.as_deref())
     );
-    for hidden in [OID_EHR, PATIENT, PATIENT_TAIL, NAMESPACE] {
+    for hidden in [OID_EHR, PATIENT, PATIENT_TAIL, NAMESPACE, REASON] {
         assert!(!text.contains(hidden), "the log carries {hidden}: {text}");
     }
     let listed = IncidentReport::current().cleared;
@@ -459,7 +524,13 @@ async fn the_clear_is_recorded_with_its_operator_listed_and_names_no_patient_ide
         listed
             .iter()
             .any(|clear| clear.ehr_id.as_deref() == uuid.ehr_id.as_deref()
-                && clear.claimants == uuid.claimants),
+                && clear.claimants == uuid.claimants
+                && clear.reason == REASON
+                && clear.operator
+                    == Author::Operator {
+                        issuer: ISSUER.to_owned(),
+                        subject: support::caller::claims().sub,
+                    }),
         "the incident report lists the clear beside the incidents: {listed:?}"
     );
     Ok(())

@@ -34,6 +34,7 @@ use ferrofed_identity::role::consent::ConsentPrefilter;
 use ferrofed_identity::role::resolver::Resolver;
 use ferrofed_identity::session::{IdentityChange, ResolutionBindings};
 use ferrofed_operator_api::operator::ClearedEhrId;
+use ferrofed_operator_api::revision::Author;
 use ferrofed_registry::creating_system::LearnedMap;
 use ferrofed_registry::ehr_index::EhrIndex;
 use ferrofed_registry::export::IdentityStateExport;
@@ -393,7 +394,8 @@ impl Federation {
 
     /// The operator's clear: forgets `ehr_id` from the index and from the
     /// bindings of every session in this process, and returns what it
-    /// forgot.
+    /// forgot; a cleared collision is kept with `by`, the operator and their
+    /// reason.
     ///
     /// Only the operator can observe that a node remedied a collision, and
     /// what a federation does about one is left to its governance (§12b.2,
@@ -404,11 +406,11 @@ impl Federation {
     /// A cleared collision is listed in the incident report and logged
     /// under the integrity target, naming the `ehr_id` only when it is a
     /// bare UUID (§5.4.1, N33).
-    pub fn clear_ehr_id(&self, ehr_id: &EhrId) -> ClearedEhrId {
+    pub fn clear_ehr_id(&self, ehr_id: &EhrId, by: (Author, String)) -> ClearedEhrId {
         let indexed = self.observed.index.forget(ehr_id);
         let bound = self.observed.bindings.forget_ehr_id(ehr_id);
         let cleared = ClearedEhrId::of(ehr_id, &indexed, (bound.sessions, &bound.members));
-        cleared.record();
+        cleared.record(by);
         tracing::info!(
             target: ferrofed_registry::incident::TARGET,
             ehr_id = cleared.ehr_id.as_deref(),

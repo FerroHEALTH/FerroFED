@@ -87,6 +87,18 @@ pub enum Origin {
     Import,
 }
 
+/// The longest reason an operator gives for a change, a revision or a
+/// clear, in characters.
+pub const REASON_LIMIT: usize = 1_000;
+
+/// The reason `text` gives, trimmed, when it holds 1 to [`REASON_LIMIT`]
+/// characters.
+#[must_use]
+pub fn reason(text: &str) -> Option<&str> {
+    let trimmed = text.trim();
+    (!trimmed.is_empty() && trimmed.chars().count() <= REASON_LIMIT).then_some(trimmed)
+}
+
 /// Who made a revision, or applied one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]

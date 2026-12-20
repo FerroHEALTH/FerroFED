@@ -42,9 +42,6 @@ mod checks;
 pub mod confirm;
 mod file;
 
-/// The longest reason a revision records, in characters.
-pub const REASON_LIMIT: usize = 1_000;
-
 /// How many times a file load is recorded again when another replica saved
 /// or moved the mark between the read and the write.
 const FILE_ATTEMPTS: usize = 3;
@@ -67,8 +64,12 @@ pub enum Refused {
         /// The top-level key.
         key: String,
     },
-    /// The reason is empty or longer than [`REASON_LIMIT`].
-    #[error("a revision records why it is made: a reason of 1 to {REASON_LIMIT} characters")]
+    /// The reason is empty or longer than
+    /// [`REASON_LIMIT`](ferrofed_operator_api::revision::REASON_LIMIT).
+    #[error(
+        "a revision records why it is made: a reason of 1 to {} characters",
+        ferrofed_operator_api::revision::REASON_LIMIT
+    )]
     Reason,
 }
 

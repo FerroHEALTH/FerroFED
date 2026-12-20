@@ -2,6 +2,7 @@
     "counts": { "EhrIdCollision": 1, "UnregisteredCreatingSystem": 0 },
     "recent": [
         {
+            "sequence": 3,
             "kind": "EhrIdCollision",
             "at": "2026-12-18T09:12:00Z",
             "description": "an ehr_id answered by two nodes",

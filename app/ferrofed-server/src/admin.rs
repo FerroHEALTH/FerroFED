@@ -39,12 +39,14 @@ use std::sync::Arc;
 use axum::body::Bytes;
 use axum::extract::connect_info::ConnectInfo;
 use axum::extract::rejection::ExtensionRejection;
-use axum::extract::{MatchedPath, Path, Request, State};
+use axum::extract::{Extension, MatchedPath, Path, Request, State};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use ferrofed_identity::profile::Profile;
+use ferrofed_operator_api::operator::ClearRequest;
+use ferrofed_operator_api::revision::{Author, REASON_LIMIT};
 use ferrofed_registry::export::IdentityStateExport;
 use ferrofed_registry::id::EhrId;
 use http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -529,40 +531,49 @@ async fn unmanaged(headers: HeaderMap) -> Response {
     )
 }
 
-/// The message of a clear that carries a body.
-const CLEAR_TAKES_NO_BODY: &str =
-    "the clear of an ehr_id takes no body: it names the ehr_id in the path alone";
-
 /// `POST` [`CLEAR_EHR_ID`]: forgets the path `ehr_id` from this process's
 /// `ehr_id` index and from the resolution bindings of every session, and
 /// answers `200` with the
 /// [`ClearedEhrId`](ferrofed_operator_api::operator::ClearedEhrId) saying what was held.
 ///
-/// The action takes no `body`. An `ehr_id` this process holds nothing for
-/// answers `200` too, with `held` saying `nothing`: each replica holds its
-/// own routing state, so another replica may still hold it. It is refused
-/// with `400` (`ehr-id-invalid`) for a path value that is no
-/// `HIER_OBJECT_ID`, `400` (`body-invalid`) for a body, and `501` when the
-/// gateway runs without a registry.
+/// The body is a [`ClearRequest`]: the operator's reason, kept with the
+/// clear and listed with the operator in the incident report. An `ehr_id`
+/// this process holds nothing for answers `200` too, with `held` saying
+/// `nothing`: each replica holds its own routing state, so another replica
+/// may still hold it. It is refused with `400` (`ehr-id-invalid`) for a
+/// path value that is no `HIER_OBJECT_ID`, `400` (`body-invalid`) for a body
+/// that is no [`ClearRequest`] or whose reason is empty or longer than
+/// [`REASON_LIMIT`], and `501` when the gateway runs without a registry.
 // NOTE: §12b.2, §18: remedying a collision is the federation's governance, and
 // only the operator can observe a node's remedy, so the clear is theirs alone.
 async fn clear_ehr_id(
     State(state): State<Arc<AppState>>,
     Path(ehr_id): Path<String>,
+    Extension(operator): Extension<Operator>,
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
     let request_id = request_id::of(&headers).unwrap_or_default();
-    if !body.is_empty() {
-        return error::response(Code::BodyInvalid, CLEAR_TAKES_NO_BODY, request_id);
-    }
+    // NOTE: no specification governs this: our own design; a body that is no clear
+    // request gives no reason, so it is refused as one whose reason is empty.
+    let reason = serde_json::from_slice::<ClearRequest>(&body)
+        .ok()
+        .and_then(|request| {
+            ferrofed_operator_api::revision::reason(&request.reason).map(str::to_owned)
+        });
+    let Some(reason) = reason else {
+        let message = format!(
+            r#"the clear of an ehr_id takes {{"reason": "<text>"}}, a reason of 1 to {REASON_LIMIT} characters"#
+        );
+        return error::response(Code::BodyInvalid, message, request_id);
+    };
     let Ok(ehr_id) = EhrId::new(ehr_id) else {
         return error::fixed(Code::EhrIdInvalid, request_id);
     };
     let Some(federation) = state.federation() else {
         return error::fixed(Code::NotImplemented, request_id);
     };
-    Json(federation.clear_ehr_id(&ehr_id)).into_response()
+    Json(federation.clear_ehr_id(&ehr_id, (Author::from(&operator), reason))).into_response()
 }
 
 /// The message of an export that carries a body.

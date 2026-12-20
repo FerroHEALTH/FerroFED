@@ -124,9 +124,26 @@ static PRESCRIPTION_IDENTIFIER_COLLISIONS: AtomicU64 = AtomicU64::new(0);
 /// of one kind never pushes another kind's incidents out.
 pub const RECENT_PER_KIND: usize = 20;
 
+/// How many incidents of every kind were emitted, the last one's
+/// [`Emitted::sequence`].
+static SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+/// One incident the process keeps: its number, when it was emitted, and
+/// the incident.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Emitted {
+    /// Its number among the incidents of every kind this process emitted,
+    /// from 1: a counter of the process, never a patient identifier.
+    pub sequence: u64,
+    /// When it was emitted.
+    pub at: Timestamp,
+    /// The incident.
+    pub incident: Incident,
+}
+
 /// The incidents emitted since the process started, by kind, each kind's
 /// newest last and at most [`RECENT_PER_KIND`] of them.
-static RECENT: Mutex<BTreeMap<Kind, VecDeque<(Timestamp, Incident)>>> = Mutex::new(BTreeMap::new());
+static RECENT: Mutex<BTreeMap<Kind, VecDeque<Emitted>>> = Mutex::new(BTreeMap::new());
 
 /// Keeps `incident`, emitted now, among the recent ones of its kind,
 /// dropping that kind's oldest beyond [`RECENT_PER_KIND`].
@@ -138,21 +155,24 @@ fn record(incident: &Incident) {
     while kind.len() >= RECENT_PER_KIND {
         kind.pop_front();
     }
-    kind.push_back((Timestamp::now(), incident.clone()));
+    kind.push_back(Emitted {
+        sequence: SEQUENCE.fetch_add(1, Ordering::Relaxed).saturating_add(1),
+        at: Timestamp::now(),
+        incident: incident.clone(),
+    });
 }
 
-/// The incidents the process keeps of every kind, with when each was
-/// emitted, oldest first.
+/// The incidents the process keeps of every kind, oldest first.
 #[must_use]
-pub fn recent() -> Vec<(Timestamp, Incident)> {
-    let mut held: Vec<(Timestamp, Incident)> = RECENT
+pub fn recent() -> Vec<Emitted> {
+    let mut held: Vec<Emitted> = RECENT
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .values()
         .flatten()
         .cloned()
         .collect();
-    held.sort_by_key(|(at, _)| *at);
+    held.sort_by_key(|emitted| emitted.sequence);
     held
 }
 
