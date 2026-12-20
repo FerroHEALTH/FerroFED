@@ -27,13 +27,14 @@ export function ReasonField({
     id,
     value,
     onChange,
-}: Readonly<{ id: string; value: string; onChange: (value: string) => void }>) {
+    hint,
+}: Readonly<{ id: string; value: string; onChange: (value: string) => void; hint?: string }>) {
     const c = useConsoleMessages().change;
     return (
         <Field>
             <FieldLabel htmlFor={id}>{c.reason}</FieldLabel>
             <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off" />
-            <FieldDescription>{c.reasonHint}</FieldDescription>
+            <FieldDescription>{hint ?? c.reasonHint}</FieldDescription>
         </Field>
     );
 }

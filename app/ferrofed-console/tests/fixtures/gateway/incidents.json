@@ -1,6 +1,34 @@
 {
-    "counts": { "EhrIdCollision": 1, "UnregisteredCreatingSystem": 0 },
+    "counts": {
+        "EhrIdCollision": 3,
+        "IndexInsertCollision": 1,
+        "LearnedCreatingSystemConflict": 0,
+        "PrescriptionIdentifierCollision": 0,
+        "RegisteredCreatingSystemConflict": 1
+    },
     "recent": [
+        {
+            "sequence": 1,
+            "kind": "IndexInsertCollision",
+            "at": "2026-12-16T14:02:00Z",
+            "description": "the ehr_id index holds an ehr_id that is no UUID at nodes [node-a, node-c]",
+            "creating_system_id": null,
+            "ehr_id": null,
+            "detection": null,
+            "endpoints": [],
+            "nodes": ["node-a", "node-c"]
+        },
+        {
+            "sequence": 2,
+            "kind": "RegisteredCreatingSystemConflict",
+            "at": "2026-12-17T08:02:00Z",
+            "description": "a learned route names another node than the registry maps",
+            "creating_system_id": "cdr-legacy.example.org",
+            "ehr_id": null,
+            "detection": null,
+            "endpoints": ["node-b-pub"],
+            "nodes": ["node-c"]
+        },
         {
             "sequence": 3,
             "kind": "EhrIdCollision",
@@ -10,9 +38,18 @@
             "ehr_id": "7d44b88c-4199-4bad-97dc-d78268e01398",
             "detection": "index",
             "endpoints": ["node-a-pub", "node-b-pub"],
-            "nodes": ["node-a", "node-b"]
+            "nodes": []
         }
     ],
-    "cleared": [],
+    "cleared": [
+        {
+            "at": "2026-12-16T15:20:00Z",
+            "ehr_id": null,
+            "claimants": ["node-a", "node-c"],
+            "incidents": [1],
+            "operator": { "kind": "operator", "issuer": "https://auth.example.org/", "subject": "operator-sam" },
+            "reason": "node-c merged a duplicate record"
+        }
+    ],
     "replica": "replica-1"
 }

@@ -593,14 +593,17 @@ Content-Type: application/json
     "claimants": ["node-a", "node-b"],
     "indexed": true,
     "sessions": 1,
+    "incidents": [3, 5],
     "scope": "replica"
   }
   ```
 
   `held` is `collision` (two members or more), `owner` (one) or `nothing`;
   `claimants` are member node ids; `indexed` says whether the index held an
-  entry; `sessions` counts the callers whose binding was dropped. `ehr_id`
-  is `null` for an `ehr_id` that is no bare UUID.
+  entry; `sessions` counts the callers whose binding was dropped;
+  `incidents` lists, by `sequence`, the incidents this process keeps about
+  the `ehr_id`, which the clear resolves. `ehr_id` is `null` for an
+  `ehr_id` that is no bare UUID.
 - It is refused `400` for a path value that is no `HIER_OBJECT_ID`
   (`ehr-id-invalid`) or a body that gives no reason (`body-invalid`), `401`
   and `403` as every
@@ -613,8 +616,8 @@ Content-Type: application/json
   action is ([Who the admin listener serves](metrics.md#who-the-admin-listener-serves)),
   logged at `INFO` under `ferrofed::integrity`, and a cleared collision is
   listed under `cleared` in `GET {base}/operator/incidents` with that
-  operator and your reason beside the incidents, which stay as they were
-  reported. The reason reaches no log line.
+  operator, your reason and the `incidents` it resolved beside the
+  incidents, which stay as they were reported. The reason reaches no log line.
 - `POST /admin/incidents/{sequence}/clear` takes the same body and clears
   the `ehr_id` the kept incident numbered `sequence` is about, the number
   `GET {base}/operator/incidents` gives each incident. It answers as the

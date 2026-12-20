@@ -9,6 +9,7 @@
 //! governs the shape: our own design.
 
 pub mod credentials;
+pub mod integrity;
 pub mod members;
 pub mod operator;
 pub mod overview;

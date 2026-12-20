@@ -61,7 +61,7 @@ async fn an_open_incident_is_shown_without_its_ehr_id_or_description() {
     let page = console.app.get("/").cookie(SESSION_COOKIE, &session).await;
     page.assert_ok();
     page.assert_inertia()
-        .has_count("overview.incidents.value.open", 1)
+        .has_count("overview.incidents.value.open", 2)
         .equals("overview.incidents.value.open.0.kind", "EhrIdCollision");
     page.assert_dont_see(FIXTURE_EHR_ID);
     page.assert_dont_see("an ehr_id answered by two nodes");

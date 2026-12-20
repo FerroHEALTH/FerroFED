@@ -37,10 +37,10 @@ what it draws.
   the queries of the last 24 hours, the median answer time with its 95th
   percentile, and the share of complete answers. Below them, Needs
   attention lists the unreachable and degraded nodes, the open integrity
-  incidents by kind, time and members, and any read that failed. Then
-  come the queries per hour, a Federation card with the organisations,
-  the nodes by state, each service the gateway depends on and the stored
-  queries, and the five newest queries. Each part reads the gateway on its
+  incidents by kind, time and members, each opening the Integrity page, and
+  any read that failed. Then come the queries per hour, a Federation card
+  with the organisations, the nodes and the services by state and the
+  stored queries, and the five newest queries. Each part reads the gateway on its
   own, so a read the gateway refuses is drawn as its failure and never as
   an empty list. The network by organisation lives on the Organisations
   page, and the running gateway's version, replica and profile are in
@@ -87,6 +87,18 @@ what it draws.
   fault in words and the replica that observed it. The gateway sends no
   probe of its own to a service: the state is what its last request to it
   showed, read from `GET {base}/operator/dependencies`.
+- **Integrity.** The Integrity page lists the open integrity incidents,
+  newest first, each with its number, its kind in words, what it means, the
+  nodes and endpoints it names and when it happened, and the resolved ones
+  with who cleared them and why, beside each kind's count since the
+  replica started. A collision about an `ehr_id` has Clear, which asks for a
+  reason and sends `POST /admin/incidents/{sequence}/clear` to the admin
+  listener, so the clear names the incident by its number and no `ehr_id`
+  passes through the browser; a toast says what the replica forgot. A
+  routing conflict opens its node instead. Each replica keeps its own
+  incidents and the console reaches one admin listener, so a clear acts on
+  that replica only ([Clearing a held
+  collision](registry.md#clearing-a-held-collision)).
 - **Preferences and Help.** Preferences keeps the operator's language,
   density, date format, time zone and whether single keys act as shortcuts,
   in a cookie of the browser. Help links this book and names the version of
@@ -95,8 +107,8 @@ what it draws.
 - **Not found.** A path the console does not serve answers `404` with its
   page.
 
-The other operator pages (integrity, consent, the audit trail, settings,
-trust and the topology) are planned on the tracker under #2436.
+The other operator pages (consent, the audit trail, settings, trust and
+the topology) are planned on the tracker under #2436.
 
 ## The screens
 

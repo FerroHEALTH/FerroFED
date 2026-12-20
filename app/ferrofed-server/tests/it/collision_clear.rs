@@ -219,6 +219,11 @@ async fn a_cleared_collision_that_still_stands_is_probed_and_refused_409_again()
         refusal(answers.first().ok_or("an answer")?, &logs)?,
         "the held collision answers at step 3 (N42): {logs}"
     );
+    let about = ferrofed_registry::incident::about(&EHR_A.parse()?);
+    assert!(
+        !about.is_empty(),
+        "the held collision was kept as an incident"
+    );
     let answer = cleared(&admin_over(&state), EHR_A).await?;
     assert_eq!(
         ClearedEhrId {
@@ -227,6 +232,7 @@ async fn a_cleared_collision_that_still_stands_is_probed_and_refused_409_again()
             claimants: vec!["node-a".to_owned(), "node-b".to_owned()],
             indexed: true,
             sessions: 0,
+            incidents: about,
             scope: ClearScope::Replica,
         },
         answer
@@ -586,6 +592,21 @@ async fn an_incident_is_cleared_by_its_sequence_also_about_an_ehr_id_that_is_no_
         (cleared.held, cleared.ehr_id),
         "the clear by sequence forgets the collision it is about"
     );
+    assert!(
+        cleared.incidents.contains(&sequence),
+        "the clear names the incident it was made through: {:?}",
+        cleared.incidents
+    );
+    assert!(
+        !cleared.incidents.contains(&sequence_about(EHR_A)?),
+        "an incident about another ehr_id is not resolved"
+    );
+    let recorded = IncidentReport::current()
+        .cleared
+        .into_iter()
+        .find(|clear| clear.incidents.contains(&sequence))
+        .ok_or("the report lists the clear with the incident it resolved")?;
+    assert_eq!(None, recorded.ehr_id, "the report names no non-UUID ehr_id");
     assert!(
         !matches!(
             federation.index().lookup(&OID_EHR.parse()?),

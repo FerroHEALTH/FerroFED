@@ -33,6 +33,7 @@ const answers = new Map<string, string>([
     ['GET /definition/query/org.example::vital_signs/1.2.0', 'copies.json'],
     ['POST /admin/stored-queries/org.example::vital_signs/1.2.0/distribute', 'copies.json'],
     ['POST /admin/nodes/node-c/probe', 'probe.json'],
+    ['POST /admin/incidents/3/clear', 'cleared.json'],
     ['GET /admin/config/resources', 'resources.json'],
     ['PUT /admin/config/members/node-e', 'revision.json'],
     ['PUT /admin/config/members/node-b', 'revision.json'],

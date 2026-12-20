@@ -7,16 +7,15 @@
 //! queries and the query figures are read apart, so one that fails is drawn
 //! as its failure beside the others.
 //!
-//! An incident is shown by its kind, its time and the members it names,
-//! never by its `ehr_id` or its description, which can carry one.
+//! An incident is drawn as [`crate::views::integrity`] draws it, never by its
+//! `ehr_id` or its description, which can carry one.
 
-use ferrofed_operator_api::operator::{
-    DeploymentMode, DeploymentReport, IncidentReport, RecordedClear, RecordedIncident,
-};
+use ferrofed_operator_api::operator::{DeploymentMode, DeploymentReport, IncidentReport};
 use serde::Serialize;
 
 use crate::federation::Federation;
 use crate::gateway::{Failure, GatewayError};
+use crate::views::integrity::{self, Incident};
 use crate::views::queries::Figures;
 
 /// One part of a page, read on its own.
@@ -72,18 +71,6 @@ impl<T> Part<T> {
     }
 }
 
-/// One open integrity incident.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Incident {
-    /// Its kind, such as `EhrIdCollision`, which the page names in words.
-    pub kind: String,
-    /// When it was emitted, RFC 3339.
-    pub at: String,
-    /// The members it names, nodes first.
-    pub members: Vec<String>,
-}
-
 /// The open incidents of one report, newest first.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -93,48 +80,13 @@ pub struct Incidents {
 }
 
 impl Incidents {
-    /// The open incidents of `report`: an incident reads as resolved once the
-    /// operator cleared the `ehr_id` it is about after it was emitted.
+    /// The open incidents of `report`, newest first.
     #[must_use]
     pub fn of(report: &IncidentReport) -> Self {
-        let open = report
-            .recent
-            .iter()
-            .rev()
-            .filter(|recorded| !cleared(recorded, &report.cleared))
-            .map(|recorded| Incident {
-                kind: recorded.kind.clone(),
-                at: recorded.at.clone(),
-                members: recorded
-                    .nodes
-                    .iter()
-                    .chain(&recorded.endpoints)
-                    .cloned()
-                    .collect(),
-            })
-            .collect();
-        Self { open }
+        Self {
+            open: integrity::open(report),
+        }
     }
-}
-
-/// Whether one of `clears` cleared the `ehr_id` `incident` is about at or
-/// after the time it was emitted.
-fn cleared(incident: &RecordedIncident, clears: &[RecordedClear]) -> bool {
-    let Some(ehr_id) = incident.ehr_id.as_deref() else {
-        return false;
-    };
-    // NOTE: no specification governs this: our own design; a time that does not parse
-    // proves no clear came after, so the incident stays open.
-    let Ok(emitted) = incident.at.parse::<jiff::Timestamp>() else {
-        return false;
-    };
-    clears.iter().any(|clear| {
-        clear.ehr_id.as_deref() == Some(ehr_id)
-            && clear
-                .at
-                .parse::<jiff::Timestamp>()
-                .is_ok_and(|at| at >= emitted)
-    })
 }
 
 /// How the gateway is deployed.
@@ -181,14 +133,14 @@ mod tests {
     use ferrofed_operator_api::operator::{IncidentReport, RecordedClear, RecordedIncident};
     use ferrofed_operator_api::revision::Author;
 
-    fn incident(at: &str, ehr_id: Option<&str>) -> RecordedIncident {
+    fn incident(sequence: u64, at: &str) -> RecordedIncident {
         RecordedIncident {
-            sequence: 1,
+            sequence,
             kind: String::from("EhrIdCollision"),
             at: at.to_owned(),
             description: String::from("an invented collision"),
             creating_system_id: None,
-            ehr_id: ehr_id.map(str::to_owned),
+            ehr_id: None,
             detection: None,
             endpoints: vec![String::from("endpoint-b")],
             nodes: vec![String::from("node-a")],
@@ -196,17 +148,17 @@ mod tests {
     }
 
     #[test]
-    fn an_incident_cleared_after_it_was_emitted_is_not_open() {
-        let id = "7f3c0000-0000-4000-8000-000000000001";
+    fn an_incident_a_clear_resolved_is_not_open() {
         let report = IncidentReport {
             recent: vec![
-                incident("2026-12-18T08:00:00Z", Some(id)),
-                incident("2026-12-18T10:00:00Z", Some(id)),
+                incident(1, "2026-12-18T08:00:00Z"),
+                incident(2, "2026-12-18T10:00:00Z"),
             ],
             cleared: vec![RecordedClear {
                 at: String::from("2026-12-18T09:00:00Z"),
-                ehr_id: Some(id.to_owned()),
+                ehr_id: None,
                 claimants: Vec::new(),
+                incidents: vec![1],
                 operator: Author::DevelopmentLoopback,
                 reason: String::from("an invented reason"),
             }],
@@ -214,7 +166,8 @@ mod tests {
         };
         let open = Incidents::of(&report).open;
         assert_eq!(1, open.len(), "the incident after the clear stays open");
-        assert_eq!("2026-12-18T10:00:00Z", open[0].at);
-        assert_eq!(vec!["node-a", "endpoint-b"], open[0].members);
+        assert_eq!(2, open[0].sequence);
+        assert_eq!(vec!["node-a"], open[0].nodes);
+        assert_eq!(vec!["endpoint-b"], open[0].endpoints);
     }
 }

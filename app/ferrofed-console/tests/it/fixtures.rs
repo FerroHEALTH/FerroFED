@@ -8,7 +8,7 @@ use ferrofed_operator_api::console::Resources;
 use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::nodes::{NodeReport, ProbeReport};
 use ferrofed_operator_api::operator::{
-    CreatingSystemEntry, DeploymentReport, IncidentReport, Page, StoredVersion,
+    ClearedEhrId, CreatingSystemEntry, DeploymentReport, IncidentReport, Page, StoredVersion,
 };
 use ferrofed_operator_api::query::{QueryDetail, QueryLog};
 use ferrofed_operator_api::revision::Revision;
@@ -44,6 +44,8 @@ fn every_gateway_fixture_reads_as_its_document() {
         .expect("the dependency report reads");
     serde_json::from_str::<IncidentReport>(&fixture("incidents.json").expect("a fixture"))
         .expect("the incident report reads");
+    serde_json::from_str::<ClearedEhrId>(&fixture("cleared.json").expect("a fixture"))
+        .expect("the clear reads");
     serde_json::from_str::<DeploymentReport>(&fixture("deployment.json").expect("a fixture"))
         .expect("the deployment report reads");
     serde_json::from_str::<Page<StoredVersion<StoredQuery>>>(

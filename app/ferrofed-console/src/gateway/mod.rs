@@ -12,7 +12,8 @@
 //! `{base}/operator/` into the reports of `ferrofed_operator_api`;
 //! [`Gateway::page`] reads one of its listings a page at a time, and
 //! [`Gateway::queries`] and [`Gateway::query`] its query record.
-//! [`Gateway::probe`] asks the admin listener to probe one node.
+//! [`Gateway::probe`] asks the admin listener to probe one node, and
+//! [`Gateway::clear_incident`] to clear an integrity incident.
 //! [`Gateway::run`] runs a query through the ITS-REST face as the operator,
 //! the one call that is no read of the operator surface. A refusal
 //! or a failure is a typed [`GatewayError`] carrying the gateway's status,
@@ -41,6 +42,7 @@ use url::Url;
 use crate::config::GatewaySettings;
 
 pub mod config;
+pub mod incidents;
 pub mod nodes;
 pub mod stored;
 

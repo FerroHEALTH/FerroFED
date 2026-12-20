@@ -197,6 +197,34 @@ test('a node the console owns can stop being asked', async ({ page }) => {
     await capture(page, 'node-ask', { fullPage: false });
 });
 
+test('the integrity page lists the open and the resolved incidents', async ({ page }) => {
+    await page.goto('/integrity');
+    await expect(page.getByRole('heading', { level: 1, name: 'Integrity' })).toBeVisible();
+    await expect(page.getByText('Two nodes claim one EHR id').first()).toBeVisible();
+    await expect(page.getByText('Cleared by operator-sam')).toBeVisible();
+    await expect(page.getByText(FIXTURE_EHR_ID)).toHaveCount(0);
+    await capture(page, 'integrity');
+});
+
+test('clearing an incident asks for a reason and says what the replica forgot', async ({ page }) => {
+    await page.goto('/integrity?clear=3');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.locator('#clear-incident-reason').fill('node-b reissued its copy');
+    await capture(page, 'integrity-clear', { fullPage: false });
+    await page.getByRole('button', { name: 'Clear incident' }).click();
+    await expect(page.getByText('Incident 3 is cleared', { exact: false })).toBeVisible();
+    await expect(page.getByText(FIXTURE_EHR_ID)).toHaveCount(0);
+});
+
+test('the overview links an open incident to the integrity page', async ({ page }) => {
+    await page.goto('/');
+    await page
+        .getByRole('link', { name: /Two nodes claim one EHR id/ })
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/integrity$/);
+});
+
 test('the services list each service the gateway asks with its state', async ({ page }) => {
     await page.goto('/services');
     await expect(page.getByRole('heading', { level: 1, name: 'Services' })).toBeVisible();
