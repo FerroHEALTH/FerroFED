@@ -34,6 +34,20 @@ pub enum AuditKind {
     Operator,
 }
 
+impl AuditKind {
+    /// Every kind, in the order a filter lists them.
+    pub const ALL: [Self; 2] = [Self::Access, Self::Operator];
+
+    /// The kind as the wire spells it, the value the `kind` filter takes.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Access => "access",
+            Self::Operator => "operator",
+        }
+    }
+}
+
 /// How the recorded event ended, as FHIR R4 `audit-event-outcome` codes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -74,6 +88,19 @@ pub enum OutcomeFilter {
 }
 
 impl OutcomeFilter {
+    /// Every filter, in the order a facet lists them.
+    pub const ALL: [Self; 2] = [Self::Success, Self::Failure];
+
+    /// The filter as the wire spells it, the value the `outcome` filter
+    /// takes.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Success => "success",
+            Self::Failure => "failure",
+        }
+    }
+
     /// Whether `outcome` passes the filter.
     #[must_use]
     pub fn admits(self, outcome: AuditOutcome) -> bool {
@@ -374,6 +401,21 @@ mod tests {
             destination: AuditDestination::Log,
         })?;
         assert_eq!(written, r#"{"state":"not-kept","destination":"log"}"#);
+        Ok(())
+    }
+
+    #[test]
+    #[expect(
+        clippy::panic_in_result_fn,
+        reason = "a test asserts, and returns its setup errors"
+    )]
+    fn each_filter_value_is_spelled_as_the_wire_spells_it() -> Result<(), serde_json::Error> {
+        for kind in AuditKind::ALL {
+            assert_eq!(serde_json::to_value(kind)?, kind.as_str());
+        }
+        for filter in OutcomeFilter::ALL {
+            assert_eq!(serde_json::to_value(filter)?, filter.as_str());
+        }
         Ok(())
     }
 

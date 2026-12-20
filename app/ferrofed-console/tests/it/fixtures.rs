@@ -4,6 +4,7 @@
 //! The invented gateway fixtures read as the documents the gateway answers,
 //! so the browser suite's stub gateway serves only conformant answers.
 
+use ferrofed_operator_api::audit::{AuditEntry, AuditTrail};
 use ferrofed_operator_api::consent::ConsentDecisions;
 use ferrofed_operator_api::console::Resources;
 use ferrofed_operator_api::health::DependencyReport;
@@ -80,6 +81,10 @@ fn every_gateway_fixture_reads_as_its_document() {
         .expect("the query record reads");
     serde_json::from_str::<ConsentDecisions>(&fixture("consent.json").expect("a fixture"))
         .expect("the consent record reads");
+    serde_json::from_str::<AuditTrail>(&fixture("audit.json").expect("a fixture"))
+        .expect("the audit trail reads");
+    serde_json::from_str::<AuditEntry>(&fixture("audit-record.json").expect("a fixture"))
+        .expect("the audit record reads");
     serde_json::from_str::<RunningConfig>(&fixture("running.json").expect("a fixture"))
         .expect("the running configuration reads");
     let answer: ResultSet = serde_json::from_str(&fixture("result-set.json").expect("a fixture"))
