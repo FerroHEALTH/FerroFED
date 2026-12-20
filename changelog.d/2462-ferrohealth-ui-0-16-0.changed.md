@@ -1,1 +1,0 @@
-- The operator console is built on `@ferrohealth/ui` 0.16.0, and a stored query's version list shows each version's save time on one line (#2462).

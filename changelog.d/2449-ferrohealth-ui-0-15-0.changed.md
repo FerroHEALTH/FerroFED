@@ -1,1 +1,0 @@
-- The operator console is built on `@ferrohealth/ui` 0.15.0 (#2449).

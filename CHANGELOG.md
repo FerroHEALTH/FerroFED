@@ -25,6 +25,258 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.27] - 2026-12-20
+
+Security fixes until 2031-12-20, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Upgrade notes
+
+- A gateway configuration that 0.0.26 accepts starts 0.0.27 unchanged.
+- The operator console needs `APP_KEY`, the key Laravel for Rust encrypts
+  its session with, and no longer reads its `[server]` and `[admin]`
+  sections; remove them.
+- `GET {base}/operator/stored-queries` names who holds each version as
+  `owner`, which replaces `read_only` (#2459).
+- `DocumentReference` searches refuse `bodysite`; send `anatomical-region`
+  (#2405).
+
+### Added
+
+- The prescription search takes the MyHealth@EU NCPeH API 10.0.0-ci parameters beside the patient: `authoredon`, `status`, `identifier` and `medication`, which the gateway evaluates on every prescription it lists before it pages the answer, and, with `[store]`, `patient`, the id the patient lookup answered. The `CapabilityStatement` declares each, and `conformance/myhealth-eu-search.tsv` now records the `MedicationRequest` parameters beside the `DocumentReference` ones (#2407).
+- `GET {fhir-base}/Immunization` answers the immunisations of the vaccination histories the gateway writes for the patient, after the MyHealth@EU NCPeH API 10.0.0-ci: by `patient.identifier` or, with `[store]`, `patient`, with `status`, `date`, `vaccine-code`, `target-disease` and `_id` evaluated by the gateway on every immunisation, and `GET {fhir-base}/Immunization/{id}` reads one a search named while the store holds its id. A history that cannot be written is named in an `outcome` entry; without `[fhir.vaccination]` no immunisation is served (#2408).
+- `GET {fhir-base}/Bundle` answers the patient's FHIR documents, after the MyHealth@EU NCPeH API 10.0.0-ci: the documents the document list names for the patient named by `patient.identifier` or, with `[store]`, `patient`, each read at the URL its entry names, with `identifier` selecting by `Bundle.identifier`. `metadata` declares the search whether or not a member receives documents (#2409).
+- `[server] compression_level`, the level gzip and Brotli compress a
+  response at, 1 (fastest) to 9 (smallest), 3 by default
+  (`ferrohealth-server` 0.17.0). Responses were compressed at gzip 6 and
+  Brotli 4 before; a level outside 1 to 9 refuses the start, and a reload
+  that changes it names it as needing a restart.
+- The gateway keeps a record of the federated queries each replica answered
+  in the last 24 hours, at most 10,000, and the operator surface lists it:
+  `GET {base}/operator/queries` answers a page of records, newest first, with
+  `result` and `search` filters and the day's figures (counts by result and
+  by hour, median and 95th percentile answer time), and
+  `GET {base}/operator/queries/{query_id}` answers one record. A record names
+  the stored query and version, the caller's client and purposes of use, the
+  status, the duration against the budget, and each member's §11.1 status,
+  answer time and row count; it keeps no patient identifier, no parameter
+  value and no row, and keeps an ad hoc query's node AQL only when it bound
+  no parameter (#2439).
+- The gateway keeps a record of the consent pre-filter's decisions each
+  replica made in the last 24 hours, at most 10,000, and the operator
+  surface lists it: `GET {base}/operator/consent` answers a page of records,
+  newest first, with `outcome`, `search` and `client` filters and the day's
+  figures (decisions, each outcome, members excluded). A decision that
+  denied every candidate is `refused`, one that denied some is `excluded`,
+  and one whose denials an emergency purpose set aside is `emergency`. A
+  record names the query id the query record shares, the caller's client and
+  purposes of use, and the members by node id; it keeps no patient
+  identifier (#2440).
+- `GET {base}/operator/nodes` answers each member node's state, the median and 95th percentile of its recent answer times, when it last answered and an hourly series over the last 24 hours, per node and per endpoint, and `POST /admin/nodes/{node_id}/probe` on the admin listener asks each active endpoint of a node for its `OPTIONS`, records what it showed and answers the outcome, admitted for the operator scope and recorded with the operator (#2441).
+- The operator surface reads the audit trail back from the Audit Record
+  Repository: `GET {base}/operator/audit` answers a page of the gateway's
+  records in a range, newest first, filtered by kind, outcome and purpose
+  of use, and `GET {base}/operator/audit/{record_id}` one record. The
+  gateway keeps no copy; a record leaves through an allow-list that never
+  carries the patient, an `ehr_id`, the query or the identity of the
+  person who asked. A gateway whose records go to the log or nowhere
+  answers `not-kept`, and a repository that cannot be read answers
+  `424 audit-trail-unavailable` (#2442).
+- Every write action an operator runs on the admin listener is recorded in
+  the Audit Record Repository as an ATNA Security Alert, naming the
+  operator, the route and, for a configuration revision, its event and id;
+  an action whose record has no room in the spool is refused
+  `503 access-unrecorded` before it runs (#2442).
+- `GET {base}/operator/trust` answers the gateway's trust material to an operator: the issuers on the trust list and how each is verified, each key the JWK Set publishes with its thumbprint, and every certificate the listeners serve or trust and each member endpoint's client identity, with its subject, issuer, validity, key algorithm and SHA-256 fingerprint. It names public material only, never a private key, a secret or a file path (#2443).
+- The console's Services page lists each service the gateway asks besides
+  its nodes, with what it does, its state as the replica last observed it
+  and the fault the gateway names beside one that is not up, and a
+  service's page shows its state, its fault in words and the replica that
+  observed it, read from `GET {base}/operator/dependencies`. A refused or
+  unreadable report is drawn as the failure it is (#2445).
+- The console's Integrity page lists the open integrity incidents with the
+  members each names and the resolved ones with who cleared them and why,
+  beside each kind's count since the replica started. Clear asks for a
+  reason and clears a collision by its incident number on the replica the
+  console reaches, so no `ehr_id` passes through the browser. The
+  Overview's incidents open the Integrity page, and its Federation card
+  counts the services by state (#2446).
+- The operator console has a Consent page: the consent pre-filter's
+  decisions of the last day that refused a query whole, excluded nodes or
+  were set aside for an emergency, newest first, with the day's figures and
+  filters by decision, query id and caller, each decision linking to its
+  query, and beside them what callers learn (`federation.consent.disclose`,
+  `federation.consent.emergency` and the emergency purposes) from the
+  running configuration with where each value comes from (#2447).
+- The operator console has an Audit trail page: every access and operator
+  action the gateway reads back from its Audit Record Repository, newest
+  first, by a range of days in the operator's time zone and filters by
+  kind, outcome and purpose of use, each record opening in a sheet from the
+  address with a link to its query and Copy as JSON. A range of more than
+  10,000 records asks for a shorter one, and a gateway that keeps no trail
+  says where its records go. Export downloads the records the range and the
+  filters admit, at most 10,000, as one JSON document carrying only what
+  the gateway's allow-list lets out (#2448).
+- The operator console has its Queries pages. The query console runs an AQL
+  query or a stored query as the signed-in operator through the gateway's
+  ITS-REST face, with its parameters, the endpoints to ask, the dedup mode
+  and best-effort completion, the query in the request body, and shows
+  whether the answer is complete, each node's status, rows and time, the
+  rows and the raw result set. The query log lists the gateway's query
+  record with result and text filters, and a query's page shows each node's
+  part, the time against the budget and the node AQL the gateway kept. The
+  dashboard shows the queries of the last day, the median and 95th
+  percentile answer time, the share of complete answers, the queries per
+  hour, the newest queries and "Run a query" (#2449).
+- The operator console has Stored queries: the registry by qualified name with each stored query's newest version, its owner and its runs of the day; a stored query's page with the AQL of each version and, where the gateway sends stored queries to its members, each member's copy read live and "Send again"; and the form for a new version. The console's new `[gateway] admin_url` names the admin listener that runs "Send again" (#2450).
+- The operator console has a Settings page, linked from the sidebar's foot:
+  every deployment-wide setting of the gateway's running configuration by
+  section, each with the value it runs, where that value comes from and
+  whether a change waits for the next start. Under `config.ui = "managed"`
+  an operator changes the editable ones and saves them with a reason as a
+  revision on the newest one; a list, a table or a secret is read-only
+  there, and a secret shows only whether it is set and the file it is read
+  from. The Consent page's settings card links to the page's consent
+  section (#2451).
+- The operator console has a Revisions page and a Resources and owners
+  page, under Configuration in the sidebar. The Revisions page draws where
+  the running revision stands, with Confirm and Roll back while it waits
+  for its confirmation and Apply or Approve for the newest revision, the
+  history of every revision, and the keys the opened revision changes
+  against its base, with its download as TOML. Roll back restores the
+  revision before the running one; Import saves a TOML file as a revision
+  that is not applied. The Resources page lists every member, onward
+  credential, binding section and stored-query version with its owner. A
+  change saved on another page now points to the Revisions page to apply
+  it (#2451).
+- The console has a Certificates and trust page, read from `GET {base}/operator/trust`: every certificate with its end date and state, an alert for one that ends within 30 days or has ended, the trusted issuers, and the published keys with their thumbprints and rotation state, with Download JWK Set. Its Self-description page draws the `OPTIONS {base}/` answer by section, with Copy JSON and Download JSON (#2452).
+- The operator console has its Federation pages. The organisations list
+  shows each organisation by name with its nodes, its state and its
+  slowest node's median answer time, and an empty federation shows the
+  steps to a first member. An organisation's page shows its answer times
+  over the last 24 hours, its facts, and its nodes and endpoints. All nodes
+  lists every node worst first with its organisation, system id, CDR and
+  answer times. A node's page says since when a node has not answered,
+  shows each endpoint's state and last answer, and Probe now runs the
+  gateway's probe and says in a toast what the node showed (#2465).
+- The console adds an organisation with its first node and endpoint in
+  steps, adds a node to an organisation, edits an organisation's name and
+  membership, and removes an organisation, each saved as a revision on the
+  admin listener. The organisations list and the organisation and node
+  pages name who owns each member and whether the gateway asks it, and a
+  node the console owns has an Ask this node switch. The organisations list
+  shows each organisation's median answer time from the gateway, the node
+  page links its affected queries to the query log filtered by the node,
+  and the node page's answer chart marks the hours with no answer
+  (#2466).
+- `GET {base}/operator/nodes` answers each organisation of the registry with
+  the median and 95th percentile of its recent answer times, taken over the
+  samples of every endpoint of its nodes, and `GET {base}/operator/queries`
+  takes a `node` filter that lists only the queries whose answers name that
+  member node (#2468).
+- The console sets how the gateway signs in to each endpoint. An
+  organisation's Endpoints tab and a node's endpoints show each
+  endpoint's base URL and its credentials (OAuth 2.0, mutual TLS, Basic,
+  another scheme or none), and the Credentials sheet edits them: the
+  method, the authorization server, the client id, the scope, binding
+  tokens to the client certificate, and each secret as Keep, Set a value,
+  Read from a file or Clear. A secret is written, never read back: the
+  page names which secrets are set and nothing else. Saving writes a
+  revision through `PUT /admin/config/credentials/{endpoint_id}`, keeping
+  every key the sheet does not draw as it was; choosing None removes the
+  section through `POST .../remove`. Credentials the configuration file
+  provides are shown read-only. The organisation's new Routing tab lists
+  each `creating_system_id` that routes to its nodes, with the endpoint it
+  goes through and how the route was made (#2469).
+- `GET /admin/config/resources` names the binding sections whose change
+  takes a second operator's approval as `approval`, and the Consent page
+  says so when `config.approval` covers the consent section (#2482).
+- `GET {base}/operator/trust` names where each key of the signing key ring stands in its rotation: `current`, the key that signs; `previous`, published through the overlap window; or `next`, published ahead of a rotation (#2487).
+
+### Changed
+
+- The quickstart's audit sink and the production guide's reverse proxy move to
+  nginx 1.30.9 on Alpine, by digest.
+- FerroFED builds with Rust 1.100.1 and declares Rust 1.99 as its minimum
+  supported version; it was 1.98.
+- The document list follows the MyHealth@EU NCPeH API 10.0.0-ci build, which the vendored package, its three rendered pages and its dependency closure (IHE MHD 4.2.3 and IHE MADO 1.0.0, committed, with `ihe.formatcode.fhir` 1.5.0 in the cache) now pin. `DocumentReference` searches take `anatomical-region` and read `modality` and `anatomical-region` from the IHE MADO body site and modality extensions, which `DocumentReference-minimal-myhealtheu` now names; the `CapabilityStatement` points `modality` and `anatomical-region` at the MADO `SearchParameter`s and `creation` at MHD 4.2.3. Every entry the gateway writes names its `content.attachment.creation`, which the profile now requires: the instant the list was written for a summary written on request or a report written on read, and the document's `Bundle.timestamp` for a member's own summary, whose document is left out as unusable when it carries none (FHIR R4 `bdl-10`). A member's own `DocumentReference` is held to the 10.0.0-ci profile, which requires the attachment's `contentType` and `creation` and no longer `date` or `description`. `date` stays a search parameter, as IHE MHD ITI-67 defines it. `conformance/myhealth-eu-search.tsv` and its badge are re-scored against the new parameter set (#2405).
+- FerroFED moves to `ferrohealth-smart` 0.44.0, `ferrohealth-session` 0.42.0, `ferrohealth-server` 0.17.0, `ferrohealth-telemetry` 0.6.5 and `ferrohealth-usage-report` 0.10.0, with `ferrobridge-term` 0.36, `ferrobridge-validator` 0.37, `eehrxf` 0.67, `ihe-iti` 0.43 and `nl-generic-functions` 0.43, so its build holds one copy of `ferrohealth-server` and of `ferrohealth-smart`.
+- FerroFED builds on the `openehr-*` crates 0.19.0, where it took 0.11.0,
+  with the interoperability component on `eehrxf` 0.68.0, `fhirconnect`
+  0.26.0 and `openehr-mapping-core` 0.14.0, which require that line.
+  `openehr-federation` moves to 0.0.76 on it, and the banner and the
+  version page name 0.19.0. Nothing the gateway serves or writes changes.
+- FerroFED moves to `fhir-types` 0.10.0 with `eehrxf` 0.69.0, `fhirconnect`
+  0.27.0, `ferrobridge-term` 0.37.0 and `ferrobridge-validator` 0.38.0,
+  `ihe-atna` and `ehds-logging` 0.49.0, `ihe-iti` and
+  `nl-generic-functions` 0.44.0 and `ferrohealth-secret` 0.2.3, so one copy
+  of the FHIR model serves the interoperability component, the audit lane
+  and the identity profiles. Nothing the gateway serves or writes changes.
+- FerroFED moves to `ferrohealth-smart` 0.45.0 and `ferrohealth-session`
+  0.43.0, with `eehrxf` 0.71.0, `fhirconnect` 0.28.0,
+  `openehr-mapping-core` 0.15.0, `ferrobridge-term` 0.38.0,
+  `ferrobridge-validator` 0.39.0, `ihe-iti` 0.45.0, `nl-generic-functions`
+  0.45.0 and `ferrohealth-ui` 0.6.12, so its build holds one copy of
+  `ferrohealth-smart`. The console's `[oidc]` section takes the session
+  crate's new keys: `private_key` or `private_key_file` with `kid`
+  authenticate the console at the token endpoint by `private_key_jwt`, and
+  `[oidc.launch]` takes SMART App Launch 2.2.0 EHR and standalone launches.
+  A sign-in whose code the provider refuses with `invalid_grant` answers
+  401 with a fresh sign-in offered, where it answered 502.
+- The document list follows the MyHealth@EU NCPeH API 10.0.0-ci build of the `main` branch of 2026-12-17, now pinned at its GitLab job artifact, since `build-fhir.ehdsi.eu` serves whichever of `main` and `releases/W9` built last, with its three rendered pages and IHE MHD 4.2.5 (committed beside 4.2.3) and `ihe.formatcode.fhir` 1.6.0 (in the cache) in its dependency closure. Every list entry populates each element `DocumentReference-minimal-myhealtheu` now obliges a Responding NCP to populate: a member's own summary names its `Bundle.meta.profile` as its `content.format`, the vaccination history names its `Bundle` profile, and every patient summary entry carries a `description`. `DocumentReference` searches take `format` (FHIR R4 `DocumentReference-format`), which `metadata` declares and a member serving its own documents is asked with, and refuse the new `doc-status` with a `400` naming the reason: IHE MHD Minimal holds `docStatus` to 0..0, so no entry carries it. `conformance/myhealth-eu-search.tsv` records `doc-status` as refused (#2427).
+- FerroFED moves to `eehrxf` 0.73.0 and `fhirconnect` 0.29.0, with
+  `ihe-atna` and `ehds-logging` 0.50.0, `ihe-iti` and `nl-generic-functions`
+  0.45.1 and `ferrohealth-ui` 0.6.14. The patient summary writes the past
+  problems of a member's template as a section coded LOINC 11348-0, and a
+  mapping whose start archetype the template carries at several nodes now
+  maps every occurrence.
+- The operator console is rebuilt on Laravel for Rust 0.4.0, Inertia and
+  React with FerroUI's `@ferrohealth/ui` 0.14.0: sign-in, the frame with its
+  switcher, Help and the operator's menu, the dashboard of the nodes,
+  services and open incidents, Preferences, Help and the not-found page.
+  Each dashboard part reads the gateway on its own and draws a refusal as
+  its failure, and no page shows an `ehr_id`. The image carries the pages'
+  bundle beside the binary and needs `APP_KEY`; the console's `[server]`
+  and `[admin]` sections are gone. The other operator pages are planned
+  (#2436).
+- The operator console is built on `@ferrohealth/ui` 0.15.0 (#2449).
+- `GET {base}/operator/stored-queries` and `/{qualified_query_name}` name who holds each version as `owner` (`store`, `file` or `gateway`) in place of the `read_only` flag, and the query summary of `GET {base}/operator/queries` counts the runs of each stored query as `stored` (#2459).
+- The operator console is built on `@ferrohealth/ui` 0.16.0, and a stored query's version list shows each version's save time on one line (#2462).
+- The console's first page is the Overview, in the shape every
+  FerroHEALTH console shares: four figures, Needs attention (which now
+  also lists a read that failed), the queries per hour, a Federation card
+  with the nodes by state, the services and the stored queries, and the
+  recent queries. The open incidents card and the network table are gone
+  from it: the incidents are in Needs attention and the network is on the
+  Organisations page. The running gateway's replica and profile are in
+  Help, under About. The console pins `@ferrohealth/ui` 0.18.0, and a
+  node's answer-time chart runs to 2,000 ms with a line at 1,000 ms
+  (#2471).
+- The operator's clear of a held `ehr_id` collision,
+  `POST /admin/ehr-ids/{ehr_id}/clear`, takes a body
+  `{"reason": "<text>"}` with a reason of 1 to 1000 characters, and refuses
+  one without it `400` (`body-invalid`). The incident report lists each
+  cleared collision with the operator who cleared it and the reason, and
+  numbers each incident with its `sequence` among the incidents the
+  replica emitted. `POST /admin/incidents/{sequence}/clear` clears the
+  `ehr_id` a kept incident is about, so the operator console names it
+  without its `ehr_id` (#2477).
+- A clear of an `ehr_id` names, in `incidents`, the sequence of every
+  incident the replica keeps about that `ehr_id`, in its answer and in the
+  `cleared` list of `GET {base}/operator/incidents`, so a reader tells an
+  open incident from a resolved one without the `ehr_id` (#2479).
+- The operator console is built on `@ferrohealth/ui` 0.20.0, and an endpoint's credentials sheet sets its secret through the library's secret field (#2488).
+
+### Removed
+
+- The `bodysite` `DocumentReference` search parameter, which the MyHealth@EU NCPeH API 10.0.0-ci replaces with IHE MADO's `anatomical-region`; a search that sends it is a `400` (#2405).
+- The server-drawn FerroUI 0.6 console, its Fluent catalogs, the
+  stray-literal guard and the Rust browser journeys with their Chrome for
+  Testing pin.
+
+### Fixed
+
+- The document list's patient summary entries, written on request or a member's own, carry an IHE MHD unique id as their `masterIdentifier` (`use` `usual`, type `uniqueId`), so they conform to `EehrxfMhdDocumentReference`, the profile they claim; against MyHealth@EU `DocumentReference-minimal-myhealtheu` they conform but for the `type` binding, whose value set names no patient summary code (#2406).
+
 ## [0.0.26] - 2026-12-12
 
 Security fixes until 2031-12-12, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -8264,7 +8516,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.26...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.27...HEAD
+[0.0.27]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.26...v0.0.27
 [0.0.26]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.25...v0.0.26
 [0.0.25]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.24...v0.0.25
 [0.0.24]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.23...v0.0.24

@@ -1,1 +1,0 @@
-- `GET {base}/operator/stored-queries` and `/{qualified_query_name}` name who holds each version as `owner` (`store`, `file` or `gateway`) in place of the `read_only` flag, and the query summary of `GET {base}/operator/queries` counts the runs of each stored query as `stored` (#2459).
