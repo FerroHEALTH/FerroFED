@@ -67,5 +67,12 @@
             "latency_ms_p50": 95,
             "latency_ms_p95": 210
         }
-    ]
+    ],
+    "manufacturer": {
+        "name": "Cadasto B.V.",
+        "postal_address": "Comeniusstraat 2d, 1817 MS Alkmaar, The Netherlands",
+        "email": "info@cadasto.com",
+        "website": "https://www.cadasto.com/contact/"
+    },
+    "supported_until": "2031-12-31"
 }

@@ -20,3 +20,4 @@ pub mod queries;
 pub mod routing;
 pub mod services;
 pub mod stored;
+pub mod trust;

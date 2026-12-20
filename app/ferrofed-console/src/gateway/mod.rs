@@ -34,6 +34,7 @@ use ferrofed_operator_api::operator::{
 };
 use ferrofed_operator_api::query::{QueryDetail, QueryListRequest, QueryLog, QueryResult};
 use ferrofed_operator_api::running::RunningConfig;
+use ferrofed_operator_api::trust::TrustReport;
 use ferrohealth_secret::secret::Secret;
 use http::{Method, StatusCode};
 use openehr_federation::headers;
@@ -231,6 +232,23 @@ impl Gateway {
             base: settings.base.clone(),
             admin: settings.admin.clone(),
         })
+    }
+
+    /// The address of the gateway's JWK Set, `{base}/.well-known/jwks.json`,
+    /// which the browser downloads from the gateway itself.
+    ///
+    /// # Panics
+    /// Never: `{base}` is an absolute URL ending in `/`, and a relative
+    /// path always joins onto one.
+    #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "the loader holds the base to an absolute URL ending in `/`, onto which a relative path always joins"
+    )]
+    pub fn jwks(&self) -> Url {
+        self.base
+            .join(".well-known/jwks.json")
+            .expect("a relative path should join onto the gateway's base")
     }
 
     /// Reads the report `R` names: the gateway's self-description,
@@ -597,6 +615,11 @@ impl Report for OptionsRoot {
 impl Report for DependencyReport {
     const METHOD: Method = Method::GET;
     const PATH: &str = "/operator/dependencies";
+}
+
+impl Report for TrustReport {
+    const METHOD: Method = Method::GET;
+    const PATH: &str = "/operator/trust";
 }
 
 impl Report for DeploymentReport {

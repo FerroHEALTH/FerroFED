@@ -31,6 +31,8 @@ mod privacy;
 #[cfg(test)]
 mod queries;
 #[cfg(test)]
+mod self_description;
+#[cfg(test)]
 mod services;
 #[cfg(test)]
 mod sign_in;
@@ -38,3 +40,5 @@ mod sign_in;
 mod stored_queries;
 #[cfg(test)]
 mod support;
+#[cfg(test)]
+mod trust;

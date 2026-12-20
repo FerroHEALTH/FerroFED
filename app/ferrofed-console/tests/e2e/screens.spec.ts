@@ -352,3 +352,18 @@ test.describe('signed out', () => {
         await expect(page).toHaveURL(/\/sign-in$/);
     });
 });
+
+test('certificates and trust lists the certificates, issuers and keys', async ({ page }) => {
+    await page.goto('/trust');
+    await expect(page.getByRole('heading', { level: 1, name: 'Certificates and trust' })).toBeVisible();
+    await expect(page.getByText('https://ncp.example.net')).toBeVisible();
+    await expect(page.getByText('gateway-2026-12-pq')).toBeVisible();
+    await capture(page, 'trust');
+});
+
+test('the self-description draws the OPTIONS document by section', async ({ page }) => {
+    await page.goto('/self-description');
+    await expect(page.getByRole('heading', { level: 1, name: 'Self-description' })).toBeVisible();
+    await expect(page.getByText('example-federation')).toBeVisible();
+    await capture(page, 'self-description');
+});
