@@ -135,6 +135,8 @@ impl Console {
             ("GET", "/operator/nodes", "nodes.json"),
             ("GET", "/operator/creating-systems", "creating-systems.json"),
             ("GET", "/operator/consent", "consent.json"),
+            ("GET", "/operator/audit", "audit.json"),
+            ("GET", "/operator/audit/AR-5591-0213", "audit-record.json"),
             (
                 "GET",
                 &format!("/operator/queries/{FIXTURE_QUERY_ID}"),

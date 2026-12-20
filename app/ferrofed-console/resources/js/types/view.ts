@@ -306,3 +306,67 @@ export type CallersLearn = {
     purposes: Valued<string[]> | null;
     approval: boolean;
 };
+
+/** What a record of the audit trail records (`ferrofed_operator_api::audit::AuditKind`). */
+export type AuditKind = 'access' | 'operator';
+
+/** Every kind, in the order the facet lists them. */
+export const auditKinds: readonly AuditKind[] = ['access', 'operator'];
+
+/** How a recorded event ended (`ferrofed_operator_api::audit::AuditOutcome`). */
+export type AuditOutcome = 'success' | 'minor-failure' | 'serious-failure' | 'major-failure';
+
+/** Which outcomes the trail admits (`ferrofed_operator_api::audit::OutcomeFilter`). */
+export type AuditOutcomeFilter = 'success' | 'failure';
+
+/** Every outcome filter, in the order the facet lists them. */
+export const auditOutcomeFilters: readonly AuditOutcomeFilter[] = ['success', 'failure'];
+
+/** Where the gateway sends its records when it keeps no trail it can read (`AuditDestination`). */
+export type AuditDestination = 'log' | 'off';
+
+/** One record as the trail lists it (`views::audit::TrailRow`). */
+export type AuditRow = {
+    id: string;
+    recorded: string;
+    kind: AuditKind;
+    event: string;
+    eventCode: string;
+    operation: string | null;
+    revision: { event: string; id: string } | null;
+    actor: string | null;
+    purposes: string[];
+    outcome: AuditOutcome;
+    outcomeDescription: string | null;
+    emergency: boolean;
+    nodes: string[];
+};
+
+/** One purpose of use the facet offers (`views::audit::Purpose`). */
+export type AuditPurpose = { code: string; label: string };
+
+/** The trail as the page draws it (`views::audit::Trail`). */
+export type AuditTrail =
+    | { state: 'kept'; rows: AuditRow[]; total: number; purposes: AuditPurpose[] }
+    | { state: 'too-many'; limit: number }
+    | { state: 'not-kept'; destination: AuditDestination };
+
+/** One record as its sheet shows it (`views::audit::RecordView`). */
+export type AuditRecordView = AuditRow & {
+    eventType: string;
+    action: string | null;
+    client: string | null;
+    roles: string[];
+    organisation: string | null;
+    issuer: string | null;
+    requestId: string | null;
+    storedQuery: string | null;
+    delivered: number | null;
+    site: string | null;
+    json: string;
+};
+
+/** One record's sheet (`views::audit::Sheet`). */
+export type AuditSheet =
+    | { state: 'kept'; record: AuditRecordView }
+    | { state: 'not-kept'; destination: AuditDestination };

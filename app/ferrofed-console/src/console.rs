@@ -86,7 +86,7 @@ pub fn configure(
         })
         .with_middleware({
             let policy = ContentSecurityPolicy::new(sign_in.party());
-            let shared = HandleInertiaRequests { site };
+            let shared = HandleInertiaRequests { site: site.clone() };
             move |middleware, config| {
                 middleware.append(policy.for_debug(config.app.debug));
                 middleware.append(privacy_headers);
@@ -101,5 +101,6 @@ pub fn configure(
         })
         .with_services(move |app| {
             app.instance(gateway);
+            app.instance(site);
         })
 }

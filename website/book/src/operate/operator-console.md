@@ -114,6 +114,25 @@ what it draws.
   second operator's approval when the resources report names the consent
   section under `approval`. No patient is
   kept or shown.
+- **Audit trail.** The Audit trail page lists every access the gateway
+  intermediated and every action an operator ran on the admin listener,
+  newest first, as the gateway reads them back from its Audit Record
+  Repository through `GET {base}/operator/audit` ([The trail on the
+  operator surface](audit.md#the-trail-on-the-operator-surface)). Each row
+  names the time, the action, who acted (the client, or the operator's
+  subject), the purposes of use and the outcome,
+  and links its record. A range of days, read in the operator's time zone,
+  and filters by kind, outcome and purpose of use choose the records; with
+  no range the page shows the last 24 hours. A record opens in a sheet from
+  the address (`/audit?record=<id>`), read through
+  `GET {base}/operator/audit/{record_id}`, with its caller, purposes, stored
+  query, rows delivered, the nodes reached, a link to its query and Copy as
+  JSON. A range of more than 10,000 records asks for a shorter one, and a
+  gateway that keeps no trail it can read back says where its records go.
+  Export downloads every record the range and the filters admit, at most
+  10,000, as one JSON document, `audit-trail.json`. A record carries only
+  what the gateway's allow-list lets out: no patient, `ehr_id` or query
+  text.
 - **Preferences and Help.** Preferences keeps the operator's language,
   density, date format, time zone and whether single keys act as shortcuts,
   in a cookie of the browser. Help links this book and names the version of
@@ -122,8 +141,7 @@ what it draws.
 - **Not found.** A path the console does not serve answers `404` with its
   page.
 
-The other operator pages (the audit trail, settings, trust and the
-topology) are planned on the tracker under #2436.
+The other operator pages (settings, trust and the topology) are planned on the tracker under #2436.
 
 ## The screens
 

@@ -13,7 +13,8 @@
 //! [`Gateway::page`] reads one of its listings a page at a time,
 //! [`Gateway::record`] its query and consent records and [`Gateway::query`]
 //! one query's record, and [`Gateway::admin_report`] a report of the admin
-//! listener.
+//! listener. [`Gateway::audit_record`] reads one record of the audit
+//! trail and [`Gateway::audit_walk`] every record of a range.
 //! [`Gateway::probe`] asks the admin listener to probe one node, and
 //! [`Gateway::clear_incident`] to clear an integrity incident.
 //! [`Gateway::run`] runs a query through the ITS-REST face as the operator,
@@ -46,6 +47,7 @@ use url::Url;
 
 use crate::config::GatewaySettings;
 
+pub mod audit;
 pub mod config;
 pub mod incidents;
 pub mod nodes;
