@@ -973,6 +973,13 @@ jobs:
         with:
           components: clippy
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      # The shipped target set, each package's library and binaries at its
+      # default features as release-build.yml builds them: only here does
+      # cargo::unused_dependencies see a dependency that only tests use (#2497).
+      - name: Lint the shipped targets with warnings denied
+        env:
+          CARGO_BUILD_WARNINGS: deny
+        run: cargo clippy --locked --workspace -- -D warnings
 
   test:
     name: test

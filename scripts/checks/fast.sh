@@ -208,6 +208,8 @@ args=()
 for package in $reached; do args+=(-p "$package"); done
 run cargo fmt --check ${args[@]+"${args[@]}"}
 run cargo clippy --locked ${args[@]+"${args[@]}"} --all-targets --all-features -- -D warnings
+# The shipped targets, where cargo::unused_dependencies sees a dependency only tests use (#2497).
+CARGO_BUILD_WARNINGS=deny run cargo clippy --locked ${args[@]+"${args[@]}"} -- -D warnings
 run vendor_cache
 run cargo nextest run --locked ${args[@]+"${args[@]}"} --no-tests=pass
 # `cargo test --doc` refuses a package without a library target.

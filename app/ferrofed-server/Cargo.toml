@@ -148,8 +148,6 @@ openehr-query.workspace = true
 # challenges, and the client credentials grant of the plain onward and
 # service credentials.
 ferrohealth-smart.workspace = true
-# The RFC 7519 verification of every caller's access token (#80).
-jsonwebtoken.workspace = true
 # The trusted reverse proxies a forwarded client address is taken from (#722).
 ipnet.workspace = true
 # The metered cross-reference resolver implements the identity crate's
