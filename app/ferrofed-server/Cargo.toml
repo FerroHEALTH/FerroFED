@@ -208,6 +208,9 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 url.workspace = true
 uuid.workspace = true
+# The X.509 certificate model the operator surface's trust report reads each
+# certificate's subject, issuer, validity and key algorithm from (#2443).
+x509-cert.workspace = true
 # The terminology client's error, which a terminology table that cannot be
 # built is refused with (#1805).
 ferrobridge-term.workspace = true

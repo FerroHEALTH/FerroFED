@@ -19,7 +19,7 @@ pub mod describe;
 pub mod error;
 pub mod registry;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::num::{NonZeroU32, NonZeroUsize};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -87,6 +87,9 @@ pub struct Federation {
     signing: Option<SigningSettings>,
     signer: Option<Arc<Signer>>,
     client_keys: Vec<ferrohealth_smart::jws::jwk::Jwk>,
+    /// The outbound TLS material of each member endpoint, whose client
+    /// identity the trust report names.
+    onward_tls: BTreeMap<EndpointId, Arc<ferrohealth_server::tls_client::TlsClient>>,
     documents: Vec<PublicDocument>,
     access: Option<Arc<AccessLog>>,
     emergency: EmergencyPurposes,
@@ -238,6 +241,14 @@ impl Federation {
     #[must_use]
     pub fn client_keys(&self) -> &[ferrohealth_smart::jws::jwk::Jwk] {
         &self.client_keys
+    }
+
+    /// The outbound TLS material of each member endpoint, by its id.
+    #[must_use]
+    pub fn onward_tls(
+        &self,
+    ) -> &BTreeMap<EndpointId, Arc<ferrohealth_server::tls_client::TlsClient>> {
+        &self.onward_tls
     }
 
     /// The public document a binding has the gateway serve at the request

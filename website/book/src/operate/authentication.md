@@ -1,3 +1,4 @@
+| `GET {base}/operator/trust` | the issuers on the trust list with how each is verified, each key `{base}/.well-known/jwks.json` publishes with its RFC 7638 thumbprint, and each certificate the listeners serve or trust and each member endpoint's client identity, with its subject, issuer, validity, key algorithm and SHA-256 fingerprint; public material only, never a private key, a secret or a file path |
 <!-- SPDX-FileCopyrightText: Cadasto B.V. -->
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 
@@ -232,7 +233,7 @@ addresses, only `*` or `**` covers it.
 | The EHR, its `EHR_STATUS`, `DIRECTORY` and `CONTRIBUTION`s, and `GET {base}/v1/ehr?subject_id=…` | `composition-*` with the operation's permission |
 | The DEMOGRAPHIC API under `{base}/v1/demographic/` | a client listed in `demographic_clients`, its token no [patient grant](patient-grants.md) |
 | The ADMIN API under `{base}/v1/admin/` | refused to every caller (`operation-refused`) |
-| `GET {base}/operator/incidents`, `/operator/creating-systems`, `/operator/stored-queries`, `/operator/stored-queries/{name}`, `/operator/dependencies` and `/operator/deployment` | a verified token carrying `auth.product_scope`, no purpose of use |
+| `GET {base}/operator/incidents`, `/operator/creating-systems`, `/operator/stored-queries`, `/operator/stored-queries/{name}`, `/operator/dependencies`, `/operator/deployment` and `/operator/trust` | a verified token| a verified token carrying `auth.product_scope`, no purpose of use |
 | A write action on the admin listener, such as `POST /admin/stored-queries/{name}/{version}/distribute` or `POST /admin/ehr-ids/{ehr_id}/clear`, the export `POST /admin/identity-state/export` and the probe `POST /admin/nodes/{node_id}/probe` | a verified token carrying `auth.product_scope`, no purpose of use ([Metrics](metrics.md#who-the-admin-listener-serves)) |
 | `OPTIONS {base}/` and `OPTIONS` on any path under `{base}/v1/` | a verified token, no scope, no purpose of use |
 | A path or method ITS-REST does not define under `{base}/v1/` | a verified token, then `501` |

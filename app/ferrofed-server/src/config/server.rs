@@ -104,6 +104,43 @@ impl ListenerTlsSettings {
     }
 }
 
+/// The certificate files of the listeners that serve TLS, which the trust
+/// report reads; fixed for the life of the process, as a changed path takes
+/// a restart.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ListenerFiles {
+    /// The client listener's, `[server.tls]`.
+    pub client: Option<ListenerFile>,
+    /// The admin listener's, `[metrics.tls]`.
+    pub admin: Option<ListenerFile>,
+}
+
+/// The certificate files of one listener.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListenerFile {
+    /// Its certificate chain, `certificate_file`.
+    pub certificate: std::path::PathBuf,
+    /// The anchors it checks client certificates against,
+    /// `client_ca_file`.
+    pub client_ca: Option<std::path::PathBuf>,
+}
+
+impl ListenerFiles {
+    /// Returns the files of the client listener's `client` and the admin
+    /// listener's `admin`.
+    #[must_use]
+    pub fn of(client: Option<&ListenerTlsSettings>, admin: Option<&ListenerTlsSettings>) -> Self {
+        let file = |tls: &ListenerTlsSettings| ListenerFile {
+            certificate: tls.section.certificate_file.clone(),
+            client_ca: tls.section.client_ca_file.clone(),
+        };
+        Self {
+            client: client.map(file),
+            admin: admin.map(file),
+        }
+    }
+}
+
 /// Resolves `section`, the TLS of the listener whose table is `table`,
 /// reading every file once, as `serve` and a reload read them.
 ///
