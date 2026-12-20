@@ -1827,8 +1827,10 @@ the index or a binding holds answers `409` at the step that holds it until
 it is forgotten, and nothing the gateway observes shows that a node
 remedied it, so the operator who observed the remedy clears it:
 `POST /admin/ehr-ids/{ehr_id}/clear` on the admin listener, admitted and
-recorded like every admin write action. It takes the node-local `ehr_id`
-alone, parsed as a `HIER_OBJECT_ID`, and no body, and forgets that
+recorded like every admin write action. It takes the node-local `ehr_id`,
+parsed as a `HIER_OBJECT_ID`, and a body `{"reason": "<text>"}` whose
+reason holds 1 to 1000 characters once trimmed, the rule a revision's
+reason follows (#2477), and forgets that
 `ehr_id` from the index and from the bindings of every session of the
 process. A later read takes §12.5.1 again, so a collision that still stands
 is found by the ask-all probe and refused `409` again (N42); a write is
@@ -1838,8 +1840,12 @@ clear acts on the replica that receives it and its answer says `scope:
 "replica"`; an `ehr_id` that process holds nothing for answers `200` with
 `held: "nothing"`, because another replica may still hold it. An incident is
 an event and is never withdrawn, so a cleared collision is listed under
-`cleared` in the incident report beside the incidents (bounded like them),
-and the clear is logged at `INFO` under `ferrofed::integrity`, naming the
+`cleared` in the incident report beside the incidents (bounded like them)
+with its operator and reason, each incident carries its `sequence` among
+the incidents the process emitted, and `POST
+/admin/incidents/{sequence}/clear` clears the `ehr_id` a kept incident is
+about, so the operator console names it without its `ehr_id` passing
+through a browser, and the clear is logged at `INFO` under `ferrofed::integrity`, naming the
 `ehr_id` only when it is a bare UUID (§5.4.1, N33). The "complete probe"
 alternative of the same decision is dropped: a held entry answers `409`
 before any probe runs.

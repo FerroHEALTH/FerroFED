@@ -179,9 +179,11 @@ pub struct Overview {
 mod tests {
     use super::Incidents;
     use ferrofed_operator_api::operator::{IncidentReport, RecordedClear, RecordedIncident};
+    use ferrofed_operator_api::revision::Author;
 
     fn incident(at: &str, ehr_id: Option<&str>) -> RecordedIncident {
         RecordedIncident {
+            sequence: 1,
             kind: String::from("EhrIdCollision"),
             at: at.to_owned(),
             description: String::from("an invented collision"),
@@ -205,6 +207,8 @@ mod tests {
                 at: String::from("2026-12-18T09:00:00Z"),
                 ehr_id: Some(id.to_owned()),
                 claimants: Vec::new(),
+                operator: Author::DevelopmentLoopback,
+                reason: String::from("an invented reason"),
             }],
             ..IncidentReport::default()
         };

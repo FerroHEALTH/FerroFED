@@ -1,5 +1,3 @@
-| `[xcpd]` | `xcpd.audit` and `[xcpd.audit_repository]` |
-| `[nl_gf]` | |
 <!-- SPDX-FileCopyrightText: Cadasto B.V. -->
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 
@@ -569,12 +567,17 @@ with an access token that carries `auth.product_scope`:
 ```http
 POST /admin/ehr-ids/7d44b88c-4199-4bad-97dc-d78268e01398/clear
 Authorization: Bearer <an access token with the operator scope>
+Content-Type: application/json
+
+{"reason": "node-b reissued its copy under a new ehr_id"}
 ```
 
 - The gateway forgets that `ehr_id` from the `ehr_id` index and from the
   resolution bindings of every caller. The request takes the node-local
-  `ehr_id` from the `claimants` incident and nothing else: no body and no
-  patient identifier.
+  `ehr_id` from the `claimants` incident and your reason, 1 to 1000
+  characters, and no patient identifier. A body with no reason, an empty
+  one or a longer one is refused `400` (`body-invalid`) and clears
+  nothing.
 - The next read of the `ehr_id` that names no node asks every member
   again. One member holding it is routed to; two or more are refused `409`
   (`ehr-id-collision`) again, with a new `EhrIdCollision` incident
@@ -599,7 +602,8 @@ Authorization: Bearer <an access token with the operator scope>
   entry; `sessions` counts the callers whose binding was dropped. `ehr_id`
   is `null` for an `ehr_id` that is no bare UUID.
 - It is refused `400` for a path value that is no `HIER_OBJECT_ID`
-  (`ehr-id-invalid`) or a body (`body-invalid`), `401` and `403` as every
+  (`ehr-id-invalid`) or a body that gives no reason (`body-invalid`), `401`
+  and `403` as every
   admin write action is, and `501` when the gateway runs without a
   registry. Where `[metrics] listen` is unset, the action does not exist.
 - `scope` is `replica`: the index and the bindings are per process, so with
@@ -608,8 +612,16 @@ Authorization: Bearer <an access token with the operator scope>
 - The clear is recorded with the operator who ran it, as every admin write
   action is ([Who the admin listener serves](metrics.md#who-the-admin-listener-serves)),
   logged at `INFO` under `ferrofed::integrity`, and a cleared collision is
-  listed under `cleared` in `GET {base}/operator/incidents` beside the
-  incidents, which stay as they were reported.
+  listed under `cleared` in `GET {base}/operator/incidents` with that
+  operator and your reason beside the incidents, which stay as they were
+  reported. The reason reaches no log line.
+- `POST /admin/incidents/{sequence}/clear` takes the same body and clears
+  the `ehr_id` the kept incident numbered `sequence` is about, the number
+  `GET {base}/operator/incidents` gives each incident. It answers as the
+  clear by `ehr_id` does, also for an `ehr_id` that is no bare UUID, which
+  the report leaves out. A number this replica keeps no incident about an
+  `ehr_id` under is refused `404` (`not-found`). The operator console
+  clears through it, so no `ehr_id` passes through your browser.
 
 The gateway counts every incident by `kind` on its [metrics](metrics.md)
 surface, `ferrofed_integrity_incidents_total`, and the line carries the

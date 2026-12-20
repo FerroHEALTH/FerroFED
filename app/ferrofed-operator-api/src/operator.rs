@@ -23,9 +23,10 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::console::Owner;
+use crate::revision::Author;
 use ferrofed_registry::creating_system::LearnedMap;
 use ferrofed_registry::id::{EhrId, NodeId};
-use ferrofed_registry::incident::{self, Incident, Kind, RECENT_PER_KIND};
+use ferrofed_registry::incident::{self, Emitted, Incident, Kind, RECENT_PER_KIND};
 use ferrofed_registry::replica::Replica;
 use ferrofed_registry::snapshot::RegistrySnapshot;
 
@@ -67,7 +68,7 @@ impl IncidentReport {
             .collect();
         let recent = incident::recent()
             .iter()
-            .map(|(at, incident)| RecordedIncident::of(incident, *at))
+            .map(RecordedIncident::of)
             .collect();
         let cleared = CLEARED
             .lock()
@@ -87,6 +88,9 @@ impl IncidentReport {
 /// One incident as the operator surface names it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecordedIncident {
+    /// Its number among the incidents this process emitted, from 1, by
+    /// which the operator names it and finds it again.
+    pub sequence: u64,
     /// The incident's kind, a [`Kind`] name.
     pub kind: String,
     /// When it was emitted, RFC 3339.
@@ -107,9 +111,10 @@ pub struct RecordedIncident {
 }
 
 impl RecordedIncident {
-    /// The record of `incident`, emitted `at`.
+    /// The record of the incident `emitted` keeps.
     #[must_use]
-    pub fn of(incident: &Incident, at: Timestamp) -> Self {
+    pub fn of(emitted: &Emitted) -> Self {
+        let incident = &emitted.incident;
         let (detection, endpoints, nodes) = match incident {
             Incident::LearnedCreatingSystemConflict { first, second, .. } => (
                 None,
@@ -146,8 +151,9 @@ impl RecordedIncident {
             ),
         };
         Self {
+            sequence: emitted.sequence,
             kind: incident.kind().as_str().to_owned(),
-            at: at.to_string(),
+            at: emitted.at.to_string(),
             description: incident.to_string(),
             creating_system_id: incident.creating_system_id().map(ToString::to_string),
             ehr_id: incident
@@ -159,6 +165,16 @@ impl RecordedIncident {
             nodes,
         }
     }
+}
+
+/// The body of the operator's clear of an `ehr_id`: why they clear it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClearRequest {
+    /// Why, kept with the clear: 1 to
+    /// [`REASON_LIMIT`](crate::revision::REASON_LIMIT) characters once
+    /// trimmed.
+    pub reason: String,
 }
 
 /// What this process held for an `ehr_id` before the operator cleared it.
@@ -229,10 +245,10 @@ impl ClearedEhrId {
         }
     }
 
-    /// Keeps the clear, made now, among the recent clears the incident
-    /// report lists, when it cleared a collision; dropping the oldest beyond
-    /// [`RECENT_PER_KIND`].
-    pub fn record(&self) {
+    /// Keeps the clear, made now by `operator` for `reason`, among the
+    /// recent clears the incident report lists, when it cleared a collision;
+    /// dropping the oldest beyond [`RECENT_PER_KIND`].
+    pub fn record(&self, (operator, reason): (Author, String)) {
         if self.held != HeldBefore::Collision {
             return;
         }
@@ -244,6 +260,8 @@ impl ClearedEhrId {
             at: Timestamp::now().to_string(),
             ehr_id: self.ehr_id.clone(),
             claimants: self.claimants.clone(),
+            operator,
+            reason,
         });
     }
 }
@@ -261,6 +279,10 @@ pub struct RecordedClear {
     pub ehr_id: Option<String>,
     /// The members the process held it at, in `node_id` order.
     pub claimants: Vec<String>,
+    /// The operator who cleared it.
+    pub operator: Author,
+    /// Why, as the operator wrote it.
+    pub reason: String,
 }
 
 /// Where a `creating_system_id` routes, and on what ground (N21, §12.2).
@@ -462,9 +484,19 @@ mod tests {
         ClearScope, ClearedEhrId, HeldBefore, IncidentReport, MAX_PAGE, Page, PageRequest,
         RecordedClear, RecordedIncident,
     };
+    use crate::revision::Author;
     use ferrofed_registry::id::{EhrId, NodeId};
-    use ferrofed_registry::incident::{Detection, Incident, Kind, RECENT_PER_KIND};
+    use ferrofed_registry::incident::{Detection, Emitted, Incident, Kind, RECENT_PER_KIND};
     use jiff::Timestamp;
+
+    /// `incident` kept as the process's seventh.
+    fn kept(incident: Incident) -> Emitted {
+        Emitted {
+            sequence: 7,
+            at: Timestamp::UNIX_EPOCH,
+            incident,
+        }
+    }
 
     #[test]
     fn an_ehr_id_that_is_no_uuid_is_never_named() {
@@ -472,7 +504,7 @@ mod tests {
             ehr_id: "synthetic-patient-9999".parse().expect("an ehr_id"),
             claimants: vec!["node-a".parse().expect("a node")],
         };
-        let recorded = RecordedIncident::of(&incident, Timestamp::UNIX_EPOCH);
+        let recorded = RecordedIncident::of(&kept(incident));
         assert_eq!(None, recorded.ehr_id);
         assert!(
             !recorded.description.contains("synthetic-patient-9999"),
@@ -490,11 +522,12 @@ mod tests {
             detection: Detection::AskAll,
             claimants: vec!["node-a-pub".parse().expect("an endpoint")],
         };
-        let recorded = RecordedIncident::of(&incident, Timestamp::UNIX_EPOCH);
+        let recorded = RecordedIncident::of(&kept(incident));
         assert_eq!(
             Some("7d44b88c-4199-4bad-97dc-d78268e01398"),
             recorded.ehr_id.as_deref()
         );
+        assert_eq!(7, recorded.sequence);
         assert_eq!(Some("ask-all"), recorded.detection.as_deref());
         assert_eq!(vec!["node-a-pub".to_owned()], recorded.endpoints);
     }
@@ -525,6 +558,15 @@ mod tests {
             .filter(|recorded| recorded.kind == "EhrIdCollision")
             .count();
         assert_eq!(RECENT_PER_KIND, collisions);
+        let sequences: Vec<u64> = report
+            .recent
+            .iter()
+            .map(|recorded| recorded.sequence)
+            .collect();
+        assert!(
+            sequences.windows(2).all(|pair| pair[0] < pair[1]),
+            "each incident is numbered after the one before: {sequences:?}"
+        );
         assert!(
             report
                 .recent
@@ -556,8 +598,12 @@ mod tests {
         assert_eq!(HeldBefore::Collision, collision.held);
         assert_eq!(vec!["node-a", "node-b"], collision.claimants);
         assert_eq!(ClearScope::Replica, collision.scope);
+        let operator = Author::Operator {
+            issuer: String::from("https://issuer.example"),
+            subject: String::from("operator-1"),
+        };
         for clear in [&nothing, &owner, &collision] {
-            clear.record();
+            clear.record((operator.clone(), String::from("node-b removed its copy")));
         }
         let listed: Vec<RecordedClear> = IncidentReport::current()
             .cleared
@@ -565,6 +611,8 @@ mod tests {
             .filter(|cleared| cleared.ehr_id.as_deref() == Some(ehr_id.as_str()))
             .collect();
         assert_eq!(1, listed.len(), "{listed:?}");
+        assert_eq!(operator, listed[0].operator);
+        assert_eq!("node-b removed its copy", listed[0].reason);
         let unnamed: EhrId = "synthetic-patient-9999".parse().expect("an ehr_id");
         let hidden = ClearedEhrId::of(&unnamed, &[node("node-a")], (0, &BTreeSet::new()));
         assert_eq!(None, hidden.ehr_id, "only a bare UUID is named");
