@@ -159,8 +159,8 @@ pub(crate) async fn serve(
         budget.overall(),
         federation.sets_aside_consent_for(&arrived.conveyance),
     );
-    let consented =
-        consent::prefilter(federation, (patient, arrived.requester), &members, asked).await;
+    let asking = consent::Asking::new(arrived.requester, &arrived.on_behalf, arrived.outbound);
+    let consented = consent::prefilter(federation, (patient, asking), &members, asked).await;
     let unbound = (patient, &consented.denied, (on_behalf, &arrived.conveyance));
     let resolved = resolve(federation, candidates, unbound, budget.overall()).await;
     let holders = resolved.holders.clone();

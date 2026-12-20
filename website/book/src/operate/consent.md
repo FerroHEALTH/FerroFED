@@ -89,6 +89,21 @@ keeps it for every purpose. `"pass-to-node"` needs at least one
 `[[access_log.emergency_purpose]]`, or the configuration is refused.
 `OPTIONS {base}/` declares the setting as `federation.consent.emergency`.
 
+**The record of decisions.** Each replica keeps the pre-filter's decisions of
+the last 24 hours, at most 10,000, and the operator surface lists them on
+`GET {base}/operator/consent`, newest first, behind the operator scope, with
+`outcome`, `search` (a query id) and `client` filters. Every time the
+pre-filter is asked counts as a decision. A decision that denied a member
+adds a record with one of three outcomes: `refused` when it denied every
+candidate, so no member was asked; `excluded` when it denied some; and
+`emergency` when an emergency purpose set its denials aside. A record names
+the gateway's request id, which the query record on
+`GET {base}/operator/queries` shares, the caller's client and purposes of
+use, and the members by node id. It holds no patient identifier and no
+reason, since the pre-filter answers allow or deny and says no more. The
+specification never fails a query for consent (N6), so these outcomes are
+FerroFED's own design.
+
 In the Netherlands the pre-filter is Mitz, below. FerroFED holds no consent
 table of its own, so without `[nl_gf.mitz]` no pre-filter runs and release
 stays each node's decision.

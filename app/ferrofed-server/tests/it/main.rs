@@ -29,6 +29,7 @@ mod config_reference;
 mod conformance_run;
 mod consent;
 mod consent_everywhere;
+mod consent_record;
 mod consent_withheld;
 mod contact_point;
 mod contribution_write;

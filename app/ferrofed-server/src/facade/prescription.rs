@@ -372,10 +372,11 @@ async fn consented(
     };
     let candidates = [chosen.node.clone()];
     let set_aside = federation.sets_aside_consent_for(arrived.conveyance);
+    let asking = consent::Asking::new(arrived.requester, arrived.on_behalf, arrived.outbound);
     for patient in &patients {
         let asked = consent::prefilter(
             federation,
-            (patient, arrived.requester),
+            (patient, asking),
             &candidates,
             (deadline, set_aside),
         )

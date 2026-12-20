@@ -20,12 +20,17 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
+use ferrofed_engine::outbound_id::OutboundId;
+use ferrofed_identity::role::behalf::OnBehalfOf;
 use ferrofed_identity::role::consent::{ConsentDecision, ConsentError, ON_UNAVAILABLE, Requester};
 use ferrofed_identity::role::patient::PatientRef;
+use ferrofed_operator_api::consent::{ConsentOutcome, ConsentRecord};
 use ferrofed_registry::id::NodeId;
+use jiff::Timestamp;
 use openehr_federation::outcome::ErrorDetail;
 use tracing::Instrument as _;
 
+use super::answer::recorded::caller_named;
 use crate::federation::Federation;
 use crate::health::dependencies;
 
@@ -66,39 +71,119 @@ impl Prefiltered {
     }
 }
 
+/// Who asks the pre-filter, and the request the operator's record names its
+/// decision by.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Asking<'a> {
+    /// The requester the verified caller's token states, when it states one.
+    pub(crate) requester: Option<&'a Requester>,
+    /// The verified caller, whose client and purposes the record names.
+    pub(crate) on_behalf: &'a OnBehalfOf,
+    /// The gateway's id for the request, which the query record shares.
+    pub(crate) outbound: OutboundId,
+}
+
+impl<'a> Asking<'a> {
+    /// The pre-filter asked for `requester`, verified as `on_behalf`, about the
+    /// request `outbound`.
+    pub(crate) const fn new(
+        requester: Option<&'a Requester>,
+        on_behalf: &'a OnBehalfOf,
+        outbound: OutboundId,
+    ) -> Self {
+        Self {
+            requester,
+            on_behalf,
+            outbound,
+        }
+    }
+}
+
 /// Asks the federation's consent pre-filter which of `candidates` may not be
-/// asked about `patient` on behalf of `requester`, the verified caller as its
-/// token states it, before `deadline`, and records what it showed of itself
-/// on the health record and in the metrics.
+/// asked about `patient` on behalf of the requester `asking` names, the
+/// verified caller as its token states it, before `deadline`, and records
+/// what it showed of itself on the health record, in the metrics and in the
+/// operator's record of its decisions ([`crate::consent_log`]).
 ///
-/// Without a configured pre-filter, or with no candidate, nothing is asked
-/// and nothing is denied. Only a candidate can be denied: a member the
-/// pre-filter names that was never a candidate is left as it is. When
-/// `set_aside` holds, the pre-filter is asked all the same and every
-/// candidate it denies is set aside ([`Prefiltered::set_aside`]).
+/// Without a configured pre-filter, or with no candidate, nothing is asked,
+/// nothing is denied and nothing is recorded. Only a candidate can be
+/// denied: a member the pre-filter names that was never a candidate is left
+/// as it is. When `set_aside` holds, the pre-filter is asked all the same
+/// and every candidate it denies is set aside ([`Prefiltered::set_aside`]).
 pub(crate) async fn prefilter(
     federation: &Federation,
-    (patient, requester): (&PatientRef, Option<&Requester>),
+    (patient, asking): (&PatientRef, Asking<'_>),
     candidates: &[NodeId],
     (deadline, set_aside): (Instant, bool),
 ) -> Prefiltered {
-    asked(federation, (patient, requester), candidates, deadline)
-        .await
-        .setting_aside(set_aside)
+    let Some(decided) = asked(
+        federation,
+        (patient, asking.requester),
+        candidates,
+        deadline,
+    )
+    .await
+    else {
+        return Prefiltered::default();
+    };
+    let decided = decided.setting_aside(set_aside);
+    recorded(federation, asking, candidates, &decided);
+    decided
 }
 
-/// What the pre-filter decided about `candidates`, as [`prefilter`] asks it.
+/// Adds the decision `decided` about `candidates`, which `asking` asked for,
+/// to the operator's record: every decision counts, and one that refused,
+/// excluded or was set aside is kept with the members it named.
+// NOTE: no specification governs this: our own design; the pre-filter excludes member by member
+// (N27a) and never fails a query (N6), so "refused" means it denied every candidate.
+fn recorded(
+    federation: &Federation,
+    asking: Asking<'_>,
+    candidates: &[NodeId],
+    decided: &Prefiltered,
+) {
+    let log = federation.consent_decisions();
+    let at = Timestamp::now();
+    let (outcome, nodes) = if !decided.set_aside.is_empty() {
+        (ConsentOutcome::Emergency, &decided.set_aside)
+    } else if decided.denied.is_empty() {
+        log.decided(at);
+        return;
+    } else if candidates
+        .iter()
+        .all(|member| decided.denied.contains(member))
+    {
+        (ConsentOutcome::Refused, &decided.denied)
+    } else {
+        (ConsentOutcome::Excluded, &decided.denied)
+    };
+    let (client, purposes) = caller_named(asking.on_behalf);
+    log.record(
+        at,
+        ConsentRecord {
+            query_id: asking.outbound.to_string(),
+            at: at.to_string(),
+            client,
+            purposes,
+            outcome,
+            nodes: nodes.iter().map(ToString::to_string).collect(),
+            candidates: u64::try_from(candidates.len()).unwrap_or(u64::MAX),
+        },
+    );
+}
+
+/// What the pre-filter decided about `candidates`, as [`prefilter`] asks it,
+/// or `None` when it was not asked: no pre-filter is configured, or there is
+/// no candidate.
 async fn asked(
     federation: &Federation,
     (patient, requester): (&PatientRef, Option<&Requester>),
     candidates: &[NodeId],
     deadline: Instant,
-) -> Prefiltered {
-    let Some(prefilter) = federation.consent_prefilter() else {
-        return Prefiltered::default();
-    };
+) -> Option<Prefiltered> {
+    let prefilter = federation.consent_prefilter()?;
     if candidates.is_empty() {
-        return Prefiltered::default();
+        return None;
     }
     let span = tracing::info_span!("consent_prefilter", members = candidates.len());
     let decision = prefilter
@@ -109,7 +194,7 @@ async fn asked(
         federation.dependencies().consent(observed);
     }
     federation.requests().prefiltered(&decision);
-    match decision {
+    Some(match decision {
         ConsentDecision::Denied(refused) => Prefiltered {
             denied: among(refused, candidates),
             set_aside: BTreeSet::new(),
@@ -154,7 +239,7 @@ async fn asked(
                 unavailable: Some(unanswered(&failure)),
             }
         }
-    }
+    })
 }
 
 /// The members of `refused` that are candidates.

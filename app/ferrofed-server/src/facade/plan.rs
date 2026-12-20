@@ -23,7 +23,6 @@ use ferrofed_engine::fanout::{Plan, PlanError};
 use ferrofed_engine::hygiene::Withheld;
 
 use ferrofed_identity::role::behalf::OnBehalfOf;
-use ferrofed_identity::role::consent::Requester;
 use ferrofed_identity::role::localizer::OnFailure;
 use ferrofed_identity::role::patient::{IdentifierNamespace, PatientRef, PatientRefError};
 use ferrofed_identity::role::resolver::{Resolution, Resolver};
@@ -205,12 +204,13 @@ struct Membership {
 /// # Errors
 /// Returns a [`TargetsError`] when the subject is not a patient reference or
 /// a status cannot be described.
-pub async fn patient(
+pub(crate) async fn patient(
     federation: &Federation,
     selection: Selection<'_>,
-    (query, requester, on_behalf): (&PatientQuery, Option<&Requester>, &OnBehalfOf),
+    (query, asking): (&PatientQuery, consent::Asking<'_>),
     (deadline, disclosed, set_aside): (Instant, bool, bool),
 ) -> Result<Targets, TargetsError> {
+    let on_behalf = asking.on_behalf;
     let resolver = federation.resolver();
     let mut membership = membership(federation.snapshot(), selection);
     let members: Vec<NodeId> = membership.asked.keys().cloned().collect();
@@ -240,7 +240,7 @@ pub async fn patient(
         (Some(patient), None) => {
             consent::prefilter(
                 federation,
-                (patient, requester),
+                (patient, asking),
                 &candidates,
                 (deadline, set_aside),
             )

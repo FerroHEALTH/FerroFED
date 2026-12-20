@@ -32,7 +32,7 @@ const ROW_A: &str = "row-a-uid::cdr-a.example.org::1";
 const ROW_B: &str = "row-b-uid::cdr-b.example.org::1";
 
 /// The status and body of a `GET` of `path` through `app` as `authorization`.
-async fn read(
+pub(crate) async fn read(
     app: Router,
     path: &str,
     authorization: &str,

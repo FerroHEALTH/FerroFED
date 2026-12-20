@@ -10,7 +10,8 @@
 //! ([`ferrofed_registry`]) and hold no membership of their own.
 //!
 //! [`operator`] holds the reports the gateway's read-only operator surface
-//! answers with, [`query`] the record of the federated queries it answered, and [`health`] the body of the gateway's
+//! answers with, [`query`] the record of the federated queries it answered, [`consent`]
+//! the record of the consent pre-filter's decisions it made, and [`health`] the body of the gateway's
 //! `GET {base}/operator/dependencies`, and [`nodes`] each member node's answer
 //! times with the operator's probe of one; each of them names the process that
 //! produced it, a [`Replica`](ferrofed_registry::replica::Replica).
@@ -27,6 +28,7 @@
 //! own design.
 #![doc(test(attr(deny(warnings))))]
 
+pub mod consent;
 pub mod console;
 pub mod health;
 mod instant;

@@ -60,7 +60,7 @@ async fn node_refusing(code: &str) -> Server {
 }
 
 /// The `[[testkit.consent_denied]]` row denying asking `member` about `value`.
-fn denied(value: &str, member: &str) -> String {
+pub(crate) fn denied(value: &str, member: &str) -> String {
     format!(
         "\n[[testkit.consent_denied]]\nnamespace = \"{NAMESPACE}\"\nvalue = \"{value}\"\nmember = \"{member}\"\n"
     )
@@ -69,7 +69,7 @@ fn denied(value: &str, member: &str) -> String {
 /// A development gateway over node A and node B resolving the patient at
 /// both, with `extra` in node B's endpoint entry and `consent` beside the
 /// cross-reference.
-fn gateway_over(
+pub(crate) fn gateway_over(
     dir: &std::path::Path,
     (a, b): (&Server, &Server),
     extra: &str,

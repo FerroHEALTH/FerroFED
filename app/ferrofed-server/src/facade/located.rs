@@ -29,7 +29,7 @@ use openehr_its::rest::stored_query::QualifiedQueryName;
 use crate::facade::answer::{self, Failure};
 use crate::facade::request::{self, Arrived, Submitted};
 use crate::facade::summary::Unsummarised;
-use crate::facade::{completeness, intake, plan};
+use crate::facade::{completeness, consent, intake, plan};
 use crate::federation::Federation;
 
 /// The patient of a request on the FHIR face, resolved once over the
@@ -87,7 +87,7 @@ pub(crate) async fn located(
     let (targets, _) = answer::planning::targeted(
         federation,
         (first, plan::Selection::Undirected),
-        (arrived.requester, arrived.on_behalf),
+        consent::Asking::new(arrived.requester, arrived.on_behalf, arrived.outbound),
         (
             deadline,
             disclosed,
