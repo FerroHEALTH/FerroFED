@@ -370,3 +370,89 @@ export type AuditRecordView = AuditRow & {
 export type AuditSheet =
     | { state: 'kept'; record: AuditRecordView }
     | { state: 'not-kept'; destination: AuditDestination };
+
+/** How the gateway verifies an issuer's tokens (`views::trust::Verified`). */
+export type Verified = 'fetched' | 'file' | 'introspection';
+
+/** One issuer on the trust list (`views::trust::Issuer`). */
+export type TrustedIssuer = {
+    iss: string;
+    role: 'persons' | 'patients' | 'federation';
+    audience: string[];
+    verified: Verified;
+    contactPoint: boolean;
+};
+
+/** Where a key of the signing key ring stands in its rotation (`trust::RotationState`). */
+export type RotationState = 'current' | 'previous' | 'next';
+
+/** One key the gateway publishes (`views::trust::Key`). */
+export type PublishedKey = {
+    kid: string | null;
+    alg: string | null;
+    thumbprint: string;
+    signs: 'onward' | 'postQuantum' | 'client';
+    state: RotationState | null;
+};
+
+/** What a certificate is for (`views::trust::Used`). */
+export type CertificateUsed =
+    | 'clientListener'
+    | 'adminListener'
+    | 'clientListenerAnchor'
+    | 'adminListenerAnchor'
+    | 'onward';
+
+/** Where a certificate stands in its validity (`views::trust::Validity`). */
+export type Validity = 'valid' | 'expiring' | 'expired' | 'notYetValid' | 'unreadable';
+
+/** One certificate (`views::trust::Certificate`). */
+export type TrustCertificate = {
+    used: CertificateUsed;
+    endpoint: string | null;
+    subject: string;
+    issuer: string;
+    key: string;
+    sha256: string;
+    notAfter: string;
+    validity: Validity;
+    daysLeft: number | null;
+};
+
+/** The trust report, drawn (`views::trust::Trust`). */
+export type Trust = {
+    jwks: string | null;
+    issuers: TrustedIssuer[];
+    keys: PublishedKey[];
+    certificates: TrustCertificate[];
+    replica: string;
+};
+
+/** The gateway's self-description as `OPTIONS {base}/` answers it (`openehr_federation::options::OptionsRoot`). */
+export type SelfDescription = {
+    federation: {
+        id: string;
+        spec_version: string;
+        aql: { fan_out: boolean };
+        dedup: { default: string; modes: string[]; request_header?: string | null };
+        timeout: { per_node_ms: number; overall_ms: number; policy: string };
+        completeness: {
+            default: string;
+            best_effort: boolean;
+            opt_in?: { header?: string | null; value?: string | null } | null;
+        };
+        paging: { offset_strategy: string; max_window?: number };
+        aggregates: { decomposable: string[] };
+        definition: {
+            fan_out_template_upload: boolean;
+            stored_query_registry?: boolean | null;
+            stored_query_fan_out?: boolean | null;
+        };
+        localization: { on_failure: string; mode?: string };
+        auth?: { jwks_uri?: string | null } | null;
+        its_rest: { query: string; ehr: string; definition: string; demographic: string };
+    };
+    endpoints: { id: string; node_id?: string | null }[];
+    manufacturer?: { name: string; postal_address: string; email: string; website: string };
+    supported_until?: string | null;
+};

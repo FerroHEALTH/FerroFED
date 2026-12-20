@@ -15,6 +15,7 @@ use ferrofed_operator_api::operator::{
 use ferrofed_operator_api::query::{QueryDetail, QueryLog};
 use ferrofed_operator_api::revision::Revision;
 use ferrofed_operator_api::running::RunningConfig;
+use ferrofed_operator_api::trust::TrustReport;
 use openehr_federation::envelope;
 use openehr_federation::meta::FederationMeta;
 use openehr_federation::options::OptionsRoot;
@@ -85,6 +86,8 @@ fn every_gateway_fixture_reads_as_its_document() {
         .expect("the audit trail reads");
     serde_json::from_str::<AuditEntry>(&fixture("audit-record.json").expect("a fixture"))
         .expect("the audit record reads");
+    serde_json::from_str::<TrustReport>(&fixture("trust.json").expect("a fixture"))
+        .expect("the trust report reads");
     serde_json::from_str::<RunningConfig>(&fixture("running.json").expect("a fixture"))
         .expect("the running configuration reads");
     let answer: ResultSet = serde_json::from_str(&fixture("result-set.json").expect("a fixture"))

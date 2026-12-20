@@ -29,6 +29,7 @@ const answers = new Map<string, string>([
     ['GET /operator/creating-systems', 'creating-systems.json'],
     ['GET /operator/consent', 'consent.json'],
     ['GET /operator/audit', 'audit.json'],
+    ['GET /operator/trust', 'trust.json'],
     ['GET /operator/audit/AR-5591-0213', 'audit-record.json'],
     ['GET /operator/queries/' + FIXTURE_QUERY_ID, 'query.json'],
     ['POST /query/aql', 'result-set.json'],

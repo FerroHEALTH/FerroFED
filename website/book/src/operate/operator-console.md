@@ -141,7 +141,27 @@ what it draws.
 - **Not found.** A path the console does not serve answers `404` with its
   page.
 
-The other operator pages (settings, trust and the topology) are planned on the tracker under #2436.
+- **Certificates and trust.** The Certificates and trust page shows the
+  gateway's trust material, read-only, as `GET {base}/operator/trust`
+  answers it ([Client authentication](authentication.md)): every
+  certificate the listeners serve or trust and each member endpoint's
+  client identity, with its subject and SHA-256 fingerprint, issuer, key
+  algorithm, end date and state; the issuers on the trust list with what
+  their tokens are, their audiences, how their keys are read and whether
+  each is a national contact point; and the keys the JWK Set publishes,
+  with their thumbprints and where a signing key stands in its rotation
+  (active, retiring or next). A certificate within 30 days of its end, or
+  past it, is named in an alert at the top. Download JWK Set fetches
+  `{base}/.well-known/jwks.json` from the gateway. The gateway keeps no
+  creation date of a key, so the page shows none.
+- **Self-description.** The Self-description page draws what a client
+  reads at `OPTIONS {base}/`: the federation's id, the Federation API
+  version and the last day fixes are published for, then the capabilities,
+  the limits, the ITS-REST areas, the localization, the endpoints and the
+  manufacturer, each a section to open or close. Copy JSON copies the
+  document, and Download JSON downloads it as `self-description.json`.
+
+The other operator pages (settings and the topology) are planned on the tracker under #2436.
 
 ## The screens
 

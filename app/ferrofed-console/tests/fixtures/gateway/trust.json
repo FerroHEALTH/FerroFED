@@ -1,0 +1,108 @@
+{
+    "issuers": [
+        {
+            "issuer": "https://smart.example.org",
+            "kind": "smart",
+            "verification": { "by": "key-set", "source": "fetched" },
+            "audience": ["https://gateway.example.org"],
+            "contact_point": false,
+            "patients": false
+        },
+        {
+            "issuer": "https://smart.example.org/patients",
+            "kind": "smart",
+            "verification": { "by": "key-set", "source": "fetched" },
+            "audience": ["https://gateway.example.org"],
+            "contact_point": false,
+            "patients": true
+        },
+        {
+            "issuer": "https://ncp.example.net",
+            "kind": "federation",
+            "verification": { "by": "key-set", "source": "file" },
+            "audience": ["https://gateway.example.org"],
+            "contact_point": true,
+            "patients": false
+        },
+        {
+            "issuer": "https://idp.example.com",
+            "kind": "smart",
+            "verification": { "by": "introspection" },
+            "audience": ["ferrofed-operator"],
+            "contact_point": false,
+            "patients": false
+        }
+    ],
+    "keys": [
+        {
+            "kid": "gateway-2026-12",
+            "alg": "ES256",
+            "thumbprint": "p1Xk3Tq9vY2bNw7cR0sLmA4eHf8gJ6uD5iOzKyWxVt0",
+            "role": "signing",
+            "state": "current"
+        },
+        {
+            "kid": "gateway-2026-09",
+            "alg": "ES256",
+            "thumbprint": "Qm2Zr8Wc4Ny6Ht1Ka9Bv3Lx7Gs5Pd0Jf2Eu8Io4Ty6",
+            "role": "signing",
+            "state": "previous"
+        },
+        {
+            "kid": "gateway-2026-12-pq",
+            "alg": "ML-DSA-65",
+            "thumbprint": "Hn5Rt2Yu8Ki4Lo6Pa1Sd3Fg7Jh9Kl0Zx2Cv4Bn6Mq8",
+            "role": "post-quantum"
+        }
+    ],
+    "certificates": [
+        {
+            "use": "client-listener",
+            "subject": "CN=gateway.example.org",
+            "issuer": "CN=Example Health CA",
+            "not_before": "2026-09-04T00:00:00Z",
+            "not_after": "2027-09-04T00:00:00Z",
+            "key": "ecPublicKey",
+            "sha256": "4F:A2:19:7C:3B:D1:0E:88:52:6A:F4:21:9C:B0:37:E5:12:8D:4A:6F:C3:90:7B:2E:58:D6:01:A9:3F:74:BC:E2"
+        },
+        {
+            "use": "onward",
+            "endpoint": "node-b-pub",
+            "subject": "CN=gateway-client.example.org",
+            "issuer": "CN=Example Health CA",
+            "not_before": "2025-12-30T00:00:00Z",
+            "not_after": "2026-12-30T00:00:00Z",
+            "key": "ecPublicKey",
+            "sha256": "7C:0D:E1:45:9A:23:B8:6F:11:D2:7E:C4:05:93:AF:68:2B:E7:40:1C:D9:85:36:FA:72:0B:C1:5E:94:28:6D:A3"
+        },
+        {
+            "use": "onward",
+            "endpoint": "node-a-pub",
+            "subject": "CN=gateway-client.example.org",
+            "issuer": "CN=Example Regional CA",
+            "not_before": "2026-06-01T00:00:00Z",
+            "not_after": "2027-06-01T00:00:00Z",
+            "key": "ecPublicKey",
+            "sha256": "B3:58:6A:0F:E2:91:4C:D7:28:B5:63:1E:A0:F9:47:8C:D3:12:6E:B4:59:0A:C7:3D:E8:21:96:4F:BA:05:7D:C2"
+        },
+        {
+            "use": "admin-listener",
+            "subject": "CN=admin.gateway.internal",
+            "issuer": "CN=Example Internal CA",
+            "not_before": "2026-03-10T00:00:00Z",
+            "not_after": "2027-03-10T00:00:00Z",
+            "key": "Ed25519",
+            "sha256": "E8:31:07:9D:42:C6:5B:A1:F0:83:2E:D7:64:19:BC:4A:05:E2:7F:96:3C:D8:A1:50:2B:E4:79:0C:63:F1:8E:B5"
+        },
+        {
+            "use": "client-listener-anchor",
+            "subject": "CN=Example Regional CA",
+            "issuer": "CN=Example Regional CA",
+            "not_before": "2024-01-01T00:00:00Z",
+            "not_after": "2034-01-01T00:00:00Z",
+            "key": "rsaEncryption",
+            "sha256": "5A:6E:B2:93:0C:F7:41:D8:2A:65:E0:1B:9F:C4:37:A8:D2:50:6B:E9:14:7C:A3:08:F5:2D:B6:91:4E:C0:73:D5"
+        }
+    ],
+    "replica": "replica-1"
+}
