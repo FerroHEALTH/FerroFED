@@ -88,7 +88,13 @@ async fn clear(
     authorization: Option<&str>,
 ) -> Result<(StatusCode, String), Box<dyn Error>> {
     let reason = reason_body(REASON)?;
-    clear_with(admin, ehr_id, authorization, reason).await
+    clear_with(
+        admin,
+        &format!("/admin/ehr-ids/{ehr_id}/clear"),
+        authorization,
+        reason,
+    )
+    .await
 }
 
 /// The body of a clear that gives `reason`.
@@ -98,16 +104,15 @@ fn reason_body(reason: &str) -> Result<String, serde_json::Error> {
     })
 }
 
-/// The clear of `ehr_id` as `authorization` with `body`, with its status
-/// and body text.
+/// The clear at `path` as `authorization` with `body`, with its status and
+/// body text.
 async fn clear_with(
     admin: &Router,
-    ehr_id: &str,
+    path: &str,
     authorization: Option<&str>,
     body: String,
 ) -> Result<(StatusCode, String), Box<dyn Error>> {
-    let mut request = Request::post(format!("/admin/ehr-ids/{ehr_id}/clear"))
-        .header(header::CONTENT_TYPE, "application/json");
+    let mut request = Request::post(path).header(header::CONTENT_TYPE, "application/json");
     if let Some(value) = authorization {
         request = request.header(header::AUTHORIZATION, value);
     }
@@ -419,6 +424,7 @@ async fn a_clear_without_a_reason_is_refused_400_and_forgets_nothing() -> TestRe
     let dir = tempfile::tempdir()?;
     let (_app, state, _a, _b) = held_collision(dir.path()).await?;
     let admin = admin_over(&state);
+    let ehr_a = format!("/admin/ehr-ids/{EHR_A}/clear");
     let long = reason_body(&"x".repeat(1_001))?;
     for body in [
         String::new(),
@@ -429,7 +435,7 @@ async fn a_clear_without_a_reason_is_refused_400_and_forgets_nothing() -> TestRe
         long,
     ] {
         let (status, text) =
-            clear_with(&admin, EHR_A, Some(&operator_bearer()?), body.clone()).await?;
+            clear_with(&admin, &ehr_a, Some(&operator_bearer()?), body.clone()).await?;
         assert_eq!(
             (StatusCode::BAD_REQUEST, "body-invalid".to_owned()),
             (status, error_body(&text)?.code),
@@ -447,7 +453,7 @@ async fn a_clear_without_a_reason_is_refused_400_and_forgets_nothing() -> TestRe
     );
     let (status, text) = clear_with(
         &admin,
-        EHR_A,
+        &ehr_a,
         Some(&operator_bearer()?),
         reason_body(&"y".repeat(1_000))?,
     )
@@ -532,6 +538,126 @@ async fn the_clear_is_recorded_with_its_operator_listed_and_names_no_patient_ide
                         subject: support::caller::claims().sub,
                     }),
         "the incident report lists the clear beside the incidents: {listed:?}"
+    );
+    Ok(())
+}
+
+/// The sequence of the kept incident about `ehr_id`, the newest one.
+fn sequence_about(ehr_id: &str) -> Result<u64, Box<dyn Error>> {
+    let wanted = ehr_id.parse::<ferrofed_registry::id::EhrId>()?;
+    ferrofed_registry::incident::recent()
+        .into_iter()
+        .rfind(|emitted| emitted.incident.ehr_id() == Some(&wanted))
+        .map(|emitted| emitted.sequence)
+        .ok_or_else(|| "a kept incident about the ehr_id".into())
+}
+
+#[tokio::test]
+async fn an_incident_is_cleared_by_its_sequence_also_about_an_ehr_id_that_is_no_uuid() -> TestResult
+{
+    let dir = tempfile::tempdir()?;
+    let (_app, state, _a, _b) = held_collision(dir.path()).await?;
+    let federation = state.federation().ok_or("a federation")?;
+    federation
+        .index()
+        .learn(&OID_EHR.parse()?, &"node-a".parse()?);
+    federation
+        .index()
+        .learn(&OID_EHR.parse()?, &"node-b".parse()?);
+    let sequence = sequence_about(OID_EHR)?;
+    let listed = IncidentReport::current().recent;
+    let incident = listed
+        .iter()
+        .find(|incident| incident.sequence == sequence)
+        .ok_or("the report lists the incident")?;
+    assert_eq!(None, incident.ehr_id, "the report names no non-UUID ehr_id");
+    let admin = admin_over(&state);
+    let (status, text) = clear_with(
+        &admin,
+        &format!("/admin/incidents/{sequence}/clear"),
+        Some(&operator_bearer()?),
+        reason_body(REASON)?,
+    )
+    .await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let cleared: ClearedEhrId = serde_json::from_str(&text)?;
+    assert_eq!(
+        (HeldBefore::Collision, None),
+        (cleared.held, cleared.ehr_id),
+        "the clear by sequence forgets the collision it is about"
+    );
+    assert!(
+        !matches!(
+            federation.index().lookup(&OID_EHR.parse()?),
+            Indexed::Several(_)
+        ),
+        "the index no longer holds the collision"
+    );
+    assert!(
+        matches!(
+            federation.index().lookup(&EHR_A.parse()?),
+            Indexed::Several(_)
+        ),
+        "the other collision stands"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn an_incident_clear_names_a_kept_incident_and_gives_a_reason() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let (_app, state, _a, _b) = held_collision(dir.path()).await?;
+    let admin = admin_over(&state);
+    let sequence = sequence_about(EHR_A)?;
+    let unknown = sequence.saturating_add(1_000);
+    for (path, body, expected) in [
+        (
+            format!("/admin/incidents/{unknown}/clear"),
+            reason_body(REASON)?,
+            (StatusCode::NOT_FOUND, "not-found"),
+        ),
+        (
+            String::from("/admin/incidents/first/clear"),
+            reason_body(REASON)?,
+            (StatusCode::NOT_FOUND, "not-found"),
+        ),
+        (
+            format!("/admin/incidents/{sequence}/clear"),
+            String::new(),
+            (StatusCode::BAD_REQUEST, "body-invalid"),
+        ),
+        (
+            format!("/admin/incidents/{sequence}/clear"),
+            String::from(r#"{"reason": ""}"#),
+            (StatusCode::BAD_REQUEST, "body-invalid"),
+        ),
+    ] {
+        let (status, text) = clear_with(&admin, &path, Some(&operator_bearer()?), body).await?;
+        assert_eq!(
+            (expected.0, expected.1.to_owned()),
+            (status, error_body(&text)?.code),
+            "{path}: {text}"
+        );
+    }
+    let (status, _) = clear_with(
+        &admin,
+        &format!("/admin/incidents/{sequence}/clear"),
+        None,
+        reason_body(REASON)?,
+    )
+    .await?;
+    assert_eq!(
+        StatusCode::UNAUTHORIZED,
+        status,
+        "a clear needs the operator"
+    );
+    let federation = state.federation().ok_or("a federation")?;
+    assert!(
+        matches!(
+            federation.index().lookup(&EHR_A.parse()?),
+            Indexed::Several(_)
+        ),
+        "a refused clear forgets nothing"
     );
     Ok(())
 }

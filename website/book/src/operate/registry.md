@@ -1,5 +1,3 @@
-| `[xcpd]` | `xcpd.audit` and `[xcpd.audit_repository]` |
-| `[nl_gf]` | |
 <!-- SPDX-FileCopyrightText: Cadasto B.V. -->
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 
@@ -617,6 +615,13 @@ Content-Type: application/json
   listed under `cleared` in `GET {base}/operator/incidents` with that
   operator and your reason beside the incidents, which stay as they were
   reported. The reason reaches no log line.
+- `POST /admin/incidents/{sequence}/clear` takes the same body and clears
+  the `ehr_id` the kept incident numbered `sequence` is about, the number
+  `GET {base}/operator/incidents` gives each incident. It answers as the
+  clear by `ehr_id` does, also for an `ehr_id` that is no bare UUID, which
+  the report leaves out. A number this replica keeps no incident about an
+  `ehr_id` under is refused `404` (`not-found`). The operator console
+  clears through it, so no `ehr_id` passes through your browser.
 
 The gateway counts every incident by `kind` on its [metrics](metrics.md)
 surface, `ferrofed_integrity_incidents_total`, and the line carries the

@@ -77,6 +77,10 @@ pub const DISTRIBUTE: &str = "/admin/stored-queries/{qualified_query_name}/{vers
 /// identifier, from this process's `ehr_id` index and resolution bindings.
 pub const CLEAR_EHR_ID: &str = "/admin/ehr-ids/{ehr_id}/clear";
 
+/// The path of the operator's clear of the `ehr_id` a kept collision
+/// incident is about, named by its sequence in the incident report.
+pub const CLEAR_INCIDENT: &str = "/admin/incidents/{sequence}/clear";
+
 /// The path of the operator's export of the routing state this process
 /// learned, for a system that replaces the gateway.
 pub const EXPORT_IDENTITY_STATE: &str = "/admin/identity-state/export";
@@ -229,7 +233,7 @@ impl Access {
 /// `access` says.
 ///
 /// It serves `GET /metrics`, `POST` [`DISTRIBUTE`], `POST` [`CLEAR_EHR_ID`],
-/// `POST` [`EXPORT_IDENTITY_STATE`] and `POST` [`node_times::PROBE`], and
+/// `POST` [`CLEAR_INCIDENT`], `POST` [`EXPORT_IDENTITY_STATE`] and `POST` [`node_times::PROBE`], and
 /// `404` on every other path.
 ///
 /// A development profile admits a loopback peer to the write actions
@@ -259,6 +263,7 @@ pub fn router(
     let mut app = Router::new()
         .route(DISTRIBUTE, post(distribute))
         .route(CLEAR_EHR_ID, post(clear_ehr_id))
+        .route(CLEAR_INCIDENT, post(clear_incident))
         .route(EXPORT_IDENTITY_STATE, post(export_identity_state))
         .route(node_times::PROBE, post(node_times::probe))
         .route_layer(middleware::from_fn_with_state(
@@ -330,6 +335,7 @@ pub async fn bind(address: SocketAddr, tls: bool) -> std::io::Result<tokio::net:
         path = metrics::PATH,
         distribute = DISTRIBUTE,
         clear_ehr_id = CLEAR_EHR_ID,
+        clear_incident = CLEAR_INCIDENT,
         export_identity_state = EXPORT_IDENTITY_STATE,
         probe = node_times::PROBE,
         reload = RELOAD,
@@ -554,21 +560,68 @@ async fn clear_ehr_id(
     body: Bytes,
 ) -> Response {
     let request_id = request_id::of(&headers).unwrap_or_default();
-    // NOTE: no specification governs this: our own design; a body that is no clear
-    // request gives no reason, so it is refused as one whose reason is empty.
-    let reason = serde_json::from_slice::<ClearRequest>(&body)
-        .ok()
-        .and_then(|request| {
-            ferrofed_operator_api::revision::reason(&request.reason).map(str::to_owned)
-        });
-    let Some(reason) = reason else {
-        let message = format!(
-            r#"the clear of an ehr_id takes {{"reason": "<text>"}}, a reason of 1 to {REASON_LIMIT} characters"#
-        );
-        return error::response(Code::BodyInvalid, message, request_id);
+    let Some(reason) = clear_reason(&body) else {
+        return refuse_clear_body(request_id);
     };
     let Ok(ehr_id) = EhrId::new(ehr_id) else {
         return error::fixed(Code::EhrIdInvalid, request_id);
+    };
+    let Some(federation) = state.federation() else {
+        return error::fixed(Code::NotImplemented, request_id);
+    };
+    Json(federation.clear_ehr_id(&ehr_id, (Author::from(&operator), reason))).into_response()
+}
+
+/// The operator's reason a clear's `body` gives, trimmed, when it is a
+/// [`ClearRequest`] whose reason is 1 to [`REASON_LIMIT`] characters.
+// NOTE: no specification governs this: our own design; a body that is no clear
+// request gives no reason, so it is refused as one whose reason is empty.
+fn clear_reason(body: &[u8]) -> Option<String> {
+    let request = serde_json::from_slice::<ClearRequest>(body).ok()?;
+    ferrofed_operator_api::revision::reason(&request.reason).map(str::to_owned)
+}
+
+/// The `400` (`body-invalid`) of a clear whose body gives no reason.
+fn refuse_clear_body(request_id: &str) -> Response {
+    let message = format!(
+        r#"a clear takes {{"reason": "<text>"}}, a reason of 1 to {REASON_LIMIT} characters"#
+    );
+    error::response(Code::BodyInvalid, message, request_id)
+}
+
+/// `POST` [`CLEAR_INCIDENT`]: the clear of [`CLEAR_EHR_ID`] for the
+/// `ehr_id` the kept incident numbered `sequence` is about, answered alike.
+///
+/// The operator console names an incident by its sequence, so no `ehr_id`
+/// passes through a browser, and an `ehr_id` that is no bare UUID, which
+/// the incident report leaves out, is cleared too. It is refused with `404`
+/// (`not-found`) when this process keeps no incident with that number or
+/// the incident is about no `ehr_id`, `400` (`body-invalid`) for a body
+/// that gives no reason, and `501` when the gateway runs without a
+/// registry.
+// NOTE: §12b.2, §18 leave the remedy to the federation; the sequence is this
+// replica's own, so each replica's incidents are cleared on that replica.
+async fn clear_incident(
+    State(state): State<Arc<AppState>>,
+    Path(sequence): Path<String>,
+    Extension(operator): Extension<Operator>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let request_id = request_id::of(&headers).unwrap_or_default();
+    let Some(reason) = clear_reason(&body) else {
+        return refuse_clear_body(request_id);
+    };
+    let Some(ehr_id) = sequence
+        .parse::<u64>()
+        .ok()
+        .and_then(ferrofed_registry::incident::ehr_id_of)
+    else {
+        return error::response(
+            Code::NotFound,
+            "this replica keeps no incident about an ehr_id with that number",
+            request_id,
+        );
     };
     let Some(federation) = state.federation() else {
         return error::fixed(Code::NotImplemented, request_id);

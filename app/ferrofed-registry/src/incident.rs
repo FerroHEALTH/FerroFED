@@ -176,6 +176,19 @@ pub fn recent() -> Vec<Emitted> {
     held
 }
 
+/// The `ehr_id` of the kept incident numbered `sequence`, when the process
+/// still keeps it and it is about one.
+#[must_use]
+pub fn ehr_id_of(sequence: u64) -> Option<EhrId> {
+    RECENT
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .values()
+        .flatten()
+        .find(|emitted| emitted.sequence == sequence)
+        .and_then(|emitted| emitted.incident.ehr_id().cloned())
+}
+
 impl Kind {
     /// Every kind, in declaration order.
     pub const ALL: [Self; 5] = [

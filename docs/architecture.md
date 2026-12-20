@@ -1842,8 +1842,10 @@ clear acts on the replica that receives it and its answer says `scope:
 an event and is never withdrawn, so a cleared collision is listed under
 `cleared` in the incident report beside the incidents (bounded like them)
 with its operator and reason, each incident carries its `sequence` among
-the incidents the process emitted so the operator console names it
-without its `ehr_id`, and the clear is logged at `INFO` under `ferrofed::integrity`, naming the
+the incidents the process emitted, and `POST
+/admin/incidents/{sequence}/clear` clears the `ehr_id` a kept incident is
+about, so the operator console names it without its `ehr_id` passing
+through a browser, and the clear is logged at `INFO` under `ferrofed::integrity`, naming the
 `ehr_id` only when it is a bare UUID (§5.4.1, N33). The "complete probe"
 alternative of the same decision is dropped: a held entry answers `409`
 before any probe runs.

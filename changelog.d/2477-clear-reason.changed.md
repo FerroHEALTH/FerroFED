@@ -4,5 +4,6 @@
   one without it `400` (`body-invalid`). The incident report lists each
   cleared collision with the operator who cleared it and the reason, and
   numbers each incident with its `sequence` among the incidents the
-  replica emitted, so the operator console names it without its `ehr_id`
-  (#2477).
+  replica emitted. `POST /admin/incidents/{sequence}/clear` clears the
+  `ehr_id` a kept incident is about, so the operator console names it
+  without its `ehr_id` (#2477).
