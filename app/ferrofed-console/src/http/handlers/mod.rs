@@ -21,4 +21,5 @@ pub mod self_description;
 pub mod services;
 pub mod settings;
 pub mod stored_queries;
+pub mod topology;
 pub mod trust;

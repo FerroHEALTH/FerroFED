@@ -45,4 +45,6 @@ mod stored_queries;
 #[cfg(test)]
 mod support;
 #[cfg(test)]
+mod topology;
+#[cfg(test)]
 mod trust;

@@ -191,8 +191,13 @@ what it draws.
   `GET /admin/config/resources`, with who owns it (the file, a directory,
   the console, the gateway or the store) and, for one the console holds,
   whether it runs or waits to be applied, filtered by kind and owner.
-
-The topology is planned on the tracker under #2436.
+- **The topology.** The federation as a graph: the gateway, each service it
+  asks with its state, and each organisation with its nodes, each node with
+  its state and median answer time, all as the replica last observed them.
+  A path to a part in trouble is dashed in its colour. Picking a part shows
+  its facts beside the graph and opens its page; on a phone, or by choice,
+  the graph is a list. Only what the gateway reports is drawn: its
+  self-description, its node report and its dependency report.
 
 ## The screens
 
