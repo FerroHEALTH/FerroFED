@@ -12,4 +12,5 @@ pub mod membership;
 pub mod overview;
 pub mod preferences;
 pub mod queries;
+pub mod services;
 pub mod stored_queries;

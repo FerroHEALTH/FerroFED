@@ -78,6 +78,15 @@ what it draws.
   node through the gateway's admin listener and says what it showed. The
   states and times are what the replica the console reads observed
   ([Health](health.md#node-answer-times)).
+- **Services.** Services lists each service the gateway asks besides its
+  nodes (the identity resolver, the localizer, the demographics service,
+  the consent pre-filter, the care services directory, the identity
+  registry and the audit repositories, as the deployment configures them)
+  with what it does and its state, and names the fault the gateway reports
+  beside a service that is not up. A service's page shows its state, the
+  fault in words and the replica that observed it. The gateway sends no
+  probe of its own to a service: the state is what its last request to it
+  showed, read from `GET {base}/operator/dependencies`.
 - **Preferences and Help.** Preferences keeps the operator's language,
   density, date format, time zone and whether single keys act as shortcuts,
   in a cookie of the browser. Help links this book and names the version of
@@ -86,9 +95,8 @@ what it draws.
 - **Not found.** A path the console does not serve answers `404` with its
   page.
 
-The other operator pages (adding, editing and removing an organisation,
-services, integrity, consent, the audit trail, settings, trust and the
-topology) are planned on the tracker under #2436.
+The other operator pages (integrity, consent, the audit trail, settings,
+trust and the topology) are planned on the tracker under #2436.
 
 ## The screens
 

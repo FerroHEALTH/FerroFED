@@ -149,7 +149,7 @@ export default function Overview({ overview }: Readonly<Props>) {
                     },
                     ...overview.federation.value.services.map((service) => ({
                         id: service.key,
-                        label: o.services_[service.key] ?? service.key,
+                        label: t.services.names[service.key] ?? service.key,
                         value: (
                             <span className="flex flex-wrap items-center gap-2">
                                 <StatusBadge tone={toneOf(service.health)}>{t.health[service.health]}</StatusBadge>
