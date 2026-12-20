@@ -310,8 +310,9 @@ pem = { version = "3.0.6", default-features = false, features = ["std"] }
 # crypto library rustls already builds on, so no private key is ever
 # committed. Verified against crates.io on 2026-10-04.
 rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs", "pem"] }
-# Test-only since the revocation check of an eHDSI link moved into
-# ferrohealth-server (#1646): the testkit's revocable front (#1623) reads
+# The X.509 certificate model of the gateway's trust report (#2443). Since
+# the revocation check of an eHDSI link moved into ferrohealth-server
+# (#1646) the testkit's revocable front (#1623) reads
 # its certificates and writes its OCSP answers with the X.509 certificate
 # and CRL model and the DER codec, and the RFC 6960 OCSP request and
 # response types over them, on the 0.3 line that shares that x509-cert

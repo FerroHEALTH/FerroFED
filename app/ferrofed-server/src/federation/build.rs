@@ -4,7 +4,7 @@
 //! How a federation is built: at boot from the settings, after a registry
 //! reload over what the process learned, and from parts for a test.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
@@ -174,15 +174,7 @@ impl Federation {
         let onward = crate::onward::onward(settings, transport, &snapshot)?;
         let signer =
             Arc::new(crate::conveyed::signer(settings, &id).ok_or(FederationError::Unsigned)?);
-        let clients = NodeClients::from_snapshot_over(
-            &snapshot,
-            (&onward.transport, &onward.transports),
-            &onward.credentials,
-        )
-        .and_then(|clients| clients.with_on_behalf(&onward.on_behalf))
-        .and_then(|clients| clients.with_dpop(&onward.dpop))
-        .map(|clients| limited(clients, &settings.federation))
-        .map_err(FederationError::Clients)?;
+        let clients = clients(&snapshot, &onward, &settings.federation)?;
         let mut context = Context::new(targeting(selection))
             .with_offset_strategy(settings.federation.offset)
             .with_decomposable_aggregates(settings.federation.decomposable.iter().copied());
@@ -217,6 +209,7 @@ impl Federation {
             signing: settings.signing.clone(),
             signer: Some(signer),
             client_keys: client_keys(settings)?,
+            onward_tls: settings.onward_tls.clone(),
             documents: documents(settings)?,
             emergency: settings.access_log.emergency.clone(),
             emergency_limit: settings.emergency,
@@ -285,6 +278,7 @@ impl Federation {
             signing: None,
             signer: None,
             client_keys: Vec::new(),
+            onward_tls: BTreeMap::new(),
             documents: Vec::new(),
             access: None,
             emergency: EmergencyPurposes::default(),
@@ -294,6 +288,24 @@ impl Federation {
             _clearings: Vec::new(),
         }
     }
+}
+
+/// The node clients of `snapshot`, sending what `onward` holds and held to
+/// the per-node limits `federation` sets ([`limited`]).
+fn clients(
+    snapshot: &RegistrySnapshot,
+    onward: &crate::onward::Onward,
+    federation: &crate::config::settings::FederationSettings,
+) -> Result<NodeClients<NodeTransport>, FederationError> {
+    NodeClients::from_snapshot_over(
+        snapshot,
+        (&onward.transport, &onward.transports),
+        &onward.credentials,
+    )
+    .and_then(|clients| clients.with_on_behalf(&onward.on_behalf))
+    .and_then(|clients| clients.with_dpop(&onward.dpop))
+    .map(|clients| limited(clients, federation))
+    .map_err(FederationError::Clients)
 }
 
 /// `clients` held to the per-node limits `federation` sets: the requests in

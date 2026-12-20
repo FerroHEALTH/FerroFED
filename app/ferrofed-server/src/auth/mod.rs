@@ -168,6 +168,13 @@ impl Gate {
         &self.contact_points
     }
 
+    /// Returns the issuers on the trust list, in the order `[auth]` writes
+    /// them.
+    #[must_use]
+    pub fn issuers(&self) -> &[IssuerSettings] {
+        &self.issuers
+    }
+
     /// Returns the realm every challenge names.
     #[must_use]
     pub fn realm(&self) -> &str {

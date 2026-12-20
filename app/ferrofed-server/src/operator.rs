@@ -9,8 +9,9 @@
 //! replica answered ([`crate::query_log`]), the record of the consent
 //! pre-filter's decisions it made ([`crate::consent_log`]), the audit trail read
 //! back from the Audit Record Repository ([`crate::audit::trail`]), the last observed state of each
-//! dependency, each member node's answer times ([`crate::node_times`]), and
-//! how the process is deployed. Every route is admitted by client
+//! dependency, each member node's answer times ([`crate::node_times`]), the
+//! gateway's trust material ([`crate::trust_report`]), and how the process is
+//! deployed. Every route is admitted by client
 //! authentication only for a caller whose token carries the operator scope
 //! its issuer's entry names
 //! ([`Requirement::Operator`](crate::auth::permission::Requirement::Operator)).
@@ -87,6 +88,12 @@ pub const AUDIT: &str = "/operator/audit";
 /// `{base}`.
 pub const AUDIT_RECORD: &str = "/operator/audit/{record_id}";
 
+/// The path of the gateway's trust material, below `{base}`
+/// ([`crate::trust_report`]).
+// NOTE: no specification governs this: our own design; the report names public material
+// only, but which issuers and certificates the gateway trusts is the operator's.
+pub const TRUST: &str = "/operator/trust";
+
 /// The path of the dependency report, below `{base}`.
 // NOTE: no specification governs this: our own design; the report names every member
 // and which are down, so it is the operator's, behind the operator scope.
@@ -113,7 +120,9 @@ pub fn addresses(base: &BasePath, path: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// Returns the operator routes, added to the client surface.
+/// Returns the operator routes, added to the client surface, the trust
+/// report served by `trust` ([`crate::trust_report::report`] over the gate
+/// in place).
 ///
 /// Every answer they give, the refusal of a page among them, names
 /// `replica` in the [`HEADER`] response header, and each report names it in
@@ -121,6 +130,7 @@ pub fn addresses(base: &BasePath, path: &str) -> bool {
 pub fn routes(
     surface: axum::Router<Arc<AppState>>,
     replica: &Replica,
+    trust: axum::routing::MethodRouter<Arc<AppState>>,
 ) -> axum::Router<Arc<AppState>> {
     // NOTE: no specification governs this: our own design; a replica name's form is a
     // header token's, so the value always builds, and one that did not would name nothing.
@@ -138,6 +148,7 @@ pub fn routes(
         .route(DEPENDENCIES, axum::routing::get(dependencies))
         .route(NODES, axum::routing::get(nodes))
         .route(DEPLOYMENT, axum::routing::get(deployment))
+        .route(TRUST, trust)
         .route_layer(axum::middleware::map_response(
             move |mut response: Response| {
                 if let Some(value) = &named {

@@ -73,6 +73,9 @@ pub struct AppState {
     /// Where the audit records go and how the operator surface reads them
     /// back; fixed for the life of the process.
     trail: Arc<crate::audit::trail::Trail>,
+    /// The certificate files of the listeners that serve TLS, which the
+    /// trust report reads; fixed for the life of the process.
+    listeners: crate::config::server::ListenerFiles,
 }
 
 /// A state that cannot be built from the settings.
@@ -230,6 +233,10 @@ impl AppState {
                 Profile::Development => DeploymentMode::Development,
             },
             trail: Arc::new(crate::audit::trail::Trail::of(settings)?),
+            listeners: crate::config::server::ListenerFiles::of(
+                settings.server.tls.as_ref(),
+                settings.metrics.tls.as_ref(),
+            ),
         })
     }
 
@@ -286,6 +293,7 @@ impl AppState {
             replica: Replica::default(),
             mode: DeploymentMode::default(),
             trail: Arc::default(),
+            listeners: crate::config::server::ListenerFiles::default(),
         }
     }
 
@@ -307,6 +315,7 @@ impl AppState {
             replica: Replica::default(),
             mode: DeploymentMode::default(),
             trail: Arc::default(),
+            listeners: crate::config::server::ListenerFiles::default(),
         }
     }
 
@@ -367,6 +376,12 @@ impl AppState {
     #[must_use]
     pub fn trail(&self) -> &Arc<crate::audit::trail::Trail> {
         &self.trail
+    }
+
+    /// Returns the certificate files of the listeners that serve TLS.
+    #[must_use]
+    pub fn listeners(&self) -> &crate::config::server::ListenerFiles {
+        &self.listeners
     }
 
     /// Returns the federation, when the gateway federates.
