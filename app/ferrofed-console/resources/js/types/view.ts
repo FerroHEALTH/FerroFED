@@ -304,4 +304,5 @@ export type CallersLearn = {
     disclose: Valued<boolean> | null;
     emergency: Valued<string> | null;
     purposes: Valued<string[]> | null;
+    approval: boolean;
 };

@@ -129,7 +129,7 @@ function Settings({ settings }: Readonly<{ settings: Part<CallersLearn> }>) {
     if (settings.state === 'failed') {
         return <FailureNote failure={settings.failure} />;
     }
-    const { revision, disclose, emergency, purposes } = settings.value;
+    const { revision, disclose, emergency, purposes, approval } = settings.value;
     return (
         <Card className="h-fit">
             <CardHeader>
@@ -171,6 +171,7 @@ function Settings({ settings }: Readonly<{ settings: Part<CallersLearn> }>) {
                         },
                     ]}
                 />
+                {approval ? <p className="mt-3 text-xs text-muted-foreground">{c.approval}</p> : null}
             </CardContent>
         </Card>
     );

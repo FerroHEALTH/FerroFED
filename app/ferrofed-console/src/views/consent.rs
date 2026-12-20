@@ -15,6 +15,8 @@
 use std::collections::BTreeMap;
 
 use ferrofed_operator_api::consent::{ConsentDecisions, ConsentOutcome, ConsentRecord};
+use ferrofed_operator_api::console::Resources;
+use ferrofed_operator_api::resource::BindingSection;
 use ferrofed_operator_api::revision::RevisionId;
 use ferrofed_operator_api::running::{RunningConfig, Setting, Source};
 use serde::Serialize;
@@ -163,6 +165,9 @@ pub struct CallersLearn {
     pub emergency: Option<Valued<String>>,
     /// The codes of the purposes of use that assert an emergency.
     pub purposes: Option<Valued<Vec<String>>>,
+    /// Whether a change of the consent section takes a second operator's
+    /// approval, as `config.approval` names it.
+    pub approval: bool,
 }
 
 /// `setting`'s value read by `read`, with its source; `None` when the
@@ -186,9 +191,10 @@ fn codes(value: &toml::Value) -> Option<Vec<String>> {
         .collect()
 }
 
-impl From<RunningConfig> for CallersLearn {
-    fn from(running: RunningConfig) -> Self {
+impl From<(RunningConfig, Resources)> for CallersLearn {
+    fn from((running, resources): (RunningConfig, Resources)) -> Self {
         Self {
+            approval: resources.approval.contains(&BindingSection::Consent),
             revision: running.revision.map(RevisionId::get),
             disclose: running
                 .setting(DISCLOSE)
@@ -205,6 +211,8 @@ impl From<RunningConfig> for CallersLearn {
 
 #[cfg(test)]
 mod tests {
+    use ferrofed_operator_api::console::Resources;
+    use ferrofed_operator_api::resource::BindingSection;
     use ferrofed_operator_api::revision::RevisionId;
     use ferrofed_operator_api::running::{RunningConfig, Section, Setting, Source};
 
@@ -249,7 +257,12 @@ mod tests {
                 setting("access_log.emergency_purpose", purposes, Source::Default),
             ],
         };
-        let learn = CallersLearn::from(running);
+        let resources = Resources {
+            approval: vec![BindingSection::Consent],
+            ..Resources::default()
+        };
+        let learn = CallersLearn::from((running, resources));
+        assert!(learn.approval, "the consent section takes approval");
         assert_eq!(Some(42), learn.revision);
         assert_eq!(
             Some(Valued {
@@ -282,7 +295,8 @@ mod tests {
                 Source::File,
             )],
         };
-        let learn = CallersLearn::from(running);
+        let learn = CallersLearn::from((running, Resources::default()));
+        assert!(!learn.approval, "no section takes approval");
         assert_eq!(None, learn.disclose);
         assert_eq!(None, learn.emergency);
     }

@@ -295,6 +295,15 @@ fn report(managed: &Managed) -> Result<Resources, RevisionError> {
         stored_queries: queries(managed)?,
         sections: sections::report(managed)?,
         bindings: sections::available(),
+        approval: sections::available()
+            .into_iter()
+            .filter(|section| {
+                managed
+                    .revisions
+                    .policy()
+                    .takes_approval(&Resource::Binding(*section))
+            })
+            .collect(),
     })
 }
 

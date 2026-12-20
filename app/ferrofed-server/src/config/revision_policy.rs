@@ -155,9 +155,16 @@ impl Policy {
     pub fn needs_approval(&self, changed: &[Resource]) -> Vec<Resource> {
         changed
             .iter()
-            .filter(|resource| self.approval.iter().any(|rule| rule.covers(resource)))
+            .filter(|resource| self.takes_approval(resource))
             .cloned()
             .collect()
+    }
+
+    /// Whether a revision changes `resource` only with a second operator's
+    /// approval.
+    #[must_use]
+    pub fn takes_approval(&self, resource: &Resource) -> bool {
+        self.approval.iter().any(|rule| rule.covers(resource))
     }
 }
 

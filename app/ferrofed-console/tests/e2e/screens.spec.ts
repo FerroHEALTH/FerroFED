@@ -252,6 +252,7 @@ test('the consent page lists the decisions and what callers learn', async ({ pag
     await expect(page.getByText('1,467 decisions today')).toBeVisible();
     await expect(page.getByText('Refused: every node denied').first()).toBeVisible();
     await expect(page.getByText('ETREAT, BTG')).toBeVisible();
+    await expect(page.getByText("A change needs a second operator's approval.")).toBeVisible();
     await capture(page, 'consent');
 });
 

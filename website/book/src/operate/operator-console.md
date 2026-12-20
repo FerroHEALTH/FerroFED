@@ -110,7 +110,9 @@ what it draws.
   callers learn shows `federation.consent.disclose`,
   `federation.consent.emergency` and the emergency purposes of
   `access_log.emergency_purpose` from the running configuration on the
-  admin listener, each with where its value comes from. No patient is
+  admin listener, each with where its value comes from. It says a change takes a
+  second operator's approval when the resources report names the consent
+  section under `approval`. No patient is
   kept or shown.
 - **Preferences and Help.** Preferences keeps the operator's language,
   density, date format, time zone and whether single keys act as shortcuts,

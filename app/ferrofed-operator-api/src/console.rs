@@ -284,6 +284,10 @@ pub struct Resources {
     /// may add.
     #[serde(default)]
     pub bindings: Vec<BindingSection>,
+    /// The binding sections a revision changes only with a second
+    /// operator's approval, as `config.approval` names them.
+    #[serde(default)]
+    pub approval: Vec<BindingSection>,
 }
 
 /// The stored-query registry a gateway offers (§12.7, N44).

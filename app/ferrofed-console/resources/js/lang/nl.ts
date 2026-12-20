@@ -473,6 +473,7 @@ export const nl: ConsoleMessages = {
         } as Record<string, string>,
         purposes: 'Nooddoelen',
         noPurposes: 'Geen genoemd',
+        approval: 'Een wijziging vraagt de goedkeuring van een tweede operator.',
         unknown: 'Onbekend',
     },
     members: {

@@ -5,13 +5,14 @@
 //! the last day, newest first, and the settings that decide what callers
 //! learn.
 //!
-//! The decisions are read from the gateway's operator surface and the
-//! settings from the running configuration on its admin listener, each on
-//! its own, so a failed read is drawn as that part's failure beside the
+//! The decisions are read from the gateway's operator surface, and the
+//! settings from the running configuration and the resources report on its
+//! admin listener; a failed read is drawn as that part's failure beside the
 //! other. The address carries the filters alone, which name no patient
 //! (§5.4.1, N33). No specification governs the console: our own design.
 
 use ferrofed_operator_api::consent::{ConsentListRequest, ConsentOutcome};
+use ferrofed_operator_api::console::Resources;
 use ferrofed_operator_api::running::RunningConfig;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -81,12 +82,17 @@ pub async fn index(
         search: filters.search.clone(),
         client: filters.client.clone(),
     };
-    let (decisions, running) = tokio::join!(
+    let (decisions, running, resources) = tokio::join!(
         gateway.record(&token, &asked),
         gateway.admin_report::<RunningConfig>(&token),
+        gateway.admin_report::<Resources>(&token),
     );
     let decisions = Part::of("consent record", decisions, Decisions::from);
-    let settings = Part::of("running configuration", running, CallersLearn::from);
+    let settings = Part::of(
+        "running configuration",
+        running.and_then(|running| resources.map(|resources| (running, resources))),
+        CallersLearn::from,
+    );
     Ok(inertia::render(
         "Consent/Index",
         props! { decisions => decisions, settings => settings, filters => filters },

@@ -4,8 +4,8 @@
 //! The Consent page over a `wiremock` gateway: the consent pre-filter's
 //! decisions from the operator surface, a page at a time with the filters
 //! the address carries, and the settings that decide what callers learn
-//! from the running configuration on the admin listener. Each part that
-//! fails is drawn as its failure beside the other.
+//! from the running configuration and the resources report on the admin
+//! listener. Each part that fails is drawn as its failure beside the other.
 
 use laravel::testing::MakesHttpRequests as _;
 use wiremock::matchers::{header, method, path, query_param};
@@ -13,23 +13,29 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::support::{ACCESS, Console, SESSION_COOKIE, fixture};
 
-/// Answers `GET /admin/config/running` on `admin` with the fixture.
-async fn running_on(admin: &MockServer) {
-    Mock::given(method("GET"))
-        .and(path("/admin/config/running"))
-        .and(header("authorization", format!("Bearer {ACCESS}").as_str()))
-        .respond_with(ResponseTemplate::new(200).set_body_raw(
-            fixture("running.json").expect("a fixture"),
-            "application/json",
-        ))
-        .mount(admin)
-        .await;
+/// Answers the running configuration and the resources report on `admin`
+/// with their fixtures.
+async fn reports_on(admin: &MockServer) {
+    for (report, name) in [
+        ("/admin/config/running", "running.json"),
+        ("/admin/config/resources", "resources.json"),
+    ] {
+        Mock::given(method("GET"))
+            .and(path(report))
+            .and(header("authorization", format!("Bearer {ACCESS}").as_str()))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(
+                fixture(name).expect("a fixture"),
+                "application/json",
+            ))
+            .mount(admin)
+            .await;
+    }
 }
 
 #[tokio::test]
 async fn the_page_draws_the_decisions_and_the_settings() {
     let admin = MockServer::start().await;
-    running_on(&admin).await;
+    reports_on(&admin).await;
     let console = Console::with_admin(&admin)
         .await
         .expect("the console starts");
@@ -58,6 +64,7 @@ async fn the_page_draws_the_decisions_and_the_settings() {
         .equals("settings.value.disclose.source", "runtime")
         .equals("settings.value.emergency.value", "apply")
         .equals("settings.value.purposes.value.0", "ETREAT")
+        .equals("settings.value.approval", true)
         .equals("filters.page", 1);
 }
 

@@ -467,6 +467,7 @@ export const en = {
         } as Record<string, string>,
         purposes: 'Emergency purposes',
         noPurposes: 'None named',
+        approval: "A change needs a second operator's approval.",
         unknown: 'Not known',
     },
     members: {
