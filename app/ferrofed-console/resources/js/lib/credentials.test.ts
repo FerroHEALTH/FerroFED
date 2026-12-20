@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { saveable, shownAs, withMethod, type CredentialsDraft } from './credentials';
+import { saveable, secretPart, shownAs, withMethod, withSecret, type CredentialsDraft } from './credentials';
 import type { Credentials } from '@/types/view';
 
 const oauth: Credentials = {
@@ -64,5 +64,16 @@ describe('the credentials sheet', () => {
         expect(shownAs(oauth)).toBe('oauth');
         expect(shownAs(null)).toBe('none');
         expect(shownAs({ ...oauth, owner: 'file', settings: null })).toBe('file');
+    });
+
+    it('hands the secret field its part of the draft and takes its change back whole', () => {
+        const typed = withSecret(draft, { mode: 'value', value: 'synthetic', file: '' });
+        expect(secretPart(typed)).toEqual({ mode: 'value', value: 'synthetic', file: '' });
+        expect(typed.clientId).toBe('ferrofed');
+    });
+
+    it('drops a typed secret when another method is chosen', () => {
+        const typed = withSecret(draft, { mode: 'value', value: 'synthetic', file: '' });
+        expect(secretPart(withMethod(typed, 'mutualTls', oauth))).toEqual({ mode: 'value', value: '', file: '' });
     });
 });

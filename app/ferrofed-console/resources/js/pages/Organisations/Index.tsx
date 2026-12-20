@@ -253,6 +253,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
                     onSortingChange={() => undefined}
                     onPageChange={(page) => setIndex(page.index)}
                     search={{
+                        kind: 'live',
                         value: search,
                         onChange: (value) => {
                             setSearch(value);

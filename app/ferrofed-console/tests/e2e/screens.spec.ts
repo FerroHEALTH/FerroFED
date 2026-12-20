@@ -160,7 +160,7 @@ test("an endpoint's credentials are set in a sheet and saved as a revision", asy
     await expect(page.locator('#credentials-client-id')).toHaveValue('ferrofed-gateway');
     await capture(page, 'credentials-sheet', { fullPage: false });
     await page.getByRole('radio', { name: 'Set a value' }).click();
-    await page.locator('#credentials-secret-value').fill('synthetic-client-secret');
+    await page.getByLabel('New value').fill('synthetic-client-secret');
     await page.locator('#credentials-reason').fill('Rotate the client');
     await capture(page, 'credentials-sheet-value', { fullPage: false });
     await page.getByRole('button', { name: 'Save as revision' }).click();
