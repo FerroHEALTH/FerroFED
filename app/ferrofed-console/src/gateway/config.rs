@@ -9,7 +9,9 @@
 //! member in place (`PUT /admin/config/members/{node_id}`) or its removal
 //! (`POST /admin/config/members/{node_id}/remove`), and an endpoint's onward
 //! credentials in place (`PUT /admin/config/credentials/{endpoint_id}`) or
-//! their removal (`POST /admin/config/credentials/{endpoint_id}/remove`),
+//! their removal (`POST /admin/config/credentials/{endpoint_id}/remove`), and
+//! the deployment-wide settings an operator changes
+//! (`PUT /admin/config/settings`),
 //! each answered `201` with the revision. A member or a section the
 //! configuration file or a directory provides is refused `409`
 //! (`resource-file-owned`). No `PUT` or `POST` is retried. A
@@ -133,7 +135,11 @@ impl Gateway {
 
     /// Sends `body` as a change to the admin listener at `path` and reads
     /// the revision its `201` carries.
-    async fn saved(
+    ///
+    /// # Errors
+    /// Returns [`GatewayError::NoAdmin`] when no admin listener is
+    /// configured, and [`GatewayError::Status`] for any answer but `201`.
+    pub async fn saved(
         &self,
         token: &AccessToken,
         (method, path): (Method, String),

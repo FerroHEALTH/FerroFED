@@ -3,6 +3,87 @@
     "revision": 3,
     "settings": [
         {
+            "key": "federation.per_node_timeout",
+            "section": "federation",
+            "value": "4s",
+            "source": "revision",
+            "default": "10s",
+            "restart": true,
+            "editable": true
+        },
+        {
+            "key": "federation.overall_timeout",
+            "section": "federation",
+            "value": "5s",
+            "source": "file",
+            "default": "25s",
+            "restart": true,
+            "editable": true
+        },
+        {
+            "key": "federation.node_selection",
+            "section": "federation",
+            "value": "localized",
+            "source": "file",
+            "restart": true,
+            "editable": true
+        },
+        {
+            "key": "federation.best_effort",
+            "section": "federation",
+            "value": true,
+            "source": "default",
+            "default": true,
+            "restart": true,
+            "editable": true
+        },
+        {
+            "key": "federation.localization.on_failure",
+            "section": "federation",
+            "value": "closed",
+            "source": "revision",
+            "default": "closed",
+            "restart": false,
+            "editable": true
+        },
+        {
+            "key": "federation.localization.timeout",
+            "section": "federation",
+            "value": "800ms",
+            "source": "revision",
+            "default": "5s",
+            "restart": false,
+            "editable": true
+        },
+        {
+            "key": "federation.fan_out_stored_queries",
+            "section": "fan-out",
+            "value": true,
+            "source": "revision",
+            "default": false,
+            "restart": true,
+            "editable": true
+        },
+        {
+            "key": "federation.offset_strategy",
+            "section": "fan-out",
+            "value": "bounded",
+            "source": "default",
+            "default": "bounded",
+            "restart": true,
+            "editable": true
+        },
+        {
+            "key": "federation.max_offset_window",
+            "section": "fan-out",
+            "value": 1000,
+            "source": "default",
+            "default": 1000,
+            "restart": true,
+            "next": 2000,
+            "editable": true
+        },
+        {
             "key": "federation.consent.disclose",
             "section": "consent",
             "value": false,
@@ -21,6 +102,31 @@
             "editable": true
         },
         {
+            "key": "stored_queries.backend",
+            "section": "stored-queries",
+            "value": "postgres",
+            "source": "file",
+            "restart": true,
+            "editable": true
+        },
+        {
+            "key": "store.url",
+            "section": "stored-queries",
+            "source": "file",
+            "restart": true,
+            "secret": { "set": true, "reference": "/run/secrets/store-url" },
+            "editable": false
+        },
+        {
+            "key": "access_log.retention.years",
+            "section": "access-log",
+            "value": 3,
+            "source": "default",
+            "default": 3,
+            "restart": false,
+            "editable": true
+        },
+        {
             "key": "access_log.emergency_purpose",
             "section": "access-log",
             "value": [
@@ -30,7 +136,31 @@
             "source": "file",
             "default": [],
             "restart": false,
+            "editable": false
+        },
+        {
+            "key": "fhir.base",
+            "section": "fhir",
+            "value": "https://gateway.example.org/fhir",
+            "source": "file",
+            "restart": true,
             "editable": true
+        },
+        {
+            "key": "auth.product_scope",
+            "section": "authentication",
+            "value": "fed-operator",
+            "source": "file",
+            "restart": false,
+            "editable": false
+        },
+        {
+            "key": "auth.issuer.main.issuer",
+            "section": "authentication",
+            "value": "https://auth.example.org/",
+            "source": "file",
+            "restart": false,
+            "editable": false
         }
     ]
 }

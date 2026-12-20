@@ -35,6 +35,8 @@ mod self_description;
 #[cfg(test)]
 mod services;
 #[cfg(test)]
+mod settings;
+#[cfg(test)]
 mod sign_in;
 #[cfg(test)]
 mod stored_queries;

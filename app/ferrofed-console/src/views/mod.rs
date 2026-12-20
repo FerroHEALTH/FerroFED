@@ -19,5 +19,6 @@ pub mod ownership;
 pub mod queries;
 pub mod routing;
 pub mod services;
+pub mod settings;
 pub mod stored;
 pub mod trust;

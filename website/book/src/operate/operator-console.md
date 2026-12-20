@@ -160,8 +160,22 @@ what it draws.
   the limits, the ITS-REST areas, the localization, the endpoints and the
   manufacturer, each a section to open or close. Copy JSON copies the
   document, and Download JSON downloads it as `self-description.json`.
+- **Settings.** The Settings page, at the foot of the sidebar, draws every
+  deployment-wide setting of the running configuration as
+  `GET /admin/config/running` answers it on the admin listener, one group
+  per section, each with the value the gateway runs, where it comes from
+  (the file, the environment, a `--set` argument, a revision or the
+  default), its dotted key and whether a change waits for the next start.
+  Under `config.ui = "managed"` an operator changes the editable settings,
+  names a reason and saves them as the revision after the newest one
+  through `PUT /admin/config/settings` ([Configuration
+  revisions](configuration-revisions.md)); the revision is saved, not
+  applied. A list, a table and a secret are changed by an import, and a
+  secret shows only whether it is set and the file it is read from. Under
+  `config.ui = "off"` the page is read-only.
 
-The other operator pages (settings and the topology) are planned on the tracker under #2436.
+The other operator pages (the configuration revisions, the resources and
+their owners, and the topology) are planned on the tracker under #2436.
 
 ## The screens
 

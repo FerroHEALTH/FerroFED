@@ -292,7 +292,7 @@ export type ConsentDecisions = {
     replica: string | null;
 };
 
-/** Where a setting's value comes from (`views::consent::SettingSource`). */
+/** Where a setting's value comes from (`views::settings::SettingSource`). */
 export type SettingSource = 'file' | 'environment' | 'set' | 'runtime' | 'default';
 
 /** A setting's value and where it comes from (`views::consent::Valued`). */
@@ -305,6 +305,43 @@ export type CallersLearn = {
     emergency: Valued<string> | null;
     purposes: Valued<string[]> | null;
     approval: boolean;
+};
+
+/** A section of the running configuration (`ferrofed_operator_api::running::Section`). */
+export type SettingsSectionName =
+    | 'federation'
+    | 'fan-out'
+    | 'consent'
+    | 'stored-queries'
+    | 'access-log'
+    | 'fhir'
+    | 'authentication';
+
+/** What a setting holds (`views::settings::SettingKind`). */
+export type SettingKind = 'flag' | 'text' | 'whole' | 'secret';
+
+/** One setting of the running configuration (`views::settings::SettingView`). */
+export type SettingView = {
+    key: string;
+    kind: SettingKind;
+    value: string | null;
+    default: string | null;
+    next: string | null;
+    source: SettingSource;
+    restart: boolean;
+    editable: boolean;
+    secret: { set: boolean; reference: string | null } | null;
+};
+
+/** The settings of one section (`views::settings::SectionView`). */
+export type SettingsSection = { section: SettingsSectionName; approval: boolean; settings: SettingView[] };
+
+/** The Settings page (`views::settings::GatewaySettings`). */
+export type GatewaySettings = {
+    managed: boolean;
+    running: number | null;
+    base: number | null;
+    sections: SettingsSection[];
 };
 
 /** What a record of the audit trail records (`ferrofed_operator_api::audit::AuditKind`). */
