@@ -233,7 +233,7 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             header: r.reason,
             enableSorting: false,
             cell: ({ row }) => (
-                <span className="flex min-w-32 flex-col whitespace-normal">
+                <span className="flex min-w-24 flex-col whitespace-normal">
                     <span className="line-clamp-2">{row.original.reason}</span>
                     {mobile ? <span className="text-xs text-muted-foreground">{origin(row.original)}</span> : null}
                 </span>
@@ -250,7 +250,7 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             header: r.state,
             enableSorting: false,
             cell: ({ row }) => (
-                <StatusBadge tone={stateTones[row.original.state]}>
+                <StatusBadge tone={stateTones[row.original.state]} className="h-auto whitespace-normal text-left">
                     {r.states[row.original.state] ?? row.original.state}
                 </StatusBadge>
             ),
