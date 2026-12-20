@@ -854,7 +854,7 @@ runs:
 
 117. The Upgrading page gave the notes of v0.0.26 alone. It now says a
      gateway configuration 0.0.26 accepts starts 0.0.27 unchanged, that
-     the rebuilt console needs `APP_KEY` and no longer reads its
+     the rebuilt console needs `APP_KEY` and has dropped its
      `[server]` and `[admin]` sections, that the stored-query listing
      names `owner` in place of `read_only`, and that `bodysite` is refused
      ([#2438](https://github.com/FerroHEALTH/FerroFED/issues/2438),
