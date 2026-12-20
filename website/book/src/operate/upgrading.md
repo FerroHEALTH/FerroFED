@@ -98,6 +98,13 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
+### To v0.0.28, from v0.0.27
+
+A configuration that 0.0.27 accepts starts 0.0.28 unchanged: the release
+has no upgrade notes. v0.0.27 published its crates and no binary, image or
+console, so a deployment that runs 0.0.26 follows the notes below for
+0.0.27 and then starts 0.0.28.
+
 ### To v0.0.27, from v0.0.26
 
 A gateway configuration that 0.0.26 accepts starts 0.0.27 unchanged. The

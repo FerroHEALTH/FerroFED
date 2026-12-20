@@ -42,7 +42,7 @@ The running gateway names the same details in `GET {base}/`,
 Art 38(2)(b): "the name and version of the EHR system and date of its
 release".
 
-The EHR system is **FerroFED**. This sheet describes FerroFED 0.0.27,
+The EHR system is **FerroFED**. This sheet describes FerroFED 0.0.28,
 released on 2026-12-20. It ships as these forms:
 
 - the gateway image `ghcr.io/ferrohealth/ferrofed`, for Linux on `x86_64`
@@ -211,7 +211,7 @@ Item names its row in the matrix exactly.
 
 | Item | Pin | What FerroFED does with it |
 |---|---|---|
-| Product version | 0.0.27 | the FerroFED version this sheet describes |
+| Product version | 0.0.28 | the FerroFED version this sheet describes |
 | Federation Tier with AQL | 1.1.0 | the federation it implements: the façade, the rewrite per node, the merged answer with `meta.federation` and its per-row `row_endpoints[]`, follow-up routing; the release the openEHR SEC approved, with its 1.0.1 erratum to the routing of EHR-scoped version requests and the 1.1.0 additions |
 | openEHR ITS-REST | 1.1.0 | the API a client calls and the API it calls at each member |
 | openEHR AQL | 1.1.0 | the query language a client sends and each member answers |
