@@ -36,7 +36,10 @@ async fn the_topology_draws_every_organisation_node_and_service() {
         .equals("topology.value.organisations.1.nodes.0.id", "node-b")
         .equals("topology.value.organisations.1.nodes.0.times.p50Ms", 310)
         .equals("topology.value.organisations.1.nodes.1.id", "node-c")
-        .equals("topology.value.organisations.1.nodes.1.health", "unreachable")
+        .equals(
+            "topology.value.organisations.1.nodes.1.health",
+            "unreachable",
+        )
         .missing("topology.value.organisations.1.nodes.0.series")
         .equals("services.state", "read")
         .has_count("services.value.services", 8);

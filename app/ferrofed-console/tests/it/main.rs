@@ -43,8 +43,8 @@ mod sign_in;
 #[cfg(test)]
 mod stored_queries;
 #[cfg(test)]
-mod topology;
-#[cfg(test)]
 mod support;
+#[cfg(test)]
+mod topology;
 #[cfg(test)]
 mod trust;
