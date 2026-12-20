@@ -23,10 +23,10 @@ async fn reports_on(admin: &MockServer) {
         Mock::given(method("GET"))
             .and(path(report))
             .and(header("authorization", format!("Bearer {ACCESS}").as_str()))
-            .respond_with(ResponseTemplate::new(200).set_body_raw(
-                fixture(name).expect("a fixture"),
-                "application/json",
-            ))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_raw(fixture(name).expect("a fixture"), "application/json"),
+            )
             .mount(admin)
             .await;
     }
