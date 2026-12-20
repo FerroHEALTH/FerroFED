@@ -233,6 +233,29 @@ test('the services list each service the gateway asks with its state', async ({ 
     await capture(page, 'services');
 });
 
+test('the topology draws the gateway, its services and every node', async ({ page }) => {
+    await page.goto('/topology');
+    await expect(page.getByRole('heading', { level: 1, name: 'Topology' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'example-federation' })).toBeVisible();
+    await expect(page.getByText('node-c').filter({ visible: true }).first()).toBeVisible();
+    await capture(page, 'topology');
+});
+
+test('picking a node in the topology opens its facts and its page', async ({ page }) => {
+    await page.goto('/topology');
+    await page
+        .locator('.react-flow__node')
+        .filter({ hasText: 'node-c' })
+        .or(page.getByRole('treeitem', { name: /node-c/ }))
+        .filter({ visible: true })
+        .first()
+        .click();
+    const inspector = page.getByRole('complementary', { name: 'node-c' });
+    await expect(inspector).toBeVisible();
+    await expect(inspector.getByText('Unreachable')).toBeVisible();
+    await expect(inspector.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/nodes/node-c');
+});
+
 test('a degraded service names its fault', async ({ page }) => {
     await page.goto('/services');
     await page.getByRole('link', { name: 'Audit read-back' }).click();

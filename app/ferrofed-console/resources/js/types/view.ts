@@ -167,6 +167,21 @@ export type OrganisationRow = {
 /** The organisations and nodes (`views::members::Members`). */
 export type Members = { organisations: OrganisationRow[]; nodes: NodeRow[]; replica: string };
 
+/** One node of the topology (`views::topology::TopologyNode`). */
+export type TopologyNode = { id: string; health: Health; times: Times | null; lastAnswer: Answered | null };
+
+/** One organisation of the topology and its nodes (`views::topology::TopologyOrganisation`). */
+export type TopologyOrganisation = {
+    id: string;
+    name: string | null;
+    health: Health;
+    times: Times | null;
+    nodes: TopologyNode[];
+};
+
+/** The federation as the Topology page draws it (`views::topology::Topology`). */
+export type Topology = { federation: string; replica: string; organisations: TopologyOrganisation[] };
+
 /** What a probe showed (`views::members::Probed`). */
 export type Probed = { node: string; health: Health; latencyMs: number | null; status: number | null };
 

@@ -258,7 +258,7 @@ The Cargo workspace (#28), the crate map of `docs/architecture.md` §11:
   (#2465, #2466, #2469), the services (#2445), integrity (#2446), consent
   (#2447), the audit trail (#2448), the trust and self-description pages
   (#2452), and the settings, the configuration revisions and the resources
-  (#2451); the topology is planned under #2436. Its discipline is `.claude/rules/console-ui.md`:
+  (#2451), and the topology (#2453). Its discipline is `.claude/rules/console-ui.md`:
   a missing generic part is a FerroUI issue, never a local copy. Its
   Playwright screens run in CI only.
 - `tools/ferrofed-testkit`: test support; never published. The pin-matrix
