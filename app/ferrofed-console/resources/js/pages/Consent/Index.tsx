@@ -172,6 +172,12 @@ function Settings({ settings }: Readonly<{ settings: Part<CallersLearn> }>) {
                     </SettingRow>
                 </dl>
                 {approval ? <p className="mt-3 text-xs text-muted-foreground">{c.approval}</p> : null}
+                <AppLink
+                    href="/settings?section=consent"
+                    className="mt-3 inline-block text-sm font-medium underline-offset-4 hover:underline"
+                >
+                    {c.changeInSettings}
+                </AppLink>
             </CardContent>
         </Card>
     );

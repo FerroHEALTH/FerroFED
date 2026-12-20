@@ -18,8 +18,10 @@ use ferrofed_operator_api::consent::{ConsentDecisions, ConsentOutcome, ConsentRe
 use ferrofed_operator_api::console::Resources;
 use ferrofed_operator_api::resource::BindingSection;
 use ferrofed_operator_api::revision::RevisionId;
-use ferrofed_operator_api::running::{RunningConfig, Setting, Source};
+use ferrofed_operator_api::running::{RunningConfig, Setting};
 use serde::Serialize;
+
+use crate::views::settings::SettingSource;
 
 /// The key of the setting that says whether an answer names an excluded
 /// member.
@@ -113,37 +115,6 @@ impl From<ConsentDecisions> for Decisions {
     }
 }
 
-/// Where a setting's value comes from, in the words of the library's
-/// source badge.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum SettingSource {
-    /// The configuration file.
-    File,
-    /// A `FERROFED__` environment override.
-    Environment,
-    /// A `--set` argument.
-    Set,
-    /// A revision an operator saved in the console.
-    Runtime,
-    /// The gateway's default.
-    Default,
-}
-
-impl From<Source> for SettingSource {
-    fn from(source: Source) -> Self {
-        match source {
-            Source::File => Self::File,
-            Source::Environment => Self::Environment,
-            Source::Set => Self::Set,
-            Source::Revision => Self::Runtime,
-            // NOTE: no specification governs this: our own design; the default, and a source
-            // the console does not know yet, are drawn as the default.
-            _ => Self::Default,
-        }
-    }
-}
-
 /// A setting's value and where it comes from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Valued<T> {
@@ -216,7 +187,8 @@ mod tests {
     use ferrofed_operator_api::revision::RevisionId;
     use ferrofed_operator_api::running::{RunningConfig, Section, Setting, Source};
 
-    use super::{CallersLearn, SettingSource, Valued};
+    use super::{CallersLearn, Valued};
+    use crate::views::settings::SettingSource;
 
     fn setting(key: &str, value: toml::Value, source: Source) -> Setting {
         Setting {

@@ -12,7 +12,7 @@ use laravel::routing::Router;
 
 use crate::http::handlers::{
     audit, auth, consent, credentials, errors, help, integrity, members, membership, overview,
-    preferences, queries, self_description, services, stored_queries, trust,
+    preferences, queries, self_description, services, settings, stored_queries, trust,
 };
 use crate::http::middleware::signed_in::signed_in;
 use crate::sign_in::{ConsolePages, EXPIRED, SIGN_IN, SIGNED_OUT};
@@ -52,6 +52,8 @@ pub fn web(route: &mut Router) {
         route.get("/audit", audit::index);
         route.get("/audit/export", audit::export);
         route.get("/trust", trust::index);
+        route.get("/settings", settings::show);
+        route.put("/settings", settings::update);
         route.get("/self-description", self_description::show);
         route.get("/self-description/export", self_description::export);
         route.put("/endpoints/{endpoint}/credentials", credentials::update);

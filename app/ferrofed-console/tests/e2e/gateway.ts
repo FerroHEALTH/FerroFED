@@ -40,6 +40,7 @@ const answers = new Map<string, string>([
     ['POST /admin/incidents/3/clear', 'cleared.json'],
     ['GET /admin/config/resources', 'resources.json'],
     ['GET /admin/config/running', 'running.json'],
+    ['PUT /admin/config/settings', 'revision.json'],
     ['PUT /admin/config/members/node-e', 'revision.json'],
     ['PUT /admin/config/members/node-b', 'revision.json'],
     ['PUT /admin/config/members/node-c', 'revision.json'],

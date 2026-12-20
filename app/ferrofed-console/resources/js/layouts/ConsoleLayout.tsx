@@ -22,6 +22,7 @@ import {
     PlugIcon,
     ScrollTextIcon,
     ServerIcon,
+    SettingsIcon,
     ShieldAlertIcon,
     ShieldCheckIcon,
     SlidersHorizontalIcon,
@@ -161,6 +162,7 @@ function useCommands(nav: readonly NavGroup[]): CommandSection[] {
         {
             heading: t.help,
             entries: [
+                { id: '/settings', title: t.settings, href: '/settings', icon: <SettingsIcon aria-hidden="true" /> },
                 {
                     id: '/preferences',
                     title: t.preferences,
@@ -196,8 +198,9 @@ export function ConsoleLayout({ crumbs = [], children }: Readonly<{ crumbs?: Fra
                 organisation={site?.organisation ?? ''}
                 nav={nav}
                 links={{
+                    settingsHref: '/settings',
                     helpHref: '/help',
-                    active: within(page.url, '/help') ? 'help' : undefined,
+                    active: within(page.url, '/settings') ? 'settings' : within(page.url, '/help') ? 'help' : undefined,
                 }}
                 account={{
                     viewer: operator

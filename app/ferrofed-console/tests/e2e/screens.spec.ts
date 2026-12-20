@@ -256,6 +256,28 @@ test('the consent page lists the decisions and what callers learn', async ({ pag
     await capture(page, 'consent');
 });
 
+test('settings draws the running configuration by section and saves a change', async ({ page }) => {
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Federation' })).toBeVisible();
+    await expect(page.getByLabel('Per-node timeout')).toHaveValue('4s');
+    await capture(page, 'settings');
+    await page.getByRole('tab', { name: 'Stored queries' }).click();
+    await expect(page.getByText('Set, read from /run/secrets/store-url')).toBeVisible();
+    await page.getByRole('tab', { name: 'Federation' }).click();
+    await page.getByLabel('Per-node timeout').fill('5s');
+    await expect(page.getByText('1 change')).toBeVisible();
+    await page.getByLabel('Reason').fill('Slower nodes');
+    await page.getByRole('button', { name: 'Save as revision' }).click();
+    await expect(page.getByText('Saved as revision').first()).toBeVisible();
+});
+
+test('the consent page links to its settings', async ({ page }) => {
+    await page.goto('/consent');
+    await page.getByRole('link', { name: 'Change in Settings' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Consent' })).toBeVisible();
+});
+
 test('the audit trail lists the records the gateway reads back', async ({ page }) => {
     await page.goto('/audit');
     await expect(page.getByRole('heading', { level: 1, name: 'Audit trail' })).toBeVisible();
