@@ -69,7 +69,7 @@ pub async fn index(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
     };
     let (held, runs, offered) = tokio::join!(
         gateway.registry(&token, None),
-        gateway.queries(&token, &runs_asked),
+        gateway.record(&token, &runs_asked),
         offers(&gateway, &token),
     );
     let registry = Part::of("stored queries", held, registry);

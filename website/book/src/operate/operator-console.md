@@ -99,6 +99,21 @@ what it draws.
   incidents and the console reaches one admin listener, so a clear acts on
   that replica only ([Clearing a held
   collision](registry.md#clearing-a-held-collision)).
+- **Consent.** The Consent page lists the consent pre-filter's decisions of
+  the last day that refused a query whole, excluded nodes or were set aside
+  for an emergency, newest first, each with its time, the query it links
+  to, the caller, the purposes of use and the decision, read from
+  `GET {base}/operator/consent` ([Consent](consent.md)). A line above them
+  counts the day's decisions, the refusals, the nodes excluded and the
+  emergencies; filters choose a decision, a query id or a caller, and the
+  nodes each decision named sit behind the View menu. Beside them, What
+  callers learn shows `federation.consent.disclose`,
+  `federation.consent.emergency` and the emergency purposes of
+  `access_log.emergency_purpose` from the running configuration on the
+  admin listener, each with where its value comes from. It says a change takes a
+  second operator's approval when the resources report names the consent
+  section under `approval`. No patient is
+  kept or shown.
 - **Preferences and Help.** Preferences keeps the operator's language,
   density, date format, time zone and whether single keys act as shortcuts,
   in a cookie of the browser. Help links this book and names the version of
@@ -107,8 +122,8 @@ what it draws.
 - **Not found.** A path the console does not serve answers `404` with its
   page.
 
-The other operator pages (consent, the audit trail, settings, trust and
-the topology) are planned on the tracker under #2436.
+The other operator pages (the audit trail, settings, trust and the
+topology) are planned on the tracker under #2436.
 
 ## The screens
 

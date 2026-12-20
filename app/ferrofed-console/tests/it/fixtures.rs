@@ -4,6 +4,7 @@
 //! The invented gateway fixtures read as the documents the gateway answers,
 //! so the browser suite's stub gateway serves only conformant answers.
 
+use ferrofed_operator_api::consent::ConsentDecisions;
 use ferrofed_operator_api::console::Resources;
 use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::nodes::{NodeReport, ProbeReport};
@@ -12,6 +13,7 @@ use ferrofed_operator_api::operator::{
 };
 use ferrofed_operator_api::query::{QueryDetail, QueryLog};
 use ferrofed_operator_api::revision::Revision;
+use ferrofed_operator_api::running::RunningConfig;
 use openehr_federation::envelope;
 use openehr_federation::meta::FederationMeta;
 use openehr_federation::options::OptionsRoot;
@@ -76,6 +78,10 @@ fn every_gateway_fixture_reads_as_its_document() {
         .expect("the query log reads");
     serde_json::from_str::<QueryDetail>(&fixture("query.json").expect("a fixture"))
         .expect("the query record reads");
+    serde_json::from_str::<ConsentDecisions>(&fixture("consent.json").expect("a fixture"))
+        .expect("the consent record reads");
+    serde_json::from_str::<RunningConfig>(&fixture("running.json").expect("a fixture"))
+        .expect("the running configuration reads");
     let answer: ResultSet = serde_json::from_str(&fixture("result-set.json").expect("a fixture"))
         .expect("the answer reads");
     let federation =

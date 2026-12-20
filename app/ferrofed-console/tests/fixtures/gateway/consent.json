@@ -1,0 +1,70 @@
+{
+    "items": [
+        {
+            "query_id": "0b7e5c1a-2f4d-4c8e-9a61-3d5f7e9b1c20",
+            "at": "2026-12-18T10:31:04Z",
+            "client": "ward-portal",
+            "purposes": ["TREAT"],
+            "outcome": "refused",
+            "nodes": ["node-a", "node-b", "node-c"],
+            "candidates": 3
+        },
+        {
+            "query_id": "6d2a9f40-1c3b-4e7a-8f52-0a9b8c7d6e51",
+            "at": "2026-12-18T10:30:12Z",
+            "client": "gp-desktop",
+            "purposes": ["TREAT"],
+            "outcome": "excluded",
+            "nodes": ["node-b", "node-c"],
+            "candidates": 3
+        },
+        {
+            "query_id": "9e4c1b72-5a3d-4f60-b8e1-7c2d9a0f3b46",
+            "at": "2026-12-18T10:12:47Z",
+            "client": "ward-portal",
+            "purposes": ["ETREAT"],
+            "outcome": "emergency",
+            "nodes": ["node-c"],
+            "candidates": 3
+        },
+        {
+            "query_id": "3f8b2d61-7e4a-4c19-a5d0-6b1e9c8f2a73",
+            "at": "2026-12-18T09:44:30Z",
+            "client": "gp-desktop",
+            "purposes": ["TREAT"],
+            "outcome": "excluded",
+            "nodes": ["node-c"],
+            "candidates": 2
+        },
+        {
+            "query_id": "c71e0a95-2b6f-4d38-9e14-5a8c3f7b0d29",
+            "at": "2026-12-18T09:02:18Z",
+            "client": "ward-portal",
+            "purposes": ["BTG"],
+            "outcome": "emergency",
+            "nodes": ["node-b"],
+            "candidates": 2
+        },
+        {
+            "query_id": "a52d7c38-9f1e-4b06-8d73-2e6f0b4a9c15",
+            "at": "2026-12-18T08:47:55Z",
+            "client": "pharmacy-app",
+            "purposes": ["TREAT"],
+            "outcome": "refused",
+            "nodes": ["node-a"],
+            "candidates": 1
+        }
+    ],
+    "offset": 0,
+    "total": 6,
+    "replica": "replica-1",
+    "summary": {
+        "decisions": 1467,
+        "outcomes": {
+            "refused": 3,
+            "excluded": 41,
+            "emergency": 4
+        },
+        "nodes_excluded": 52
+    }
+}

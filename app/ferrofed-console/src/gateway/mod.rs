@@ -10,8 +10,10 @@
 //! client's. [`Gateway::report`] reads `OPTIONS {base}/` into the typed
 //! federation body (§7a.2, N30) and the read-only operator surface under
 //! `{base}/operator/` into the reports of `ferrofed_operator_api`;
-//! [`Gateway::page`] reads one of its listings a page at a time, and
-//! [`Gateway::queries`] and [`Gateway::query`] its query record.
+//! [`Gateway::page`] reads one of its listings a page at a time,
+//! [`Gateway::record`] its query and consent records and [`Gateway::query`]
+//! one query's record, and [`Gateway::admin_report`] a report of the admin
+//! listener.
 //! [`Gateway::probe`] asks the admin listener to probe one node, and
 //! [`Gateway::clear_incident`] to clear an integrity incident.
 //! [`Gateway::run`] runs a query through the ITS-REST face as the operator,
@@ -21,13 +23,16 @@
 
 use std::collections::BTreeMap;
 
+use ferrofed_operator_api::consent::{ConsentDecisions, ConsentListRequest, ConsentOutcome};
+use ferrofed_operator_api::console::Resources;
 use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::nodes::NodeReport;
 use ferrofed_operator_api::operator::{
     CreatingSystemEntry, DeploymentReport, IncidentReport, MAX_PAGE, Page, PageRequest,
     StoredVersion,
 };
-use ferrofed_operator_api::query::{QueryDetail, QueryListRequest, QueryLog};
+use ferrofed_operator_api::query::{QueryDetail, QueryListRequest, QueryLog, QueryResult};
+use ferrofed_operator_api::running::RunningConfig;
 use ferrohealth_secret::secret::Secret;
 use http::{Method, StatusCode};
 use openehr_federation::headers;
@@ -283,29 +288,44 @@ impl Gateway {
         }
     }
 
-    /// Reads one page of the gateway's query record, newest first, with the
-    /// summary of the record's last day (`GET {base}/operator/queries`).
+    /// Reads one page of the record `asked` names, newest first, with the
+    /// summary of the record's last day: the query record
+    /// (`GET {base}/operator/queries`) or the consent record
+    /// (`GET {base}/operator/consent`), the request's filters in the query
+    /// string.
     ///
     /// # Errors
     /// As [`Gateway::report`].
-    pub async fn queries(
+    pub async fn record<F: Filtered>(
         &self,
         token: &AccessToken,
-        asked: &QueryListRequest,
-    ) -> Result<QueryLog, GatewayError> {
-        let mut request = Request::new(Method::GET, "/operator/queries".to_owned());
-        request.query("offset", asked.offset);
-        request.query("limit", asked.limit);
-        if let Some(result) = asked.result {
-            request.query("result", result.as_str());
-        }
-        if let Some(search) = asked.search.as_deref().filter(|text| !text.is_empty()) {
-            request.query("search", search);
-        }
-        if let Some(node) = asked.node.as_deref().filter(|node| !node.is_empty()) {
-            request.query("node", node);
+        asked: &F,
+    ) -> Result<F::Answer, GatewayError> {
+        let mut request = Request::new(Method::GET, F::PATH.to_owned());
+        for (name, value) in asked.pairs() {
+            if !value.is_empty() {
+                request.query(name, value);
+            }
         }
         self.send(request, token).await
+    }
+
+    /// Reads the report `R` names on the admin listener.
+    ///
+    /// # Errors
+    /// Returns [`GatewayError::NoAdmin`] when no admin listener is
+    /// configured, [`GatewayError::Status`] for any answer but `200`, and
+    /// [`GatewayError::Call`] when the call failed or the body is no `R`.
+    pub async fn admin_report<R: AdminReport>(
+        &self,
+        token: &AccessToken,
+    ) -> Result<R, GatewayError> {
+        let admin = self.admin.as_ref().ok_or(GatewayError::NoAdmin)?;
+        let request = Request::new(Method::GET, R::PATH.to_owned());
+        self.answer(admin, request, token)
+            .await?
+            .json()
+            .map_err(|source| GatewayError::Call { source })
     }
 
     /// Reads the record of the query the gateway named `query_id`
@@ -605,4 +625,65 @@ impl Listed for StoredVersion<StoredQuery> {
 
 impl Listed for CreatingSystemEntry {
     const PATH: &str = "/operator/creating-systems";
+}
+
+/// A filtered read of one of the gateway's per-replica records, read with
+/// [`Gateway::record`]: the request's members are its query string.
+pub trait Filtered {
+    /// The body the gateway answers.
+    type Answer: serde::de::DeserializeOwned;
+    /// The record's path below `{base}`.
+    const PATH: &str;
+    /// The query pairs the request sends, an empty value for a member it
+    /// leaves out.
+    fn pairs(&self) -> Vec<(&'static str, String)>;
+}
+
+impl Filtered for QueryListRequest {
+    type Answer = QueryLog;
+    const PATH: &str = "/operator/queries";
+    fn pairs(&self) -> Vec<(&'static str, String)> {
+        vec![
+            ("offset", self.offset.to_string()),
+            ("limit", self.limit.to_string()),
+            (
+                "result",
+                self.result.map_or("", QueryResult::as_str).to_owned(),
+            ),
+            ("search", self.search.clone().unwrap_or_default()),
+            ("node", self.node.clone().unwrap_or_default()),
+        ]
+    }
+}
+
+impl Filtered for ConsentListRequest {
+    type Answer = ConsentDecisions;
+    const PATH: &str = "/operator/consent";
+    fn pairs(&self) -> Vec<(&'static str, String)> {
+        vec![
+            ("offset", self.offset.to_string()),
+            ("limit", self.limit.to_string()),
+            (
+                "outcome",
+                self.outcome.map_or("", ConsentOutcome::as_str).to_owned(),
+            ),
+            ("search", self.search.clone().unwrap_or_default()),
+            ("client", self.client.clone().unwrap_or_default()),
+        ]
+    }
+}
+
+/// A report the gateway's admin listener answers, read with
+/// [`Gateway::admin_report`].
+pub trait AdminReport: serde::de::DeserializeOwned {
+    /// Its path below the admin listener.
+    const PATH: &str;
+}
+
+impl AdminReport for Resources {
+    const PATH: &str = "/admin/config/resources";
+}
+
+impl AdminReport for RunningConfig {
+    const PATH: &str = "/admin/config/running";
 }

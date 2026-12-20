@@ -362,6 +362,35 @@ async fn an_approval_of_a_revision_that_needs_none_is_refused() -> TestResult {
 }
 
 #[tokio::test]
+async fn the_resources_name_the_sections_whose_change_takes_approval() -> TestResult {
+    let gateway = Gateway::configured(("approval = [\"consent\"]\n", ""), None)?;
+    let (status, text) = gateway.get("/admin/config/resources").await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let resources: ferrofed_operator_api::console::Resources = serde_json::from_str(&text)?;
+    assert!(
+        resources.approval.contains(&BindingSection::Consent),
+        "{:?}",
+        resources.approval
+    );
+    assert!(
+        !resources.approval.contains(&BindingSection::Localization),
+        "{:?}",
+        resources.approval
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn the_resources_name_no_section_when_no_approval_is_configured() -> TestResult {
+    let gateway = Gateway::configured(("", ""), None)?;
+    let (status, text) = gateway.get("/admin/config/resources").await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let resources: ferrofed_operator_api::console::Resources = serde_json::from_str(&text)?;
+    assert!(resources.approval.is_empty(), "{:?}", resources.approval);
+    Ok(())
+}
+
+#[tokio::test]
 async fn a_secret_value_is_written_to_an_owner_only_file_and_never_shown() -> TestResult {
     let secrets = tempfile::tempdir()?;
     let logs = crate::support::Logs::default();

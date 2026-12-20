@@ -20,6 +20,7 @@ import {
     PlugIcon,
     ServerIcon,
     ShieldAlertIcon,
+    ShieldCheckIcon,
     SlidersHorizontalIcon,
     TerminalIcon,
 } from 'lucide-react';
@@ -83,6 +84,12 @@ function useNav(url: string): NavGroup[] {
                     href: '/services',
                     icon: <PlugIcon aria-hidden="true" />,
                     isActive: within(url, '/services'),
+                },
+                {
+                    title: t.consent,
+                    href: '/consent',
+                    icon: <ShieldCheckIcon aria-hidden="true" />,
+                    isActive: within(url, '/consent'),
                 },
             ],
         },

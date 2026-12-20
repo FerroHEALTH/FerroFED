@@ -3,7 +3,7 @@
 
 //! The members the operator console owns, on the gateway's admin listener.
 //!
-//! [`Gateway::resources`] reads who owns each member
+//! `Gateway::admin_report::<Resources>` reads who owns each member
 //! (`GET /admin/config/resources`). A change saves a configuration revision
 //! on the newest one, which the operator applies on the Settings page: a
 //! member in place (`PUT /admin/config/members/{node_id}`) or its removal
@@ -16,7 +16,7 @@
 //! member names registry ids and URLs, never a patient. No specification
 //! governs the console's resources: our own design.
 
-use ferrofed_operator_api::console::{ConsoleMember, Resources};
+use ferrofed_operator_api::console::ConsoleMember;
 use ferrofed_operator_api::resource::SectionRequest;
 use ferrofed_operator_api::revision::{Revision, RevisionId};
 use ferrofed_registry::id::{EndpointId, NodeId};
@@ -44,22 +44,6 @@ pub struct Change<'a> {
 }
 
 impl Gateway {
-    /// Reads every member and who owns it, with the revision a change is
-    /// saved on.
-    ///
-    /// # Errors
-    /// Returns [`GatewayError::NoAdmin`] when no admin listener is
-    /// configured, [`GatewayError::Status`] for any answer but `200`, and
-    /// [`GatewayError::Call`] when the call failed or the body is no report.
-    pub async fn resources(&self, token: &AccessToken) -> Result<Resources, GatewayError> {
-        let admin = self.admin.as_ref().ok_or(GatewayError::NoAdmin)?;
-        let request = Request::new(Method::GET, "/admin/config/resources".to_owned());
-        self.answer(admin, request, token)
-            .await?
-            .json()
-            .map_err(|source| GatewayError::Call { source })
-    }
-
     /// Saves `member` in place of the console's member of its `node_id`, or
     /// beside the others, as the revision after `change.base`.
     ///

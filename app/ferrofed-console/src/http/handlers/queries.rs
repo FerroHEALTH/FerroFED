@@ -53,6 +53,12 @@ struct Filters {
     page: u64,
 }
 
+/// A text filter from the address, trimmed, or `None` when it is blank.
+pub(crate) fn given(text: Option<String>) -> Option<String> {
+    text.map(|text| text.trim().to_owned())
+        .filter(|text| !text.is_empty())
+}
+
 /// `GET /queries`: one page of the query log, newest first.
 ///
 /// # Errors
@@ -73,14 +79,8 @@ pub async fn index(
                     .or_abort(422)?,
             ),
         },
-        search: query
-            .search
-            .map(|text| text.trim().to_owned())
-            .filter(|text| !text.is_empty()),
-        node: query
-            .node
-            .map(|node| node.trim().to_owned())
-            .filter(|node| !node.is_empty()),
+        search: given(query.search),
+        node: given(query.node),
         page: query.page.max(1),
     };
     let asked = QueryListRequest {
@@ -90,11 +90,7 @@ pub async fn index(
         search: filters.search.clone(),
         node: filters.node.clone(),
     };
-    let log = Part::of(
-        "query log",
-        gateway.queries(&token, &asked).await,
-        Log::from,
-    );
+    let log = Part::of("query log", gateway.record(&token, &asked).await, Log::from);
     Ok(inertia::render(
         "Queries/Index",
         props! { log => log, filters => filters },

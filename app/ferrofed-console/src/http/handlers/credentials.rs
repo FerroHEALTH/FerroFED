@@ -15,7 +15,7 @@
 //! (`resource-file-owned`). No specification governs the console: our own
 //! design.
 
-use ferrofed_operator_api::console::Owner;
+use ferrofed_operator_api::console::{Owner, Resources};
 use ferrofed_operator_api::resource::{Resource, SecretChange, SectionRequest, SectionResource};
 use ferrofed_operator_api::revision::RevisionId;
 use ferrofed_registry::id::EndpointId;
@@ -273,7 +273,7 @@ async fn held_of(
     token: &AccessToken,
     endpoint: &EndpointId,
 ) -> Result<(Option<SectionResource>, Option<RevisionId>, bool), GatewayError> {
-    let resources = gateway.resources(token).await?;
+    let resources = gateway.admin_report::<Resources>(token).await?;
     let section = resources.sections.into_iter().find(
         |section| matches!(&section.resource, Resource::Credentials(id) if id == endpoint.as_str()),
     );

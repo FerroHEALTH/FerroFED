@@ -209,7 +209,7 @@ endpoints = [
 
 | Route | Answer |
 |---|---|
-| `GET /admin/config/resources` | `running` and `head`, `stored_query_registry` (`absent`, `read-only` or `writable`), every member with its `node`, `organisation`, `system_id`, `endpoints`, `owner`, and for a console member its `state` and the `member` itself, and every stored-query version with its `owner` |
+| `GET /admin/config/resources` | `running` and `head`, `stored_query_registry` (`absent`, `read-only` or `writable`), every member with its `node`, `organisation`, `system_id`, `endpoints`, `owner`, and for a console member its `state` and the `member` itself, every stored-query version with its `owner`, and the binding sections whose change takes a second operator's approval as `approval` ([Second-operator approval](#second-operator-approval)) |
 | `PUT /admin/config/members/{node_id}` | `{"base": <newest>, "reason": "…", "member": {…}}`: saves a revision with the member in place of the console member of that `node_id`, or beside the others, `201` with the revision |
 | `POST /admin/config/members/{node_id}/remove` | `{"base": <newest>, "reason": "…"}`: saves a revision without that console member, `201` with the revision |
 | `PUT /admin/config/stored-queries/{name}/{version}` | `{"aql": "…"}`: stores the version in the stored-query store at once, `201` with it as an ITS-REST `StoredQuery` |
