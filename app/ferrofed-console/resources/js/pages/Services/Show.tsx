@@ -68,7 +68,7 @@ export default function ServicesShow({ id, observed }: Readonly<Props>) {
         );
     }
     const fault = service.fault ? (s.faults[service.fault] ?? service.fault) : null;
-    const problem = service.health === 'degraded' || service.health === 'unreachable';
+    const note = fault ?? line;
 
     return (
         <>
@@ -77,11 +77,11 @@ export default function ServicesShow({ id, observed }: Readonly<Props>) {
                 <HealthBadge health={service.health} />
             </PageHeader>
             <div className="flex flex-col gap-4">
-                {problem ? (
+                {note ? (
                     <Alert variant={service.health === 'unreachable' ? 'destructive' : 'default'}>
                         <CircleAlertIcon aria-hidden="true" />
                         <AlertTitle>{t.health[service.health]}</AlertTitle>
-                        <AlertDescription>{fault ?? line}</AlertDescription>
+                        <AlertDescription>{note}</AlertDescription>
                     </Alert>
                 ) : null}
                 <Card>
@@ -92,20 +92,15 @@ export default function ServicesShow({ id, observed }: Readonly<Props>) {
                     <CardContent>
                         <DefinitionList
                             items={[
-                                {
-                                    id: 'state',
-                                    label: s.state,
-                                    value: <HealthBadge health={service.health} />,
-                                    aside: problem ? undefined : (line ?? undefined),
-                                },
-                                {
-                                    id: 'fault',
-                                    label: s.fault,
-                                    value: fault ?? s.noFault,
-                                    aside: service.fault ? (
-                                        <code className="font-mono text-xs">{service.fault}</code>
-                                    ) : undefined,
-                                },
+                                ...(service.fault
+                                    ? [
+                                          {
+                                              id: 'fault',
+                                              label: s.fault,
+                                              value: <code className="font-mono text-sm">{service.fault}</code>,
+                                          },
+                                      ]
+                                    : []),
                                 {
                                     id: 'replica',
                                     label: s.observedBy,

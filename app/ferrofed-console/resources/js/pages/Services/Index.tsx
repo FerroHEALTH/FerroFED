@@ -32,13 +32,16 @@ export default function ServicesIndex({ services }: Readonly<Props>) {
 
     const shown = useMemo(() => {
         const text = search.trim().toLowerCase();
-        return rows.filter(
-            (row) =>
-                (text === '' ||
-                    row.key.toLowerCase().includes(text) ||
-                    (s.names[row.key] ?? '').toLowerCase().includes(text)) &&
-                (healths.length === 0 || healths.includes(row.health)),
-        );
+        const named = (key: string) => s.names[key] ?? key;
+        return [...rows]
+            .sort((a, b) => named(a.key).localeCompare(named(b.key)))
+            .filter(
+                (row) =>
+                    (text === '' ||
+                        row.key.toLowerCase().includes(text) ||
+                        (s.names[row.key] ?? '').toLowerCase().includes(text)) &&
+                    (healths.length === 0 || healths.includes(row.health)),
+            );
     }, [rows, search, healths, s.names]);
 
     const columns: DataTableColumn<Service>[] = [
@@ -47,17 +50,16 @@ export default function ServicesIndex({ services }: Readonly<Props>) {
             header: s.service,
             enableSorting: false,
             cell: ({ row }) => (
-                <AppLink href={`/services/${row.original.key}`} className="font-medium underline">
-                    {name(row.original.key)}
-                </AppLink>
-            ),
-        },
-        {
-            id: 'does',
-            header: s.does,
-            enableSorting: false,
-            cell: ({ row }) => (
-                <span className="text-muted-foreground whitespace-normal">{s.purposes[row.original.key] ?? '–'}</span>
+                <span className="flex flex-col items-start gap-1">
+                    <AppLink href={`/services/${row.original.key}`} className="font-medium underline">
+                        {name(row.original.key)}
+                    </AppLink>
+                    {s.purposes[row.original.key] ? (
+                        <span className="text-xs text-muted-foreground whitespace-normal">
+                            {s.purposes[row.original.key]}
+                        </span>
+                    ) : null}
+                </span>
             ),
         },
         {
@@ -101,7 +103,6 @@ export default function ServicesIndex({ services }: Readonly<Props>) {
                     sorting={[]}
                     onSortingChange={() => undefined}
                     onPageChange={(page) => setIndex(page.index)}
-                    optionalColumns={['does']}
                     search={{
                         value: search,
                         onChange: (value) => {
