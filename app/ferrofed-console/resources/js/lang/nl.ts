@@ -775,17 +775,10 @@ export const nl: ConsoleMessages = {
         password: 'Wachtwoord',
         identity: 'Clientcertificaat en sleutel',
         identityHint: 'Eén PEM met de certificaatketen en de privésleutel.',
-        modes: { keep: 'Behouden', value: 'Waarde instellen', file: 'Uit een bestand lezen', clear: 'Wissen' },
-        modeLines: {
-            keep: 'Alleen-schrijven: de gateway toont het nooit. Het blijft zoals het is.',
+        secretLines: {
             value: 'Versleuteld opgeslagen. Niemand kan het teruglezen.',
             file: 'De gateway leest het bij elke start en bij elke wijziging.',
-            clear: 'Het endpoint krijgt geen geheim.',
         },
-        notSet: 'Niet ingesteld. Stel een waarde in of noem een bestand.',
-        value: 'Waarde',
-        file: 'Bestand',
-        fileHint: 'Een absoluut pad op de gateway.',
         revisionLine: 'Opslaan maakt een revisie die u toepast op de pagina Instellingen.',
         fileOwned:
             'Het configuratiebestand levert deze inloggegevens. Wijzig ze daar; de console toont ze alleen-lezen.',

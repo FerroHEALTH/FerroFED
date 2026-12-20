@@ -11,7 +11,7 @@ import {
     FieldDescription,
     FieldLabel,
     Input,
-    SegmentedChoice,
+    SecretField,
     Sheet,
     SheetContent,
     SheetDescription,
@@ -20,7 +20,7 @@ import {
     SheetTitle,
     StatusBadge,
     SwitchField,
-    Textarea,
+    secretDraft,
 } from '@ferrohealth/ui';
 import { router } from '@inertiajs/react';
 import { InfoIcon } from 'lucide-react';
@@ -32,11 +32,13 @@ import { fill } from '@/lib/format';
 import {
     methodOf,
     saveable,
+    secretPart,
+    secretRequired,
     secretSet,
     shownAs,
     withMethod,
+    withSecret,
     type CredentialsDraft,
-    type SecretMode,
     type SheetMethod,
 } from '@/lib/credentials';
 import type { Credentials, Part } from '@/types/view';
@@ -45,7 +47,7 @@ import type { Credentials, Part } from '@/types/view';
 function draftOf(held: Credentials | null): CredentialsDraft {
     const settings = held?.settings ?? null;
     const method = methodOf(held);
-    const set = secretSet(held, method);
+    const initial = secretDraft(secretSet(held, method), secretRequired(method));
     return {
         method,
         server: settings?.server ?? '',
@@ -53,87 +55,11 @@ function draftOf(held: Credentials | null): CredentialsDraft {
         scope: settings?.scope ?? '',
         certificateBound: settings?.certificateBound ?? false,
         user: settings?.user ?? '',
-        secret: set || method === 'oauth' ? 'keep' : 'value',
-        secretValue: '',
-        secretFile: '',
+        secret: initial.mode,
+        secretValue: initial.value,
+        secretFile: initial.file,
         reason: '',
     };
-}
-
-/** The method's one secret: kept, set by a value or a file, or cleared; never shown. */
-function SecretField({
-    label,
-    hint,
-    set,
-    required,
-    multiline,
-    draft,
-    onChange,
-}: Readonly<{
-    label: string;
-    hint?: string;
-    set: boolean;
-    required: boolean;
-    multiline: boolean;
-    draft: CredentialsDraft;
-    onChange: (draft: CredentialsDraft) => void;
-}>) {
-    const k = useConsoleMessages().credentials;
-    const modes: SecretMode[] = required ? ['keep', 'value', 'file'] : ['keep', 'value', 'file', 'clear'];
-    return (
-        <Field>
-            <span aria-hidden="true" className="text-sm font-medium">
-                {label}
-            </span>
-            <SegmentedChoice
-                label={label}
-                name="credentials-secret"
-                choices={modes.map((mode) => ({ value: mode, label: k.modes[mode] }))}
-                value={draft.secret}
-                onChange={(secret) => onChange({ ...draft, secret: secret as SecretMode })}
-            />
-            <FieldDescription>
-                {draft.secret === 'keep' && !set ? k.notSet : k.modeLines[draft.secret]}
-            </FieldDescription>
-            {draft.secret === 'value' ? (
-                <>
-                    <FieldLabel htmlFor="credentials-secret-value">{k.value}</FieldLabel>
-                    {multiline ? (
-                        <Textarea
-                            id="credentials-secret-value"
-                            className="font-mono text-xs"
-                            value={draft.secretValue}
-                            onChange={(event) => onChange({ ...draft, secretValue: event.target.value })}
-                            autoComplete="off"
-                            spellCheck={false}
-                        />
-                    ) : (
-                        <Input
-                            id="credentials-secret-value"
-                            type="password"
-                            value={draft.secretValue}
-                            onChange={(event) => onChange({ ...draft, secretValue: event.target.value })}
-                            autoComplete="new-password"
-                        />
-                    )}
-                    {hint ? <FieldDescription>{hint}</FieldDescription> : null}
-                </>
-            ) : null}
-            {draft.secret === 'file' ? (
-                <>
-                    <FieldLabel htmlFor="credentials-secret-file">{k.file}</FieldLabel>
-                    <Input
-                        id="credentials-secret-file"
-                        className="font-mono"
-                        value={draft.secretFile}
-                        onChange={(event) => onChange({ ...draft, secretFile: event.target.value })}
-                        autoComplete="off"
-                    />
-                    <FieldDescription>{k.fileHint}</FieldDescription>
-                </>
-            ) : null}
-        </Field>
-    );
 }
 
 /** What the configuration file provides for an endpoint: who owns it and which secrets are set. */
@@ -263,11 +189,11 @@ export function CredentialsSheet({
                                     </Field>
                                     <SecretField
                                         label={k.clientSecret}
+                                        name="credentials-secret"
+                                        lines={k.secretLines}
                                         set={set}
-                                        required={false}
-                                        multiline={false}
-                                        draft={draft}
-                                        onChange={setDraft}
+                                        value={secretPart(draft)}
+                                        onChange={(secret) => setDraft(withSecret(draft, secret))}
                                     />
                                     <Field>
                                         <FieldLabel htmlFor="credentials-scope">{k.scope}</FieldLabel>
@@ -301,23 +227,26 @@ export function CredentialsSheet({
                                     </Field>
                                     <SecretField
                                         label={k.password}
+                                        name="credentials-secret"
+                                        lines={k.secretLines}
                                         set={set}
                                         required
-                                        multiline={false}
-                                        draft={draft}
-                                        onChange={setDraft}
+                                        value={secretPart(draft)}
+                                        onChange={(secret) => setDraft(withSecret(draft, secret))}
                                     />
                                 </>
                             ) : null}
                             {draft.method === 'mutualTls' ? (
                                 <SecretField
                                     label={k.identity}
+                                    name="credentials-secret"
+                                    lines={k.secretLines}
                                     hint={k.identityHint}
                                     set={set}
                                     required
                                     multiline
-                                    draft={draft}
-                                    onChange={setDraft}
+                                    value={secretPart(draft)}
+                                    onChange={(secret) => setDraft(withSecret(draft, secret))}
                                 />
                             ) : null}
                             <ReasonField

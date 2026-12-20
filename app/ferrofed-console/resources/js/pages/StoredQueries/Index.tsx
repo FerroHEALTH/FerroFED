@@ -161,6 +161,7 @@ export default function StoredQueriesIndex({ registry, runs, offers }: Readonly<
                         onPageChange={(page) => setIndex(page.index)}
                         optionalColumns={['saved', 'namespace']}
                         search={{
+                            kind: 'live',
                             value: search,
                             onChange: (value) => {
                                 setSearch(value);
