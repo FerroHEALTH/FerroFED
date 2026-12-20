@@ -167,7 +167,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                         { label: r.usedFor, wide: true },
                         { label: r.issuedBy, wide: true },
                         { label: r.key, wide: true },
-                        { label: r.valid },
+                        { label: r.valid, wide: true },
                         { label: r.state },
                     ]}
                     empty={r.noCertificates}
@@ -188,7 +188,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                                 <KeyText text={certificate.issuer} />
                             </TableCell>
                             <TableCell className={wide}>{certificate.key}</TableCell>
-                            <TableCell>
+                            <TableCell className={wide}>
                                 {certificate.validity === 'unreadable'
                                     ? '–'
                                     : fill(r.until, { date: date(certificate.notAfter) })}
