@@ -256,6 +256,27 @@ test('the consent page lists the decisions and what callers learn', async ({ pag
     await capture(page, 'consent');
 });
 
+test('the audit trail lists the records the gateway reads back', async ({ page }) => {
+    await page.goto('/audit');
+    await expect(page.getByRole('heading', { level: 1, name: 'Audit trail' })).toBeVisible();
+    await expect(page.getByText('Revision 42 approved')).toBeVisible();
+    await expect(page.getByText('1 to 9 of 4,512')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Export' })).toBeVisible();
+    await capture(page, 'audit');
+});
+
+test('a record of the audit trail opens its sheet from the address', async ({ page }) => {
+    await page.goto('/audit');
+    await page.getByRole('link', { name: 'AR-5591-0213' }).click();
+    await expect(page).toHaveURL(/\/audit\?record=AR-5591-0213$/);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByText('Federated query by ward-portal')).toBeVisible();
+    await expect(page.getByText('org.example::vital_signs 1.2.0')).toBeVisible();
+    await capture(page, 'audit-record', { fullPage: false });
+    await page.getByRole('link', { name: 'Open the query' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: FIXTURE_QUERY_ID })).toBeVisible();
+});
+
 test('the query log of one node names its filter', async ({ page }) => {
     await page.goto('/queries?node=node-c');
     await expect(page.getByRole('button', { name: 'Node node-c' })).toBeVisible();

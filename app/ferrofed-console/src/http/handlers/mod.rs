@@ -3,6 +3,7 @@
 
 //! The console's handlers, one module per page.
 
+pub mod audit;
 pub mod auth;
 pub mod consent;
 pub mod credentials;
