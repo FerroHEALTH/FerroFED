@@ -20,6 +20,7 @@ import {
     KeyRoundIcon,
     LayoutGridIcon,
     LifeBuoyIcon,
+    NetworkIcon,
     PlugIcon,
     ScrollTextIcon,
     ServerIcon,
@@ -60,6 +61,12 @@ function useNav(url: string): NavGroup[] {
                     href: '/',
                     icon: <LayoutGridIcon aria-hidden="true" />,
                     isActive: within(url, '/'),
+                },
+                {
+                    title: t.topology,
+                    href: '/topology',
+                    icon: <NetworkIcon aria-hidden="true" />,
+                    isActive: within(url, '/topology'),
                 },
                 {
                     title: t.integrity,

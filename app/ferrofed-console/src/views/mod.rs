@@ -23,4 +23,5 @@ pub mod routing;
 pub mod services;
 pub mod settings;
 pub mod stored;
+pub mod topology;
 pub mod trust;
