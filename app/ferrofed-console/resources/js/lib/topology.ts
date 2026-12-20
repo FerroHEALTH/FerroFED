@@ -52,6 +52,7 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
             label: `${words.gateway} ${topology.federation}`,
             data: { kind: words.gateway, title: topology.federation, line: words.replica(topology.replica) },
             ...NODE,
+            partition: 0,
         },
     ];
     const edges: FlowEdgeSpec[] = [];
@@ -69,6 +70,7 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
                 state: words.health(service.health),
             },
             ...NODE,
+            partition: 1,
         });
         edges.push(edgeTo(`to:${id}`, id, service.health, words));
     }
@@ -78,6 +80,7 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
         nodes.push({
             id,
             type: 'container',
+            partition: 2,
             label: `${name}, ${words.health(organisation.health)}`,
             data: { tag: name, tone: words.tone(organisation.health), state: words.health(organisation.health) },
         });
