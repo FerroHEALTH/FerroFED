@@ -212,6 +212,8 @@ the README.
 
 [The overview in the dark theme](img/console/overview-dark.png)
 
+![The topology: the gateway, the services it asks and each organisation with its nodes, a path to a part in trouble dashed, and the facts of the part picked beside the graph.](img/console/topology.png)
+
 ![The sign-in card: the FerroFED mark, "Sign in" and the button that signs in at your organisation's provider.](img/console/sign-in.png)
 
 ![Preferences: the language, the density, the date format, the time zone and single-key shortcuts.](img/console/preferences.png)
