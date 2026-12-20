@@ -110,6 +110,7 @@ pub mod state;
 pub mod store;
 pub mod stored;
 pub mod support;
+pub mod trust_report;
 pub mod usage_report;
 pub mod window;
 
@@ -228,7 +229,11 @@ pub fn trusted_router(state: Arc<AppState>, server: &ServerSettings, trust: Arc<
         )
         .route("/", base_root())
         .fallback(facade::route::unrouted);
-    let surface = operator::routes(surface, state.replica());
+    let surface = operator::routes(
+        surface,
+        state.replica(),
+        get(trust_report::report).layer(axum::Extension(Arc::clone(&trust))),
+    );
     let surface = state.processes().routes(surface, &trust);
     let guard = Arc::new(Guard::new(
         trust,

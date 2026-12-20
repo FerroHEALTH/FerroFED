@@ -16,13 +16,16 @@
 //! private key material. A gateway with no key to publish answers `404`.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
+use ferrofed_operator_api::trust::{KeyRole, RotationState};
 use ferrohealth_smart::jws::jwk::Jwk;
 use http::{HeaderMap, HeaderValue, StatusCode, header};
 use serde::{Deserialize, Serialize};
 
+use crate::config::settings::SigningSettings;
 use crate::error::{self, Code};
 use crate::request_id;
 use crate::state::AppState;
@@ -53,37 +56,67 @@ impl JwkSet {
     }
 }
 
+/// The public keys the gateway publishes from `signing` and the grants'
+/// `client_keys`, in the order of its JWK Set, each once by its `kid` and
+/// named by what it signs.
+///
+/// # Errors
+/// Returns the [`serde_json::Error`] of a signing key whose public JWK does
+/// not read as a [`Jwk`].
+pub fn published(
+    signing: Option<&SigningSettings>,
+    client_keys: &[Jwk],
+) -> Result<Vec<(KeyRole, Jwk)>, serde_json::Error> {
+    let mut keys = Vec::new();
+    if let Some(signing) = signing {
+        let ring = &signing.keys;
+        let rotation = std::iter::once((RotationState::Current, ring.current()))
+            .chain(
+                ring.previous_at(Instant::now())
+                    .map(|key| (RotationState::Previous, key)),
+            )
+            .chain(ring.next().map(|key| (RotationState::Next, key)));
+        for (state, key) in rotation {
+            let key = serde_json::from_value::<Jwk>(key.public_jwk())?;
+            add(&mut keys, KeyRole::Signing { state }, key);
+        }
+        if let Some(ml_dsa) = &signing.ml_dsa {
+            let key = serde_json::from_value::<Jwk>(ml_dsa.public_jwk())?;
+            add(&mut keys, KeyRole::PostQuantum, key);
+        }
+    }
+    for client_key in client_keys {
+        add(&mut keys, KeyRole::Client, client_key.clone());
+    }
+    Ok(keys)
+}
+
+/// Adds `key` to `keys` under `role` unless a key of them has its `kid`.
+fn add(keys: &mut Vec<(KeyRole, Jwk)>, role: KeyRole, key: Jwk) {
+    if !keys.iter().any(|(_, known)| known.kid() == key.kid()) {
+        keys.push((role, key));
+    }
+}
+
 /// `GET {base}/.well-known/jwks.json`: the keys the gateway publishes now.
 pub async fn jwks(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let request_id = request_id::of(&headers).unwrap_or_default();
     let Some(federation) = state.federation() else {
         return error::fixed(Code::NotFound, request_id);
     };
-    let mut published = JwkSet::default();
-    if let Some(signing) = federation.signing() {
-        let ring = serde_json::from_value::<JwkSet>(signing.keys.published());
-        let ml_dsa = signing
-            .ml_dsa
-            .as_ref()
-            .map(|key| serde_json::from_value::<Jwk>(key.public_jwk()))
-            .transpose();
-        match (ring, ml_dsa) {
-            (Ok(ring), Ok(ml_dsa)) => {
-                published.extend(ring);
-                published.keys.extend(ml_dsa);
-            }
-            (Err(failure), _) | (_, Err(failure)) => {
-                tracing::error!(error = %failure, "the signing keys' JWK Set could not be read");
-                return error::fixed(Code::Internal, request_id);
-            }
+    let keys = match published(federation.signing(), federation.client_keys()) {
+        Ok(keys) => keys,
+        Err(failure) => {
+            tracing::error!(error = %failure, "the signing keys' JWK Set could not be read");
+            return error::fixed(Code::Internal, request_id);
         }
-    }
-    for client_key in federation.client_keys() {
-        published.add(client_key.clone());
-    }
-    if published.keys.is_empty() {
+    };
+    if keys.is_empty() {
         return error::fixed(Code::NotFound, request_id);
     }
+    let published = JwkSet {
+        keys: keys.into_iter().map(|(_, key)| key).collect(),
+    };
     match serde_json::to_vec(&published) {
         Ok(body) => (
             StatusCode::OK,

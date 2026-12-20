@@ -23,7 +23,8 @@
 //! holds the gateway's configuration revisions as its admin listener writes
 //! them and the console reads them. [`running`] holds the running
 //! configuration the admin listener answers: each deployment-wide setting
-//! with its value, source and default. [`manufacturer`] names the
+//! with its value, source and default. [`trust`] holds the gateway's trust
+//! material: its issuers, published keys and certificates. [`manufacturer`] names the
 //! manufacturer of FerroFED, the one source the gateway and the operator
 //! console both read it from. No specification governs the documents: our
 //! own design.
@@ -41,3 +42,4 @@ pub mod query;
 pub mod resource;
 pub mod revision;
 pub mod running;
+pub mod trust;
