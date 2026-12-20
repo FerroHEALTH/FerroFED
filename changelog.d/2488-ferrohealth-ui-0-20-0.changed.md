@@ -1,1 +1,0 @@
-- The operator console is built on `@ferrohealth/ui` 0.20.0, and an endpoint's credentials sheet sets its secret through the library's secret field (#2488).

@@ -98,14 +98,22 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
-### To v0.0.26, from v0.0.25
+### To v0.0.27, from v0.0.26
 
-A configuration that 0.0.25 accepts starts 0.0.26 unchanged: the release
-has no upgrade notes. `[store] ca_file`, which 0.0.25 refused by name, is now
-refused as an unknown key; `sslrootcert` in the store's connection string
-names the CA ([The server is verified](store.md#the-server-is-verified)).
-FerroFED's own store and the configuration revision store now run on
-PostgreSQL 18 as well as 19 ([FerroFED's own store](store.md)).
+A gateway configuration that 0.0.26 accepts starts 0.0.27 unchanged. The
+operator console is a new application, so change its deployment before you
+upgrade it:
+
+- Give the console `APP_KEY`, the key Laravel for Rust encrypts its session
+  and its pages' history with, for example from `secrets/console.env`
+  ([The operator console](operator-console.md)).
+- Remove the console's `[server]` and `[admin]` sections from its
+  configuration: the console no longer reads them.
+- A client of `GET {base}/operator/stored-queries` reads who holds each
+  version from `owner` (`store`, `file` or `gateway`), which replaces the
+  `read_only` flag (#2459).
+- `DocumentReference` searches refuse `bodysite` with a `400`; send IHE
+  MADO's `anatomical-region` (#2405).
 
 ### Earlier releases
 

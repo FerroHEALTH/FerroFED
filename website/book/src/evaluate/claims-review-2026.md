@@ -838,3 +838,31 @@ Against Art 28(b), no limitation was left out:
   PostgreSQL 19 alone, and only reported on 18.
 
 No text suggested a use outside the intended purpose, (c).
+
+## Findings of 2026-12-20
+
+The review at the v0.0.27 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet, the Upgrading page, the operator console page and
+the assembled release notes. Every other page of the book, `SUPPORT.md`,
+`SECURITY.md`, `llms.txt` and `README.md` was searched for "v0.0.26",
+"FerroUI 0.6", "server-drawn", the console's `[server]` and `[admin]`
+sections, and the component pins of earlier releases (`eehrxf` 0.66 to
+0.72, `ferrohealth-smart` 0.42 to 0.44, `openehr-*` 0.11).
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+117. The Upgrading page gave the notes of v0.0.26 alone. It now says a
+     gateway configuration 0.0.26 accepts starts 0.0.27 unchanged, that
+     the rebuilt console needs `APP_KEY` and no longer reads its
+     `[server]` and `[admin]` sections, that the stored-query listing
+     names `owner` in place of `read_only`, and that `bodysite` is refused
+     ([#2438](https://github.com/FerroHEALTH/FerroFED/issues/2438),
+     [#2459](https://github.com/FerroHEALTH/FerroFED/issues/2459),
+     [#2405](https://github.com/FerroHEALTH/FerroFED/issues/2405)).
+
+Against Art 28(b), no limitation was left out:
+- The README and the operator console page say which console pages are
+  built and that the others are planned (#2436).
+
+No text suggested a use outside the intended purpose, (c).
