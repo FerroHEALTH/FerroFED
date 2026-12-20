@@ -493,3 +493,70 @@ export type SelfDescription = {
     manufacturer?: { name: string; postal_address: string; email: string; website: string };
     supported_until?: string | null;
 };
+
+/** Who saved a revision (`views::revisions::Saver`). */
+export type Saver =
+    | { kind: 'file' }
+    | { kind: 'operator'; subject: string }
+    | { kind: 'gateway' }
+    | { kind: 'loopback' };
+
+/** Where a revision came from (`ferrofed_operator_api::revision::Origin`). */
+export type RevisionOrigin = 'file' | 'operator' | 'rollback' | 'import';
+
+/** Where a revision stands against the running one (`views::revisions::RevisionState`). */
+export type RevisionState = 'awaiting' | 'running' | 'notApplied' | 'earlier';
+
+/** One revision as the history lists it (`views::revisions::RevisionRow`). */
+export type RevisionRow = {
+    id: number;
+    base: number | null;
+    origin: RevisionOrigin;
+    restores: number | null;
+    author: Saver;
+    at: string;
+    reason: string;
+    state: RevisionState;
+};
+
+/** Where the configuration stands (`views::revisions::StandingView`). */
+export type RevisionStanding = {
+    current: number | null;
+    previous: number | null;
+    head: number | null;
+    inStep: boolean;
+    refused: number | null;
+    needsRestart: string[];
+    awaiting: { deadline: string; secondsLeft: number; resources: string[] } | null;
+    review: { revision: number; approval: string[]; approvals: number; approved: boolean; confirms: string[] } | null;
+};
+
+/** One page of the history (`views::revisions::History`). */
+export type RevisionHistory = { rows: RevisionRow[]; total: number };
+
+/** One key a revision changes (`views::revisions::Change`). */
+export type RevisionChange = {
+    key: string;
+    kind: 'added' | 'removed' | 'changed';
+    from: string | null;
+    to: string | null;
+};
+
+/** The revision the page opened (`views::revisions::Opened`). */
+export type OpenedRevision = { revision: RevisionRow; changes: RevisionChange[] };
+
+/** What a resource is (`views::resources::ResourceKind`). */
+export type ResourceKind = 'member' | 'credentials' | 'binding' | 'storedQuery';
+
+/** One resource and its owner (`views::resources::ResourceRow`). */
+export type ResourceRow = {
+    kind: ResourceKind;
+    name: string;
+    href: string | null;
+    owner: 'file' | 'directory' | 'console' | 'gateway' | 'store';
+    state: 'running' | 'pending' | 'removing' | 'shadowed' | null;
+    approval: boolean;
+};
+
+/** Every resource (`views::resources::ResourceList`). */
+export type ResourceList = { running: number | null; head: number | null; rows: ResourceRow[] };

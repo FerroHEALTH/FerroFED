@@ -15,6 +15,8 @@ pub mod membership;
 pub mod overview;
 pub mod preferences;
 pub mod queries;
+pub mod resources;
+pub mod revisions;
 pub mod self_description;
 pub mod services;
 pub mod settings;

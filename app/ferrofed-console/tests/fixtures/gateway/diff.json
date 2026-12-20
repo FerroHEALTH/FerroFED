@@ -1,0 +1,8 @@
+{
+    "from": 4,
+    "to": 5,
+    "changes": [
+        { "key": "consent.emergency", "change": "changed", "from": "\"apply\"", "to": "\"pass-to-node\"" },
+        { "key": "consent.opt_out_default", "change": "added", "from": null, "to": "false" }
+    ]
+}

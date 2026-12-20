@@ -1,0 +1,24 @@
+{
+    "ui": "managed",
+    "head": 5,
+    "current": {
+        "revision": 4,
+        "previous": 3,
+        "outcome": "pending-restart",
+        "needs_restart": ["federation.listen"],
+        "applied_by": { "kind": "operator", "issuer": "https://smart.example.org", "subject": "operator-1" },
+        "applied_at": "2026-12-19T09:00:00Z",
+        "awaiting": { "deadline": "2026-12-19T09:05:00Z", "resources": ["node-b-pub"] }
+    },
+    "running": 4,
+    "in_step": true,
+    "refused": null,
+    "review": {
+        "revision": 5,
+        "author": { "kind": "operator", "issuer": "https://smart.example.org", "subject": "operator-1" },
+        "confirms": [],
+        "approval": ["consent"],
+        "approvals": [],
+        "approved": false
+    }
+}

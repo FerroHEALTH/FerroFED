@@ -31,6 +31,8 @@ mod privacy;
 #[cfg(test)]
 mod queries;
 #[cfg(test)]
+mod revisions;
+#[cfg(test)]
 mod self_description;
 #[cfg(test)]
 mod services;
