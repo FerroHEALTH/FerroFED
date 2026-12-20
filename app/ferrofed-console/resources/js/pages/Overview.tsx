@@ -80,6 +80,16 @@ export default function Overview({ overview }: Readonly<Props>) {
                 state: t.health[node.health],
                 href: `/nodes/${node.id}`,
             })),
+        ...(federation?.services ?? [])
+            .filter((service) => service.health === 'unreachable' || service.health === 'degraded')
+            .map((service) => ({
+                id: `service-${service.key}`,
+                title: t.services.names[service.key] ?? service.key,
+                meta: service.fault ? (t.services.faults[service.fault] ?? service.fault) : undefined,
+                tone: toneOf(service.health),
+                state: t.health[service.health],
+                href: `/services/${service.key}`,
+            })),
         ...incidents.map((incident) => ({
             id: `incident-${incident.kind}-${incident.at}`,
             title: t.incidents[incident.kind] ?? incident.kind,
@@ -149,7 +159,7 @@ export default function Overview({ overview }: Readonly<Props>) {
                     },
                     ...overview.federation.value.services.map((service) => ({
                         id: service.key,
-                        label: o.services_[service.key] ?? service.key,
+                        label: t.services.names[service.key] ?? service.key,
                         value: (
                             <span className="flex flex-wrap items-center gap-2">
                                 <StatusBadge tone={toneOf(service.health)}>{t.health[service.health]}</StatusBadge>

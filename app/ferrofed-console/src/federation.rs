@@ -218,7 +218,8 @@ impl Federation {
 
 /// The services of `dependencies`, each with the fault its report names
 /// beside it, by key.
-fn services(dependencies: &DependencyReport) -> Vec<Service> {
+#[must_use]
+pub fn services(dependencies: &DependencyReport) -> Vec<Service> {
     let mut services: Vec<Service> = [
         ("resolver", dependencies.resolver),
         ("demographics", dependencies.demographics),

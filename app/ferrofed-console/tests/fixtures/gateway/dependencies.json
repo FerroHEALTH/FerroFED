@@ -3,6 +3,12 @@
     "endpoints": { "node-a-pub": "up", "node-b-pub": "up", "node-c-pub": "down" },
     "resolver": "up",
     "consent": "up",
+    "localizer": "up",
+    "demographics": "unknown",
     "directory": "degraded",
-    "directory_fault": "registry-invalid"
+    "directory_fault": "registry-invalid",
+    "audit_repository": "up",
+    "audit_feed": "up",
+    "audit_read_back": "degraded",
+    "audit_read_back_fault": "read-back-unreached"
 }

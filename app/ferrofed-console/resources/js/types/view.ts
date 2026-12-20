@@ -222,3 +222,9 @@ export type RouteSource = 'member' | 'registered' | 'learned' | 'withdrawn';
 
 /** One `creating_system_id` route to a node (`views::routing::Route`). */
 export type Route = { creatingSystemId: string; node: string; endpoint: string | null; source: RouteSource };
+
+/** Every service of one dependency report (`views::services::Services`). */
+export type Services = { replica: string | null; services: Service[] };
+
+/** One service of one dependency report (`views::services::Observed`). */
+export type ObservedService = { replica: string | null; service: Service | null };

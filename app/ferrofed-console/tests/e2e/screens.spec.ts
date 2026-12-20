@@ -197,6 +197,27 @@ test('a node the console owns can stop being asked', async ({ page }) => {
     await capture(page, 'node-ask', { fullPage: false });
 });
 
+test('the services list each service the gateway asks with its state', async ({ page }) => {
+    await page.goto('/services');
+    await expect(page.getByRole('heading', { level: 1, name: 'Services' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Care services directory' })).toBeVisible();
+    await expect(page.getByText('node-a-pub')).toHaveCount(0);
+    await capture(page, 'services');
+});
+
+test('a degraded service names its fault', async ({ page }) => {
+    await page.goto('/services');
+    await page.getByRole('link', { name: 'Audit read-back' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Audit read-back' })).toBeVisible();
+    await expect(page.getByText('The repository could not be reached for the read-back.').first()).toBeVisible();
+    await capture(page, 'service');
+});
+
+test('a service the gateway does not report is not found', async ({ page }) => {
+    await page.goto('/services/mailer');
+    await expect(page.getByText('The gateway reports no such service')).toBeVisible();
+});
+
 test('the query log of one node names its filter', async ({ page }) => {
     await page.goto('/queries?node=node-c');
     await expect(page.getByRole('button', { name: 'Node node-c' })).toBeVisible();

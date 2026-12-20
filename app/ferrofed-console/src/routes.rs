@@ -11,7 +11,7 @@ use http::Method;
 use laravel::routing::Router;
 
 use crate::http::handlers::{
-    auth, credentials, errors, help, members, membership, overview, preferences, queries,
+    auth, credentials, errors, help, members, membership, overview, preferences, queries, services,
     stored_queries,
 };
 use crate::http::middleware::signed_in::signed_in;
@@ -44,6 +44,8 @@ pub fn web(route: &mut Router) {
         route.get("/nodes/{node}", members::node);
         route.post("/nodes/{node}/probe", members::probe);
         route.put("/nodes/{node}/membership", membership::membership);
+        route.get("/services", services::index);
+        route.get("/services/{service}", services::show);
         route.put("/endpoints/{endpoint}/credentials", credentials::update);
         route.delete("/endpoints/{endpoint}/credentials", credentials::destroy);
         route.get("/queries", queries::index);

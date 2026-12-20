@@ -26,6 +26,8 @@ mod privacy;
 #[cfg(test)]
 mod queries;
 #[cfg(test)]
+mod services;
+#[cfg(test)]
 mod sign_in;
 #[cfg(test)]
 mod stored_queries;

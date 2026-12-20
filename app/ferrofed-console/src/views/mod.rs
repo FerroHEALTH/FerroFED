@@ -15,4 +15,5 @@ pub mod overview;
 pub mod ownership;
 pub mod queries;
 pub mod routing;
+pub mod services;
 pub mod stored;
