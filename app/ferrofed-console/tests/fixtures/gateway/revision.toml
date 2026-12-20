@@ -1,0 +1,5 @@
+# Revision 5 of an invented FerroFED configuration.
+
+[consent]
+emergency = "pass-to-node"
+opt_out_default = false

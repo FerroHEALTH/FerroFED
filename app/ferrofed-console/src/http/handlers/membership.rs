@@ -8,7 +8,7 @@
 //! or left out.
 //!
 //! Each change is a configuration revision on the newest one, saved through
-//! the gateway's admin listener and applied on the Settings page; an
+//! the gateway's admin listener and applied on the Revisions page; an
 //! organisation of several nodes is saved one node at a time, each on the
 //! revision the one before made. A member the registry file or a directory
 //! provides is never offered for a change, and the gateway refuses one

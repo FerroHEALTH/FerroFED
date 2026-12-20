@@ -173,9 +173,26 @@ what it draws.
   applied. A list, a table and a secret are changed by an import, and a
   secret shows only whether it is set and the file it is read from. Under
   `config.ui = "off"` the page is read-only.
+- **Revisions.** The Revisions page, under Configuration in the sidebar,
+  reads `GET /admin/config` for where the running revision stands and
+  draws it first: a revision that waits for its confirmation, with the
+  resources it changes, the time left and Confirm and Roll back, or the
+  newest revision saved and not applied, with what it needs (a second
+  operator's approval, a confirmation once applied) and Apply or Approve.
+  Below it the history lists every revision, newest first, 25 to a page,
+  with where it came from, its reason, who saved it and whether it runs,
+  and the opened revision (the newest by default) shows the keys it
+  changes against its base and downloads as TOML. Roll back restores the
+  revision before the running one, with a reason. Import saves a TOML file
+  of at most 1 MiB as the revision after the newest one, not applied, and
+  opens it with its changes, to apply from there.
+- **Resources and owners.** The Resources page lists every member, onward
+  credential, binding section and stored-query version of
+  `GET /admin/config/resources`, with who owns it (the file, a directory,
+  the console, the gateway or the store) and, for one the console holds,
+  whether it runs or waits to be applied, filtered by kind and owner.
 
-The other operator pages (the configuration revisions, the resources and
-their owners, and the topology) are planned on the tracker under #2436.
+The topology is planned on the tracker under #2436.
 
 ## The screens
 

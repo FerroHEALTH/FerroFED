@@ -1,0 +1,34 @@
+{
+    "revision": {
+        "id": 6,
+        "base": 5,
+        "origin": "import",
+        "restores": null,
+        "author": {
+            "kind": "operator",
+            "issuer": "https://smart.example.org",
+            "subject": "operator-1"
+        },
+        "at": "2026-12-19T10:00:00Z",
+        "reason": "Consent rules from the policy file",
+        "toml": ""
+    },
+    "diff": {
+        "from": 5,
+        "to": 6,
+        "changes": [
+            {
+                "key": "consent.emergency",
+                "change": "changed",
+                "from": "\"apply\"",
+                "to": "\"pass-to-node\""
+            },
+            {
+                "key": "consent.opt_out_default",
+                "change": "added",
+                "from": null,
+                "to": "false"
+            }
+        ]
+    }
+}

@@ -13,7 +13,7 @@ use ferrofed_operator_api::operator::{
     ClearedEhrId, CreatingSystemEntry, DeploymentReport, IncidentReport, Page, StoredVersion,
 };
 use ferrofed_operator_api::query::{QueryDetail, QueryLog};
-use ferrofed_operator_api::revision::Revision;
+use ferrofed_operator_api::revision::{Applied, Diff, Imported, Revision, Standing};
 use ferrofed_operator_api::running::RunningConfig;
 use ferrofed_operator_api::trust::TrustReport;
 use openehr_federation::envelope;
@@ -76,6 +76,16 @@ fn every_gateway_fixture_reads_as_its_document() {
     .expect("the routing table reads");
     serde_json::from_str::<Revision>(&fixture("revision.json").expect("a fixture"))
         .expect("the saved revision reads");
+    serde_json::from_str::<Standing>(&fixture("standing.json").expect("a fixture"))
+        .expect("the standing reads");
+    serde_json::from_str::<Page<Revision>>(&fixture("revisions.json").expect("a fixture"))
+        .expect("the revision history reads");
+    serde_json::from_str::<Diff>(&fixture("diff.json").expect("a fixture"))
+        .expect("the difference reads");
+    serde_json::from_str::<Imported>(&fixture("imported.json").expect("a fixture"))
+        .expect("the import reads");
+    serde_json::from_str::<Applied>(&fixture("applied.json").expect("a fixture"))
+        .expect("the apply reads");
     serde_json::from_str::<QueryLog>(&fixture("queries.json").expect("a fixture"))
         .expect("the query log reads");
     serde_json::from_str::<QueryDetail>(&fixture("query.json").expect("a fixture"))

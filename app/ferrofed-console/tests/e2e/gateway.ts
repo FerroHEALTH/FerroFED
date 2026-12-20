@@ -40,6 +40,13 @@ const answers = new Map<string, string>([
     ['POST /admin/incidents/3/clear', 'cleared.json'],
     ['GET /admin/config/resources', 'resources.json'],
     ['GET /admin/config/running', 'running.json'],
+    ['GET /admin/config', 'standing.json'],
+    ['GET /admin/config/revisions', 'revisions.json'],
+    ['GET /admin/config/revisions/5', 'revision.json'],
+    ['GET /admin/config/revisions/4/diff/5', 'diff.json'],
+    ['GET /admin/config/revisions/5/export', 'revision.toml'],
+    ['POST /admin/config/revisions/5/approve', 'applied.json'],
+    ['POST /admin/config/import', 'imported.json'],
     ['PUT /admin/config/settings', 'revision.json'],
     ['PUT /admin/config/members/node-e', 'revision.json'],
     ['PUT /admin/config/members/node-b', 'revision.json'],
@@ -64,10 +71,10 @@ const server = createServer((request, response) => {
         response.end(JSON.stringify({ code: 'not-found', message: 'the stub gateway has no such read' }));
         return;
     }
-    // The admin listener answers a saved revision 201 Created, as the gateway does.
-    const created = fixture === 'revision.json';
+    // The admin listener answers a saved or imported revision 201 Created, as the gateway does.
+    const created = request.method !== 'GET' && (fixture === 'revision.json' || fixture === 'imported.json');
     response.writeHead(created ? 201 : 200, {
-        'content-type': 'application/json',
+        'content-type': fixture.endsWith('.toml') ? 'application/toml' : 'application/json',
         'cache-control': 'no-store',
         'x-request-id': FIXTURE_QUERY_ID,
     });

@@ -1,0 +1,28 @@
+{
+    "revision": {
+        "id": 5,
+        "base": 4,
+        "origin": "operator",
+        "restores": null,
+        "author": {
+            "kind": "operator",
+            "issuer": "https://smart.example.org",
+            "subject": "operator-1"
+        },
+        "at": "2026-12-19T10:00:00Z",
+        "reason": "New member",
+        "toml": ""
+    },
+    "current": {
+        "revision": 5,
+        "previous": 4,
+        "outcome": "applied",
+        "needs_restart": [],
+        "applied_by": {
+            "kind": "operator",
+            "issuer": "https://smart.example.org",
+            "subject": "operator-1"
+        },
+        "applied_at": "2026-12-19T09:00:00Z"
+    }
+}
