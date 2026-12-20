@@ -9,7 +9,8 @@
 //! its reader. The documents name the registry's own types
 //! ([`ferrofed_registry`]) and hold no membership of their own.
 //!
-//! [`operator`] holds the reports the gateway's read-only operator surface
+//! [`audit`] holds the audit trail the gateway reads back from its Audit
+//! Record Repository, [`operator`] the reports the gateway's read-only operator surface
 //! answers with, [`query`] the record of the federated queries it answered, [`consent`]
 //! the record of the consent pre-filter's decisions it made, and [`health`] the body of the gateway's
 //! `GET {base}/operator/dependencies`, and [`nodes`] each member node's answer
@@ -28,6 +29,7 @@
 //! own design.
 #![doc(test(attr(deny(warnings))))]
 
+pub mod audit;
 pub mod consent;
 pub mod console;
 pub mod health;

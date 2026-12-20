@@ -14,6 +14,7 @@
 //!   entity whose role is Patient (`1`);
 //! - `entity.identifier`, against the identifier of any entity;
 //! - `agent.identifier`, against the identifier of any agent's `who`;
+//! - `source.identifier`, against the identifier of `source.observer`;
 //! - `outcome`, against `outcome`.
 //!
 //! A token is `<system>|<value>`, `|<value>` for an identifier with no
@@ -23,7 +24,9 @@
 //! `400`, which §3.81.4.2.2 allows; one that matches nothing is `200` with
 //! an empty `Bundle`. The answer is a `searchset` `Bundle` of the matching
 //! records (§3.81.4.2.2.2). Each search is itself recorded, locally, as the
-//! `Audit Log Used` event of §3.81.5.1.
+//! `Audit Log Used` event of §3.81.5.1. Each record answered carries its
+//! index among the records the repository accepted as its `id`, which a
+//! FHIR R4 read, `GET [base]/AuditEvent/[id]`, answers alone ([`Read`]).
 //!
 //! **This is a test device, not an Audit Record Repository**: it holds the
 //! wire of the transaction to the vendored supplement and nothing more (no
@@ -87,9 +90,12 @@ impl Respond for Search {
             .enumerate()
             .filter_map(|(index, text)| decode(text).map(|event| (index, event)))
             .filter(|(_, event)| query.matches(event))
-            .map(|(index, event)| BundleEntry {
+            .map(|(index, mut event)| BundleEntry {
                 full_url: Some(format!("{}AuditEvent/{index}", self.base).into()),
-                resource: Some(Resource::AuditEvent(Box::new(event))),
+                resource: Some(Resource::AuditEvent(Box::new({
+                    event.id = Some(index.to_string());
+                    event
+                }))),
                 ..BundleEntry::default()
             })
             .collect();
@@ -109,6 +115,36 @@ impl Respond for Search {
             ..Bundle::default()
         };
         answer(200, &bundle)
+    }
+}
+
+/// The answer to a FHIR R4 read of one record by its `id`, its index among
+/// the records the repository accepted: `200` with it, or `404`.
+pub(super) struct Read {
+    /// What the repository holds.
+    pub(super) held: Arc<Held>,
+}
+
+impl Respond for Read {
+    fn respond(&self, request: &Request) -> ResponseTemplate {
+        let index = request
+            .url
+            .path_segments()
+            .and_then(Iterator::last)
+            .and_then(|id| id.parse::<usize>().ok());
+        let records = self
+            .held
+            .records
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let found = index.and_then(|index| Some((index, decode(records.get(index)?)?)));
+        match found {
+            Some((index, mut event)) => {
+                event.id = Some(index.to_string());
+                answer(200, &event)
+            }
+            None => ResponseTemplate::new(404),
+        }
     }
 }
 
@@ -248,6 +284,7 @@ struct Query {
     patients: Vec<Vec<Token>>,
     entities: Vec<Vec<Token>>,
     agents: Vec<Vec<Token>>,
+    sources: Vec<Vec<Token>>,
     outcomes: Vec<Vec<String>>,
 }
 
@@ -261,6 +298,7 @@ impl Query {
                 "patient.identifier" => query.patients.push(Token::alternatives(value)),
                 "entity.identifier" => query.entities.push(Token::alternatives(value)),
                 "agent.identifier" => query.agents.push(Token::alternatives(value)),
+                "source.identifier" => query.sources.push(Token::alternatives(value)),
                 "outcome" => query.outcomes.push(
                     Token::alternatives(value)
                         .into_iter()
@@ -294,6 +332,13 @@ impl Query {
             .collect();
         let entities: Vec<&Identifier> = event.entity.iter().filter_map(identifier_of).collect();
         let agents: Vec<&Identifier> = event.agent.iter().filter_map(who_of).collect();
+        let sources: Vec<&Identifier> = event
+            .source
+            .observer
+            .identifier
+            .as_deref()
+            .into_iter()
+            .collect();
         let outcome = event
             .outcome
             .as_ref()
@@ -305,6 +350,7 @@ impl Query {
                 .all(|any| any_of(any, &patient_entities))
             && self.entities.iter().all(|any| any_of(any, &entities))
             && self.agents.iter().all(|any| any_of(any, &agents))
+            && self.sources.iter().all(|any| any_of(any, &sources))
             && self
                 .outcomes
                 .iter()

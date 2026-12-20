@@ -21,6 +21,7 @@ use http::HeaderMap;
 
 use super::console::{base_table, created, saved_as};
 use super::{ActionBody, Managed, Shaped, answered};
+use crate::audit::operator::RevisionNote;
 use crate::auth::operator::Operator;
 use crate::config::catalog;
 use crate::config::load::with_pairs;
@@ -44,6 +45,7 @@ impl Shaped for SettingsRequest {
 pub(super) async fn save_settings(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(note): Extension<RevisionNote>,
     headers: HeaderMap,
     ActionBody(request): ActionBody<SettingsRequest>,
 ) -> Response {
@@ -72,7 +74,7 @@ pub(super) async fn save_settings(
             } = request;
             let pairs: Vec<(String, String)> = settings.into_iter().collect();
             let table = with_pairs(&base_table(&managed, base)?, &pairs).map_err(Refused::from)?;
-            saved_as(&managed, (base, &table), (&operator, reason))
+            saved_as(&managed, (base, &table), (&operator, &note, reason))
         })
         .await,
     )

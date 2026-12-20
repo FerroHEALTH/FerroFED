@@ -38,6 +38,7 @@ use openehr_its::rest::stored_query::QueryVersion;
 use serde::Deserialize;
 
 use super::{ActionBody, Answer, Managed, Shaped, answered, held, record, refused};
+use crate::audit::operator::RevisionNote;
 use crate::auth::operator::Operator;
 use crate::config::error::Error;
 use crate::error::{self, Code};
@@ -391,7 +392,7 @@ fn with_members(mut table: toml::Table, members: &[ConsoleMember]) -> Result<tom
 pub(super) fn saved_as(
     managed: &Managed,
     (base, table): (Option<RevisionId>, &toml::Table),
-    (operator, reason): (&Operator, String),
+    (operator, revision_note, reason): (&Operator, &RevisionNote, String),
 ) -> Result<Revision, ConsoleError> {
     let text = toml::to_string(table).map_err(|source| Refused::from(Error::assemble(source)))?;
     let saved = guarded(
@@ -400,7 +401,7 @@ pub(super) fn saved_as(
         (Author::from(operator), reason),
         &text,
     )?;
-    record(SAVED, saved.id, operator);
+    record(SAVED, saved.id, (operator, revision_note));
     Ok(saved)
 }
 
@@ -458,6 +459,7 @@ pub(super) fn created(answer: Response) -> Response {
 pub(super) async fn save_member(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(revision_note): Extension<RevisionNote>,
     Path(node): Path<String>,
     headers: HeaderMap,
     ActionBody(request): ActionBody<MemberRequest>,
@@ -493,7 +495,11 @@ pub(super) async fn save_member(
                 None => members.push(member),
             }
             let table = with_members(table, &members)?;
-            saved_as(&managed, (base, &table), (&operator, reason))
+            saved_as(
+                &managed,
+                (base, &table),
+                (&operator, &revision_note, reason),
+            )
         })
         .await,
     )
@@ -509,6 +515,7 @@ pub(super) async fn save_member(
 pub(super) async fn remove_member(
     State(managed): State<Arc<Managed>>,
     Extension(operator): Extension<Operator>,
+    Extension(revision_note): Extension<RevisionNote>,
     Path(node): Path<String>,
     headers: HeaderMap,
     ActionBody(request): ActionBody<RemoveRequest>,
@@ -544,7 +551,7 @@ pub(super) async fn remove_member(
             saved_as(
                 &managed,
                 (request.base, &table),
-                (&operator, request.reason),
+                (&operator, &revision_note, request.reason),
             )
         })
         .await,

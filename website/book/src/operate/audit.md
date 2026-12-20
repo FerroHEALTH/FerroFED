@@ -222,6 +222,62 @@ own user alone. Under development the ledger is held in memory
 without it. Keep the ledger on the volume that holds the spool: one
 gateway replica has one ledger, as it has one spool.
 
+## The trail on the operator surface
+
+The repository is the one record: the gateway keeps no copy of an access
+record or an operator action. The operator surface reads the trail back
+from the repository, behind the operator scope like every
+`{base}/operator/` route:
+
+- `GET {base}/operator/audit` answers one page of the records in a range,
+  newest first. `from` and `to` are RFC 3339 instants, `to` now and `from`
+  a day before `to` by default. `kind` (`access` or `operator`), `outcome`
+  (`success` or `failure`) and `purpose` (a purpose-of-use code) filter
+  the page, and `offset` and `limit` page it, at most 100 records a page.
+  The gateway searches the repository with ITI-81 by `source.identifier`,
+  its `source_id`, so it lists only its own records.
+- `GET {base}/operator/audit/{record_id}` answers one record by the
+  repository's id, with a FHIR R4 read of its `AuditEvent`; `404` when the
+  repository holds no record of the gateway's by that id.
+
+A record leaves the gateway through an allow-list: its type, subtypes and
+action, its outcome and what the gateway wrote of it, the purposes of use,
+the client application, the roles the user acted in, the organisation's
+name, whether it was an emergency access, the gateway's request id, the
+stored query, the rows delivered and each member it reached with its
+status. The patient, the `ehr_id`s, the query, the data accessed and the
+name or identifier of the person who asked never reach the answer
+(§5.4.1, N33).
+
+The repository orders nothing ITI-81 requires, so one read takes at most
+10,000 of the gateway's records in the range and sorts them. A range that
+holds more answers `{"state": "too-many", "limit": 10000}`: ask for a
+narrower one. Under `destination = "log"` or `"off"` there is no
+repository to read, and the answer is `{"state": "not-kept",
+"destination": "log"}` or `"off"`, never an empty list. A repository that
+cannot be searched or read answers `424 audit-trail-unavailable`. The
+searches and reads go through `[audit.repository.endpoint]`, as the
+read-back's do.
+
+### Operator actions
+
+Every write action an operator runs on the admin listener is recorded
+through the same recorder, so the repository holds it beside the access
+records and the trail lists it. The record is an ATNA Security Alert
+(DICOM `110113`): `110131` Software Configuration for a configuration
+revision event, naming the event and the revision, and `110132` Use of
+Restricted Function for every other action (DICOM PS3.16 CID 403). It
+names the operator by issuer and subject, the method and route template,
+the outcome from the answer's status and the gateway's request id. No
+body, path value or reason is recorded. No BALP pattern describes an
+administrative action that is no FHIR interaction, so the record claims no
+BALP profile: FerroFED's own design.
+
+A place in the spool is reserved before the action runs, so an action
+whose record has no room is refused `503 access-unrecorded` before it has
+any effect. An action whose client leaves before it answers is recorded
+as abandoned.
+
 ## The spool and the failure policy
 
 The FHIR Feed records follow the policy of the ITI-55 audit trail. Every

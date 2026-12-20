@@ -51,6 +51,8 @@ use ferrofed_registry::export::IdentityStateExport;
 use ferrofed_registry::id::EhrId;
 use http::{HeaderMap, HeaderValue, StatusCode, header};
 
+use crate::audit::operator::{Recording, RevisionNote};
+use crate::audit::trail::Trail;
 use crate::auth::operator::Operator;
 use crate::auth::permission::Requirement;
 use crate::auth::refusal::{MachineRefusal, Refused};
@@ -147,6 +149,9 @@ pub struct Access {
     /// The Basic users a scrape may authenticate as; empty leaves the
     /// scrape open.
     scrape_clients: Vec<String>,
+    /// Where every admitted write action is recorded, the state's trail
+    /// once [`router`] serves the access.
+    trail: Option<Arc<Trail>>,
 }
 
 impl Access {
@@ -166,6 +171,7 @@ impl Access {
             trust,
             profile,
             scrape_clients,
+            trail: None,
         }
     }
 
@@ -257,7 +263,10 @@ pub fn router(
     managed: Option<Arc<Managed>>,
     reloader: Option<Arc<Reloader>>,
 ) -> Router {
-    let access = Arc::new(access);
+    let access = Arc::new(Access {
+        trail: Some(Arc::clone(state.trail())),
+        ..access
+    });
     let metrics = metrics::routes(state.metrics())
         .route_layer(middleware::from_fn_with_state(Arc::clone(&access), scrape));
     let mut app = Router::new()
@@ -388,10 +397,53 @@ pub async fn operator_only(
                 .get::<MatchedPath>()
                 .map_or("unmatched", MatchedPath::as_str);
             let action = format!("{} {template}", request.method());
+            let note = RevisionNote::default();
             request.extensions_mut().insert(operator.clone());
+            request.extensions_mut().insert(note.clone());
+            let recorder = access.trail.as_deref().and_then(Trail::recorder);
+            let recording = match recorder {
+                Some((recorder, endpoint)) => {
+                    let request_id = request_id::of(request.headers()).map(str::to_owned);
+                    let begun = Recording::begin(
+                        recorder,
+                        endpoint,
+                        (operator.clone(), action.clone()),
+                        (request_id, peer),
+                        note,
+                    )
+                    .await;
+                    match begun {
+                        Ok(recording) => Some(recording),
+                        Err(failure) => {
+                            tracing::error!(
+                                target: crate::security::TARGET,
+                                error = crate::chain(&failure),
+                                action = action.as_str(),
+                                "an operator action was refused: its audit record has no room"
+                            );
+                            return error::fixed(
+                                Code::AccessUnrecorded,
+                                request_id::of(request.headers()).unwrap_or_default(),
+                            );
+                        }
+                    }
+                }
+                None => None,
+            };
             let mut running = Running::begin(operator, action);
             let response = next.run(request).await;
             running.answered(response.status());
+            if let Some(recording) = recording
+                && let Err(failure) = recording.finish(response.status()).await
+            {
+                // NOTE: no specification governs this: our own design; the action has taken
+                // effect, so its answer stands, and the lost record is logged where it was met.
+                tracing::error!(
+                    target: crate::security::TARGET,
+                    error = crate::chain(&failure),
+                    "an operator action could not be recorded in its reserved place"
+                );
+            }
             response
         }
         Err(refusal) => refuse(&access, refusal, request.headers()),

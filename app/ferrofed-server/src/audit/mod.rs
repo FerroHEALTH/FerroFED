@@ -23,7 +23,9 @@
 //! specification governs where the code lives: our own design.
 
 pub mod metrics;
+pub mod operator;
 pub mod read_back;
+pub mod trail;
 
 use std::any::Any;
 use std::cell::RefCell;

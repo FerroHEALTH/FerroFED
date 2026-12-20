@@ -7,7 +7,8 @@
 //! It serves the integrity incidents, the `creating_system_id` routing
 //! table, the stored-query registry, the record of the federated queries the
 //! replica answered ([`crate::query_log`]), the record of the consent
-//! pre-filter's decisions it made ([`crate::consent_log`]), the last observed state of each
+//! pre-filter's decisions it made ([`crate::consent_log`]), the audit trail read
+//! back from the Audit Record Repository ([`crate::audit::trail`]), the last observed state of each
 //! dependency, each member node's answer times ([`crate::node_times`]), and
 //! how the process is deployed. Every route is admitted by client
 //! authentication only for a caller whose token carries the operator scope
@@ -28,6 +29,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
+use ferrofed_operator_api::audit::AuditListRequest;
 use ferrofed_operator_api::consent::{ConsentDecisions, ConsentListRequest, ConsentSummary};
 use ferrofed_operator_api::nodes::NodeReport;
 use ferrofed_operator_api::operator::{
@@ -42,6 +44,7 @@ use jiff::Timestamp;
 use openehr_its::rest::generated::definition::StoredQuery;
 use openehr_its::rest::stored_query::QualifiedQueryName;
 
+use crate::audit::trail::TrailError;
 use crate::config::base_path::BasePath;
 use crate::error::{self, Code};
 use crate::node_times;
@@ -75,6 +78,14 @@ pub const QUERY: &str = "/operator/queries/{query_id}";
 /// The path of the record of the consent pre-filter's decisions this replica
 /// made, below `{base}`.
 pub const CONSENT: &str = "/operator/consent";
+
+/// The path of the audit trail the gateway reads back from its Audit Record
+/// Repository, below `{base}`.
+pub const AUDIT: &str = "/operator/audit";
+
+/// The path of one record of the audit trail by the repository's id, below
+/// `{base}`.
+pub const AUDIT_RECORD: &str = "/operator/audit/{record_id}";
 
 /// The path of the dependency report, below `{base}`.
 // NOTE: no specification governs this: our own design; the report names every member
@@ -122,6 +133,8 @@ pub fn routes(
         .route(QUERIES, axum::routing::get(queries))
         .route(QUERY, axum::routing::get(query))
         .route(CONSENT, axum::routing::get(consent))
+        .route(AUDIT, axum::routing::get(audit))
+        .route(AUDIT_RECORD, axum::routing::get(audit_record))
         .route(DEPENDENCIES, axum::routing::get(dependencies))
         .route(NODES, axum::routing::get(nodes))
         .route(DEPLOYMENT, axum::routing::get(deployment))
@@ -232,6 +245,59 @@ async fn consent(
         summary,
     })
     .into_response()
+}
+
+/// `GET {base}/operator/audit`: one page of the audit records the request's
+/// range and filter admit, newest first, read back from the Audit Record
+/// Repository ([`Trail::listed`](crate::audit::trail::Trail::listed)); `400` for a range that does not read, and
+/// `424` `audit-trail-unavailable` for a repository that cannot be searched.
+async fn audit(
+    State(state): State<Arc<AppState>>,
+    Query(request): Query<AuditListRequest>,
+    headers: HeaderMap,
+) -> Response {
+    if !request.page().is_valid() {
+        return page_refused(&headers);
+    }
+    match state.trail().listed(&request, Timestamp::now()).await {
+        Ok(trail) => Json(trail).into_response(),
+        Err(failure) => trail_failed(&failure, &headers),
+    }
+}
+
+/// `GET {base}/operator/audit/{record_id}`: one record of the audit trail,
+/// read back from the Audit Record Repository ([`Trail::entry`](crate::audit::trail::Trail::entry)); `404` when
+/// it holds no record of the gateway's by that id.
+async fn audit_record(
+    State(state): State<Arc<AppState>>,
+    Path(record_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    match state.trail().entry(&record_id).await {
+        Ok(Some(entry)) => Json(entry).into_response(),
+        Ok(None) => error::fixed(Code::NotFound, request_id::of(&headers).unwrap_or_default()),
+        Err(failure) => trail_failed(&failure, &headers),
+    }
+}
+
+/// The answer of a read of the audit trail that failed: `400` for a range
+/// that does not read, and otherwise `424`, its cause logged with its class.
+fn trail_failed(failure: &TrailError, headers: &HeaderMap) -> Response {
+    let request_id = request_id::of(headers).unwrap_or_default();
+    match failure {
+        TrailError::Instant(_) | TrailError::Range => {
+            error::response(Code::ParameterInvalid, failure.to_string(), request_id)
+        }
+        TrailError::Repository(search) => {
+            tracing::warn!(
+                target: "ferrofed::audit",
+                class = search.class(),
+                error = crate::chain(failure),
+                "the audit trail could not be read back for the operator"
+            );
+            error::fixed(Code::AuditTrailUnavailable, request_id)
+        }
+    }
 }
 
 /// `GET {base}/operator/queries/{query_id}`: the record of one query this
