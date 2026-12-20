@@ -70,10 +70,12 @@ impl From<Resources> for ResourceList {
             .members
             .iter()
             .flat_map(|member| {
-                member
-                    .endpoints
-                    .iter()
-                    .map(|endpoint| (endpoint.as_str().to_owned(), member.node.as_str().to_owned()))
+                member.endpoints.iter().map(|endpoint| {
+                    (
+                        endpoint.as_str().to_owned(),
+                        member.node.as_str().to_owned(),
+                    )
+                })
             })
             .collect();
         let members = resources.members.into_iter().map(|member| ResourceRow {

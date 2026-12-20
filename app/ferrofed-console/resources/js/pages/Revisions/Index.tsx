@@ -472,9 +472,8 @@ export default function RevisionsIndex({ standing, history, opened, page, action
             {standing.state === 'failed' ? <FailureNote failure={standing.failure} /> : null}
             {read?.awaiting ? (
                 <Awaiting standing={{ ...read, awaiting: read.awaiting }} onRollBack={() => setRollingBack(true)} />
-            ) : read?.review ? (
-                <NotApplied review={read.review} />
             ) : null}
+            {read?.review ? <NotApplied review={read.review} /> : null}
             {read ? <ReplicaNotes standing={read} /> : null}
             <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
                 <section className="flex min-w-0 flex-col gap-4" aria-label={r.history}>

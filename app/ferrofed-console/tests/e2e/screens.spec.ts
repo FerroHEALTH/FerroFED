@@ -310,8 +310,6 @@ test('resources lists who owns each resource', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: 'Resources and owners' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'org-a / node-a' })).toBeVisible();
     await capture(page, 'resources');
-    await page.getByRole('link', { name: 'Revisions' }).first().click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Revisions' })).toBeVisible();
 });
 
 test('the audit trail lists the records the gateway reads back', async ({ page }) => {

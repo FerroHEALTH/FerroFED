@@ -12,7 +12,8 @@ use laravel::routing::Router;
 
 use crate::http::handlers::{
     audit, auth, consent, credentials, errors, help, integrity, members, membership, overview,
-    preferences, queries, resources, revisions, self_description, services, settings, stored_queries, trust,
+    preferences, queries, resources, revisions, self_description, services, settings,
+    stored_queries, trust,
 };
 use crate::http::middleware::signed_in::signed_in;
 use crate::sign_in::{ConsolePages, EXPIRED, SIGN_IN, SIGNED_OUT};
