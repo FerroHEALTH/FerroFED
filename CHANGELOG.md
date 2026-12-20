@@ -137,6 +137,17 @@ Security fixes until 2031-12-20, 5 years from this release (Regulation (EU) 2024
   there, and a secret shows only whether it is set and the file it is read
   from. The Consent page's settings card links to the page's consent
   section (#2451).
+- The operator console has a Revisions page and a Resources and owners
+  page, under Configuration in the sidebar. The Revisions page draws where
+  the running revision stands, with Confirm and Roll back while it waits
+  for its confirmation and Apply or Approve for the newest revision, the
+  history of every revision, and the keys the opened revision changes
+  against its base, with its download as TOML. Roll back restores the
+  revision before the running one; Import saves a TOML file as a revision
+  that is not applied. The Resources page lists every member, onward
+  credential, binding section and stored-query version with its owner. A
+  change saved on another page now points to the Revisions page to apply
+  it (#2451).
 - The console has a Certificates and trust page, read from `GET {base}/operator/trust`: every certificate with its end date and state, an alert for one that ends within 30 days or has ended, the trusted issuers, and the published keys with their thumbprints and rotation state, with Download JWK Set. Its Self-description page draws the `OPTIONS {base}/` answer by section, with Copy JSON and Download JSON (#2452).
 - The operator console has its Federation pages. The organisations list
   shows each organisation by name with its nodes, its state and its
