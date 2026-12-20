@@ -147,6 +147,42 @@ test('removing an organisation asks for its id and a reason', async ({ page }) =
     await capture(page, 'organisation-remove', { fullPage: false });
 });
 
+test("an organisation's endpoints name how the gateway signs in to each", async ({ page }) => {
+    await page.goto('/organisations/org-b?tab=endpoints');
+    await expect(page.getByRole('button', { name: 'OAuth 2.0, Credentials of node-b-pub' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Not set, Credentials of node-c-pub' })).toBeVisible();
+    await capture(page, 'organisation-endpoints');
+});
+
+test("an endpoint's credentials are set in a sheet and saved as a revision", async ({ page }) => {
+    await page.goto('/organisations/org-b?tab=endpoints&credentials=node-b-pub');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('#credentials-client-id')).toHaveValue('ferrofed-gateway');
+    await capture(page, 'credentials-sheet', { fullPage: false });
+    await page.getByRole('radio', { name: 'Set a value' }).click();
+    await page.locator('#credentials-secret-value').fill('synthetic-client-secret');
+    await page.locator('#credentials-reason').fill('Rotate the client');
+    await capture(page, 'credentials-sheet-value', { fullPage: false });
+    await page.getByRole('button', { name: 'Save as revision' }).click();
+    await expect(page.getByText('Saved as revision 5.', { exact: false })).toBeVisible();
+    await expect(page.getByText('synthetic-client-secret')).toHaveCount(0);
+});
+
+test('credentials the configuration file provides are read-only', async ({ page }) => {
+    await page.goto('/nodes/node-a?credentials=node-a-pub');
+    await expect(page.getByText('The configuration file provides these credentials.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save as revision' })).toHaveCount(0);
+    await expect(page.locator('[data-slot="sheet-footer"]').getByRole('button', { name: 'Close' })).toBeVisible();
+    await capture(page, 'credentials-file', { fullPage: false });
+});
+
+test("an organisation's routing lists each creating system that routes to its nodes", async ({ page }) => {
+    await page.goto('/organisations/org-b?tab=routing');
+    await expect(page.getByText('his-b.example.org')).toBeVisible();
+    await expect(page.getByText('retired-b.example.org')).toHaveCount(0);
+    await capture(page, 'organisation-routing');
+});
+
 test('an organisation the registry file provides is read-only', async ({ page }) => {
     await page.goto('/organisations/org-a');
     await expect(page.getByText('Provided by the registry file.', { exact: false })).toBeVisible();

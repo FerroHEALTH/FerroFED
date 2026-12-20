@@ -25,10 +25,11 @@ import {
     toast,
     useFormat,
 } from '@ferrohealth/ui';
-import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps, usePage } from '@inertiajs/react';
 import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { CredentialsCell, useCredentialsSheet } from '@/components/CredentialsSheet';
 import { FailureNote } from '@/components/FailureNote';
 import { AnswerTimes, HealthBadge, LastAnswerCell, NotFound, TimesCell } from '@/components/MemberParts';
 import { AskNodeDialog } from '@/components/OrganisationChanges';
@@ -36,13 +37,14 @@ import { useSavedToast } from '@/components/SavedToast';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { millis } from '@/lib/queries';
-import type { Failure, NodeRow, Ownership, Part, Probed, Saved } from '@/types/view';
+import type { Credentials, Failure, NodeRow, Ownership, Part, Probed, Saved } from '@/types/view';
 
 /** The node's props (`handlers::members::node`). */
 type Props = {
     id: string;
     node: Part<NodeRow | null>;
     ownership: Part<Ownership>;
+    credentials: Part<Credentials[]>;
     probed: Probed | null;
     action: Failure | null;
     saved: Saved | null;
@@ -70,9 +72,13 @@ function useProbedWords(probed: Probed | null): string | null {
     }
 }
 
-/** The node's endpoints, each with its state, its last answer and its times. */
-function EndpointsTable({ node }: Readonly<{ node: NodeRow }>) {
-    const m = useConsoleMessages().members;
+/** The node's endpoints, each with its state, its last answer, its times and its credentials. */
+function EndpointsTable({
+    node,
+    credentials,
+}: Readonly<{ node: NodeRow; credentials: ReturnType<typeof useCredentialsSheet> }>) {
+    const t = useConsoleMessages();
+    const m = t.members;
     return (
         <Table>
             <TableHeader>
@@ -81,6 +87,7 @@ function EndpointsTable({ node }: Readonly<{ node: NodeRow }>) {
                     <TableHead>{m.state}</TableHead>
                     <TableHead className="hidden sm:table-cell">{m.lastAnswer}</TableHead>
                     <TableHead className="hidden text-right md:table-cell">{m.p50p95}</TableHead>
+                    <TableHead>{t.credentials.column}</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -96,6 +103,14 @@ function EndpointsTable({ node }: Readonly<{ node: NodeRow }>) {
                         <TableCell className="hidden text-right md:table-cell">
                             <TimesCell times={endpoint.times} />
                         </TableCell>
+                        <TableCell>
+                            <CredentialsCell
+                                endpoint={endpoint.id}
+                                held={credentials.heldOf(endpoint.id)}
+                                readable={credentials.readable}
+                                onOpen={credentials.open}
+                            />
+                        </TableCell>
                     </TableRow>
                 ))}
             </TableBody>
@@ -104,11 +119,13 @@ function EndpointsTable({ node }: Readonly<{ node: NodeRow }>) {
 }
 
 /** One node: its state, its answer times, its facts, its endpoints and Probe now. */
-export default function NodesShow({ id, node, ownership, probed, action, saved }: Readonly<Props>) {
+export default function NodesShow({ id, node, ownership, credentials, probed, action, saved }: Readonly<Props>) {
     const t = useConsoleMessages();
     const m = t.members;
     const c = t.change;
     useSavedToast(saved);
+    const { url } = usePage();
+    const sheet = useCredentialsSheet(credentials, url);
     const held = ownership.state === 'read' ? ownership.value.nodes.find((owned) => owned.node === id) : undefined;
     const [asking, setAsking] = useState<boolean | null>(null);
     const { number, moment } = useFormat();
@@ -252,7 +269,7 @@ export default function NodesShow({ id, node, ownership, probed, action, saved }
                         <CardTitle>{m.endpoints}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <EndpointsTable node={row} />
+                        <EndpointsTable node={row} credentials={sheet} />
                     </CardContent>
                 </Card>
             </div>
@@ -264,6 +281,7 @@ export default function NodesShow({ id, node, ownership, probed, action, saved }
                     asked={asking ?? true}
                 />
             ) : null}
+            {sheet.sheet}
         </>
     );
 }

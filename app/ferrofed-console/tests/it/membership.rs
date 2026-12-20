@@ -19,7 +19,7 @@ use crate::support::{ACCESS, Console, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fi
 
 /// A console on a gateway with an admin listener that answers the
 /// resources fixture, the operator signed in.
-async fn managed() -> (Console, MockServer, String) {
+pub(crate) async fn managed() -> (Console, MockServer, String) {
     let admin = MockServer::start().await;
     let console = Console::with_admin(&admin)
         .await
@@ -39,7 +39,7 @@ async fn managed() -> (Console, MockServer, String) {
 }
 
 /// An answer of `status` with the gateway's error body `code`.
-fn refusal(status: u16, code: &str) -> ResponseTemplate {
+pub(crate) fn refusal(status: u16, code: &str) -> ResponseTemplate {
     ResponseTemplate::new(status).set_body_raw(
         format!(r#"{{"code":"{code}","message":"refused"}}"#),
         "application/json",
@@ -47,7 +47,7 @@ fn refusal(status: u16, code: &str) -> ResponseTemplate {
 }
 
 /// The saved revision, as the admin listener answers a change.
-fn saved() -> ResponseTemplate {
+pub(crate) fn saved() -> ResponseTemplate {
     ResponseTemplate::new(201).set_body_raw(
         fixture("revision.json").expect("a fixture"),
         "application/json",
@@ -55,7 +55,7 @@ fn saved() -> ResponseTemplate {
 }
 
 /// The page `response` redirects to, read with the session it flashed.
-async fn followed(
+pub(crate) async fn followed(
     console: &Console,
     session: &str,
     response: &TestResponse,

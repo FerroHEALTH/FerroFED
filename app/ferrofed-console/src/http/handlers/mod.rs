@@ -4,6 +4,7 @@
 //! The console's handlers, one module per page.
 
 pub mod auth;
+pub mod credentials;
 pub mod errors;
 pub mod help;
 pub mod members;

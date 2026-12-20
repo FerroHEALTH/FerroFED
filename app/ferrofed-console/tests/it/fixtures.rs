@@ -7,7 +7,9 @@
 use ferrofed_operator_api::console::Resources;
 use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::nodes::{NodeReport, ProbeReport};
-use ferrofed_operator_api::operator::{DeploymentReport, IncidentReport, Page, StoredVersion};
+use ferrofed_operator_api::operator::{
+    CreatingSystemEntry, DeploymentReport, IncidentReport, Page, StoredVersion,
+};
 use ferrofed_operator_api::query::{QueryDetail, QueryLog};
 use ferrofed_operator_api::revision::Revision;
 use openehr_federation::envelope;
@@ -62,6 +64,10 @@ fn every_gateway_fixture_reads_as_its_document() {
         .expect("the probe report reads");
     serde_json::from_str::<Resources>(&fixture("resources.json").expect("a fixture"))
         .expect("the managed resources read");
+    serde_json::from_str::<Page<CreatingSystemEntry>>(
+        &fixture("creating-systems.json").expect("a fixture"),
+    )
+    .expect("the routing table reads");
     serde_json::from_str::<Revision>(&fixture("revision.json").expect("a fixture"))
         .expect("the saved revision reads");
     serde_json::from_str::<QueryLog>(&fixture("queries.json").expect("a fixture"))

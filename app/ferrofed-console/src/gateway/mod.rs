@@ -23,7 +23,8 @@ use std::collections::BTreeMap;
 use ferrofed_operator_api::health::DependencyReport;
 use ferrofed_operator_api::nodes::NodeReport;
 use ferrofed_operator_api::operator::{
-    DeploymentReport, IncidentReport, Page, PageRequest, StoredVersion,
+    CreatingSystemEntry, DeploymentReport, IncidentReport, MAX_PAGE, Page, PageRequest,
+    StoredVersion,
 };
 use ferrofed_operator_api::query::{QueryDetail, QueryListRequest, QueryLog};
 use ferrohealth_secret::secret::Secret;
@@ -250,6 +251,34 @@ impl Gateway {
         request.query("offset", page.offset);
         request.query("limit", page.limit);
         self.send(request, token).await
+    }
+
+    /// Reads the whole listing `T` names, a page of [`MAX_PAGE`] at a time,
+    /// up to the total its first page states.
+    ///
+    /// # Errors
+    /// As [`Gateway::report`], for the first page that fails.
+    pub async fn every<T: Listed>(&self, token: &AccessToken) -> Result<Vec<T>, GatewayError> {
+        let mut items = Vec::new();
+        loop {
+            let offset = u64::try_from(items.len()).unwrap_or(u64::MAX);
+            let page = self
+                .page::<T>(
+                    token,
+                    PageRequest {
+                        offset,
+                        limit: MAX_PAGE,
+                    },
+                )
+                .await?;
+            let read = page.items.len();
+            items.extend(page.items);
+            // NOTE: no specification governs this: our own design; a listing that
+            // shrank while it was read ends at its first short page.
+            if read == 0 || u64::try_from(items.len()).unwrap_or(u64::MAX) >= page.total {
+                return Ok(items);
+            }
+        }
     }
 
     /// Reads one page of the gateway's query record, newest first, with the
@@ -570,4 +599,8 @@ pub trait Listed: serde::de::DeserializeOwned {
 
 impl Listed for StoredVersion<StoredQuery> {
     const PATH: &str = "/operator/stored-queries";
+}
+
+impl Listed for CreatingSystemEntry {
+    const PATH: &str = "/operator/creating-systems";
 }
