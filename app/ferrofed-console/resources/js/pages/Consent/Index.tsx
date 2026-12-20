@@ -131,10 +131,10 @@ function SettingRow({
 }: Readonly<{ label: string; source: SettingSource | undefined; children: ReactNode }>) {
     return (
         <div className="flex flex-col gap-1 border-b py-3 first:pt-0 last:border-b-0">
-            <div className="flex items-center gap-2">
-                <dt className="mr-auto font-medium">{label}</dt>
+            <dt className="flex items-center gap-2">
+                <span className="mr-auto font-medium">{label}</span>
                 {source ? <SettingSourceBadge source={source} /> : null}
-            </div>
+            </dt>
             <dd className="text-muted-foreground">{children}</dd>
         </div>
     );
