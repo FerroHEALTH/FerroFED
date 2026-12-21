@@ -1,1 +1,0 @@
-- The operator console is built on `@ferrohealth/ui` 0.24.0, so every English date reads day, month, year on a 24-hour clock (#2501).

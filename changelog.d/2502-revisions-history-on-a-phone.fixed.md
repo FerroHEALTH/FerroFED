@@ -1,1 +1,0 @@
-- On a phone the Revisions history fits the screen: the origin is written under the reason, so the state and the row menu need no sideways scrolling (#2502).
