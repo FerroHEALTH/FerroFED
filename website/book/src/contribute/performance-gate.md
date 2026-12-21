@@ -276,9 +276,11 @@ runner, but the absolute figures are not a capacity figure
 The job summary names the base commit, the head's idle limits, and per
 metric the base, the head, their ratio, the tolerance, the floor, the
 threshold and in how many pairs the head breached. Requests the head
-alone answered other than expected fail the gate. When the base answered
-any request other than expected, the run cannot be judged, and the head's
-own failures are then notes. Each attempt
+alone answered other than expected fail the gate. A group the base
+answered only 404 is a route the change adds: the summary names it as new,
+its latencies are not compared, and a head failure on it fails the gate.
+When the base answered any other request other than expected, the run
+cannot be judged, and the head's own failures are then notes. Each attempt
 uploads its reports as `perf-report-attempt-<n>`: the JSON reports under
 `target/perf/`, the four gateways' logs, the compose and seed logs, the log
 of every FerroPIX and FerroEHR container from its start (cut at its end, and
@@ -287,7 +289,7 @@ judges a report again without a gateway.
 
 The tool exits 0 for a pass, 1 for a breach or a request the head alone
 answered other than expected, and 2 for a run it cannot judge: a base that
-answered a request other than expected, a phase whose generator
+answered a request other than expected outside a new route, a phase whose generator
 could not hold its rate, whose second half differs from its first, or that
 stalled (every route's p99 over ten times its p50 at once), and a base that
 fell behind the schedule.
@@ -364,7 +366,7 @@ The gate reads each gateway's CPU and memory from `/proc`, so it runs on
 Linux with Docker, Compose, `curl`, `git` and `openssl`:
 
 ```sh
-cargo install ferrohealth-perf --version =0.33.3 --locked
+cargo install ferrohealth-perf --version =0.33.4 --locked
 bash scripts/perf/gate.sh build origin/main
 bash scripts/perf/gate.sh run
 ```

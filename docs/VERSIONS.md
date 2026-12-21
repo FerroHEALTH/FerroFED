@@ -738,12 +738,14 @@ and no longer a failure (FerroHEALTH/FerroSYS#548, #2284).
 included, so the gate names the store CA in each URL it hands the tool, and
 0.33.3 judges a run whose base answered any request other than expected as
 one that cannot be judged (exit 2), since a failure on the base shows the
-runner failed (FerroHEALTH/FerroSYS#690, #2496).
+runner failed (FerroHEALTH/FerroSYS#690, #2496), and 0.33.4 judges a group
+the base answered only 404 as a new route, on the plan's absolute budgets
+alone (FerroHEALTH/FerroSYS#693).
 No specification governs the choice: our own design.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| ferrohealth-perf | `0.33.3` | `.github/workflows/perf.yml` |
+| ferrohealth-perf | `0.33.4` | `.github/workflows/perf.yml` |
 
 ## Product and citation version
 
