@@ -1723,11 +1723,13 @@ jobs:
   # gateway of tests/e2e/gateway.ts, which answers the invented fixtures the
   # Rust suite reads as the operator API's types. The screens are the
   # `console-screens` artifact a reviewer checks against the design and
-  # scripts/site/console-screens.sh copies into the book and the README.
+  # scripts/site/console-screens.sh copies into the book and the README. It
+  # runs in the merge group too, so the queue never takes a console change
+  # whose lane has not passed on the merged tree (#2527).
   console:
     name: console
     needs: detect
-    if: github.event_name != 'merge_group' && needs.detect.outputs.cargo == 'true' && needs.detect.outputs.console == 'true'
+    if: needs.detect.outputs.cargo == 'true' && needs.detect.outputs.console == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
