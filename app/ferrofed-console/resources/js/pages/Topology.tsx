@@ -176,13 +176,6 @@ export default function Topology({ topology, services }: Readonly<Props>) {
                         edges={layout.edges}
                         selected={picked}
                         onSelect={(id) => setPicked(id ?? picked)}
-                        onNodesChange={(changes) => {
-                            // The nodes are the page's own, so a click reaches the page as a change to select.
-                            const chosen = changes
-                                .toArray()
-                                .find((change) => change.type === 'select' && change.selected);
-                            if (chosen && chosen.type === 'select') setPicked(chosen.id);
-                        }}
                         legend={
                             <FlowLegend
                                 label={g.legend}
