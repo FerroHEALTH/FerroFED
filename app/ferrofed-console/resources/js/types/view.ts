@@ -179,8 +179,22 @@ export type TopologyOrganisation = {
     nodes: TopologyNode[];
 };
 
+/** One caller of the gateway, an issuer on the trust list (`views::topology::TopologyCaller`). */
+export type TopologyCaller = {
+    iss: string;
+    role: TrustedIssuer['role'];
+    contactPoint: boolean;
+    queries: number | null;
+};
+
 /** The federation as the Topology page draws it (`views::topology::Topology`). */
-export type Topology = { federation: string; replica: string; organisations: TopologyOrganisation[] };
+export type Topology = {
+    federation: string;
+    callers: Part<TopologyCaller[]>;
+    times: Times | null;
+    replica: string;
+    organisations: TopologyOrganisation[];
+};
 
 /** What a probe showed (`views::members::Probed`). */
 export type Probed = { node: string; health: Health; latencyMs: number | null; status: number | null };

@@ -8,6 +8,7 @@
     "aql": null,
     "parameters": 1,
     "client": "ward-portal",
+    "issuer": "https://smart.example.org",
     "purposes": ["TREAT"],
     "status": 200,
     "code": null,

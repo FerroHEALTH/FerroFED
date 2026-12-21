@@ -10,6 +10,7 @@
             "aql": null,
             "parameters": 1,
             "client": "ward-portal",
+            "issuer": "https://smart.example.org",
             "purposes": ["TREAT"],
             "status": 200,
             "code": null,
@@ -51,6 +52,7 @@
             "aql": "SELECT c/name/value FROM EHR e CONTAINS COMPOSITION c[openEHR-EHR-COMPOSITION.encounter.v1] WHERE e/ehr_id/value = $ferrofed_node_ehr_id",
             "parameters": 0,
             "client": "gp-desktop",
+            "issuer": "https://smart.example.org",
             "purposes": ["TREAT"],
             "status": 200,
             "code": null,
@@ -95,6 +97,7 @@
             "aql": null,
             "parameters": 1,
             "client": "pharmacy-app",
+            "issuer": "https://smart.example.org",
             "purposes": ["TREAT"],
             "status": 200,
             "code": null,
@@ -136,6 +139,7 @@
             "aql": null,
             "parameters": 2,
             "client": "research-export",
+            "issuer": "https://smart.example.org",
             "purposes": ["HRESCH"],
             "status": 403,
             "code": "forbidden",
@@ -155,6 +159,7 @@
             "aql": null,
             "parameters": 1,
             "client": "ward-portal",
+            "issuer": "https://smart.example.org",
             "purposes": ["TREAT"],
             "status": 200,
             "code": null,
@@ -306,6 +311,11 @@
             "eu.ferrofed.eehrxf::patient-summary-problems": 98,
             "org.example::blood_pressure_latest": 412,
             "org.example::medication_summary": 388
+        },
+        "issuers": {
+            "https://ncp.example.net": 85,
+            "https://smart.example.org": 700,
+            "https://smart.example.org/patients": 140
         }
     }
 }
