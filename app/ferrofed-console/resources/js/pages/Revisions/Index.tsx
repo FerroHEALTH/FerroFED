@@ -28,7 +28,6 @@ import {
     PageHeader,
     StatusBadge,
     useFormat,
-    useIsMobile,
     type DataTableColumn,
     type Tone,
 } from '@ferrohealth/ui';
@@ -204,15 +203,14 @@ function ReplicaNotes({ standing }: Readonly<{ standing: RevisionStanding }>) {
 }
 
 /**
- * The history's columns: number, origin, reason, author and state. On a phone the origin is written
- * under the reason, so the state and the row menu fit the screen.
+ * The history's columns: number, origin, reason, author and state. On a phone the origin and the
+ * author are written under the number, so the state and the row menu fit the screen.
  */
 function useColumns(page: number): DataTableColumn<RevisionRow>[] {
     const r = useConsoleMessages().revisions;
     const saver = useSaver();
     const origin = useOrigin();
-    const mobile = useIsMobile();
-    const columns: DataTableColumn<RevisionRow>[] = [
+    return [
         {
             id: 'id',
             header: r.revision,
@@ -227,22 +225,24 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
                 </Link>
             ),
         },
-        { id: 'origin', header: r.origin, enableSorting: false, cell: ({ row }) => origin(row.original) },
+        {
+            id: 'origin',
+            header: r.origin,
+            enableSorting: false,
+            meta: { phone: 'under' },
+            cell: ({ row }) => origin(row.original),
+        },
         {
             id: 'reason',
             header: r.reason,
             enableSorting: false,
-            cell: ({ row }) => (
-                <span className="flex min-w-24 flex-col whitespace-normal">
-                    <span className="line-clamp-2">{row.original.reason}</span>
-                    {mobile ? <span className="text-xs text-muted-foreground">{origin(row.original)}</span> : null}
-                </span>
-            ),
+            cell: ({ row }) => <span className="line-clamp-2 min-w-24 whitespace-normal">{row.original.reason}</span>,
         },
         {
             id: 'author',
             header: r.author,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <span className="text-muted-foreground">{saver(row.original.author)}</span>,
         },
         {
@@ -256,7 +256,6 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             ),
         },
     ];
-    return mobile ? columns.filter((column) => column.id !== 'origin') : columns;
 }
 
 /** The opened revision: who saved it, when and why, the keys it changes, and its TOML. */

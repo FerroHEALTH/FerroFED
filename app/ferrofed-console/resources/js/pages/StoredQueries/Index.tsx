@@ -68,7 +68,7 @@ export default function StoredQueriesIndex({ registry, runs, offers }: Readonly<
             cell: ({ row }) => (
                 <AppLink
                     href={`/stored-queries/${row.original.name}`}
-                    className="font-mono text-sm font-medium underline"
+                    className="font-mono text-sm font-medium underline wrap-anywhere"
                 >
                     {row.original.name}
                 </AppLink>
@@ -78,24 +78,28 @@ export default function StoredQueriesIndex({ registry, runs, offers }: Readonly<
             id: 'newest',
             header: s.newest,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <span className="font-mono text-sm">{row.original.newest}</span>,
         },
         {
             id: 'versions',
             header: () => <span className="block text-right">{s.versions}</span>,
             enableSorting: false,
+            meta: { phone: 'hide' },
             cell: ({ row }) => <span className="block text-right tabular-nums">{number(row.original.versions)}</span>,
         },
         {
             id: 'owner',
             header: s.owner,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <OwnerBadge owner={row.original.owner} />,
         },
         {
             id: 'runs',
             header: () => <span className="block text-right">{s.runsToday}</span>,
             enableSorting: false,
+            meta: { phone: 'hide' },
             cell: ({ row }) => (
                 <span className="block text-right tabular-nums">
                     {counted ? number(counted[row.original.name] ?? 0) : '–'}
@@ -106,12 +110,14 @@ export default function StoredQueriesIndex({ registry, runs, offers }: Readonly<
             id: 'saved',
             header: s.saved,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <span className="whitespace-nowrap">{moment(row.original.saved)}</span>,
         },
         {
             id: 'namespace',
             header: s.namespace,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <span className="font-mono text-sm">{row.original.namespace}</span>,
         },
     ];

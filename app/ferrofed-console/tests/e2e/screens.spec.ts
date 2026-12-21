@@ -27,7 +27,7 @@ test('the overview reads the gateway', async ({ page }) => {
 test('the query log lists the recorded queries', async ({ page }) => {
     await page.goto('/queries');
     await expect(page.getByRole('heading', { level: 1, name: 'Query log' })).toBeVisible();
-    await expect(page.getByText('org.example::blood_pressure_latest').first()).toBeVisible();
+    await expect(page.getByText('org.example::blood_pressure_latest').filter({ visible: true }).first()).toBeVisible();
     await capture(page, 'query-log');
 });
 
@@ -109,8 +109,8 @@ test('the organisations name who owns each and the one waiting to apply', async 
     await page.goto('/organisations');
     await expect(page.getByRole('heading', { level: 1, name: 'Organisations' })).toBeVisible();
     await expect(page.getByText('Example Practice D').first()).toBeVisible();
-    await expect(page.getByText('Waiting to apply').first()).toBeVisible();
-    await expect(page.getByText('Registry file').first()).toBeVisible();
+    await expect(page.getByText('Waiting to apply').filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText('Registry file').filter({ visible: true }).first()).toBeVisible();
 });
 
 test('an organisation is added in steps and saved as a revision', async ({ page }) => {
@@ -274,7 +274,7 @@ test('the consent page lists the decisions and what callers learn', async ({ pag
     await expect(page.getByRole('heading', { level: 1, name: 'Consent' })).toBeVisible();
     await expect(page.getByText('1,467 decisions today')).toBeVisible();
     await expect(page.getByText('Refused: every node denied').first()).toBeVisible();
-    await expect(page.getByText('ETREAT, BTG')).toBeVisible();
+    await expect(page.getByText('ETREAT, BTG').filter({ visible: true })).toBeVisible();
     await expect(page.getByText("A change needs a second operator's approval.")).toBeVisible();
     await capture(page, 'consent');
 });
@@ -312,15 +312,29 @@ test('revisions draws where the configuration stands, its history and the newest
     await expect(page.getByText('Your approval is recorded.')).toBeVisible();
 });
 
-for (const path of ['/revisions', '/organisations', '/nodes']) {
-    test(`the table of ${path} fits the screen, its row menu included`, async ({ page }) => {
+/** Every page whose content is a list, each drawn as one table. */
+const LISTS = [
+    '/',
+    '/queries',
+    '/stored-queries',
+    '/organisations',
+    '/nodes',
+    '/services',
+    '/consent',
+    '/resources',
+    '/audit',
+    '/revisions',
+];
+
+for (const path of LISTS) {
+    test(`the table of ${path} fits the screen, its last column and row menu included`, async ({ page }) => {
         await page.goto(path);
         const table = page.getByRole('table');
         await expect(table).toBeVisible();
         const width = page.viewportSize()?.width ?? 0;
-        const menu = table.getByRole('row').nth(1).getByRole('button').last();
-        const box = await menu.boundingBox();
-        expect(box, 'the row menu is drawn').not.toBeNull();
+        const last = table.getByRole('row').nth(1).getByRole('cell').last();
+        const box = await last.boundingBox();
+        expect(box, 'the last cell of the first row is drawn').not.toBeNull();
         expect((box?.x ?? width) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
         expect(await table.evaluate((node) => node.scrollWidth <= (node.parentElement?.clientWidth ?? 0))).toBe(true);
     });
@@ -352,7 +366,7 @@ test('resources lists who owns each resource', async ({ page }) => {
 test('the audit trail lists the records the gateway reads back', async ({ page }) => {
     await page.goto('/audit');
     await expect(page.getByRole('heading', { level: 1, name: 'Audit trail' })).toBeVisible();
-    await expect(page.getByText('Revision 42 approved')).toBeVisible();
+    await expect(page.getByText('Revision 42 approved').filter({ visible: true })).toBeVisible();
     await expect(page.getByText('1 to 9 of 4,512')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Export' })).toBeVisible();
     await capture(page, 'audit');
