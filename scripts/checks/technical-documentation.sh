@@ -25,8 +25,9 @@
 #            [workspace.package] version; the previous release is the newest
 #            vX.Y.Z tag below it, read locally and from origin when origin
 #            answers, and fetched alone when it is not local. Between
-#            releases the version is the last release's, whose rows exist, so
-#            the version bump and the tag cut from it are what must add them.
+#            releases the version is the last release's and the tree is past
+#            its tag, so a change is the next bump's to record: the version
+#            bump and the tag cut from it are what must add the rows.
 #
 # Usage:
 #   scripts/checks/technical-documentation.sh
@@ -191,31 +192,51 @@ workspace_version() {
   ' Cargo.toml
 }
 
+# release_tags: every vX.Y.Z tag, local or at origin, in version order.
+release_tags() {
+  {
+    git tag --list 'v[0-9]*'
+    git ls-remote --tags --refs origin 'v*' 2> /dev/null | sed -nE 's|.*refs/tags/||p' || true
+  } | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -u | sort -V
+}
+
+# local_tag TAG: TAG, fetched alone when it is not local.
+local_tag() {
+  if ! git rev-parse -q --verify "refs/tags/$1" > /dev/null; then
+    if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
+      git fetch --quiet --no-tags --depth=1 origin "refs/tags/$1:refs/tags/$1"
+    else
+      git fetch --quiet --no-tags origin "refs/tags/$1:refs/tags/$1"
+    fi
+  fi
+  printf '%s' "$1"
+}
+
 # previous_release VERSION: the newest vX.Y.Z tag below VERSION's release
-# part, local or at origin, fetched when it is not local; nothing when none.
+# part; nothing when none.
 previous_release() {
   local base="${1%%-*}" tag found=""
   while IFS= read -r tag; do
     [[ "${tag#v}" != "$base" ]] || continue
     [[ "$(printf '%s\n%s\n' "${tag#v}" "$base" | sort -V | head -n1)" == "${tag#v}" ]] || continue
     found="$tag"
-  done < <({
-    git tag --list 'v[0-9]*'
-    git ls-remote --tags --refs origin 'v*' 2> /dev/null | sed -nE 's|.*refs/tags/||p' || true
-  } | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -u | sort -V)
+  done < <(release_tags)
   [[ -n "$found" ]] || return 0
-  if ! git rev-parse -q --verify "refs/tags/$found" > /dev/null; then
-    if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
-      git fetch --quiet --no-tags --depth=1 origin "refs/tags/$found:refs/tags/$found"
-    else
-      git fetch --quiet --no-tags origin "refs/tags/$found:refs/tags/$found"
-    fi
-  fi
-  printf '%s' "$found"
+  local_tag "$found"
+}
+
+# own_release VERSION: the tag vVERSION when it exists; nothing otherwise.
+own_release() {
+  local tag
+  while IFS= read -r tag; do
+    [[ "$tag" == "v$1" ]] || continue
+    local_tag "$tag"
+    return 0
+  done < <(release_tags)
 }
 
 check_changes() {
-  local version tag changed component
+  local version released tag changed component
   for component in "${COMPONENTS[@]}"; do
     grep -Fq -- "\`$component\`" "$PAGE" || fail "$PAGE does not name the component path $component."
   done
@@ -227,6 +248,11 @@ check_changes() {
     fail "the root Cargo.toml declares no [workspace.package] version."
     return
   }
+  released="$(own_release "$version")"
+  if [[ -n "$released" && "$(git rev-parse "$released^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+    echo "technical-documentation: $version is released as $released; a harmonised component change since it is the next version bump's to record."
+    return
+  fi
   tag="$(previous_release "$version")"
   if [[ -z "$tag" ]]; then
     echo "technical-documentation: no release before $version; no change to compare."
@@ -429,11 +455,28 @@ self_test() {
   # change after its tag is the next bump's to record.
   stub_git commit -q -a -m "the second release"
   stub_git tag v0.0.2
+  expect "the release's own tag" 0 "the change record is complete"
   printf 'three\n' > "$repo/app/ferrofed-eehrxf/lib.rs"
   stub_git commit -q -a -m "a change after the release"
-  expect "a routine change between releases" 0 "between v0.0.1 and 0.0.2"
+  expect "a routine change between releases" 0 "0.0.2 is released as v0.0.2"
   manifest 0.0.3-rc.1 0.1.0
   expect "a pre-release bump with no row" 1 "has no row whose release is 0.0.3-rc.1"
+
+  # A release that changed no component has no rows; a component change
+  # after it is still the next bump's to record.
+  manifest 0.0.3 0.1.0
+  printf 'two\n' > "$repo/app/ferrofed-eehrxf/lib.rs"
+  stub_git commit -q -a -m "the third release, the component as at v0.0.2"
+  printf 'four\n' > "$repo/app/ferrofed-eehrxf/lib.rs"
+  stub_git commit -q -a -m "a component change for the fourth release"
+  stub_git tag v0.0.3 HEAD~1
+  expect "a change after a release that changed no component" 0 "0.0.3 is released as v0.0.3"
+  manifest 0.0.3 0.1.1
+  expect "a pin move after a release that changed no component" 0 "0.0.3 is released as v0.0.3"
+  manifest 0.0.3 0.1.0
+  stub_git tag -d v0.0.3 > /dev/null
+  stub_git tag v0.0.3
+  expect "a release tag whose component change has no row" 1 "has no row whose release is 0.0.3"
   echo "technical-documentation: self-test passed."
 }
 
