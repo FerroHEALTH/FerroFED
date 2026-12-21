@@ -88,7 +88,7 @@ ehds-logging = { version = "0.50.0", default-features = false }
 # a patient summary section's empty reason in HL7 Data Absent Reason, takes
 # a composition's language from the resource, and runs on fhir-types 0.8 and
 # ferrobridge-term 0.32 (#2303). Verified against crates.io on 2026-12-17.
-eehrxf = { version = "=0.73.0", default-features = false }
+eehrxf = { version = "=0.73.1", default-features = false }
 ferrofed-registry = { path = "app/ferrofed-registry" }
 # The operator and console wire documents, which the gateway writes and the
 # console reads (#1489).
