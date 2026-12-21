@@ -222,7 +222,7 @@ export default function Overview({ overview }: Readonly<Props>) {
                                   peak: number(Math.max(0, ...hourly.map((hour) => hour.queries))),
                               })
                             : fill(o.readFailed, { part: o.parts.queries }),
-                        formatX: (hour) => shortTime(String(hour)),
+                        timeAxis: { tick: shortTime, point: moment },
                     },
                 ]}
                 details={{

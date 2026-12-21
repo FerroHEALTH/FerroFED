@@ -90,6 +90,7 @@ function useColumns(): DataTableColumn<ConsentDecision>[] {
             id: 'query',
             header: c.query,
             enableSorting: false,
+            meta: { phone: 'hide' },
             cell: ({ row }) => (
                 <AppLink href={`/queries/${row.original.query}`} className="font-mono text-xs underline">
                     <span title={row.original.query}>{row.original.query.slice(0, 8)}</span>
@@ -100,12 +101,14 @@ function useColumns(): DataTableColumn<ConsentDecision>[] {
             id: 'caller',
             header: c.caller,
             enableSorting: false,
-            cell: ({ row }) => row.original.client ?? c.unknownClient,
+            meta: { phone: 'under' },
+            cell: ({ row }) => <span className="wrap-anywhere">{row.original.client ?? c.unknownClient}</span>,
         },
         {
             id: 'purpose',
             header: c.purpose,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <span className="text-muted-foreground">{row.original.purposes.join(', ') || '–'}</span>,
         },
         {
@@ -118,6 +121,7 @@ function useColumns(): DataTableColumn<ConsentDecision>[] {
             id: 'nodes',
             header: c.nodes,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <span className="font-mono text-xs">{row.original.nodes.join(', ')}</span>,
         },
     ];

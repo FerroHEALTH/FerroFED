@@ -13,15 +13,15 @@ export function QueryName({ row }: Readonly<{ row: QueryRow }>) {
     const q = useConsoleMessages().queries;
     if (row.stored) {
         return (
-            <span className="flex flex-col">
-                <span className="font-mono text-sm">{row.stored.name}</span>
+            <span className="inline-flex flex-col">
+                <span className="font-mono text-sm wrap-anywhere">{row.stored.name}</span>
                 <span className="text-xs text-muted-foreground">v{row.stored.version}</span>
             </span>
         );
     }
     if (row.aql) {
         return (
-            <span className="block max-w-xs truncate font-mono text-xs" title={row.aql}>
+            <span className="inline-block max-w-48 truncate align-bottom font-mono text-xs sm:max-w-xs" title={row.aql}>
                 {row.aql}
             </span>
         );
@@ -35,7 +35,10 @@ export function ResultBadge({ result }: Readonly<{ result: QueryResult }>) {
     return <StatusBadge tone={resultTone(result)}>{t.results[result]}</StatusBadge>;
 }
 
-/** The columns every list of queries shows; `full` adds the caller's purpose. */
+/**
+ * The columns every list of queries shows; `full` adds the caller's purpose. A phone writes the
+ * query, the caller and the nodes that answered under the time.
+ */
 export function useQueryColumns(full: boolean): DataTableColumn<QueryRow>[] {
     const q = useConsoleMessages().queries;
     const { moment, number } = useFormat();
@@ -50,12 +53,19 @@ export function useQueryColumns(full: boolean): DataTableColumn<QueryRow>[] {
                 </AppLink>
             ),
         },
-        { id: 'query', header: q.query, enableSorting: false, cell: ({ row }) => <QueryName row={row.original} /> },
+        {
+            id: 'query',
+            header: q.query,
+            enableSorting: false,
+            meta: { phone: 'under' },
+            cell: ({ row }) => <QueryName row={row.original} />,
+        },
         {
             id: 'caller',
             header: q.caller,
             enableSorting: false,
-            cell: ({ row }) => row.original.client ?? q.unknownClient,
+            meta: { phone: 'under' },
+            cell: ({ row }) => <span className="wrap-anywhere">{row.original.client ?? q.unknownClient}</span>,
         },
     ];
     if (full) {
@@ -63,6 +73,7 @@ export function useQueryColumns(full: boolean): DataTableColumn<QueryRow>[] {
             id: 'purpose',
             header: q.purpose,
             enableSorting: false,
+            meta: { phone: 'hide' },
             cell: ({ row }) => row.original.purposes.join(', ') || '–',
         });
     }
@@ -71,6 +82,7 @@ export function useQueryColumns(full: boolean): DataTableColumn<QueryRow>[] {
             id: 'answered',
             header: q.answered,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) =>
                 row.original.inScope === 0
                     ? '–'
@@ -80,6 +92,7 @@ export function useQueryColumns(full: boolean): DataTableColumn<QueryRow>[] {
             id: 'duration',
             header: q.duration,
             enableSorting: false,
+            meta: { phone: 'hide' },
             cell: ({ row }) => <span className="tabular-nums">{millis(row.original.durationMs, number)}</span>,
         },
         {

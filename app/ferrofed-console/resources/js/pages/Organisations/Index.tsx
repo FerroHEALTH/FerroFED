@@ -13,7 +13,6 @@ import {
     Stepper,
     StatusBadge,
     useFormat,
-    useIsMobile,
     type DataTableColumn,
     type MenuAction,
 } from '@ferrohealth/ui';
@@ -61,9 +60,6 @@ function NoOrganisations() {
     );
 }
 
-/** The columns a phone leaves out; the organisation cell names the owner and the membership there. */
-const PHONE_HIDES = new Set(['p50', 'owner', 'membership']);
-
 /** The organisations in the federation, each with its nodes, its state, its answer time and who owns it. */
 export default function OrganisationsIndex({ members, ownership, saved }: Readonly<Props>) {
     const t = useConsoleMessages();
@@ -76,7 +72,6 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
     const [owners, setOwners] = useState<string[]>([]);
     const [standings, setStandings] = useState<string[]>([]);
     const [index, setIndex] = useState(0);
-    const mobile = useIsMobile();
     const owned = ownership.state === 'read' ? ownership.value : null;
 
     const rows: Row[] = useMemo(() => {
@@ -130,14 +125,6 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
                     {row.original.name ? (
                         <span className="font-mono text-xs text-muted-foreground">{row.original.id}</span>
                     ) : null}
-                    {mobile ? (
-                        <span className="text-xs text-muted-foreground">
-                            {[
-                                row.original.owner === null ? c.ownerUnknown : c.owners[row.original.owner],
-                                c.memberships[row.original.standing],
-                            ].join(' · ')}
-                        </span>
-                    ) : null}
                 </span>
             ),
         },
@@ -159,6 +146,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             id: 'p50',
             header: () => <span className="block text-right">{m.p50}</span>,
             enableSorting: false,
+            meta: { phone: 'hide' },
             cell: ({ row }) => (
                 <span className="block text-right tabular-nums">
                     {row.original.times === null ? '–' : millis(row.original.times.p50Ms, number)}
@@ -169,6 +157,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             id: 'owner',
             header: c.owner,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) =>
                 row.original.owner === null ? (
                     <span className="text-muted-foreground">{c.ownerUnknown}</span>
@@ -180,6 +169,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             id: 'membership',
             header: c.membership,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) =>
                 row.original.standing === 'active' ? (
                     c.memberships.active
@@ -190,7 +180,6 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
                 ),
         },
     ];
-    const shownColumns = mobile ? columns.filter((column) => !PHONE_HIDES.has(column.id ?? '')) : columns;
 
     const actions = (row: Row): MenuAction[] => {
         const mine = consoleOwns(owned, row.id);
@@ -259,7 +248,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             ) : (
                 <DataTable
                     caption={fill(m.caption, { count: number(shown.length) })}
-                    columns={shownColumns}
+                    columns={columns}
                     rows={shown.slice(index * SIZE, (index + 1) * SIZE)}
                     rowId={(row) => row.id}
                     page={{ index, size: SIZE, total: shown.length }}
