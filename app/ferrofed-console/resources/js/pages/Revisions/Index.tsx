@@ -28,6 +28,7 @@ import {
     PageHeader,
     StatusBadge,
     useFormat,
+    useIsMobile,
     type DataTableColumn,
     type Tone,
 } from '@ferrohealth/ui';
@@ -202,12 +203,16 @@ function ReplicaNotes({ standing }: Readonly<{ standing: RevisionStanding }>) {
     );
 }
 
-/** The history's columns: number, origin, reason, author and state. */
+/**
+ * The history's columns: number, origin, reason, author and state. On a phone the origin is written
+ * under the reason, so the state and the row menu fit the screen.
+ */
 function useColumns(page: number): DataTableColumn<RevisionRow>[] {
     const r = useConsoleMessages().revisions;
     const saver = useSaver();
     const origin = useOrigin();
-    return [
+    const mobile = useIsMobile();
+    const columns: DataTableColumn<RevisionRow>[] = [
         {
             id: 'id',
             header: r.revision,
@@ -227,7 +232,12 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             id: 'reason',
             header: r.reason,
             enableSorting: false,
-            cell: ({ row }) => <span className="line-clamp-2">{row.original.reason}</span>,
+            cell: ({ row }) => (
+                <span className="flex min-w-24 flex-col whitespace-normal">
+                    <span className="line-clamp-2">{row.original.reason}</span>
+                    {mobile ? <span className="text-xs text-muted-foreground">{origin(row.original)}</span> : null}
+                </span>
+            ),
         },
         {
             id: 'author',
@@ -240,12 +250,13 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             header: r.state,
             enableSorting: false,
             cell: ({ row }) => (
-                <StatusBadge tone={stateTones[row.original.state]}>
+                <StatusBadge tone={stateTones[row.original.state]} className="h-auto whitespace-normal text-left">
                     {r.states[row.original.state] ?? row.original.state}
                 </StatusBadge>
             ),
         },
     ];
+    return mobile ? columns.filter((column) => column.id !== 'origin') : columns;
 }
 
 /** The opened revision: who saved it, when and why, the keys it changes, and its TOML. */
