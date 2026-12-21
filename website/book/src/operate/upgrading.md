@@ -98,6 +98,12 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
+### To v0.0.29, from v0.0.28
+
+A configuration that 0.0.28 accepts starts 0.0.29 unchanged: the release
+has no upgrade notes. It changes the operator console's pages on a phone
+and the dates it writes, and no configuration key.
+
 ### To v0.0.28, from v0.0.27
 
 A configuration that 0.0.27 accepts starts 0.0.28 unchanged: the release

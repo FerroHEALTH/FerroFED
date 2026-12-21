@@ -73,7 +73,10 @@ what it draws.
   median answer time; an empty federation shows the steps to a first
   member. An organisation's page shows its answer times over the last 24
   hours, its facts, and its nodes and endpoints. All nodes lists every node
-  worst first. A node's page says since when it has not answered, shows each
+  worst first. On a phone each list keeps a row to its name, nodes count or
+  state, and menu, and writes an organisation's owner and membership, or a
+  node's organisation, under the name; the answer times are on each page. A node's page says
+  since when it has not answered, shows each
   endpoint's state, last answer and answer times, and "Probe now" asks the
   node through the gateway's admin listener and says what it showed. The
   states and times are what the replica the console reads observed
@@ -180,7 +183,8 @@ what it draws.
   newest revision saved and not applied, with what it needs (a second
   operator's approval, a confirmation once applied) and Apply or Approve.
   Below it the history lists every revision, newest first, 25 to a page,
-  with where it came from, its reason, who saved it and whether it runs,
+  with where it came from (under the reason on a phone), its reason, who
+  saved it and whether it runs,
   and the opened revision (the newest by default) shows the keys it
   changes against its base and downloads as TOML. Roll back restores the
   revision before the running one, with a reason. Import saves a TOML file
