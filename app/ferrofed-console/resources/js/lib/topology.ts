@@ -51,13 +51,13 @@ export type MemberChip = { id: string; tone: Tone; note: string };
 export type OrganisationData = PartData & { nodes: MemberChip[]; empty: string };
 
 /** The size of a caller. */
-export const CALLER = { width: 180, height: 62 };
+export const CALLER = { width: 180, height: 70 };
 
 /** The size of the gateway and of a service. */
-export const PART = { width: 200, height: 62 };
+export const PART = { width: 200, height: 70 };
 
 // An organisation's card: its head, a line per node and the space below the last.
-const CARD = { width: 240, head: 44, line: 22, foot: 4 };
+const CARD = { width: 240, head: 52, line: 22, foot: 8 };
 
 // A column's heading and the space below it.
 const HEADING = { height: 16, gap: 8 };
@@ -177,17 +177,33 @@ function heading(nodes: readonly Node[], type: string, text: string): Node[] {
 }
 
 /**
- * The laid-out graph with the callers in a row above the gateway, centred on it, and an edge from
- * each down into its top. The rest moves down to make room; with no caller nothing moves. Each edge
- * of the gateway leaves by the side its part lies on, and each column is headed by what it holds.
+ * The callers in the order of their row: the contact points in the middle, so the first stands
+ * centred over the gateway, and the other callers in their own order on either side of them.
+ */
+function rowOrder(callers: readonly TopologyCaller[]): TopologyCaller[] {
+    const points = callers.filter((caller) => caller.contactPoint);
+    const others = callers.filter((caller) => !caller.contactPoint);
+    const half = Math.ceil(others.length / 2);
+    return [...others.slice(0, half), ...points, ...others.slice(half)];
+}
+
+/**
+ * The laid-out graph read top to bottom: the gateway lifted to the top of its columns, the callers
+ * in a row above everything, centred on the gateway, with an edge from each down into its top. The
+ * columns move down to make room for the callers. Each edge of the gateway leaves by the side its
+ * part lies on, and each column is headed by what it holds.
  */
 export function withCallers(
     laid: { nodes: readonly Node[]; edges: readonly Edge[] },
     callers: readonly TopologyCaller[],
     words: TopologyWords,
 ): { nodes: Node[]; edges: Edge[] } {
+    const top = Math.min(...laid.nodes.map((node) => node.position.y));
     const drop = callers.length > 0 ? CALLER.height + CALLER_DROP : 0;
-    const body = laid.nodes.map((node) => ({ ...node, position: { x: node.position.x, y: node.position.y + drop } }));
+    const body = laid.nodes.map((node) => ({
+        ...node,
+        position: { x: node.position.x, y: (node.id === GATEWAY ? top : node.position.y) + drop },
+    }));
     const services = new Set(body.filter((node) => node.type === 'service').map((node) => node.id));
     const edges = laid.edges.map((edge) => ({
         ...edge,
@@ -200,9 +216,13 @@ export function withCallers(
     ];
     const gateway = laid.nodes.find((node) => node.id === GATEWAY);
     if (gateway === undefined || callers.length === 0) return { nodes: headed, edges };
-    const row = callers.length * CALLER.width + (callers.length - 1) * CALLER_GAP;
-    const left = gateway.position.x + (gateway.width ?? PART.width) / 2 - row / 2;
-    const placed = callers.map((caller, index): Node => ({
+    const ordered = rowOrder(callers);
+    const step = CALLER.width + CALLER_GAP;
+    const middle = ordered.findIndex((caller) => caller.contactPoint);
+    const centre = gateway.position.x + (gateway.width ?? PART.width) / 2;
+    const left =
+        middle < 0 ? centre - (ordered.length * step - CALLER_GAP) / 2 : centre - middle * step - CALLER.width / 2;
+    const placed = ordered.map((caller, index): Node => ({
         id: callerId(caller.iss),
         type: 'caller',
         ariaLabel: `${words.callerKind(caller)} ${words.callerName(caller)}`,
@@ -211,7 +231,7 @@ export function withCallers(
             title: words.callerName(caller),
             line: words.callerLine(caller),
         } satisfies PartData,
-        position: { x: left + index * (CALLER.width + CALLER_GAP), y: gateway.position.y },
+        position: { x: left + index * step, y: top },
         width: CALLER.width,
         height: CALLER.height,
     }));

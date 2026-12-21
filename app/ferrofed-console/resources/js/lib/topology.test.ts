@@ -198,14 +198,45 @@ describe('the callers above the gateway', () => {
         expect(row[1]?.data).toMatchObject({ kind: 'Contact point', line: 'federation, 85 today' });
     });
 
-    it('moves nothing when no issuer calls the gateway', () => {
+    it('centres the contact point over the gateway, with the other callers beside it, wherever the trust list puts it', () => {
+        const drawn = withCallers(laid(), [epd, portal, ncp], words);
+        const row = drawn.nodes.filter((node) => node.type === 'caller');
+        expect(row.map((node) => node.id)).toEqual([
+            'caller:https://smart.example.org',
+            'caller:https://ncp.example.net',
+            'caller:https://smart.example.org/patients',
+        ]);
+        const gateway = drawn.nodes.find((node) => node.id === GATEWAY);
+        expect(centre(row[1])).toBe(centre(gateway));
+    });
+
+    it('centres the row on the gateway when no caller is a contact point', () => {
+        const drawn = withCallers(laid(), [epd, portal], words);
+        const row = drawn.nodes.filter((node) => node.type === 'caller');
+        const gateway = drawn.nodes.find((node) => node.id === GATEWAY);
+        expect(((row[0]?.position.x ?? 0) + (row[1]?.position.x ?? 0) + CALLER.width) / 2).toBe(centre(gateway));
+    });
+
+    it('lifts the gateway to the top of its columns and moves nothing else when no issuer calls it', () => {
         const before = laid();
         const drawn = withCallers(before, [], words);
         const body = drawn.nodes.filter((node) => !node.id.startsWith('heading:'));
         expect(body.map((node) => [node.id, node.position])).toEqual(
-            before.nodes.map((node) => [node.id, node.position]),
+            before.nodes.map((node) => [node.id, node.id === GATEWAY ? { x: node.position.x, y: 0 } : node.position]),
         );
         expect(drawn.nodes.some((node) => node.type === 'caller')).toBe(false);
+    });
+
+    it('places the callers above every column, however tall the columns are', () => {
+        const drawn = withCallers(laid(), [epd, ncp, portal], words);
+        const lowest = Math.max(
+            ...drawn.nodes.filter((node) => node.type === 'caller').map((node) => node.position.y + CALLER.height),
+        );
+        const columns = drawn.nodes.filter((node) => node.type !== 'caller');
+        expect(Math.min(...columns.map((node) => node.position.y))).toBeGreaterThan(lowest);
+        const gateway = drawn.nodes.find((node) => node.id === GATEWAY);
+        const first = drawn.nodes.find((node) => node.id === 'service:resolver');
+        expect(gateway?.position.y).toBe(first?.position.y);
     });
 
     it('sends each gateway edge out by the side its part lies on', () => {

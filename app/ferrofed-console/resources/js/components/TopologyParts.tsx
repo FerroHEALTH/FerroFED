@@ -14,7 +14,7 @@ const handle = '!size-2 !border !border-muted-foreground !bg-card';
 /** The head of a part: its kind in small capitals, with its state's dot at the end when it has one. */
 function Head({ kind, aside }: Readonly<{ kind: string; aside?: ReactNode }>) {
     return (
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
             <span className="truncate text-[10px] leading-3.5 font-semibold tracking-wider text-muted-foreground uppercase">
                 {kind}
             </span>
@@ -29,11 +29,11 @@ function Part({ data, selected, children }: Readonly<{ data: PartData; selected:
         <div className={`${card} justify-center ${selected ? pickedNode : ''}`}>
             {children}
             <Head kind={data.kind} />
-            <span className="truncate text-[13px] leading-5 font-semibold">{data.title}</span>
+            <span className="shrink-0 truncate text-[13px] leading-5 font-semibold">{data.title}</span>
             {data.state ? (
                 <StateLine tone={data.tone}>{data.state}</StateLine>
             ) : (
-                <span className="truncate text-xs leading-4 text-muted-foreground">{data.line}</span>
+                <span className="shrink-0 truncate text-xs leading-4 text-muted-foreground">{data.line}</span>
             )}
         </div>
     );
@@ -77,7 +77,7 @@ function OrganisationNode({ data, selected }: NodeProps<Node<OrganisationData, '
                 kind={data.kind}
                 aside={data.state ? <StateLine tone={data.tone}>{data.state}</StateLine> : undefined}
             />
-            <span className="truncate text-[13px] leading-5 font-semibold">{data.title}</span>
+            <span className="shrink-0 truncate text-[13px] leading-5 font-semibold">{data.title}</span>
             {data.nodes.length === 0 ? (
                 <span className="truncate text-xs leading-[22px] text-muted-foreground">{data.empty}</span>
             ) : (
