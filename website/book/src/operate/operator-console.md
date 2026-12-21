@@ -196,13 +196,18 @@ what it draws.
   `GET /admin/config/resources`, with who owns it (the file, a directory,
   the console, the gateway or the store) and, for one the console holds,
   whether it runs or waits to be applied, filtered by kind and owner.
-- **The topology.** The federation as a graph: the gateway, each service it
-  asks with its state, and each organisation with its nodes, each node with
-  its state and median answer time, all as the replica last observed them.
-  A path to a part in trouble is dashed in its colour. Picking a part shows
-  its facts beside the graph and opens its page; on a phone, or by choice,
-  the graph is a list. Only what the gateway reports is drawn: its
-  self-description, its node report and its dependency report.
+- **The topology.** The federation read top to bottom. The callers stand
+  above the gateway: every issuer on the trust list, the national contact
+  point marked, each with the queries it sent in the last 24 hours. The
+  services the gateway uses stand on its left, the audit edge dashed, and
+  each organisation stands on its right with its nodes, each node with its
+  state and median answer time, all as the replica last observed them. A
+  path to a part in trouble is dashed in its colour. Picking a part shows
+  its facts beside the graph and opens its page, a caller its row on the
+  Certificates and trust page; on a phone, or by choice, the graph is a list
+  in the same order. Only what the gateway reports is drawn: its
+  self-description, its node report, its dependency report, its trust list
+  and its query record.
 
 ## The screens
 
@@ -217,7 +222,7 @@ the README.
 
 [The overview in the dark theme](img/console/overview-dark.png)
 
-![The topology: the gateway, the services it asks and each organisation with its nodes, a path to a part in trouble dashed, and the facts of the part picked beside the graph.](img/console/topology.png)
+![The topology: the callers above the gateway, the services it uses on its left and each organisation with its nodes on its right, a path to a part in trouble dashed, and the facts of the part picked beside the graph.](img/console/topology.png)
 
 ![The sign-in card: the FerroFED mark, "Sign in" and the button that signs in at your organisation's provider.](img/console/sign-in.png)
 

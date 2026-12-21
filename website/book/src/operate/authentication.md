@@ -321,14 +321,16 @@ and `node`, a member node's registry id that one of the record's `nodes`
 names. The filters choose the page; the `summary` stays the window's.
 A record names the query by `query_id`, the gateway's own request id that
 every node received, the arrival `at`, the `stored` query's `name` and
-`version`, the caller's `client` and the codes of its `purposes`, the
-answer's `status`, `result` and error `code`, `duration_ms` against
+`version`, the `issuer` that vouched for the caller, its `client` and the
+codes of its `purposes`, the answer's `status`, `result` and error `code`,
+`duration_ms` against
 `budget_ms`, the `rows` delivered, and per member in `nodes` its
 `endpoint`, `node`, `organisation`, §11.1 `status`, `latency_ms` and
 `rows`. `summary` counts every query of the last 24 hours by `result` and
 by hour (`hourly`, 24 hours, the current one last), with the `median_ms`
-and `p95_ms` of the kept records, and the runs of each stored query among
-them by qualified name (`stored`). A replica keeps the records of the last
+and `p95_ms` of the kept records, the runs of each stored query among
+them by qualified name (`stored`), and the queries of each issuer among
+them by its `iss` (`issuers`). A replica keeps the records of the last
 24 hours, at most 10,000 of them, and counts every query in the figures.
 
 A record keeps no patient identifier, no parameter value and no row

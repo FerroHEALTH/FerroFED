@@ -233,27 +233,43 @@ test('the services list each service the gateway asks with its state', async ({ 
     await capture(page, 'services');
 });
 
-test('the topology draws the gateway, its services and every node', async ({ page }) => {
+test('the topology draws its callers, the gateway, its services and every node', async ({ page }) => {
     await page.goto('/topology');
     await expect(page.getByRole('heading', { level: 1, name: 'Topology' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'example-federation' })).toBeVisible();
+    await expect(page.getByText('ncp.example.net').filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText('node-c').filter({ visible: true }).first()).toBeVisible();
     await capture(page, 'topology');
 });
 
 test('picking a node in the topology opens its facts and its page', async ({ page }) => {
     await page.goto('/topology');
-    await page
-        .locator('.react-flow__node')
-        .filter({ hasText: 'node-c' })
-        .or(page.getByRole('treeitem', { name: /node-c/ }))
-        .filter({ visible: true })
-        .first()
-        .click();
+    // A node is a line of its organisation's card in the graph, so it is picked in the list view.
+    const list = page.getByRole('button', { name: 'List', exact: true });
+    if (await list.isVisible()) await list.click();
+    await page.getByRole('treeitem', { name: /node-c/ }).click();
     const inspector = page.getByRole('complementary', { name: 'node-c' });
     await expect(inspector).toBeVisible();
     await expect(inspector.getByText('Unreachable')).toBeVisible();
     await expect(inspector.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/nodes/node-c');
+});
+
+test('picking a caller in the topology opens its facts and its trust entry', async ({ page }) => {
+    await page.goto('/topology');
+    await page
+        .locator('.react-flow__node')
+        .filter({ hasText: 'ncp.example.net' })
+        .or(page.getByRole('treeitem', { name: /ncp\.example\.net/ }))
+        .filter({ visible: true })
+        .first()
+        .click();
+    const inspector = page.getByRole('complementary', { name: 'ncp.example.net' });
+    await expect(inspector).toBeVisible();
+    await expect(inspector.getByText('https://ncp.example.net')).toBeVisible();
+    await expect(inspector.getByRole('link', { name: 'Open' })).toHaveAttribute(
+        'href',
+        '/trust#issuer-https%3A%2F%2Fncp.example.net',
+    );
 });
 
 test('a degraded service names its fault', async ({ page }) => {

@@ -108,15 +108,17 @@ fn summary(held: &Held, now: Timestamp) -> QuerySummary {
         .map(|record| record.duration_ms)
         .collect();
     durations.sort_unstable();
-    let mut stored: BTreeMap<String, u64> = BTreeMap::new();
-    for ran in held
-        .records
-        .newest_first()
-        .filter_map(|record| record.stored.as_ref())
-    {
-        let runs = stored.entry(ran.name.clone()).or_default();
-        *runs = runs.saturating_add(1);
-    }
+    let issuers = tally(
+        held.records
+            .newest_first()
+            .filter_map(|record| record.issuer.as_deref()),
+    );
+    let stored = tally(
+        held.records
+            .newest_first()
+            .filter_map(|record| record.stored.as_ref())
+            .map(|ran| ran.name.as_str()),
+    );
     QuerySummary {
         queries: results
             .values()
@@ -126,7 +128,18 @@ fn summary(held: &Held, now: Timestamp) -> QuerySummary {
         p95_ms: percentile(&durations, 95),
         hourly,
         stored,
+        issuers,
     }
+}
+
+/// How often each of `keys` occurs.
+fn tally<'a>(keys: impl Iterator<Item = &'a str>) -> BTreeMap<String, u64> {
+    let mut counts: BTreeMap<String, u64> = BTreeMap::new();
+    for key in keys {
+        let count = counts.entry(key.to_owned()).or_default();
+        *count = count.saturating_add(1);
+    }
+    counts
 }
 
 /// The nearest-rank `percent`th percentile of the ascending `sorted`, or
@@ -151,6 +164,7 @@ mod tests {
             stored: None,
             aql: None,
             parameters: 0,
+            issuer: None,
             client: None,
             purposes: Vec::new(),
             status: 200,
@@ -280,6 +294,34 @@ mod tests {
                 .map(|(name, runs)| (name.as_str(), *runs))
                 .collect::<Vec<_>>(),
             "both versions count, the ad hoc query does not"
+        );
+    }
+
+    #[test]
+    fn the_summary_counts_the_queries_of_each_issuer() {
+        let log = QueryLog::default();
+        for (id, issuer) in [
+            ("q-1", Some("https://smart.example.org")),
+            ("q-2", Some("https://ncp.example.org")),
+            ("q-3", Some("https://smart.example.org")),
+            ("q-4", None),
+        ] {
+            let mut asked = record(id, QueryResult::Complete, 1);
+            asked.issuer = issuer.map(str::to_owned);
+            log.record(at(0), asked);
+        }
+        let (_, summary) = log.listed(at(0), PageRequest::default(), &QueryFilter::default());
+        assert_eq!(
+            vec![
+                ("https://ncp.example.org", 1),
+                ("https://smart.example.org", 2)
+            ],
+            summary
+                .issuers
+                .iter()
+                .map(|(issuer, queries)| (issuer.as_str(), *queries))
+                .collect::<Vec<_>>(),
+            "a query with no verified caller counts for no issuer"
         );
     }
 

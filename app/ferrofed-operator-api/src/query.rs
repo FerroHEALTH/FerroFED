@@ -101,6 +101,8 @@ pub struct QueryRecord {
     /// How many query parameters the request bound, `0` for a query refused
     /// before it was read; their values are never kept.
     pub parameters: u64,
+    /// The issuer that vouched for the verified caller (`iss`).
+    pub issuer: Option<String>,
     /// The client the verified caller used (`client_id`).
     pub client: Option<String>,
     /// The codes of the purposes of use the caller's token declares.
@@ -165,6 +167,8 @@ pub struct QuerySummary {
     /// The runs of each stored query among the recorded queries, by its
     /// qualified name, every version counted together.
     pub stored: BTreeMap<String, u64>,
+    /// The recorded queries of each token issuer, by its `iss`.
+    pub issuers: BTreeMap<String, u64>,
 }
 
 /// Which records `GET {base}/operator/queries` lists.
@@ -307,6 +311,7 @@ mod tests {
             }),
             aql: None,
             parameters: 1,
+            issuer: Some("https://smart.example.org".to_owned()),
             client: Some("epd".to_owned()),
             purposes: vec!["TREAT".to_owned()],
             status: 200,
