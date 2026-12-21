@@ -312,6 +312,18 @@ test('revisions draws where the configuration stands, its history and the newest
     await expect(page.getByText('Your approval is recorded.')).toBeVisible();
 });
 
+test('the revisions history fits the screen, its row menu included', async ({ page }) => {
+    await page.goto('/revisions');
+    const table = page.getByRole('table');
+    await expect(table).toBeVisible();
+    const width = page.viewportSize()?.width ?? 0;
+    const menu = table.getByRole('row').nth(1).getByRole('button').last();
+    const box = await menu.boundingBox();
+    expect(box, 'the row menu is drawn').not.toBeNull();
+    expect((box?.x ?? width) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    expect(await table.evaluate((node) => node.scrollWidth <= (node.parentElement?.clientWidth ?? 0))).toBe(true);
+});
+
 test('a TOML file is imported as a revision', async ({ page }) => {
     await page.goto('/revisions');
     await page.getByRole('button', { name: 'Import' }).click();
