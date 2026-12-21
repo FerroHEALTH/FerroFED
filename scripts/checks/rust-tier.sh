@@ -7,10 +7,11 @@
 # It reads the changed paths, one a line, on standard input and prints
 # cargo=true or cargo=false. A change reaches the Rust tier unless every
 # changed path is a scripts/checks/*.sh file that no Rust-tier input reads.
-# The Rust-tier inputs are the jobs of .github/workflows/ci.yml whose `if`
-# reads the detect job's cargo output, the composite actions, and the Rust
-# trees (app, crates, tools, fuzz, perf, Cargo.toml); a script any of them
-# names is read, and so is each script a read script names. A bare file
+# The Rust-tier inputs are the detect job of .github/workflows/ci.yml, which
+# selects the lanes, the jobs whose `if` reads its cargo output, the
+# composite actions, and the Rust trees (app, crates, tools, fuzz, perf,
+# Cargo.toml); a script any of them names is read, and so is each script a
+# read script names. A bare file
 # name names every script of that name, so a script can count as read when
 # it is not, never the reverse; a script named only through a variable is
 # not found, and none of the Rust-tier inputs names one so.
@@ -29,7 +30,7 @@ readonly REFERENCE='[A-Za-z0-9_./-]*[A-Za-z0-9_-]\.sh'
 # rust_inputs: the text the Rust tier reads, other than the scripts.
 rust_inputs() {
   local tree trees=()
-  yq '.jobs | with_entries(select((.value.if // "") | test("outputs\.cargo")))' "$CI"
+  yq '.jobs | with_entries(select(.key == "detect" or ((.value.if // "") | test("outputs\.cargo"))))' "$CI"
   for tree in app crates tools fuzz perf Cargo.toml .github/actions; do
     [[ -e "$tree" ]] && trees+=("$tree")
   done

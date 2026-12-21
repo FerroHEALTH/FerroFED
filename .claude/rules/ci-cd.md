@@ -51,7 +51,11 @@ Fifteen workflows:
   guard, the tier-1 check with a toolchain, which reads every Cargo
   manifest with `cargo metadata --no-deps` and compiles nothing; tier 2 is the
   Rust set, gated behind a `detect` job that looks for the root
-  `Cargo.toml`, so it runs on every change. Tier 1 runs as two jobs,
+  `Cargo.toml` and asks `scripts/checks/affected.sh` which members the
+  change reaches, from the dependency graph and the paths each member's
+  sources name; each Rust lane runs when its inputs are reached, over the
+  reached members, and a change to `.github`, the lockfile, the toolchain, a
+  shared script or an unknown path runs everything (#2521). Tier 1 runs as two jobs,
   `lint` and `guards`, one step per check under `!cancelled()` (#1790). The
   `conclusion` job is the single required status check on `main`. The design
   is `docs/ci-cd.md`.
