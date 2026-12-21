@@ -19,7 +19,7 @@ the shell scripts under `scripts/` are the tracker helpers, the vendor scripts
 and the committed guards, and `docs/specs/` holds the vendored corpora whose
 pins must agree with `docs/VERSIONS.md`. All of that was live from the first
 commit and needed a gate, so the CI was built in two tiers, and the Rust tier
-has run on every change since the workspace landed.
+runs on every change that reaches the workspace.
 
 ## The workflows
 
@@ -91,7 +91,7 @@ which delayed every Rust job behind them.
 | `record-issues` | `scripts/checks/record-issues.sh --self-test`, then `scripts/checks/record-issues.sh`: a row of `conformance/annex-ii.tsv`, `conformance/chapter-iii.tsv`, `conformance/cra-technical-documentation.tsv` or `conformance/technical-documentation.tsv` that is not met, documented or not-applicable names at least one open issue; it reads each issue's state from GitHub with the job's token (`issues: read`), and its self-test runs against a stub `gh` |
 | `myhealth-eu` | `scripts/checks/myhealth-eu.sh --self-test`, then `scripts/checks/myhealth-eu.sh`: every requirement id of the MyHealth@EU Requirements Catalogue v10.0.0 and its exception handling has one row in `conformance/myhealth-eu.tsv` under its own section number, with a known status, a conclusion of at most 300 characters with no quotation mark, requirement verb or catalogue term, and evidence files with each named heading, test or decision; the badge file, the README block and the book page block equal what `scripts/conformance/myhealth-eu.sh` renders; and no file of the tree is a copy of the catalogue or named as one |
 | `economic-operators` | `scripts/checks/economic-operators.sh --self-test`, then `scripts/checks/economic-operators.sh`: the public copy of the register of economic operators, `docs/registers/economic-operators.tsv` (Regulation (EU) 2025/327 Art 35, Regulation (EU) 2024/2847 Art 23), has the documented column row and no entry, because the rows are kept outside the public repository. The self-test proves each refusal of the row format and of the retention check the owner runs over the private register with `--register FILE`: no row an earlier commit held is removed before its `keep_until` has passed, or changed except by filling that column |
-| `e2e-placement` | `scripts/checks/e2e-placement.sh --self-test`, then `scripts/checks/e2e-placement.sh`: every Rust file that checks the `FERROFED_E2E` gate sits in an `e2e` module of its crate's test binary, and the `e2e (containers)` job still sets the gate, selects `test(/^e2e::/)` across the workspace, runs on every change with a workspace (no path filter on the triggers, no job condition beyond `detect`'s) and is one of the jobs `conclusion` needs |
+| `e2e-placement` | `scripts/checks/e2e-placement.sh --self-test`, then `scripts/checks/e2e-placement.sh`: every Rust file that checks the `FERROFED_E2E` gate sits in an `e2e` module of its crate's test binary, and the `e2e (containers)` job still sets the gate, selects `test(/^e2e::/)` across the workspace, runs on every change that reaches the server's tests (no path filter on the triggers, no job condition beyond `detect`'s workspace and server reach) and is one of the jobs `conclusion` needs |
 | `usage-report-off` | `scripts/checks/usage-report-off.sh --self-test`, then `scripts/checks/usage-report-off.sh`: every shell script and workflow that starts the gateway with `serve` (the binary, a `docker run` of the image, the production guide's `gateway_run`, `docker compose up`) carries `FERROFED__USAGE_REPORT__ENABLED=false`, a `docker run` on its own command line, and every Rust test that starts the binary with `serve` sets it on that `Command`, so no CI run counts as an installation of the usage report (#1122) |
 | `shared-crates` | `scripts/checks/shared-crates.sh --self-test`, then `scripts/checks/shared-crates.sh`: the root `Cargo.toml` pins every FerroSYS crate the gateway runs on exactly, and no hand-written source under `app/`, `crates/` or `tools/` defines again what one provides (a secret type over a `SecretString` or a key-or-file reader, the health indicator trait or the lifecycle, the usage report section, reporter, state directory or envelope, a certificate verifier that pins a listener's certificate, a readiness check or the readiness path), so a local copy cannot come back (#1397, #1448) |
 | `aql-splice` | `scripts/checks/aql-splice.sh --self-test`, then `scripts/checks/aql-splice.sh`: no Rust file under `app/`, `crates/` or `tools/` outside a `tests/` or `fixtures/` directory and outside `#[cfg(test)]` builds AQL text by splicing, that is a string literal holding `SELECT` before `FROM`, `FROM EHR`, `CONTAINS`, an `ENDPOINT` or `ORGANISATION` directive, or an AQL path compared with a quoted placeholder, as an argument of `format!`, `format_args!`, `concat!`, `write!`, `writeln!`, `push_str`, `insert_str`, `replace` or `replacen`, or as an operand of `+`; a query is a fixed template parsed by `openehr-query`, its values bound into the syntax tree or sent as ITS-REST `query_parameters`, and printed by `printer::to_aql` |
@@ -117,9 +117,39 @@ architecture pin rows in `docs/architecture.md`, the workspace rows in the root
 `release-image.yml` and `release-console.yml`, and the console's build tools
 in `ci.yml` and `release-console.yml`, so every comparison runs.
 
-**Tier 2 is gated on the workspace.** A `detect` job checks out and looks
-for a root `Cargo.toml`, publishing a boolean output. Every Rust job carries
-`needs: detect` and `if: needs.detect.outputs.cargo == 'true'`: rustfmt,
+**Tier 2 is gated on the workspace and on what the change reaches.** A
+`detect` job checks out and looks for a root `Cargo.toml`, publishing a
+boolean output, and asks `scripts/checks/affected.sh` what the change
+reaches (#2521). A path under a member's directory reaches that member's
+code, and code reaches the code of its normal and build dependants,
+transitively, and the tests of their dev-dependants, all read from
+`cargo metadata`. Documentation (the book, the docs other than the vendored
+specifications and the pin matrix, the changelog and its fragments, the
+Markdown files at the root) reaches the tests of each member whose Rust
+source names the file or a directory above it, the code of a member whose
+build script names it, and the release compose lane when one of its scripts
+names it. Any other path outside the members reaches everything: `.github`,
+the root manifest, the lockfile, the toolchain, a script a Rust-tier lane
+reads and any path the script does not know. A push to `main` and a
+dispatch reach everything. Each lane runs when its inputs are reached and is
+skipped at job level otherwise:
+
+| Lane | Runs when |
+|---|---|
+| rustfmt, clippy, rustdoc, msrv | a member's code is reached; clippy, rustdoc and msrv run over the reached members |
+| test | a member's tests are reached, over those members, and over the whole workspace when the server's tests are |
+| binding tests, e2e, the PostgreSQL 18 and differential e2e, the conformance report, the FHIR Validator, the feature lints, the performance gate | the server's tests are reached through code, or a container test reads a changed file |
+| release compose | the server's code is reached, or one of its scripts names a changed file |
+| console | the console's code or tests are reached |
+| publish dry run | a member under `crates/` is reached |
+| cargo-deny, fuzz-lockfile, dependency-review | a manifest or a lockfile changed |
+
+A console-only pull request runs tier 1, rustfmt, clippy, rustdoc and msrv
+over the console, the tests of the console and the testkit, and the console
+lane. A lane skipped this way is a pass to `conclusion`; a failed or
+cancelled lane fails it. Every Rust job carries `needs: detect` and
+`if: needs.detect.outputs.cargo == 'true'` beside its own condition:
+rustfmt,
 clippy at `-D warnings`, nextest plus doctests, rustdoc, `cargo deny check`
 (followed by `scripts/checks/advisory-exceptions.sh`, which fails an
 advisory exception that outlived its finding, and
@@ -128,8 +158,7 @@ dependency path with the graph cargo resolves),
 MSRV through `cargo hack check --rust-version`, and `dependency-review` on
 pull requests. Each lane mirrors the local command in `.claude/rules/ci-cd.md`.
 The lanes were written before the workspace, so the workspace pull request
-changed nothing in CI and the lanes activated by themselves; they have run on
-every change since.
+changed nothing in CI and the lanes activated by themselves.
 
 `e2e (containers)` is the Rust lane that needs Docker. A container-backed test
 checks the `FERROFED_E2E` gate first and returns early without it, so the
@@ -145,14 +174,15 @@ suite passes that way on an 8-CPU developer machine (#320). It feeds `conclusion
 `e2e-placement` guard keeps every gated test inside an `e2e` module, so the
 filter selects it.
 
-The selection rule is that the job runs on every pull request and merge
-group of a tree with a workspace, whatever the change touches. A change to
-the auth, credentials or configuration code, to an e2e fixture or to the
-configuration reference can break a container test while every offline test
-passes, so no path filter may ever narrow the lane. The `e2e-placement` guard
-refuses a path filter on the `ci.yml` triggers, a job condition other than
-`needs.detect.outputs.cargo == 'true'` on the `e2e` job, and a `conclusion`
-that does not need it, each with a self-test case (#1187). A pull request
+The selection rule is that the job runs on every pull request that reaches
+the server's tests. A change to the auth, credentials or configuration code,
+to the testkit or to an e2e fixture can break a container test while every
+offline test passes, and each of them reaches the server's tests, so no
+path filter on the triggers may ever narrow the lane. The `e2e-placement`
+guard refuses a path filter on the `ci.yml` triggers, a job condition other
+than the detect job's workspace and server reach on the `e2e` job, and a
+`conclusion` that does not need it, each with a self-test case (#1187,
+#2521). A pull request
 whose `e2e (containers)` job failed or is still running has no green
 `conclusion`, so it merges only through the queue after the lane passes. Locally: `FERROFED_E2E=1 cargo nextest run --locked
 --workspace -E 'package(ferrofed-testkit) or test(/^e2e::/)'` with Docker
@@ -422,7 +452,7 @@ A pin nothing watches goes stale silently, so each class names its mechanism.
 | the release and fuzz tool versions (`cargo-auditable`, `cargo-cyclonedx`, `syft`, `cargo-fuzz`) | `scripts/checks/versions.sh` against the `docs/VERSIONS.md` tool rows |
 | the Trivy version of the image scans and the vulnerability record, and the `yq` floor of the `vex` job | `scripts/checks/versions.sh` against the `docs/VERSIONS.md` rows; a bump is a deliberate change |
 | the fuzz seeds generated from the vendored corpora (`fuzz/seeds/*/gen-*`) | `scripts/fuzz/seeds.sh --check`, the first job of `fuzz.yml` |
-| `fuzz/Cargo.lock` against the workspace crates the fuzz targets depend on | the `fuzz lockfile` job of `ci.yml`, on every pull request (`cargo metadata --locked`) |
+| `fuzz/Cargo.lock` against the workspace crates the fuzz targets depend on | the `fuzz lockfile` job of `ci.yml`, on every pull request that changes a manifest or a lockfile (`cargo metadata --locked`) |
 | every pin repeated in a second file | `scripts/checks/versions.sh` against `docs/VERSIONS.md` |
 
 Every Dependabot ecosystem carries a 7-day cooldown. CI is where the
@@ -522,8 +552,9 @@ stays on the pinned stable toolchain. Its `cargo-fuzz` pin is a
 Because `fuzz/` keeps its own `Cargo.lock`, a workspace change that moves a
 crate the targets depend on can leave that lockfile stale while every
 workspace job stays green. The `fuzz lockfile` job of `ci.yml` resolves it
-with `--locked` on every pull request and feeds `conclusion`, so the change
-that makes it stale refreshes it in the same pull request (#143).
+with `--locked` on every pull request that changes a manifest or a lockfile
+and feeds `conclusion`, so the change that makes it stale refreshes it in
+the same pull request (#143).
 
 ## The merge queue proves the merged tree
 
@@ -534,8 +565,9 @@ request already ran the full suite on the same change, and queues of about
 ten entries fell out at the 60-minute check timeout when every group ran it
 again. In a merge group `ci.yml` runs `lint`, `guards`, `rustfmt`,
 `fuzz-lockfile`, `cargo-deny`, `clippy`, the feature lints and `test` in
-smoke mode: every test target
-of the workspace compiled with every feature in the dev profile, only the
+smoke mode, each when the group reaches its inputs, measured from the
+group's base, so a group of several pull requests runs the union: every
+reached test target compiled with every feature in the dev profile, only the
 unit tests (`--lib --bins`) run, no integration suite or doctest. The
 compile stays in the queue: two pull requests that each passed alone can
 break a test binary together, and clippy and the feature lints run there for

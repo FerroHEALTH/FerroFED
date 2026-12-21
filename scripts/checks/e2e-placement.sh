@@ -9,14 +9,15 @@
 #                      <dir>/<crate>/tests/it/e2e/, the paths whose tests
 #                      nextest names e2e::…, and the e2e job must set the gate
 #                      and select test(/^e2e::/) across the workspace. It
-#                      must also run on every pull request and push that has
-#                      a workspace, with no path filter on the triggers and
-#                      no condition beyond the detect job's and the merge
+#                      must also run on every pull request and push that
+#                      reaches the server's tests, with no path filter on the
+#                      triggers and no condition beyond the detect job's
+#                      (scripts/checks/affected.sh, #2521) and the merge
 #                      group's skip (the light merge queue, owner
-#                      2026-11-25), and conclusion must need it,
-#                      so a change to the auth, credentials or config code,
-#                      an e2e fixture or the configuration reference always
-#                      runs the container tests (#1187).#
+#                      2026-11-25), and conclusion must need it, so a change
+#                      to the auth, credentials or config code, the testkit,
+#                      an e2e fixture or any input the detection does not
+#                      know always runs the container tests (#1187).
 # A Rust file is gated when a line outside a comment calls the gate's check
 # (e2e_enabled) or names its variable or constant. The
 # testkit's src/, which defines the e2e gate, is outside the rule.
@@ -31,7 +32,7 @@ cd "$(dirname "$0")/../.."
 
 readonly WORKFLOW=.github/workflows/ci.yml
 readonly E2E_PATTERN='e2e_enabled[[:space:]]*\(|FERROFED_E2E|E2E_GATE'
-readonly E2E_IF="github.event_name != 'merge_group' && needs.detect.outputs.cargo == 'true'"
+readonly E2E_IF="github.event_name != 'merge_group' && needs.detect.outputs.cargo == 'true' && needs.detect.outputs.server == 'true'"
 
 # is_gated FILE PATTERN: whether FILE matches PATTERN on a line that is not a
 # comment.

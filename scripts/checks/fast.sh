@@ -2,19 +2,16 @@
 # SPDX-FileCopyrightText: Cadasto B.V.
 # SPDX-License-Identifier: BUSL-1.1
 # The default local gate: rustfmt, clippy, nextest and the doctests on the
-# workspace packages a change reaches, and a check of the fuzz crate when the
-# change reaches a crate it builds on. CI stays the full gate: its Rust lanes
-# run every package on every pull request (.github/workflows/ci.yml).
-# No specification governs this: our own design.
+# workspace packages whose tests a change reaches, and a check of the fuzz
+# crate when the change reaches a crate it builds on. No specification
+# governs this: our own design.
 #
-# A package is reached when the change touches a file under its directory,
-# or when it depends, directly or through other workspace packages, on one
-# that is. A change to any other file reaches every package, because the
-# packages read the root manifests, the toolchain and lint files, and files
-# under conformance/ and website/ and the root changelog, except for the
-# files no build reads: the ones under the two dot directories of agent and
-# workflow configuration, changelog.d/, docs/, scripts/ and security/, and
-# the root's other Markdown.
+# The packages are the ones scripts/checks/affected.sh finds for CI's lanes
+# (#2521), measured to the working tree: a package whose directory the change
+# touches, the packages that build on it, a package whose sources name a
+# changed document, and every package when the change touches CI, the
+# manifests' root, the lockfile, the toolchain, a shared script or a file the
+# selection does not know.
 #
 # Usage:
 #   scripts/checks/fast.sh [--base <rev>] [--all] [--dry-run]
@@ -22,7 +19,7 @@
 #
 #   --base <rev>   measure from this revision instead of the merge base
 #                  with origin/main
-#   --all          every package, as CI runs them
+#   --all          every package, as a push to main runs them
 #   --dry-run      print the plan and run nothing
 #   --self-test    prove the plan over a fixture workspace and run nothing
 #
@@ -42,15 +39,19 @@ usage() {
 # where `edge` depends on `core`, copies this script into it and reads the
 # plan of a dry run for each kind of change: a file of `edge` reaches `edge`
 # alone, a file of `core` reaches both, a root manifest reaches both, and a
-# file under docs/ reaches none. It builds nothing and needs no network.
+# file under docs/ that no source names reaches none. It builds nothing and
+# needs no network.
 self_test() {
   local work failed=0
   work="$(mktemp -d)"
   # shellcheck disable=SC2064 # expand $work now: the local is gone at EXIT.
   trap "rm -rf '$work'" EXIT
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-  mkdir -p "$work/scripts/checks" "$work/core/src" "$work/edge/src" "$work/docs"
+  mkdir -p "$work/scripts/checks" "$work/core/src" "$work/edge/src" "$work/docs" "$work/.github/workflows"
   cp "$self" "$work/scripts/checks/fast.sh"
+  cp "$(dirname "$self")/affected.sh" "$(dirname "$self")/rust-tier.sh" "$work/scripts/checks/"
+  printf 'jobs:\n  release-compose:\n    steps:\n      - run: bash scripts/checks/release.sh\n' > "$work/.github/workflows/ci.yml"
+  printf '#!/usr/bin/env bash\necho release\n' > "$work/scripts/checks/release.sh"
   printf '[workspace]\nmembers = ["core", "edge"]\nresolver = "3"\n' > "$work/Cargo.toml"
   printf '[package]\nname = "core"\nversion = "0.0.0"\nedition = "2024"\n' > "$work/core/Cargo.toml"
   printf '[package]\nname = "edge"\nversion = "0.0.0"\nedition = "2024"\n\n[dependencies]\ncore = { path = "../core" }\n' > "$work/edge/Cargo.toml"
@@ -111,66 +112,18 @@ cd "$(dirname "$self")/../.."
 root="$(pwd -P)"
 metadata="$(cargo metadata --format-version 1 --locked)"
 
-# Every workspace package as `name<TAB>directory`, the directory relative to
-# the root.
-packages_and_dirs="$(jq -r --arg root "$root/" '
-  .workspace_members as $members
-  | .packages[]
-  | select(.id as $id | $members | index($id))
-  | [.name, (.manifest_path | ltrimstr($root) | sub("/Cargo.toml$"; ""))]
-  | @tsv
-' <<<"$metadata")"
-
-if [[ "$all" = false ]]; then
+if [[ "$all" = true ]]; then
+  plan="$(bash scripts/checks/affected.sh --all)"
+else
   if [[ -z "$base" ]]; then
     base="$(git merge-base origin/main HEAD)" || {
       echo "fast: no merge base with origin/main; fetch it or pass --base <rev>" >&2
       exit 1
     }
   fi
-  changed="$({
-    git diff --name-only "$base" --
-    git ls-files --others --exclude-standard
-  } | sort -u)"
-  touched=""
-  while IFS= read -r file; do
-    [[ -n "$file" ]] || continue
-    owner="$(awk -F'\t' -v file="$file" '
-      index(file, $2 "/") == 1 && length($2) > best { best = length($2); name = $1 }
-      END { print name }
-    ' <<<"$packages_and_dirs")"
-    if [[ -n "$owner" ]]; then
-      touched="$touched $owner"
-      continue
-    fi
-    case "$file" in
-      .claude/* | .github/* | changelog.d/* | docs/* | scripts/* | security/*) ;;
-      CHANGELOG.md) all=true ;;
-      */*) all=true ;;
-      *.md) ;;
-      *) all=true ;;
-    esac
-  done <<<"$changed"
+  plan="$(bash scripts/checks/affected.sh --base "$base" --worktree)"
 fi
-
-if [[ "$all" = true ]]; then
-  reached="$(cut -f1 <<<"$packages_and_dirs" | sort -u | tr '\n' ' ')"
-else
-  # The touched packages and every workspace package that depends on one, to
-  # a fixed point over the resolved dependency graph.
-  reached="$(jq -r --arg touched "$touched" '
-    .workspace_members as $members
-    | ([.packages[] | {key: .id, value: .name}] | from_entries) as $names
-    | [.resolve.nodes[] | select(.id as $id | $members | index($id))
-       | {name: $names[.id], deps: [.dependencies[] | $names[.]]}] as $nodes
-    | ($touched | split(" ") | map(select(. != ""))) as $seed
-    | def grow($set):
-        ($set + [$nodes[] | select(any(.deps[]; . as $d | $set | index($d))) | .name]
-         | unique) as $next
-        | if ($next | length) == ($set | length) then $set else grow($next) end;
-      grow($seed | unique) | join(" ")
-  ' <<<"$metadata")"
-fi
+reached="$(sed -n 's/^test=//p' <<<"$plan")"
 
 if [[ -z "${reached// /}" ]]; then
   echo "fast: the change reaches no package; nothing to run"
