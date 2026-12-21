@@ -159,7 +159,7 @@ function useColumns(filters: Filters): DataTableColumn<AuditRow>[] {
             cell: ({ row }) => (
                 <AppLink
                     href={address('/audit', filters, row.original.id)}
-                    className="font-mono text-xs underline-offset-4 hover:underline"
+                    className="font-mono text-xs whitespace-nowrap underline-offset-4 hover:underline"
                 >
                     {row.original.id}
                 </AppLink>

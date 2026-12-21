@@ -69,7 +69,7 @@ function Figures({ decisions }: Readonly<{ decisions: ConsentDecisions }>) {
 function DecisionCell({ row }: Readonly<{ row: ConsentDecision }>) {
     const c = useConsoleMessages().consent;
     return (
-        <StatusBadge tone={tones[row.outcome]}>
+        <StatusBadge tone={tones[row.outcome]} className="h-auto whitespace-normal text-left">
             {fill(c.decisions[row.outcome] ?? '', { count: row.nodes.length, total: row.candidates })}
         </StatusBadge>
     );

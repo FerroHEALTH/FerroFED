@@ -14,7 +14,7 @@ import {
 import { Head, Link } from '@inertiajs/react';
 
 import { FailureNote } from '@/components/FailureNote';
-import { useQueryColumns } from '@/components/QueryCells';
+import { useRecentColumns } from '@/components/QueryCells';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { toneOf } from '@/lib/health';
@@ -50,7 +50,7 @@ export default function Overview({ overview }: Readonly<Props>) {
     const t = useConsoleMessages();
     const o = t.overview;
     const { number, moment, shortTime } = useFormat();
-    const recentColumns = useQueryColumns(false);
+    const recentColumns = useRecentColumns();
     const figures = overview.queries.state === 'read' ? overview.queries.value : null;
     const summary = figures?.summary ?? null;
     const federation = overview.federation.state === 'read' ? overview.federation.value : null;
