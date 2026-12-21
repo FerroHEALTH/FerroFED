@@ -29,6 +29,7 @@ import type { ReactNode } from 'react';
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
+import { issuerAnchor } from '@/lib/trust';
 import type { FrameProps } from '@/types/global';
 import type { Part, PublishedKey, RotationState, Trust, TrustCertificate, Validity } from '@/types/view';
 
@@ -212,7 +213,11 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                     ]}
                     empty={r.noIssuers}
                     rows={issuers.map((issuer) => (
-                        <TableRow key={issuer.iss}>
+                        <TableRow
+                            key={issuer.iss}
+                            id={issuerAnchor(issuer.iss)}
+                            className="scroll-mt-20 target:bg-muted"
+                        >
                             <TableCell className="font-mono text-sm whitespace-normal">
                                 <KeyText text={issuer.iss} />
                             </TableCell>

@@ -35,6 +35,8 @@ pub(super) struct Asked {
     pub(super) started: Instant,
     /// The stored query invoked, for a stored-query execution.
     pub(super) stored: Option<StoredRef>,
+    /// The issuer that vouched for the verified caller.
+    pub(super) issuer: Option<String>,
     /// The client the verified caller used.
     pub(super) client: Option<String>,
     /// The codes of the caller's purposes of use.
@@ -57,6 +59,7 @@ impl Asked {
             query_id,
             started,
             stored,
+            issuer: on_behalf.caller().map(|caller| caller.issuer().to_owned()),
             client,
             purposes,
             budget_ms,
@@ -202,6 +205,7 @@ pub(super) fn record(
         stored: asked.stored,
         aql: shown.aql,
         parameters: shown.parameters,
+        issuer: asked.issuer,
         client: asked.client,
         purposes: asked.purposes,
         status: status.as_u16(),
