@@ -239,6 +239,22 @@ describe('the callers above the gateway', () => {
         expect(gateway?.position.y).toBe(first?.position.y);
     });
 
+    it('lifts a column the layout centred until its first part is level with the gateway', () => {
+        const before = laid();
+        const centred = before.nodes.map((node) =>
+            node.type === 'organisation'
+                ? { ...node, position: { x: node.position.x, y: node.position.y + 300 } }
+                : node,
+        );
+        const drawn = withCallers({ nodes: centred, edges: before.edges }, [epd], words);
+        const at = (id: string) => drawn.nodes.find((node) => node.id === id)?.position.y;
+        expect(at('organisation:org-a')).toBe(at(GATEWAY));
+        expect((at('organisation:org-b') ?? 0) - (at('organisation:org-a') ?? 0)).toBe(
+            (before.nodes.find((node) => node.id === 'organisation:org-b')?.position.y ?? 0) -
+                (before.nodes.find((node) => node.id === 'organisation:org-a')?.position.y ?? 0),
+        );
+    });
+
     it('sends each gateway edge out by the side its part lies on', () => {
         const drawn = withCallers(laid(), [epd], words);
         const out = (target: string) => drawn.edges.find((edge) => edge.target === target)?.sourceHandle;

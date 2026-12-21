@@ -188,7 +188,7 @@ function rowOrder(callers: readonly TopologyCaller[]): TopologyCaller[] {
 }
 
 /**
- * The laid-out graph read top to bottom: the gateway lifted to the top of its columns, the callers
+ * The laid-out graph read top to bottom: the gateway and each column lifted level, the callers
  * in a row above everything, centred on the gateway, with an edge from each down into its top. The
  * columns move down to make room for the callers. Each edge of the gateway leaves by the side its
  * part lies on, and each column is headed by what it holds.
@@ -199,10 +199,15 @@ export function withCallers(
     words: TopologyWords,
 ): { nodes: Node[]; edges: Edge[] } {
     const top = Math.min(...laid.nodes.map((node) => node.position.y));
+    // How far each column rises so its first part stands level with the top of the graph.
+    const lift = new Map<string | undefined, number>();
+    for (const node of laid.nodes) {
+        lift.set(node.type, Math.min(lift.get(node.type) ?? Infinity, node.position.y - top));
+    }
     const drop = callers.length > 0 ? CALLER.height + CALLER_DROP : 0;
     const body = laid.nodes.map((node) => ({
         ...node,
-        position: { x: node.position.x, y: (node.id === GATEWAY ? top : node.position.y) + drop },
+        position: { x: node.position.x, y: node.position.y - (lift.get(node.type) ?? 0) + drop },
     }));
     const services = new Set(body.filter((node) => node.type === 'service').map((node) => node.id));
     const edges = laid.edges.map((edge) => ({
