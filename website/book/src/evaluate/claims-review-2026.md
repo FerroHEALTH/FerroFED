@@ -895,3 +895,31 @@ Against Art 28(b), no limitation was left out:
   says it draws only what the gateway reports.
 
 No text suggested a use outside the intended purpose, (c).
+
+## Findings of 2026-12-21, v0.0.29
+
+The review at the v0.0.29 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet, the Upgrading page, the operator console page, the
+performance gate page and the assembled release notes. Every other page of
+the book, `SUPPORT.md`, `SECURITY.md`, `llms.txt` and `README.md` was
+searched for "v0.0.28", the `ferrohealth-perf` pin of the last release
+(0.33.3) and the console's dates written in the 12-hour form.
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+120. The operator console page said the organisations list shows each
+     organisation's median answer time, which a phone no longer draws. It
+     now says what each list and the revision history keep on a phone
+     ([#2444](https://github.com/FerroHEALTH/FerroFED/issues/2444),
+     [#2502](https://github.com/FerroHEALTH/FerroFED/issues/2502)).
+121. The performance gate page installed `ferrohealth-perf` 0.33.3 and said
+     every base failure leaves a run unjudged. It installs 0.33.4 and says a
+     group the base answered only 404 is judged as a new route
+     ([#2504](https://github.com/FerroHEALTH/FerroFED/issues/2504)).
+
+Against Art 28(b), no limitation was left out:
+- The README and the operator console page say which console pages are
+  built and that the others are planned (#2436).
+
+No text suggested a use outside the intended purpose, (c).
