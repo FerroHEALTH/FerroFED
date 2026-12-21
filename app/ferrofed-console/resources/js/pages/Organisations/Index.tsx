@@ -13,6 +13,7 @@ import {
     Stepper,
     StatusBadge,
     useFormat,
+    useIsMobile,
     type DataTableColumn,
     type MenuAction,
 } from '@ferrohealth/ui';
@@ -60,6 +61,9 @@ function NoOrganisations() {
     );
 }
 
+/** The columns a phone leaves out; the organisation cell names the owner and the membership there. */
+const PHONE_HIDES = new Set(['p50', 'owner', 'membership']);
+
 /** The organisations in the federation, each with its nodes, its state, its answer time and who owns it. */
 export default function OrganisationsIndex({ members, ownership, saved }: Readonly<Props>) {
     const t = useConsoleMessages();
@@ -72,6 +76,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
     const [owners, setOwners] = useState<string[]>([]);
     const [standings, setStandings] = useState<string[]>([]);
     const [index, setIndex] = useState(0);
+    const mobile = useIsMobile();
     const owned = ownership.state === 'read' ? ownership.value : null;
 
     const rows: Row[] = useMemo(() => {
@@ -118,12 +123,20 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             header: m.organisation,
             enableSorting: false,
             cell: ({ row }) => (
-                <span className="flex flex-col">
+                <span className="flex flex-col whitespace-normal">
                     <AppLink href={`/organisations/${row.original.id}`} className="font-medium underline">
                         {row.original.name ?? row.original.id}
                     </AppLink>
                     {row.original.name ? (
                         <span className="font-mono text-xs text-muted-foreground">{row.original.id}</span>
+                    ) : null}
+                    {mobile ? (
+                        <span className="text-xs text-muted-foreground">
+                            {[
+                                row.original.owner === null ? c.ownerUnknown : c.owners[row.original.owner],
+                                c.memberships[row.original.standing],
+                            ].join(' · ')}
+                        </span>
                     ) : null}
                 </span>
             ),
@@ -177,6 +190,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
                 ),
         },
     ];
+    const shownColumns = mobile ? columns.filter((column) => !PHONE_HIDES.has(column.id ?? '')) : columns;
 
     const actions = (row: Row): MenuAction[] => {
         const mine = consoleOwns(owned, row.id);
@@ -245,7 +259,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             ) : (
                 <DataTable
                     caption={fill(m.caption, { count: number(shown.length) })}
-                    columns={columns}
+                    columns={shownColumns}
                     rows={shown.slice(index * SIZE, (index + 1) * SIZE)}
                     rowId={(row) => row.id}
                     page={{ index, size: SIZE, total: shown.length }}

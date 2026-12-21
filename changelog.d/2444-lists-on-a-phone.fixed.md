@@ -1,0 +1,1 @@
+- On a phone the organisations and the nodes lists fit the screen: an organisation names its owner and membership under its name, and a node its organisation, so the health and the row menu need no sideways scrolling (#2444).
