@@ -105,7 +105,10 @@ function Outcome({ outcome }: Readonly<{ outcome: AuditOutcome }>) {
     return <StatusBadge tone={tones[outcome]}>{a.outcomes[outcome] ?? outcome}</StatusBadge>;
 }
 
-/** The columns of the trail; the nodes an access reached sit behind the View menu. */
+/**
+ * The columns of the trail; the nodes an access reached sit behind the View menu. A phone keeps the
+ * time and the outcome as columns and writes the rest under the time.
+ */
 function useColumns(filters: Filters): DataTableColumn<AuditRow>[] {
     const a = useConsoleMessages().audit;
     const { moment } = useFormat();
@@ -120,20 +123,23 @@ function useColumns(filters: Filters): DataTableColumn<AuditRow>[] {
             id: 'action',
             header: a.action,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => actionOf(row.original, a),
         },
         {
             id: 'actor',
             header: a.actor,
             enableSorting: false,
-            cell: ({ row }) => row.original.actor ?? a.unknownActor,
+            meta: { phone: 'under' },
+            cell: ({ row }) => <span className="wrap-anywhere">{row.original.actor ?? a.unknownActor}</span>,
         },
         {
             id: 'purpose',
             header: a.purpose,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => (
-                <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                <span className="inline-flex flex-wrap items-center gap-2 text-muted-foreground">
                     {row.original.purposes.join(', ') || '–'}
                     {row.original.emergency ? <StatusBadge tone="warn">{a.emergency}</StatusBadge> : null}
                 </span>
@@ -149,10 +155,11 @@ function useColumns(filters: Filters): DataTableColumn<AuditRow>[] {
             id: 'record',
             header: a.record,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => (
                 <AppLink
                     href={address('/audit', filters, row.original.id)}
-                    className="font-mono text-xs underline-offset-4 hover:underline"
+                    className="font-mono text-xs whitespace-nowrap underline-offset-4 hover:underline"
                 >
                     {row.original.id}
                 </AppLink>
@@ -162,6 +169,7 @@ function useColumns(filters: Filters): DataTableColumn<AuditRow>[] {
             id: 'nodes',
             header: a.nodes,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <span className="font-mono text-xs">{row.original.nodes.join(', ') || '–'}</span>,
         },
     ];

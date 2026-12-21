@@ -1,15 +1,7 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import {
-    AppLink,
-    DataTable,
-    DataTableFacet,
-    PageHeader,
-    useFormat,
-    useIsMobile,
-    type DataTableColumn,
-} from '@ferrohealth/ui';
+import { AppLink, DataTable, DataTableFacet, PageHeader, useFormat, type DataTableColumn } from '@ferrohealth/ui';
 import { Head } from '@inertiajs/react';
 import { ServerIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -27,9 +19,6 @@ const SIZE = 25;
 /** Every node's props (`handlers::members::nodes`). */
 type Props = { members: Part<Members> };
 
-/** The columns a phone leaves out; the node cell names the organisation there. */
-const PHONE_HIDES = new Set(['organisation', 'times']);
-
 /** Every node of every organisation, worst first. */
 export default function NodesIndex({ members }: Readonly<Props>) {
     const t = useConsoleMessages();
@@ -39,7 +28,6 @@ export default function NodesIndex({ members }: Readonly<Props>) {
     const [healths, setHealths] = useState<string[]>([]);
     const [organisations, setOrganisations] = useState<string[]>([]);
     const [index, setIndex] = useState(0);
-    const mobile = useIsMobile();
     const rows = members.state === 'read' ? members.value.nodes : [];
 
     const shown = useMemo(() => {
@@ -60,22 +48,16 @@ export default function NodesIndex({ members }: Readonly<Props>) {
             header: m.node,
             enableSorting: false,
             cell: ({ row }) => (
-                <span className="flex flex-col whitespace-normal">
-                    <AppLink href={`/nodes/${row.original.id}`} className="font-medium underline">
-                        {row.original.id}
-                    </AppLink>
-                    {mobile ? (
-                        <span className="text-xs text-muted-foreground">
-                            {row.original.organisationName ?? row.original.organisation}
-                        </span>
-                    ) : null}
-                </span>
+                <AppLink href={`/nodes/${row.original.id}`} className="font-medium underline">
+                    {row.original.id}
+                </AppLink>
             ),
         },
         {
             id: 'organisation',
             header: m.organisation,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => (
                 <AppLink href={`/organisations/${row.original.organisation}`} className="underline">
                     {row.original.organisationName ?? row.original.organisation}
@@ -86,12 +68,14 @@ export default function NodesIndex({ members }: Readonly<Props>) {
             id: 'system',
             header: m.systemId,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => <span className="font-mono text-sm">{row.original.systemId ?? '–'}</span>,
         },
         {
             id: 'cdr',
             header: m.cdr,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => [row.original.product, row.original.version].filter(Boolean).join(' ') || '–',
         },
         {
@@ -104,6 +88,7 @@ export default function NodesIndex({ members }: Readonly<Props>) {
             id: 'times',
             header: () => <span className="block text-right">{m.p50p95}</span>,
             enableSorting: false,
+            meta: { phone: 'hide' },
             cell: ({ row }) => (
                 <span className="block text-right">
                     <TimesCell times={row.original.times} />
@@ -111,7 +96,6 @@ export default function NodesIndex({ members }: Readonly<Props>) {
             ),
         },
     ];
-    const shownColumns = mobile ? columns.filter((column) => !PHONE_HIDES.has(column.id ?? '')) : columns;
 
     const facet = (values: string[], label: (value: string) => string, of: (row: NodeRow) => string) =>
         [...new Set(values)].sort().map((value) => ({
@@ -135,7 +119,7 @@ export default function NodesIndex({ members }: Readonly<Props>) {
                         total: number(rows.length),
                         organisations: number(named.size),
                     })}
-                    columns={shownColumns}
+                    columns={columns}
                     rows={shown.slice(index * SIZE, (index + 1) * SIZE)}
                     rowId={(row) => row.id}
                     page={{ index, size: SIZE, total: shown.length }}

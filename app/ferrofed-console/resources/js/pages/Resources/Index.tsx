@@ -28,19 +28,35 @@ function useColumns(): DataTableColumn<ResourceRow>[] {
             enableSorting: false,
             cell: ({ row }) =>
                 row.original.href ? (
-                    <AppLink href={row.original.href} className="font-mono text-sm underline-offset-4 hover:underline">
+                    <AppLink
+                        href={row.original.href}
+                        className="font-mono text-sm wrap-anywhere underline-offset-4 hover:underline"
+                    >
                         {row.original.name}
                     </AppLink>
                 ) : (
-                    <span className="font-mono text-sm">{row.original.name}</span>
+                    <span className="font-mono text-sm wrap-anywhere">{row.original.name}</span>
                 ),
         },
-        { id: 'kind', header: t.kind, enableSorting: false, cell: ({ row }) => t.kinds[row.original.kind] },
-        { id: 'owner', header: t.owner, enableSorting: false, cell: ({ row }) => t.owners[row.original.owner] },
+        {
+            id: 'kind',
+            header: t.kind,
+            enableSorting: false,
+            meta: { phone: 'under' },
+            cell: ({ row }) => t.kinds[row.original.kind],
+        },
+        {
+            id: 'owner',
+            header: t.owner,
+            enableSorting: false,
+            meta: { phone: 'under' },
+            cell: ({ row }) => t.owners[row.original.owner],
+        },
         {
             id: 'note',
             header: t.note,
             enableSorting: false,
+            meta: { phone: 'under' },
             cell: ({ row }) => (
                 <span className="text-muted-foreground">
                     {[t.notes[noteOf(row.original)], row.original.approval ? t.approval : null]

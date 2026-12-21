@@ -56,7 +56,7 @@ export default function QueriesIndex({ log, filters }: Readonly<{ log: Part<Log>
     const t = useConsoleMessages();
     const q = t.queries;
     const { number } = useFormat();
-    const columns = useQueryColumns(true);
+    const columns = useQueryColumns();
     const [text, setText] = useState(filters.search ?? '');
 
     const visit = (next: Partial<Filters>) => {

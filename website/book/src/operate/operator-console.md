@@ -32,7 +32,11 @@ what it draws.
   sidebar with the product switcher, Help at its foot and the operator's
   menu below it (Preferences, the language and Sign out), and on a phone a
   menu that opens over the page. `Ctrl+K` or `Cmd+K` opens the command
-  menu, and `?` lists the keyboard shortcuts.
+  menu, and `?` lists the keyboard shortcuts. On a phone every list fits
+  the screen: a row keeps its first column, its state and its menu, writes
+  the other columns under the first, and leaves out the answer times, the
+  counts of versions and runs, and a query's purpose and duration, each on
+  the item's own page, and a consent decision's query, which its menu opens.
 - **The overview.** "Run a query" and four figures: the nodes reachable,
   the queries of the last 24 hours, the median answer time with its 95th
   percentile, and the share of complete answers. Below them, Needs
@@ -73,10 +77,7 @@ what it draws.
   median answer time; an empty federation shows the steps to a first
   member. An organisation's page shows its answer times over the last 24
   hours, its facts, and its nodes and endpoints. All nodes lists every node
-  worst first. On a phone each list keeps a row to its name, nodes count or
-  state, and menu, and writes an organisation's owner and membership, or a
-  node's organisation, under the name; the answer times are on each page. A node's page says
-  since when it has not answered, shows each
+  worst first. A node's page says since when it has not answered, shows each
   endpoint's state, last answer and answer times, and "Probe now" asks the
   node through the gateway's admin listener and says what it showed. The
   states and times are what the replica the console reads observed
@@ -183,7 +184,7 @@ what it draws.
   newest revision saved and not applied, with what it needs (a second
   operator's approval, a confirmation once applied) and Apply or Approve.
   Below it the history lists every revision, newest first, 25 to a page,
-  with where it came from (under the reason on a phone), its reason, who
+  with where it came from, its reason, who
   saved it and whether it runs,
   and the opened revision (the newest by default) shows the keys it
   changes against its base and downloads as TOML. Roll back restores the
