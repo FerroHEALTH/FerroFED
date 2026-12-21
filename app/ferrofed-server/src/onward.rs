@@ -285,7 +285,7 @@ mod tests {
     use crate::config::Config;
     use crate::config::settings::Settings;
     use ferrofed_registry::id::EndpointId;
-    use ferrofed_testkit::kx::KxPeer;
+    use ferrofed_testkit::kx::{FAMILY_OFFER, KxPeer};
     use ferrohealth_config::tls::TlsClientSection;
     use ferrohealth_server::tls_client::TlsClient;
     use http::StatusCode;
@@ -371,11 +371,13 @@ mod tests {
         Ok((status, group))
     }
 
-    /// The shared node engine, which trusts no root the peer's certificate
+    /// The shared node engine over the process default `command::run`
+    /// installs, which trusts no root the peer's certificate
     /// chains to, so each call ends after the key exchange.
     async fn agreed_by_the_shared_engine(
         peer: &KxPeer,
     ) -> Result<(Option<StatusCode>, Option<NamedGroup>), Box<dyn std::error::Error>> {
+        crate::command::install_family_provider();
         let engine = node_transport(reqwest::Client::builder(), &settings()?)?;
         agreed_by(&engine, peer).await
     }
@@ -408,6 +410,7 @@ mod tests {
             (None, Some(NamedGroup::X25519MLKEM768)),
             agreed_by_the_shared_engine(&peer).await?
         );
+        assert_eq!(Ok(FAMILY_OFFER.to_vec()), peer.offered(0));
         Ok(())
     }
 
@@ -439,6 +442,7 @@ mod tests {
             ),
             agreed_by_an_endpoint_engine(&peer).await?
         );
+        assert_eq!(Ok(FAMILY_OFFER.to_vec()), peer.offered(0));
         Ok(())
     }
 

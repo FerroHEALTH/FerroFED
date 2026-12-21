@@ -36,14 +36,7 @@ pub fn run<I>(args: I) -> ExitCode
 where
     I: IntoIterator<Item = String>,
 {
-    // NOTE: RFC 10024; rustls 0.23.48 orders its default groups P-384 before
-    // X25519, and reqwest builds its rustls configuration over the process default.
-    if rustls::crypto::CryptoProvider::get_default().is_none() {
-        // An `Err` means another caller installed one first, which serves.
-        drop(rustls::crypto::CryptoProvider::install_default(
-            std::sync::Arc::unwrap_or_clone(ferrohealth_server::tls::provider()),
-        ));
-    }
+    install_family_provider();
     let cli = match Cli::try_parse_from(args) {
         Ok(cli) => cli,
         Err(error) => return ExitCode::from(clap_exit(&error)),
@@ -128,5 +121,19 @@ fn clap_exit(error: &clap::Error) -> u8 {
     } else {
         print!("{error}");
         0
+    }
+}
+
+/// Installs the family provider, `ferrohealth_server::tls::provider`, as the
+/// rustls process default unless one is installed, so every client built over
+/// the defaults offers X25519MLKEM768 first, then X25519 ahead of P-384.
+pub(crate) fn install_family_provider() {
+    // NOTE: RFC 10024; rustls's default offers P-384 before X25519, and reqwest
+    // builds its rustls configuration over the process default.
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        // An `Err` means another caller installed one first, which serves.
+        drop(rustls::crypto::CryptoProvider::install_default(
+            std::sync::Arc::unwrap_or_clone(ferrohealth_server::tls::provider()),
+        ));
     }
 }

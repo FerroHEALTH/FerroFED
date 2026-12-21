@@ -119,7 +119,7 @@ pub(super) fn http_client() -> Result<reqwest::Client, reqwest::Error> {
 
 #[cfg(test)]
 mod tests {
-    use ferrofed_testkit::kx::KxPeer;
+    use ferrofed_testkit::kx::{FAMILY_OFFER, KxPeer};
     use rustls::NamedGroup;
     use rustls::crypto::aws_lc_rs::kx_group;
 
@@ -127,12 +127,14 @@ mod tests {
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-    /// The group the Nuts client agreed on with `peer` in one call, which
+    /// The group the Nuts client, over the process default `command::run`
+    /// installs, agreed on with `peer` in one call, which
     /// ends after the key exchange: the client trusts no root the peer's
     /// certificate chains to.
     async fn agreed_by_the_nuts_client(
         peer: &KxPeer,
     ) -> Result<Option<NamedGroup>, Box<dyn std::error::Error>> {
+        crate::command::install_family_provider();
         let answer = http_client()?
             .get(format!("https://localhost:{}/", peer.address().port()))
             .send()
@@ -156,6 +158,7 @@ mod tests {
             Some(NamedGroup::X25519MLKEM768),
             agreed_by_the_nuts_client(&peer).await?
         );
+        assert_eq!(Ok(FAMILY_OFFER.to_vec()), peer.offered(0));
         Ok(())
     }
 

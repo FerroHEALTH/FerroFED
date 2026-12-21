@@ -545,7 +545,7 @@ pub fn checked<G: Gateway>(gateway: &G, reply: &Reply) -> Result<Federated, Fail
 
 #[cfg(test)]
 mod tests {
-    use ferrofed_testkit::kx::KxPeer;
+    use ferrofed_testkit::kx::{FAMILY_OFFER, KxPeer};
     use rustls::NamedGroup;
     use rustls::crypto::aws_lc_rs::kx_group;
     use secrecy::SecretString;
@@ -553,10 +553,12 @@ mod tests {
 
     use super::HttpGateway;
 
-    /// The group the conformance run's client agreed on with `peer` in one
+    /// The group the conformance run's client, over the process default
+    /// `command::run` installs, agreed on with `peer` in one
     /// call, which ends after the key exchange: the client trusts no root
     /// the peer's certificate chains to.
     async fn agreed_by_the_run(peer: &KxPeer) -> Option<NamedGroup> {
+        crate::command::install_family_provider();
         let base =
             Url::parse(&format!("https://localhost:{}/", peer.address().port())).expect("a base");
         let gateway =
@@ -577,6 +579,7 @@ mod tests {
             Some(NamedGroup::X25519MLKEM768),
             agreed_by_the_run(&peer).await
         );
+        assert_eq!(Ok(FAMILY_OFFER.to_vec()), peer.offered(0));
     }
 
     #[tokio::test]

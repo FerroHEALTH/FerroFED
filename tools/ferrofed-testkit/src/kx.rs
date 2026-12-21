@@ -3,12 +3,16 @@
 
 //! A TLS 1.3 peer that records the key exchange group each client agrees on.
 //!
-//! It offers only the groups a test names, so the test shows which group a
-//! client FerroFED builds negotiates (RFC 10024, RFC 8446 §4.2.7).
-//! [`KxPeer`] listens on a loopback port with a self-signed certificate for
-//! `localhost` generated when it starts, answers each completed handshake
-//! `204`, and records the group after its first flight, so a client that
-//! then refuses the certificate still shows the group it agreed on.
+//! It offers only the groups a test names. It records the groups each
+//! client's `ClientHello` offered and the group the two agreed on (RFC 10024,
+//! RFC 8446 §4.2.7). A rustls server from 0.23.49 on picks the group by its
+//! own rank, a post-quantum group first, then P-384, then X25519 and P-256,
+//! whatever order the client gives, so a test shows a client's preference by
+//! what it offered. [`KxPeer`] listens on a loopback port with a self-signed
+//! certificate for `localhost` generated when it starts, answers each
+//! completed handshake `204`, and records the group after its first flight,
+//! so a client that then refuses the certificate still shows the group it
+//! agreed on.
 //! [`KxPeer::start_ml_dsa`] gives it an ML-DSA-65 key (RFC 9881), so a
 //! handshake it completes was authenticated with ML-DSA. No specification
 //! governs the harness: our own design.
@@ -22,7 +26,18 @@ use std::time::{Duration, Instant};
 use rcgen::{CertificateParams, KeyPair};
 use tokio_rustls::rustls::crypto::{CryptoProvider, SupportedKxGroup, aws_lc_rs};
 use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
-use tokio_rustls::rustls::{self, NamedGroup, ServerConfig, ServerConnection};
+use tokio_rustls::rustls::server::{Accepted, Acceptor};
+use tokio_rustls::rustls::{self, NamedGroup, ServerConfig};
+
+/// The groups a client over the family provider (`ferrohealth-server`'s
+/// `tls::provider`) offers, in its order: the hybrid X25519MLKEM768 first,
+/// then X25519 ahead of P-384.
+pub const FAMILY_OFFER: [NamedGroup; 4] = [
+    NamedGroup::X25519MLKEM768,
+    NamedGroup::X25519,
+    NamedGroup::secp256r1,
+    NamedGroup::secp384r1,
+];
 
 /// How long [`KxPeer::agreed`] waits for a connection to be recorded, and
 /// how long the peer waits on one read or write.
@@ -48,8 +63,18 @@ pub enum PeerError {
 pub struct KxPeer {
     address: SocketAddr,
     certificate: String,
-    agreed: Arc<Mutex<Vec<Option<NamedGroup>>>>,
+    agreed: Arc<Mutex<Vec<Seen>>>,
     served: Arc<AtomicUsize>,
+}
+
+/// What the peer saw of one connection.
+#[derive(Debug, Clone)]
+struct Seen {
+    /// The groups of the `ClientHello`'s `supported_groups` extension, in the
+    /// client's order, empty when no `ClientHello` was read.
+    offered: Vec<NamedGroup>,
+    /// The group agreed on, `None` when none was.
+    group: Option<NamedGroup>,
 }
 
 impl KxPeer {
@@ -109,14 +134,14 @@ impl KxPeer {
         std::thread::spawn(move || {
             for stream in listener.incoming() {
                 let Ok(stream) = stream else { continue };
-                let (group, completed) = serve(Arc::clone(&config), stream);
+                let (seen, completed) = serve(Arc::clone(&config), stream);
                 if completed {
                     count.fetch_add(1, Ordering::SeqCst);
                 }
                 record
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
-                    .push(group);
+                    .push(seen);
             }
         });
         Ok(Self {
@@ -155,6 +180,23 @@ impl KxPeer {
     /// The number of connections recorded when the `index`th was not
     /// recorded in time.
     pub fn agreed(&self, index: usize) -> Result<Option<NamedGroup>, usize> {
+        self.seen(index).map(|seen| seen.group)
+    }
+
+    /// The groups the `index`th connection's `ClientHello` offered, in the
+    /// client's order of preference, waiting until that connection is
+    /// recorded.
+    ///
+    /// # Errors
+    ///
+    /// The number of connections recorded when the `index`th was not
+    /// recorded in time.
+    pub fn offered(&self, index: usize) -> Result<Vec<NamedGroup>, usize> {
+        self.seen(index).map(|seen| seen.offered)
+    }
+
+    /// The `index`th recorded connection, waiting until it is recorded.
+    fn seen(&self, index: usize) -> Result<Seen, usize> {
         let deadline = Instant::now() + RECORD_WAIT;
         loop {
             let seen = self
@@ -162,8 +204,8 @@ impl KxPeer {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .clone();
-            if let Some(group) = seen.get(index) {
-                return Ok(*group);
+            if let Some(connection) = seen.get(index) {
+                return Ok(connection.clone());
             }
             if Instant::now() >= deadline {
                 return Err(seen.len());
@@ -173,22 +215,37 @@ impl KxPeer {
     }
 }
 
-/// Drives one connection and returns the group it agreed on, with whether
+/// Drives one connection and returns what the peer saw of it, with whether
 /// the handshake completed; a client that refuses the certificate after the
 /// key exchange still yields its group.
-fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> (Option<NamedGroup>, bool) {
-    let Ok(mut connection) = ServerConnection::new(config) else {
-        return (None, false);
+fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> (Seen, bool) {
+    let mut seen = Seen {
+        offered: Vec::new(),
+        group: None,
     };
     let timeout = Some(RECORD_WAIT);
     if stream.set_read_timeout(timeout).is_err() || stream.set_write_timeout(timeout).is_err() {
-        return (None, false);
+        return (seen, false);
     }
+    let Some(accepted) = client_hello(&mut stream) else {
+        return (seen, false);
+    };
+    seen.offered = accepted
+        .client_hello()
+        .named_groups()
+        .map_or_default(<[_]>::to_vec);
+    let mut connection = match accepted.into_connection(config) {
+        Ok(connection) => connection,
+        Err((_error, mut alert)) => {
+            let _sent = alert.write_all(&mut stream);
+            return (seen, false);
+        }
+    };
     let mut handshake = Ok((0, 0));
     while connection.is_handshaking() && handshake.is_ok() {
         handshake = connection.complete_io(&mut stream);
     }
-    let group = connection
+    seen.group = connection
         .negotiated_key_exchange_group()
         .map(SupportedKxGroup::name);
     let completed = handshake.is_ok();
@@ -205,5 +262,25 @@ fn serve(config: Arc<ServerConfig>, mut stream: TcpStream) -> (Option<NamedGroup
             }
         }
     }
-    (group, completed)
+    (seen, completed)
+}
+
+/// Reads the connection's `ClientHello`, `None` when the stream ends or
+/// carries no valid one before it does.
+fn client_hello(stream: &mut TcpStream) -> Option<Accepted> {
+    let mut acceptor = Acceptor::default();
+    loop {
+        match acceptor.read_tls(stream) {
+            Ok(0) | Err(_) => return None,
+            Ok(_) => {}
+        }
+        match acceptor.accept() {
+            Ok(Some(accepted)) => return Some(accepted),
+            Ok(None) => {}
+            Err((_error, mut alert)) => {
+                let _sent = alert.write_all(stream);
+                return None;
+            }
+        }
+    }
 }
