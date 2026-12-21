@@ -52,17 +52,27 @@ whose algorithm the operator or a peer chooses among forms FerroFED offers
 ## What FerroFED does
 
 The gateway, admin and console listeners come from `ferrohealth-server`,
-which offers X25519MLKEM768 first in the TLS 1.3 key exchange, then X25519,
-P-256 and P-384 for a peer that lacks the hybrid group. The PostgreSQL
+whose provider offers X25519MLKEM768 first in the TLS 1.3 key exchange, then
+X25519, P-256 and P-384 for a peer that lacks the hybrid group. The PostgreSQL
 store takes that provider, and both binaries install it as the rustls
 process default before they build a client, so every other rustls user in
-FerroFED takes the same order: the clients FerroFED builds itself (the node engines, the
+FerroFED offers the same order: the clients FerroFED builds itself (the node engines, the
 Nuts grant, the conformance run and the console's client of the gateway),
 the PostgreSQL store, and the family clients built through
-`ferrohealth-server` and `ferrohealth-smart`. Tests show the listener and
-each client FerroFED builds itself agreeing on X25519MLKEM768 with a peer
-that offers it beside X25519, and on X25519 with a peer that offers only
-that.
+`ferrohealth-server` and `ferrohealth-smart`.
+
+The server picks the group. A rustls server from 0.23.49 on picks by
+`NamedGroup::rank`, whatever order the client lists: a post-quantum group
+first, then P-384, P-521 and X448, then X25519 and P-256, in TLS 1.2 as in
+TLS 1.3. So FerroFED's listeners agree on X25519MLKEM768 with every client
+that offers it, and each client FerroFED builds agrees on X25519MLKEM768
+with every peer that supports it. With a peer that lacks the hybrid, the
+classical group is the peer's choice: P-384 from a rustls peer that
+supports it, which is no weaker than X25519. Tests show each client
+FerroFED builds itself offering X25519MLKEM768, X25519, P-256 and P-384 in
+that order, recorded from its ClientHello, and agreeing on X25519MLKEM768
+with a peer that offers it beside X25519, on X25519 with a peer that offers
+only that, and on P-384 with a classical peer that offers P-384.
 
 The key exchange protects what a session carries against an attacker who
 records it now and decrypts it later, the risk the roadmap gives first
@@ -115,11 +125,11 @@ until those services move.
 
 | Use | Algorithm | Safe | Post-quantum standard | Location |
 |---|---|---|---|---|
-| TLS 1.3 key exchange of the gateway and admin listeners | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-server tls, app/ferrofed-server/src/command/serve.rs, app/ferrofed-server/src/admin.rs` |
-| TLS 1.3 key exchange of the clients FerroFED builds: the node engines, the Nuts grant, the conformance run and the console's client of the gateway | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it (the ferrohealth-server tls::provider, the process default command::run installs) | yes | RFC 10024 | `app/ferrofed-server/src/onward.rs (node_transport, transport), app/ferrofed-server/src/federation/build.rs, app/ferrofed-server/src/binding/nl/nuts.rs (http_client), app/ferrofed-server/src/conformance/client.rs, app/ferrofed-console/src/gateway/mod.rs, app/ferrofed-server/src/command/mod.rs, app/ferrofed-console/src/console.rs` |
-| TLS 1.3 key exchange of the family clients: the identity services, the audit repository, the terminology server, the OpenID Provider, the OTLP export, the FerroPULSE usage report (TLS 1.3 alone since ferrohealth-usage-report 0.8.0) and the CRL and OCSP sources of the revocation check (since ferrohealth-server 0.16.2, pinned at 0.16.3) | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it | yes | RFC 10024 | `ferrohealth-server tls_client, ferrohealth-smart client, app/ferrofed-server/src/config/tls.rs, app/ferrofed-identity/src/outbound.rs, app/ferrofed-server/src/config/ihe/audit_repository.rs, ferrohealth-server revocation, ferrohealth-usage-report reporter` |
-| TLS 1.3 key exchange of the PostgreSQL store | X25519MLKEM768 first; X25519, P-256, P-384 for a peer without it (the ferrohealth-server tls::provider) | yes | RFC 10024 | `app/ferrofed-server/src/store/connection.rs (client_config)` |
-| TLS 1.2 key exchange where min_version lowers the minimum, on a listener, an outbound table or [usage_report] | ECDHE over X25519, P-256 or P-384 | no | no standard yet | `ferrohealth-usage-report section (min_version), ferrohealth-server tls (protocol_versions) (no post-quantum key exchange exists or will be specified for TLS 1.2: the TLS working group works on TLS 1.3 and later alone (RFC 9851 §2) and RFC 10024 defines the hybrid groups for TLS 1.3; eHDSI Cryptographic Algorithms 9.0.0 §3 keeps TLS 1.2 in the trust model)` |
+| TLS 1.3 key exchange of the gateway and admin listeners | X25519MLKEM768 with a client that offers it; with one that does not, the classical group rustls 0.23.49 ranks highest of those both sides support: P-384, then X25519 or P-256 | yes | RFC 10024 | `ferrohealth-server tls, app/ferrofed-server/src/command/serve.rs, app/ferrofed-server/src/admin.rs` |
+| TLS 1.3 key exchange of the clients FerroFED builds: the node engines, the Nuts grant, the conformance run and the console's client of the gateway | X25519MLKEM768 offered first, then X25519, P-256 and P-384; a peer without the hybrid chooses among those, a rustls 0.23.49 server by its rank, P-384 first (the ferrohealth-server tls::provider, the process default command::run installs) | yes | RFC 10024 | `app/ferrofed-server/src/onward.rs (node_transport, transport), app/ferrofed-server/src/federation/build.rs, app/ferrofed-server/src/binding/nl/nuts.rs (http_client), app/ferrofed-server/src/conformance/client.rs, app/ferrofed-console/src/gateway/mod.rs, app/ferrofed-server/src/command/mod.rs, app/ferrofed-console/src/console.rs` |
+| TLS 1.3 key exchange of the family clients: the identity services, the audit repository, the terminology server, the OpenID Provider, the OTLP export, the FerroPULSE usage report (TLS 1.3 alone since ferrohealth-usage-report 0.8.0) and the CRL and OCSP sources of the revocation check (since ferrohealth-server 0.16.2, pinned at 0.16.3) | X25519MLKEM768 offered first, then X25519, P-256 and P-384; a peer without the hybrid chooses among those, a rustls 0.23.49 server by its rank, P-384 first | yes | RFC 10024 | `ferrohealth-server tls_client, ferrohealth-smart client, app/ferrofed-server/src/config/tls.rs, app/ferrofed-identity/src/outbound.rs, app/ferrofed-server/src/config/ihe/audit_repository.rs, ferrohealth-server revocation, ferrohealth-usage-report reporter` |
+| TLS 1.3 key exchange of the PostgreSQL store | X25519MLKEM768 offered first, then X25519, P-256 and P-384; a peer without the hybrid chooses among those, a rustls 0.23.49 server by its rank, P-384 first (the ferrohealth-server tls::provider) | yes | RFC 10024 | `app/ferrofed-server/src/store/connection.rs (client_config)` |
+| TLS 1.2 key exchange where min_version lowers the minimum, on a listener, an outbound table or [usage_report] | ECDHE over X25519, P-256 or P-384, a listener choosing by the rustls 0.23.49 rank, P-384 first | no | no standard yet | `ferrohealth-usage-report section (min_version), ferrohealth-server tls (protocol_versions) (no post-quantum key exchange exists or will be specified for TLS 1.2: the TLS working group works on TLS 1.3 and later alone (RFC 9851 §2) and RFC 10024 defines the hybrid groups for TLS 1.3; eHDSI Cryptographic Algorithms 9.0.0 §3 keeps TLS 1.2 in the trust model)` |
 | TLS certificate authentication by an ML-DSA certificate: the listeners, the client identities FerroFED presents, and an outbound chain to a root of trust_roots_file or trust_roots_without_revocation_file | ML-DSA-44, ML-DSA-65 or ML-DSA-87 in TLS 1.3, an outbound chain verified by webpki on every operating system through the PlatformTls of ferrohealth-server 0.14, with CRLs and OCSP answers an ML-DSA key signs under trust_roots_file | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `ferrohealth-server tls, ferrohealth-server tls_client, app/ferrofed-server/src/onward.rs (transport), app/ferrofed-server/src/binding/ihe/audit/mod.rs, app/ferrofed-server/src/revocation.rs` |
 | TLS certificate authentication by any other certificate | ECDSA, RSA or Ed25519, as the operator's certificates hold | no | the operator's: the certificates it configures for the listeners and the client identities, and the peers' it reaches (RFC 8446 §4.4.2.2) | `ferrohealth-server tls, ferrohealth-server tls_client` |
 | Outbound certificate verification of a chain to no configured root | ML-DSA-44, ML-DSA-65 or ML-DSA-87 chains in TLS 1.3 on the release targets: on Linux, glibc and musl, rustls-platform-verifier 0.7 verifies with webpki over the provider's algorithms, ML-DSA included; macOS, whose verifier refuses ML-DSA (FerroHEALTH/FerroSYS#470), and Windows, whose verifier no test shows taking it, are not release targets | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `ferrohealth-server tls_client, app/ferrofed-server/src/onward.rs (transport; test an_engine_with_no_configured_root_verifies_an_ml_dsa_chain_to_a_platform_root), .github/workflows/release.yml (x86_64 and aarch64 unknown-linux-gnu and unknown-linux-musl)` |

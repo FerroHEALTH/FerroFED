@@ -490,7 +490,7 @@ mod tests {
 
     use std::sync::Arc;
 
-    use ferrofed_testkit::kx::KxPeer;
+    use ferrofed_testkit::kx::{FAMILY_OFFER, KxPeer};
     use rustls::crypto::aws_lc_rs::kx_group;
     use rustls::pki_types::ServerName;
     use rustls::{ClientConnection, NamedGroup};
@@ -621,17 +621,20 @@ mod tests {
         let peer = KxPeer::start(vec![kx_group::X25519, kx_group::X25519MLKEM768])
             .expect("the peer starts");
         assert_eq!(Some(NamedGroup::X25519MLKEM768), agreed_by_the_store(&peer));
+        assert_eq!(Ok(FAMILY_OFFER.to_vec()), peer.offered(0));
     }
 
     #[test]
-    fn the_store_client_agrees_on_x25519_with_a_classical_only_peer() {
-        // NOTE: rustls `server/hs.rs`; the peer takes the client's first group it supports.
+    fn the_store_client_falls_back_to_a_classical_group() {
+        // NOTE: rustls 0.23.49 `NamedGroup::rank`; the peer picks the group it ranks highest,
+        // P-384 ahead of X25519, so the client's order shows in what it offered.
         let peer = KxPeer::start(vec![
             kx_group::SECP384R1,
             kx_group::X25519,
             kx_group::SECP256R1,
         ])
         .expect("the peer starts");
-        assert_eq!(Some(NamedGroup::X25519), agreed_by_the_store(&peer));
+        assert_eq!(Some(NamedGroup::secp384r1), agreed_by_the_store(&peer));
+        assert_eq!(Ok(FAMILY_OFFER.to_vec()), peer.offered(0));
     }
 }
