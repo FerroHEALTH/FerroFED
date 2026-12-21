@@ -98,6 +98,12 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
+### To v0.0.30, from v0.0.29
+
+A configuration that 0.0.29 accepts starts 0.0.30 unchanged: the release
+has no upgrade notes. It changes how the operator console's lists and
+charts draw, and no configuration key.
+
 ### To v0.0.29, from v0.0.28
 
 A configuration that 0.0.28 accepts starts 0.0.29 unchanged: the release

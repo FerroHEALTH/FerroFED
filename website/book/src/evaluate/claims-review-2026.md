@@ -923,3 +923,26 @@ Against Art 28(b), no limitation was left out:
   built and that the others are planned (#2436).
 
 No text suggested a use outside the intended purpose, (c).
+
+## Findings of 2026-12-21, v0.0.30
+
+The review at the v0.0.30 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet, the Upgrading page, the operator console page and
+the assembled release notes. Every other page of the book, `SUPPORT.md`,
+`SECURITY.md`, `llms.txt` and `README.md` was searched for "v0.0.29", the
+`@ferrohealth/ui` pins of the last two releases (0.24.0 and 0.25.0) and
+what a list keeps on a phone.
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+122. The operator console page said only the organisations, nodes and
+     revisions lists fit a phone, each in its own way. It now says how every
+     list fits a phone and what a phone leaves to each item's own page
+     ([#2508](https://github.com/FerroHEALTH/FerroFED/issues/2508)).
+
+Against Art 28(b), no limitation was left out:
+- The operator console page says a phone leaves some figures to each
+  item's own page, and that the console draws only what the gateway reports.
+
+No text suggested a use outside the intended purpose, (c).

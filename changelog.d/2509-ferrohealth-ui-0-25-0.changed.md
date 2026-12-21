@@ -1,1 +1,0 @@
-- The operator console is built on `@ferrohealth/ui` 0.25.0: a click on a topology node opens its facts through the library's own selection, the fitted graph keeps a margin around every node, and on a phone a page's tabs scroll the current one into view (#2509).

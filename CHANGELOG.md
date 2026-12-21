@@ -25,6 +25,18 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.30] - 2026-12-21
+
+Security fixes until 2031-12-21, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Changed
+
+- The operator console is built on `@ferrohealth/ui` 0.25.0: a click on a topology node opens its facts through the library's own selection, the fitted graph keeps a margin around every node, and on a phone a page's tabs scroll the current one into view (#2509).
+
+### Fixed
+
+- Every list of the operator console fits a phone on `@ferrohealth/ui` 0.26.0: the query log, the stored queries, the organisations, the nodes, the consent decisions, the resources, the audit trail and the revisions write their secondary columns under the row's first cell and leave a few figures to each item's own page, so each row's state and menu are on the screen. The overview's recent queries fit their card at every width, each query with its time, caller and answered nodes beside its result. The answer-time charts place each hour at its time and name it in the tooltip (#2508).
+
 ## [0.0.29] - 2026-12-21
 
 Security fixes until 2031-12-21, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -8557,7 +8569,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.29...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.30...HEAD
+[0.0.30]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.29...v0.0.30
 [0.0.29]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.28...v0.0.29
 [0.0.28]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.27...v0.0.28
 [0.0.27]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.26...v0.0.27
