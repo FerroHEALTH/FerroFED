@@ -26,6 +26,8 @@
 #                every member when the server is reached
 #   build_args   cargo's package arguments for build (--workspace when all)
 #   test_args    cargo's package arguments for test (--workspace when all)
+#   doc_args     cargo's package arguments for the doctests: the members of
+#                test with a library target (--workspace when all)
 #   rust         true when any member's code is reached (clippy, rustdoc,
 #                msrv, features)
 #   tests        true when any member's tests are reached (the test lane)
@@ -78,8 +80,9 @@ readonly CI=.github/workflows/ci.yml
 # A path literal: an optional run of leading / and ../, then path segments.
 readonly LITERAL='"(/|\.\./)*[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*/?"'
 
-# graph: one line per member, "name<TAB>dir<TAB>deps", deps the workspace
-# members it depends on as name:kind, kind normal, build or dev.
+# graph: one line per member, "name<TAB>dir<TAB>deps<TAB>lib", deps the
+# workspace members it depends on as name:kind, kind normal, build or dev,
+# and lib true when the member has a library target.
 graph() {
   local root
   root="$(pwd -P)/"
@@ -91,7 +94,8 @@ graph() {
           (.manifest_path | sub("/Cargo.toml$"; "") | ltrimstr($root)),
           ([ .dependencies[]
              | select(.path != null and (.name as $n | $members | index($n)))
-             | "\(.name):\(.kind // "normal")" ] | join(" ")) ]
+             | "\(.name):\(.kind // "normal")" ] | join(" ")),
+          (any(.targets[]; any(.kind[]; . == "lib")) | tostring) ]
       | @tsv' || die "cargo metadata could not read the workspace graph"
 }
 
@@ -234,6 +238,12 @@ args() {
   echo "${out[*]:-}"
 }
 
+# libraries: the members of $1 with a library target, space-separated.
+libraries() {
+  awk -F'\t' -v set=" $1 " '$4 == "true" && index(set, " " $1 " ") { print $1 }' <<< "$GRAPH" |
+    ordered
+}
+
 has() {
   [[ " $1 " == *" $2 "* ]]
 }
@@ -247,6 +257,7 @@ build=$everyone
 test=$everyone
 build_args=--workspace
 test_args=--workspace
+doc_args=--workspace
 rust=true
 tests=true
 server=true
@@ -335,6 +346,7 @@ build=$build
 test=$test_set
 build_args=$(args "$build")
 test_args=$(args "$test_set")
+doc_args=$(if [[ "$test_set" == "$(members)" ]]; then echo --workspace; else args "$(libraries "$test_set")"; fi)
 rust=$rust
 tests=$tests
 server=$server
@@ -403,6 +415,9 @@ self_test() {
   expect "a console page and a server source" \
     server=true console=true \
     -- app/ferrofed-console/resources/js/pages/Topology.tsx app/ferrofed-server/src/main.rs
+  expect "a tool with no library target" \
+    all=false test=forwarders "test_args=-p forwarders" doc_args= \
+    -- tools/forwarders/src/main.rs
   expect "the CI workflow" all=true build_args=--workspace -- .github/workflows/ci.yml
   expect "the lockfile" all=true -- Cargo.lock
   expect "the toolchain" all=true -- rust-toolchain.toml
