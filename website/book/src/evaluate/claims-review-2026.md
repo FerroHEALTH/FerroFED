@@ -946,3 +946,33 @@ Against Art 28(b), no limitation was left out:
   item's own page, and that the console draws only what the gateway reports.
 
 No text suggested a use outside the intended purpose, (c).
+
+## Findings of 2026-12-22, v0.0.31
+
+The review at the v0.0.31 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet's sections on the manufacturer, the version and the
+intended purpose, the Upgrading page's note for the release, the operator
+console page and the assembled release notes. Every other page of the book,
+`SUPPORT.md`, `SECURITY.md`, `llms.txt` and `README.md` was searched for
+"v0.0.30", the `@ferrohealth/ui` pins since the last release (0.26.0 to
+0.34.4) and the TLS key exchange groups.
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+123. The hardening page said the gateway's listeners fall back to X25519,
+     P-256 or P-384, in that order. A listener on rustls 0.23.49 picks by
+     its own rank, so the page now says which group a listener takes and
+     which its clients leave to the server
+     ([#2523](https://github.com/FerroHEALTH/FerroFED/issues/2523)).
+
+124. The operator console page said every list fits a phone and not what
+     happens to a table wider than its place. It now says that names wrap,
+     that the header row stays in view and that a wider table scrolls
+     sideways ([#2537](https://github.com/FerroHEALTH/FerroFED/issues/2537)).
+
+Against Art 28(b), no limitation was left out:
+- The operator console page says when a table scrolls sideways, and that
+  the console draws only what the gateway reports.
+
+No text suggested a use outside the intended purpose, (c).

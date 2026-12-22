@@ -1533,7 +1533,7 @@ dependencies = [
 
 [[package]]
 name = "ferrofed-console"
-version = "0.0.30"
+version = "0.0.31"
 dependencies = [
  "axum",
  "ferrofed-operator-api",
@@ -1705,7 +1705,7 @@ dependencies = [
 
 [[package]]
 name = "ferrofed-server"
-version = "0.0.30"
+version = "0.0.31"
 dependencies = [
  "allocation-counter",
  "anyhow",
@@ -1779,7 +1779,7 @@ dependencies = [
 
 [[package]]
 name = "ferrofed-testkit"
-version = "0.0.30"
+version = "0.0.31"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -2152,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "forwarders"
-version = "0.0.30"
+version = "0.0.31"
 dependencies = [
  "anyhow",
  "proc-macro2",
@@ -3976,7 +3976,7 @@ dependencies = [
 
 [[package]]
 name = "module-cycles"
-version = "0.0.30"
+version = "0.0.31"
 dependencies = [
  "anyhow",
  "proc-macro2",

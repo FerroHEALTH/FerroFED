@@ -98,6 +98,13 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
+### To v0.0.31, from v0.0.30
+
+A configuration that 0.0.30 accepts starts 0.0.31 unchanged: the release
+has no upgrade notes. It changes how the operator console draws its
+topology and its tables, and no configuration key. A TLS listener now picks
+the key exchange group by its own rank, a post-quantum group first.
+
 ### To v0.0.30, from v0.0.29
 
 A configuration that 0.0.29 accepts starts 0.0.30 unchanged: the release

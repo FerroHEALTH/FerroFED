@@ -37,6 +37,10 @@ what it draws.
   the other columns under the first, and leaves out the answer times, the
   counts of versions and runs, and a query's purpose and duration, each on
   the item's own page, and a consent decision's query, which its menu opens.
+  In every table a long name wraps and the header row stays in view while
+  the page scrolls. A table still wider than its place, such as one with a
+  long unbroken identifier on a phone, scrolls sideways, and its first
+  column stays in view where the screen has room for it.
 - **The overview.** "Run a query" and four figures: the nodes reachable,
   the queries of the last 24 hours, the median answer time with its 95th
   percentile, and the share of complete answers. Below them, Needs
@@ -205,8 +209,9 @@ what it draws.
   federation node stands beside its organisation with its state and median
   answer time, all as the replica last observed them. A path to a part in
   trouble is dashed in its colour. The graph opens at the callers, at a zoom
-  where every card reads; drag it down to reach the rest, or use Fit view and
-  the minimap to see the whole federation. Picking a part opens its
+  where every card reads and none lies under the minimap; drag it down to
+  reach the rest, or use Fit view and the minimap to see the whole
+  federation. Picking a part opens its
   facts over the graph's top right corner with a link to its page, a
   caller its row on the Certificates and trust page, and Close, Escape or a
   click on the graph closes them. On a phone, or by choice, the graph is a
