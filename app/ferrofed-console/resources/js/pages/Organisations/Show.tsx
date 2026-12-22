@@ -124,7 +124,7 @@ function EndpointsTable({
                             <TableCell className="hidden sm:table-cell">
                                 <LastAnswerCell answer={endpoint.lastAnswer} />
                             </TableCell>
-                            <TableCell>
+                            <TableCell oneLine>
                                 <CredentialsCell
                                     endpoint={endpoint.id}
                                     held={credentials.heldOf(endpoint.id)}

@@ -70,7 +70,7 @@ function Distribution({ copies, version }: Readonly<{ copies: StoredCopies; vers
                     <TableRow key={copy.endpoint}>
                         <TableCell className="font-mono text-sm">{copy.endpoint}</TableCell>
                         <TableCell className="hidden sm:table-cell">{copy.organisation ?? '–'}</TableCell>
-                        <TableCell>
+                        <TableCell oneLine>
                             <StatusBadge tone={holds(copy) ? 'ok' : 'bad'}>
                                 {(holds(copy) ? s.copyStates.active : s.copyStates[copy.code ?? '']) ??
                                     t.endpointStatus[copy.status] ??

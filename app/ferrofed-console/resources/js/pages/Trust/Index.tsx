@@ -194,7 +194,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                                     ? '–'
                                     : fill(r.until, { date: date(certificate.notAfter) })}
                             </TableCell>
-                            <TableCell>
+                            <TableCell oneLine>
                                 <StatusBadge tone={validityTones[certificate.validity]}>
                                     {validity(certificate)}
                                 </StatusBadge>
@@ -251,7 +251,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                             </TableCell>
                             <TableCell className={wide}>{published.alg ?? '–'}</TableCell>
                             <TableCell className={wide}>{r.signs[published.signs]}</TableCell>
-                            <TableCell>
+                            <TableCell oneLine>
                                 <StatusBadge tone={published.state ? stateTones[published.state] : 'ok'}>
                                     {r.states[published.state ?? 'current']}
                                 </StatusBadge>

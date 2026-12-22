@@ -71,7 +71,7 @@ export function NodeTable({ nodes }: Readonly<{ nodes: NodePart[] }>) {
                                 <span className="text-xs text-muted-foreground">{node.endpoint}</span>
                             </span>
                         </TableCell>
-                        <TableCell>
+                        <TableCell oneLine>
                             <StatusBadge tone={statusTone(node.status)}>
                                 {t.endpointStatus[node.status] ?? node.status}
                             </StatusBadge>

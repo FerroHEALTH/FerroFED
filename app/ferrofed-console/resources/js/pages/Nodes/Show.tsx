@@ -103,7 +103,7 @@ function EndpointsTable({
                         <TableCell oneLine className="hidden text-right md:table-cell">
                             <TimesCell times={endpoint.times} />
                         </TableCell>
-                        <TableCell>
+                        <TableCell oneLine>
                             <CredentialsCell
                                 endpoint={endpoint.id}
                                 held={credentials.heldOf(endpoint.id)}

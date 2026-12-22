@@ -251,7 +251,10 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             header: r.state,
             enableSorting: false,
             cell: ({ row }) => (
-                <StatusBadge tone={stateTones[row.original.state]} className="h-auto whitespace-normal text-left">
+                <StatusBadge
+                    tone={stateTones[row.original.state]}
+                    className="max-sm:h-auto max-sm:text-left max-sm:whitespace-normal max-sm:wrap-normal"
+                >
                     {r.states[row.original.state] ?? row.original.state}
                 </StatusBadge>
             ),
