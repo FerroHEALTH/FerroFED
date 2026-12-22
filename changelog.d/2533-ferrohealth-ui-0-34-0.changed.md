@@ -1,0 +1,1 @@
+- The operator console is built on `@ferrohealth/ui` 0.34.0. The topology starts at a zoom where its cards read, centred on the gateway, and the reader pans to the rest; Fit view and the minimap still show the whole federation (#2533).
