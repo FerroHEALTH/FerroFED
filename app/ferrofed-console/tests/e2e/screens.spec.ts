@@ -236,19 +236,36 @@ test('the services list each service the gateway asks with its state', async ({ 
 test('the topology draws its callers, the gateway, its services and every node', async ({ page }) => {
     await page.goto('/topology');
     await expect(page.getByRole('heading', { level: 1, name: 'Topology' })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: 'example-federation' })).toBeVisible();
     await expect(page.getByText('ncp.example.net').filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText('node-c').filter({ visible: true }).first()).toBeVisible();
+    // Nothing is picked at first, so the whole federation is in view with no details over it.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await capture(page, 'topology');
+});
+
+test('a node picked on the graph opens its details over it, and Close gives the graph back', async ({
+    page,
+    isMobile,
+}) => {
+    test.skip(isMobile, 'a phone draws the list, not the graph');
+    await page.goto('/topology');
+    const node = page.locator('.react-flow__node').filter({ hasText: 'node-c' });
+    await node.click();
+    const details = page.getByRole('figure').getByRole('dialog', { name: 'node-c' });
+    await expect(details).toBeFocused();
+    await expect(details.getByText('Unreachable')).toBeVisible();
+    await capture(page, 'topology-node');
+    await details.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(node).toBeFocused();
 });
 
 test('picking a node in the topology opens its facts and its page', async ({ page }) => {
     await page.goto('/topology');
-    // A node is a line of its organisation's card in the graph, so it is picked in the list view.
     const list = page.getByRole('button', { name: 'List', exact: true });
     if (await list.isVisible()) await list.click();
     await page.getByRole('treeitem', { name: /node-c/ }).click();
-    const inspector = page.getByRole('complementary', { name: 'node-c' });
+    const inspector = page.getByRole('dialog', { name: 'node-c' });
     await expect(inspector).toBeVisible();
     await expect(inspector.getByText('Unreachable')).toBeVisible();
     await expect(inspector.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/nodes/node-c');
@@ -263,7 +280,7 @@ test('picking a caller in the topology opens its facts and its trust entry', asy
         .filter({ visible: true })
         .first()
         .click();
-    const inspector = page.getByRole('complementary', { name: 'ncp.example.net' });
+    const inspector = page.getByRole('dialog', { name: 'ncp.example.net' });
     await expect(inspector).toBeVisible();
     await expect(inspector.getByText('https://ncp.example.net')).toBeVisible();
     await expect(inspector.getByRole('link', { name: 'Open' })).toHaveAttribute(

@@ -6,16 +6,7 @@ import type { Edge, Node } from '@xyflow/react';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { toneOf } from './health';
-import {
-    CALLER,
-    GATEWAY,
-    PART,
-    cardHeight,
-    pickedOf,
-    topologyGraph,
-    topologyOutline,
-    type TopologyWords,
-} from './topology';
+import { CALLER, GATEWAY, pickedOf, topologyGraph, topologyOutline, type TopologyWords } from './topology';
 import type { Service, Topology, TopologyCaller } from '@/types/view';
 
 const words: TopologyWords = {
@@ -25,7 +16,9 @@ const words: TopologyWords = {
     node: 'Node',
     noNode: 'No node yet',
     usedBy: 'Used by the gateway',
-    askedBy: 'Asked by the gateway',
+    askedBy: 'Organisations asked',
+    theirNodes: 'Their nodes',
+    nodeCount: (count) => (count === 1 ? '1 node' : `${count} nodes`),
     replica: (replica) => `Replica ${replica}`,
     serviceName: (key) => key,
     callerKind: (caller) => (caller.contactPoint ? 'Contact point' : 'Caller'),
@@ -96,8 +89,16 @@ describe('the topology graph', () => {
             ['service:directory', 'left'],
             ['service:audit_repository', 'left'],
             ['organisation:org-a', 'right'],
+            ['node:node-a', 'outer'],
             ['organisation:org-b', 'right'],
+            ['node:node-b', 'outer'],
+            ['node:node-c', 'outer'],
             ['organisation:org-c', 'right'],
+        ]);
+        expect(graph.nodes.filter((node) => node.place === 'outer').map((node) => node.of)).toEqual([
+            'organisation:org-a',
+            'organisation:org-b',
+            'organisation:org-b',
         ]);
         expect(graph.edges.map((edge) => `${edge.source} > ${edge.target}`)).toEqual([
             'caller:https://smart.example.org > gateway',
@@ -107,7 +108,15 @@ describe('the topology graph', () => {
             'gateway > organisation:org-a',
             'gateway > organisation:org-b',
             'gateway > organisation:org-c',
+            'organisation:org-a > node:node-a',
+            'organisation:org-b > node:node-b',
+            'organisation:org-b > node:node-c',
         ]);
+        expect(graph.headings).toEqual({
+            left: 'Used by the gateway',
+            right: 'Organisations asked',
+            outer: 'Their nodes',
+        });
     });
 
     it('marks the path to a part in trouble with its tone and dashes the audit edge', () => {
@@ -118,26 +127,24 @@ describe('the topology graph', () => {
         expect(to('organisation:org-a')).toEqual({});
         expect(to('service:resolver')).toEqual({});
         expect(to('service:audit_repository')).toEqual({ reached: false });
+        expect(to('node:node-a')).toEqual({});
+        expect(to('node:node-c')).toEqual({ tone: 'bad' });
     });
 
-    it('lists each node in its organisation, a node in trouble by its state, and an organisation with no node says so', () => {
+    it('draws each node as its own card, a node in trouble by its state, and an organisation by its count of nodes', () => {
         const graph = topologyGraph(topology, [], services, words);
         const card = (id: string) => graph.nodes.find((node) => node.id === id);
-        expect(card('organisation:org-a')?.data).toMatchObject({
+        expect(card('organisation:org-a')?.data).toEqual({
+            kind: 'Organisation',
             title: 'Example Hospital A',
-            nodes: [{ id: 'node-a', tone: 'ok', note: '120 ms' }],
+            line: '1 node',
         });
-        expect(card('organisation:org-b')?.data).toMatchObject({
-            title: 'org-b',
-            nodes: [
-                { id: 'node-b', note: 'reachable' },
-                { id: 'node-c', tone: 'bad', note: 'unreachable' },
-            ],
-        });
-        expect(card('organisation:org-c')?.data).toMatchObject({ nodes: [], empty: 'No node yet' });
-        expect(card('organisation:org-b')?.height).toBe(cardHeight(2));
-        expect(card('organisation:org-c')?.height).toBe(cardHeight(1));
-        expect(cardHeight(2)).toBeGreaterThan(cardHeight(1));
+        expect(card('organisation:org-b')?.data).toMatchObject({ title: 'org-b', line: '2 nodes' });
+        expect(card('organisation:org-c')?.data).toMatchObject({ line: 'No node yet' });
+        expect(card('node:node-a')?.data).toEqual({ title: 'node-a', tone: 'ok', line: '120 ms' });
+        expect(card('node:node-b')?.data).toEqual({ title: 'node-b', tone: 'ok', line: 'reachable' });
+        expect(card('node:node-c')?.data).toEqual({ title: 'node-c', tone: 'bad', line: 'unreachable' });
+        expect(card('node:node-c')?.label).toBe('Node node-c, unreachable');
     });
 
     it('draws the gateway with its answer times, or its replica when none are timed', () => {
@@ -153,7 +160,7 @@ describe('the callers above the gateway', () => {
         const gateway = drawn.nodes.find((node) => node.id === GATEWAY);
         const caller = drawn.nodes.find((node) => node.id === 'caller:https://smart.example.org');
         expect(centre(caller)).toBe(centre(gateway));
-        expect((caller?.position.y ?? 0) + CALLER.height).toBeLessThan(gateway?.position.y ?? 0);
+        expect((caller?.position.y ?? 0) + (caller?.height ?? 0)).toBeLessThan(gateway?.position.y ?? 0);
         expect(drawn.edges[0]).toMatchObject({
             source: 'caller:https://smart.example.org',
             target: GATEWAY,
@@ -199,24 +206,54 @@ describe('the callers above the gateway', () => {
         expect(((row[0]?.position.x ?? 0) + (row[1]?.position.x ?? 0) + CALLER.width) / 2).toBe(centre(gateway));
     });
 
-    it('puts the gateway at the top when no issuer calls it', async () => {
+    it('draws no caller and no bus when no issuer calls it', async () => {
         const drawn = await laid([]);
         expect(drawn.nodes.some((node) => node.id.startsWith('caller:'))).toBe(false);
-        expect(drawn.nodes.find((node) => node.id === GATEWAY)?.position.y).toBe(0);
+        expect(drawn.edges.some((edge) => (edge.data as { bus?: unknown }).bus !== undefined)).toBe(false);
     });
 
-    it('places the callers above every column, and both columns level below the gateway', async () => {
+    it('places the callers above every column, and centres the columns on the gateway', async () => {
         const drawn = await laid([epd, ncp, portal]);
         const lowest = Math.max(
             ...drawn.nodes
                 .filter((node) => node.id.startsWith('caller:'))
-                .map((node) => node.position.y + CALLER.height),
+                .map((node) => node.position.y + (node.height ?? 0)),
         );
         const columns = drawn.nodes.filter((node) => !node.id.startsWith('caller:'));
         expect(Math.min(...columns.map((node) => node.position.y))).toBeGreaterThan(lowest);
-        const at = (id: string) => drawn.nodes.find((node) => node.id === id)?.position.y ?? 0;
-        expect(at('service:resolver')).toBe(at('organisation:org-a'));
-        expect(at('service:resolver')).toBeGreaterThan(at(GATEWAY) + PART.height);
+        const box = (id: string) => drawn.nodes.find((node) => node.id === id);
+        const middle = (first: string, last: string) =>
+            ((box(first)?.position.y ?? 0) + (box(last)?.position.y ?? 0) + (box(last)?.height ?? 0)) / 2;
+        const gateway = (box(GATEWAY)?.position.y ?? 0) + (box(GATEWAY)?.height ?? 0) / 2;
+        expect(middle('service:resolver', 'service:audit_repository')).toBe(gateway);
+        // The right block is the organisations with their nodes, centred on the gateway as one.
+        const right = drawn.nodes.filter((node) => node.id.startsWith('organisation:') || node.id.startsWith('node:'));
+        const top = Math.min(...right.map((node) => node.position.y));
+        const bottom = Math.max(...right.map((node) => node.position.y + (node.height ?? 0)));
+        expect((top + bottom) / 2).toBe(gateway);
+    });
+
+    it('runs every caller edge along one bus into the gateway, side by side', async () => {
+        const drawn = await laid([epd, ncp, portal]);
+        const buses = drawn.edges
+            .filter((edge) => edge.target === GATEWAY)
+            .map((edge) => (edge.data as { bus?: { y: number; shift: number } }).bus);
+        expect(new Set(buses.map((bus) => bus?.y)).size).toBe(1);
+        expect(buses.map((bus) => bus?.shift).toSorted((a, b) => (a ?? 0) - (b ?? 0))).toEqual([-16, 0, 16]);
+    });
+
+    it('stands each node beside its organisation, the edge between them leaving its right side', async () => {
+        const drawn = await laid([epd]);
+        const box = (id: string) => drawn.nodes.find((node) => node.id === id);
+        const organisation = box('organisation:org-b');
+        for (const id of ['node:node-b', 'node:node-c']) {
+            expect(box(id)?.position.x).toBeGreaterThan((organisation?.position.x ?? 0) + (organisation?.width ?? 0));
+        }
+        expect(drawn.edges.find((edge) => edge.target === 'node:node-c')).toMatchObject({
+            source: 'organisation:org-b',
+            sourceHandle: 'right',
+            targetHandle: 'left',
+        });
     });
 
     it('sends each gateway edge out by the side its part lies on', async () => {
@@ -226,13 +263,15 @@ describe('the callers above the gateway', () => {
         expect(out('organisation:org-a')).toMatchObject({ sourceHandle: 'right', targetHandle: 'left' });
     });
 
-    it('heads the services and the organisations, each above its first part', async () => {
+    it('heads the services, the organisations and their nodes, each above its first part', async () => {
         const drawn = await laid([epd]);
         const at = (id: string) => drawn.nodes.find((node) => node.id === id);
         expect(at('heading:left')?.data).toEqual({ heading: 'Used by the gateway' });
         expect(at('heading:left')?.position.y).toBeLessThan(at('service:resolver')?.position.y ?? 0);
-        expect(at('heading:right')?.data).toEqual({ heading: 'Asked by the gateway' });
+        expect(at('heading:right')?.data).toEqual({ heading: 'Organisations asked' });
         expect(at('heading:right')?.selectable).toBe(false);
+        expect(at('heading:outer')?.data).toEqual({ heading: 'Their nodes' });
+        expect(at('heading:outer')?.position.y).toBe(at('heading:right')?.position.y);
     });
 });
 

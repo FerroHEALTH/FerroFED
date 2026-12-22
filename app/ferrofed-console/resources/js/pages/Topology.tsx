@@ -16,12 +16,11 @@ import { useMemo, useState } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { HealthBadge } from '@/components/MemberParts';
-import { topologyNodeTypes } from '@/components/TopologyParts';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { toneOf } from '@/lib/health';
 import { millis } from '@/lib/queries';
-import { GATEWAY, pickedOf, topologyGraph, topologyOutline, type Picked, type TopologyWords } from '@/lib/topology';
+import { pickedOf, topologyGraph, topologyOutline, type Picked, type TopologyWords } from '@/lib/topology';
 import { issuerAnchor } from '@/lib/trust';
 import type { FrameProps } from '@/types/global';
 import type { Health, Part, Services, Topology as TopologyView, TopologyCaller } from '@/types/view';
@@ -171,7 +170,7 @@ export default function Topology({ topology, services }: Readonly<Props>) {
     const t = useConsoleMessages();
     const g = t.topology;
     const { number } = useFormat();
-    const [picked, setPicked] = useState<string>(GATEWAY);
+    const [picked, setPicked] = useState<string | null>(null);
     const read = topology.state === 'read' ? topology.value : null;
     const asked = services.state === 'read' ? services.value.services : [];
     const callers: TopologyCaller[] = read?.callers.state === 'read' ? read.callers.value : [];
@@ -184,6 +183,8 @@ export default function Topology({ topology, services }: Readonly<Props>) {
             noNode: g.noNode,
             usedBy: g.usedBy,
             askedBy: g.askedBy,
+            theirNodes: g.theirNodes,
+            nodeCount: (count) => (count === 1 ? g.nodeOne : fill(g.nodeMany, { count: number(count) })),
             replica: (replica) => fill(g.replicaValue, { replica }),
             serviceName: (key) => t.services.names[key] ?? key,
             callerKind: (caller) => (caller.contactPoint ? g.contactPoint : g.caller),
@@ -210,7 +211,7 @@ export default function Topology({ topology, services }: Readonly<Props>) {
         () => (read ? topologyOutline(read, callers, asked, words) : []),
         [read, callers, asked, words],
     );
-    const shown = read ? pickedOf(read, callers, asked, picked) : null;
+    const shown = read && picked ? pickedOf(read, callers, asked, picked) : null;
     return (
         <>
             <Head title={g.title} />
@@ -223,12 +224,11 @@ export default function Topology({ topology, services }: Readonly<Props>) {
                         label={fill(g.label, { federation: topology.value.federation })}
                         mode="read"
                         ready={layout.ready}
-                        nodes={layout.nodes.map((node) => (node.id === picked ? { ...node, selected: true } : node))}
+                        nodes={layout.nodes}
                         edges={layout.edges}
-                        nodeTypes={topologyNodeTypes}
                         outline={outline}
                         selected={picked}
-                        onSelect={(id) => setPicked(id ?? picked)}
+                        onSelect={setPicked}
                         legend={
                             <FlowLegend
                                 label={g.legend}

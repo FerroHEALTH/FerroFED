@@ -24,6 +24,8 @@ export type TopologyWords = {
     noNode: string;
     usedBy: string;
     askedBy: string;
+    theirNodes: string;
+    nodeCount: (count: number) => string;
     replica: (replica: string) => string;
     serviceName: (key: string) => string;
     callerKind: (caller: TopologyCaller) => string;
@@ -38,32 +40,39 @@ export type TopologyWords = {
 export type PartData = { kind: string; title: string; line?: string; tone?: Tone; state?: string };
 
 /**
- * One node of an organisation as its card lists it: its answer time when it is reachable and timed,
- * else its state, so a node in trouble is named in words and not by its dot alone.
+ * The data of a federation node: its id with its state's dot, then its answer time when it is
+ * reachable and timed, else its state, so a node in trouble is named in words and not by its dot.
  */
-export type MemberChip = { id: string; tone: Tone; note: string };
+export type MemberData = { title: string; tone: Tone; line: string };
 
-/** The data of an organisation: its card with a line per node, or a line saying it has none. */
-export type OrganisationData = PartData & { nodes: MemberChip[]; empty: string };
+/** The width of a caller. The library gives each card the height its rows need. */
+export const CALLER = { width: 180 };
 
-/** The size of a caller. */
-export const CALLER = { width: 180, height: 70 };
+/** The width of the gateway and of a service. */
+export const PART = { width: 200 };
 
-/** The size of the gateway and of a service. */
-export const PART = { width: 200, height: 70 };
+/** The width of an organisation. */
+export const ORGANISATION = { width: 190 };
 
-// An organisation's card: its head, a line per node and the space below the last.
-const CARD = { width: 240, head: 52, line: 22, foot: 8 };
-
-/** The height of an organisation's card listing `nodes` nodes; one with no node keeps a line to say so. */
-export function cardHeight(nodes: number): number {
-    return CARD.head + CARD.line * Math.max(nodes, 1) + CARD.foot;
-}
+/** The width of a federation node. */
+export const MEMBER = { width: 200 };
 
 // An edge to a part in trouble carries the part's tone, so the path reads without colour alone.
 function edgeTo(id: string, target: string, health: Health, words: TopologyWords): FlowEdgeSpec {
     const tone = words.tone(health);
     return { id, source: GATEWAY, target, data: tone === 'warn' || tone === 'bad' ? { tone } : {} };
+}
+
+// An organisation's edge to one of its nodes reads as the node: dashed in its tone when it is slow
+// or does not answer, and dashed and faded when it is excluded or not probed.
+function memberEdge(organisation: TopologyOrganisation, node: TopologyNode, words: TopologyWords): FlowEdgeSpec {
+    const tone = words.tone(node.health);
+    return {
+        id: `holds:${nodeId(node.id)}`,
+        source: organisationId(organisation.id),
+        target: nodeId(node.id),
+        data: tone === 'warn' || tone === 'bad' ? { tone } : tone === 'neutral' ? { reached: false } : {},
+    };
 }
 
 // The gateway sends its audit records and waits for no answer, so a healthy audit edge is dashed.
@@ -74,8 +83,8 @@ function serviceEdge(service: Service, words: TopologyWords): FlowEdgeSpec {
 
 /**
  * The federation for the `columns` layout, read top to bottom: the callers in a row above the
- * gateway, the services it uses in a column on its left and each organisation with its nodes in its
- * card in a column on its right, each column headed by what it holds. Nothing is drawn the reports
+ * gateway, the services it uses in a column on its left, the organisations it asks on its right and
+ * each organisation's nodes beside it, each column headed by what it holds. Nothing is drawn the reports
  * do not name.
  */
 export function topologyGraph(
@@ -123,29 +132,33 @@ export function topologyGraph(
         ...PART,
         place: 'left',
     }));
-    const asked = topology.organisations.map((organisation): FlowNodeSpec => ({
-        id: organisationId(organisation.id),
-        type: 'organisation',
-        label: `${words.organisation} ${organisation.name ?? organisation.id}, ${words.health(organisation.health)}`,
-        data: {
-            kind: words.organisation,
-            title: organisation.name ?? organisation.id,
-            tone: words.tone(organisation.health),
-            state: words.health(organisation.health),
-            empty: words.noNode,
-            nodes: organisation.nodes.map((node) => ({
-                id: node.id,
-                tone: words.tone(node.health),
-                note:
-                    node.health === 'reachable' && node.times
-                        ? words.time(node.times.p50Ms)
-                        : words.health(node.health),
-            })),
-        } satisfies OrganisationData,
-        width: CARD.width,
-        height: cardHeight(organisation.nodes.length),
-        place: 'right',
-    }));
+    const asked = topology.organisations.flatMap((organisation): FlowNodeSpec[] => [
+        {
+            id: organisationId(organisation.id),
+            type: 'status',
+            label: `${words.organisation} ${organisation.name ?? organisation.id}, ${words.nodeCount(organisation.nodes.length)}`,
+            data: {
+                kind: words.organisation,
+                title: organisation.name ?? organisation.id,
+                line: organisation.nodes.length > 0 ? words.nodeCount(organisation.nodes.length) : words.noNode,
+            } satisfies PartData,
+            ...ORGANISATION,
+            place: 'right',
+        },
+        ...organisation.nodes.map((node): FlowNodeSpec => {
+            const line =
+                node.health === 'reachable' && node.times ? words.time(node.times.p50Ms) : words.health(node.health);
+            return {
+                id: nodeId(node.id),
+                type: 'status',
+                label: `${words.node} ${node.id}, ${words.health(node.health)}${node.times ? `, ${words.time(node.times.p50Ms)}` : ''}`,
+                data: { title: node.id, tone: words.tone(node.health), line } satisfies MemberData,
+                ...MEMBER,
+                place: 'outer',
+                of: organisationId(organisation.id),
+            };
+        }),
+    ]);
     return {
         nodes: [...row, gateway, ...used, ...asked],
         edges: [
@@ -163,8 +176,11 @@ export function topologyGraph(
                     words,
                 ),
             ),
+            ...topology.organisations.flatMap((organisation) =>
+                organisation.nodes.map((node) => memberEdge(organisation, node, words)),
+            ),
         ],
-        headings: { left: words.usedBy, right: words.askedBy },
+        headings: { left: words.usedBy, right: words.askedBy, outer: words.theirNodes },
     };
 }
 
@@ -206,7 +222,7 @@ export function topologyOutline(
         ),
         ...topology.organisations.map((organisation) => ({
             id: organisationId(organisation.id),
-            label: `${words.organisation} ${organisation.name ?? organisation.id}, ${words.health(organisation.health)}`,
+            label: `${words.organisation} ${organisation.name ?? organisation.id}, ${words.nodeCount(organisation.nodes.length)}`,
             children: organisation.nodes.map((node) =>
                 leaf(
                     nodeId(node.id),
