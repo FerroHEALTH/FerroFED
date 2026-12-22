@@ -58,9 +58,10 @@ page: our own design.
   there for the gateway and for the operator console, which sends none of
   its own (B1, B4).
 - [ ] **Offer the post-quantum key exchange at the proxy too.** The
-  gateway's listeners and every client it builds offer the hybrid group
-  X25519MLKEM768 (RFC 10024) first and fall back to X25519, P-256 or P-384
-  for a peer without it. A session recorded today then stays confidential
+  gateway's listeners agree on the hybrid group X25519MLKEM768 (RFC 10024)
+  with every client that offers it, and every client the gateway builds
+  offers it first. With a peer without it, a listener takes P-384, then
+  X25519 or P-256, and a client leaves the choice of those to its server. A session recorded today then stays confidential
   against a later quantum computer, which health data needs: the EU
   coordinated implementation roadmap asks a high-risk use to complete the
   move by the end of 2030. A proxy that terminates TLS decides the group
