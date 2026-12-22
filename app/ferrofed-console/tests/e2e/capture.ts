@@ -10,7 +10,12 @@ import { expect, test, type Page } from '@playwright/test';
  */
 export async function capture(page: Page, name: string, { fullPage = true }: { fullPage?: boolean } = {}) {
     await page.waitForLoadState('networkidle');
-    await page.screenshot({ path: `screens/${test.info().project.name}/${name}.png`, fullPage });
+    // A sheet or a dialog that still slides in is drawn where it comes to rest.
+    await page.screenshot({
+        path: `screens/${test.info().project.name}/${name}.png`,
+        fullPage,
+        animations: 'disabled',
+    });
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(axe.violations, `axe on ${name}`).toEqual([]);
 }
