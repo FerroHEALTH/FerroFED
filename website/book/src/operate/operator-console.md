@@ -198,14 +198,18 @@ what it draws.
   whether it runs or waits to be applied, filtered by kind and owner.
 - **The topology.** The federation read top to bottom. The callers stand
   above the gateway: every issuer on the trust list, the national contact
-  point marked, each with the queries it sent in the last 24 hours. The
-  services the gateway uses stand on its left, the audit edge dashed, and
-  each organisation stands on its right with its nodes, each node with its
-  state and median answer time, all as the replica last observed them. A
-  path to a part in trouble is dashed in its colour. Picking a part shows
-  its facts beside the graph and opens its page, a caller its row on the
-  Certificates and trust page; on a phone, or by choice, the graph is a list
-  in the same order. Only what the gateway reports is drawn: its
+  point marked, each with the queries it sent in the last 24 hours, and
+  their edges run along one line into the gateway's top. The services the
+  gateway uses stand on its left, the audit edge dashed, and the
+  organisations it asks on its right, both centred on the gateway. Each
+  federation node stands beside its organisation with its state and median
+  answer time, all as the replica last observed them. A path to a part in
+  trouble is dashed in its colour. Nothing is picked at first, so the whole
+  federation is in view. Picking a part opens its facts over the graph's
+  top right corner with a link to its page, a caller its row on the
+  Certificates and trust page, and Close, Escape or a click on the graph
+  gives the whole federation back. On a phone, or by choice, the graph is a
+  list in the same order. Only what the gateway reports is drawn: its
   self-description, its node report, its dependency report, its trust list
   and its query record.
 
@@ -222,7 +226,9 @@ the README.
 
 [The overview in the dark theme](img/console/overview-dark.png)
 
-![The topology: the callers above the gateway, the services it uses on its left and each organisation with its nodes on its right, a path to a part in trouble dashed, and the facts of the part picked beside the graph.](img/console/topology.png)
+![The topology: the callers above the gateway, the services it uses on its left, the organisations it asks on its right and each organisation's nodes beside it, a path to a part in trouble dashed.](img/console/topology.png)
+
+![A node picked on the topology: its state, answer times, last answer and replica over the graph's top right corner, with a link to its page.](img/console/topology-node.png)
 
 ![The sign-in card: the FerroFED mark, "Sign in" and the button that signs in at your organisation's provider.](img/console/sign-in.png)
 
