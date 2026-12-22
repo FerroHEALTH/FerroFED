@@ -25,6 +25,32 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.31] - 2026-12-22
+
+Security fixes until 2031-12-22, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Changed
+
+- The console's topology reads top to bottom: the callers (every issuer on
+  the trust list, the national contact point marked, each with the queries
+  it sent in the last 24 hours) above the gateway, the services the gateway
+  uses on its left with the audit edge dashed, and each organisation with
+  its nodes on its right. The gateway shows its answer times, a caller opens
+  its row on the Certificates and trust page, and the list view reads in the
+  same order. The operator surface's query record names the issuer of each
+  query, and its summary counts the queries of each issuer.
+- FerroFED builds on rustls 0.23.49 (#2523). A rustls server from that
+  release picks the key exchange group by its own rank, whatever order the
+  client lists: a post-quantum group first, then P-384, then X25519 and
+  P-256. FerroFED's listeners agree on X25519MLKEM768 with every client
+  that offers it. Its clients still offer X25519MLKEM768 first, then X25519,
+  P-256 and P-384, and agree on X25519MLKEM768 with every peer that supports
+  it. With a classical peer the group is the peer's choice, P-384 from a
+  rustls peer that supports it. `docs/post-quantum.md` states both.
+- The operator console is built on `@ferrohealth/ui` 0.34.5 (#2531, #2533, #2535, #2537).
+  - In a table, long names wrap, the header row stays in view while the page scrolls, and a table wider than its place scrolls with its first column in view where there is room. A page stays as wide as the screen beside wide content.
+  - The topology opens at its callers, where a query starts, at a zoom where every card reads and with no card under the overview map. Each federation node is its own card beside its organisation, coloured by its own state. Fit view and the overview map show the whole federation, and a picked part opens its details over the graph until Close, Escape or a click on the graph closes them.
+
 ## [0.0.30] - 2026-12-21
 
 Security fixes until 2031-12-21, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -8569,7 +8595,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.30...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.31...HEAD
+[0.0.31]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.30...v0.0.31
 [0.0.30]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.29...v0.0.30
 [0.0.29]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.28...v0.0.29
 [0.0.28]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.27...v0.0.28

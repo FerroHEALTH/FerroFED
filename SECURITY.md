@@ -108,6 +108,7 @@ which `scripts/checks/support-periods.sh` holds to this one.
 | v0.0.28 | 2026-12-21 | 2031-12-21 |
 | v0.0.29 | 2026-12-21 | 2031-12-21 |
 | v0.0.30 | 2026-12-21 | 2031-12-21 |
+| v0.0.31 | 2026-12-22 | 2031-12-22 |
 <!-- support periods: rows above this line -->
 
 A withdrawn release gets no fix of its own either. It is listed under
