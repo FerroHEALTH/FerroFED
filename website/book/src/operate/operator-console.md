@@ -204,9 +204,9 @@ what it draws.
   organisations it asks on its right, both centred on the gateway. Each
   federation node stands beside its organisation with its state and median
   answer time, all as the replica last observed them. A path to a part in
-  trouble is dashed in its colour. The graph starts centred on the gateway at
-  a zoom where every card reads; drag it to reach the rest, or use Fit view
-  and the minimap to see the whole federation. Picking a part opens its
+  trouble is dashed in its colour. The graph opens at the callers, at a zoom
+  where every card reads; drag it down to reach the rest, or use Fit view and
+  the minimap to see the whole federation. Picking a part opens its
   facts over the graph's top right corner with a link to its page, a
   caller its row on the Certificates and trust page, and Close, Escape or a
   click on the graph closes them. On a phone, or by choice, the graph is a
