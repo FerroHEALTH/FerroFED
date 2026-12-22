@@ -1,0 +1,1 @@
+- The operator console is built on `@ferrohealth/ui` 0.34.1. The topology opens at its callers, where a query starts, at a zoom where every card reads (#2535).
