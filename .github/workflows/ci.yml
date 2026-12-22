@@ -870,6 +870,7 @@ jobs:
       build: ${{ steps.affected.outputs.build }}
       build-args: ${{ steps.affected.outputs.build_args }}
       test-args: ${{ steps.affected.outputs.test_args }}
+      doc-args: ${{ steps.affected.outputs.doc_args }}
       rust: ${{ steps.affected.outputs.rust }}
       tests: ${{ steps.affected.outputs.tests }}
       server: ${{ steps.affected.outputs.server }}
@@ -1114,9 +1115,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       # nextest does not run doctests, so they get their own compile.
-      - if: github.event_name != 'merge_group'
+      # It covers the reached members with a library target, when any (#2529).
+      - if: github.event_name != 'merge_group' && needs.detect.outputs.doc-args != ''
         env:
-          PACKAGES: ${{ needs.detect.outputs.test-args }}
+          PACKAGES: ${{ needs.detect.outputs.doc-args }}
         run: |
           read -ra packages <<< "$PACKAGES"
           cargo test --doc "${packages[@]}" --locked --all-features
