@@ -179,7 +179,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                                     <span className="font-medium">
                                         <KeyText text={certificate.subject} />
                                     </span>
-                                    <span className="hidden font-mono text-xs text-muted-foreground break-all sm:block">
+                                    <span className="hidden font-mono text-xs text-muted-foreground sm:block">
                                         {fill(r.fingerprint, { fingerprint: certificate.sha256 })}
                                     </span>
                                 </span>
@@ -244,7 +244,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                                     <span className="font-mono text-sm">
                                         <KeyText text={key(published)} />
                                     </span>
-                                    <span className="hidden font-mono text-xs text-muted-foreground break-all sm:block">
+                                    <span className="hidden font-mono text-xs text-muted-foreground sm:block">
                                         {fill(r.thumbprint, { thumbprint: published.thumbprint })}
                                     </span>
                                 </span>
