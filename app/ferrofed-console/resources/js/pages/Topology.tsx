@@ -1,47 +1,26 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
+import { DefinitionList, PageHeader, buttonVariants, useFormat, type Definition } from '@ferrohealth/ui';
 import {
-    DefinitionList,
-    PageHeader,
-    Skeleton,
-    ToggleGroup,
-    ToggleGroupItem,
-    buttonVariants,
-    useFormat,
-    type Definition,
-} from '@ferrohealth/ui';
-import {
-    FlowCanvas,
     FlowDetailPanel,
     FlowLegend,
-    FlowOutline,
+    FlowView,
     useElkLayout,
     type FlowEdgeSpec,
     type FlowGraph,
     type FlowNodeSpec,
 } from '@ferrohealth/ui/flow';
 import { Head, Link } from '@inertiajs/react';
-import { ReactFlowProvider } from '@xyflow/react';
-import { ListTreeIcon, WorkflowIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { HealthBadge } from '@/components/MemberParts';
-import { topologyNodeTypes } from '@/components/TopologyParts';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { toneOf } from '@/lib/health';
 import { millis } from '@/lib/queries';
-import {
-    GATEWAY,
-    pickedOf,
-    topologyGraph,
-    topologyOutline,
-    withCallers,
-    type Picked,
-    type TopologyWords,
-} from '@/lib/topology';
+import { pickedOf, topologyGraph, topologyOutline, type Picked, type TopologyWords } from '@/lib/topology';
 import { issuerAnchor } from '@/lib/trust';
 import type { FrameProps } from '@/types/global';
 import type { Health, Part, Services, Topology as TopologyView, TopologyCaller } from '@/types/view';
@@ -191,8 +170,7 @@ export default function Topology({ topology, services }: Readonly<Props>) {
     const t = useConsoleMessages();
     const g = t.topology;
     const { number } = useFormat();
-    const [picked, setPicked] = useState<string>(GATEWAY);
-    const [view, setView] = useState<'graph' | 'list'>('graph');
+    const [picked, setPicked] = useState<string | null>(null);
     const read = topology.state === 'read' ? topology.value : null;
     const asked = services.state === 'read' ? services.value.services : [];
     const callers: TopologyCaller[] = read?.callers.state === 'read' ? read.callers.value : [];
@@ -205,6 +183,8 @@ export default function Topology({ topology, services }: Readonly<Props>) {
             noNode: g.noNode,
             usedBy: g.usedBy,
             askedBy: g.askedBy,
+            theirNodes: g.theirNodes,
+            nodeCount: (count) => (count === 1 ? g.nodeOne : fill(g.nodeMany, { count: number(count) })),
             replica: (replica) => fill(g.replicaValue, { replica }),
             serviceName: (key) => t.services.names[key] ?? key,
             callerKind: (caller) => (caller.contactPoint ? g.contactPoint : g.caller),
@@ -220,16 +200,18 @@ export default function Topology({ topology, services }: Readonly<Props>) {
         [g, t.services.names, t.trust.roles, t.health, number],
     );
     const graph: FlowGraph = useMemo(
-        () => (read ? topologyGraph(read, asked, words) : { nodes: [] as FlowNodeSpec[], edges: [] as FlowEdgeSpec[] }),
-        [read, asked, words],
+        () =>
+            read
+                ? topologyGraph(read, callers, asked, words)
+                : { nodes: [] as FlowNodeSpec[], edges: [] as FlowEdgeSpec[] },
+        [read, callers, asked, words],
     );
-    const layout = useElkLayout(graph, 'hub');
-    const drawn = useMemo(() => withCallers(layout, callers, words), [layout, callers, words]);
+    const layout = useElkLayout(graph, 'columns');
     const outline = useMemo(
         () => (read ? topologyOutline(read, callers, asked, words) : []),
         [read, callers, asked, words],
     );
-    const shown = read ? pickedOf(read, callers, asked, picked) : null;
+    const shown = read && picked ? pickedOf(read, callers, asked, picked) : null;
     return (
         <>
             <Head title={g.title} />
@@ -238,67 +220,23 @@ export default function Topology({ topology, services }: Readonly<Props>) {
                 <FailureNote failure={topology.failure} />
             ) : (
                 <div className="flex flex-col gap-4">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <FlowLegend
-                            label={g.legend}
-                            entries={STATES.map((health) => ({ tone: toneOf(health), word: t.health[health] }))}
-                        />
-                        <ToggleGroup
-                            aria-label={g.view}
-                            variant="outline"
-                            size="sm"
-                            spacing={0}
-                            className="ml-auto hidden sm:flex"
-                            value={[view]}
-                            onValueChange={(value: string[]) => setView(value[0] === 'list' ? 'list' : 'graph')}
-                        >
-                            <ToggleGroupItem value="graph">
-                                <WorkflowIcon aria-hidden="true" />
-                                {g.graph}
-                            </ToggleGroupItem>
-                            <ToggleGroupItem value="list">
-                                <ListTreeIcon aria-hidden="true" />
-                                {g.list}
-                            </ToggleGroupItem>
-                        </ToggleGroup>
-                    </div>
-                    <div className="flex flex-wrap items-stretch gap-4">
-                        <div className="flex min-w-0 flex-[3_1_600px] flex-col">
-                            {view === 'graph' ? (
-                                <div className="hidden h-[40rem] overflow-hidden rounded-xl border bg-card shadow-xs sm:block">
-                                    {layout.ready ? (
-                                        <ReactFlowProvider>
-                                            <FlowCanvas
-                                                label={fill(g.label, { federation: topology.value.federation })}
-                                                mode="read"
-                                                nodes={drawn.nodes.map((node) =>
-                                                    node.id === picked ? { ...node, selected: true } : node,
-                                                )}
-                                                edges={drawn.edges}
-                                                nodeTypes={topologyNodeTypes}
-                                                onSelect={(id) => setPicked(id ?? picked)}
-                                            />
-                                        </ReactFlowProvider>
-                                    ) : (
-                                        <Skeleton aria-label={g.laying} className="size-full" />
-                                    )}
-                                </div>
-                            ) : null}
-                            <div className={view === 'graph' ? 'sm:hidden' : undefined}>
-                                <FlowOutline
-                                    label={fill(g.label, { federation: topology.value.federation })}
-                                    items={outline}
-                                    selected={picked}
-                                    onSelect={setPicked}
-                                />
-                            </div>
-                        </div>
-                        {shown ? (
-                            <div className="flex min-w-0 flex-[1_1_280px] flex-col">
-                                <Inspector picked={shown} topology={topology.value} />
-                            </div>
-                        ) : null}
-                    </div>
+                    <FlowView
+                        label={fill(g.label, { federation: topology.value.federation })}
+                        mode="read"
+                        ready={layout.ready}
+                        nodes={layout.nodes}
+                        edges={layout.edges}
+                        outline={outline}
+                        selected={picked}
+                        onSelect={setPicked}
+                        legend={
+                            <FlowLegend
+                                label={g.legend}
+                                entries={STATES.map((health) => ({ tone: toneOf(health), word: t.health[health] }))}
+                            />
+                        }
+                        detail={shown ? <Inspector picked={shown} topology={topology.value} /> : undefined}
+                    />
                     {topology.value.callers.state === 'failed' ? (
                         <FailureNote failure={topology.value.callers.failure} />
                     ) : null}
