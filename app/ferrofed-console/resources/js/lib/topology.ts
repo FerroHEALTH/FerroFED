@@ -3,7 +3,6 @@
 
 import type { Tone } from '@ferrohealth/ui';
 import type { FlowEdgeSpec, FlowGraph, FlowNodeSpec, OutlineItem } from '@ferrohealth/ui/flow';
-import type { Edge, Node } from '@xyflow/react';
 
 import type { Health, Service, Topology, TopologyCaller, TopologyNode, TopologyOrganisation } from '@/types/view';
 
@@ -15,9 +14,6 @@ const callerId = (iss: string) => `caller:${iss}`;
 const serviceId = (key: string) => `service:${key}`;
 const organisationId = (id: string) => `organisation:${id}`;
 const nodeId = (id: string) => `node:${id}`;
-
-/** The handle on each side of the gateway an edge enters or leaves by. */
-export const SIDE = { top: 'top', left: 'left', right: 'right' } as const;
 
 /** The words and marks the graph is drawn with, in the page's language. */
 export type TopologyWords = {
@@ -59,13 +55,6 @@ export const PART = { width: 200, height: 70 };
 // An organisation's card: its head, a line per node and the space below the last.
 const CARD = { width: 240, head: 52, line: 22, foot: 8 };
 
-// A column's heading and the space below it.
-const HEADING = { height: 16, gap: 8 };
-
-// The space between two callers, and between the callers and the gateway.
-const CALLER_GAP = 24;
-const CALLER_DROP = 68;
-
 /** The height of an organisation's card listing `nodes` nodes; one with no node keeps a line to say so. */
 export function cardHeight(nodes: number): number {
     return CARD.head + CARD.line * Math.max(nodes, 1) + CARD.foot;
@@ -84,15 +73,32 @@ function serviceEdge(service: Service, words: TopologyWords): FlowEdgeSpec {
 }
 
 /**
- * The gateway, the services it uses and the organisations it asks, for the `hub` layout: the
- * services on the left, the gateway in the centre and each organisation on the right with its nodes
- * in its card. The callers go above the gateway once this is laid out ({@link withCallers}).
- * Nothing is drawn the reports do not name.
+ * The federation for the `columns` layout, read top to bottom: the callers in a row above the
+ * gateway, the services it uses in a column on its left and each organisation with its nodes in its
+ * card in a column on its right, each column headed by what it holds. Nothing is drawn the reports
+ * do not name.
  */
-export function topologyGraph(topology: Topology, services: readonly Service[], words: TopologyWords): FlowGraph {
+export function topologyGraph(
+    topology: Topology,
+    callers: readonly TopologyCaller[],
+    services: readonly Service[],
+    words: TopologyWords,
+): FlowGraph {
+    const row = rowOrder(callers).map((caller): FlowNodeSpec => ({
+        id: callerId(caller.iss),
+        type: 'status',
+        label: `${words.callerKind(caller)} ${words.callerName(caller)}`,
+        data: {
+            kind: words.callerKind(caller),
+            title: words.callerName(caller),
+            line: words.callerLine(caller),
+        } satisfies PartData,
+        ...CALLER,
+        place: 'top',
+    }));
     const gateway: FlowNodeSpec = {
         id: GATEWAY,
-        type: 'hub',
+        type: 'status',
         label: `${words.gateway} ${topology.federation}`,
         data: {
             kind: words.gateway,
@@ -102,11 +108,11 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
                 : words.replica(topology.replica),
         } satisfies PartData,
         ...PART,
-        partition: 1,
+        place: 'centre',
     };
     const used = services.map((service): FlowNodeSpec => ({
         id: serviceId(service.key),
-        type: 'service',
+        type: 'status',
         label: `${words.service} ${words.serviceName(service.key)}, ${words.health(service.health)}`,
         data: {
             kind: words.service,
@@ -115,7 +121,7 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
             state: words.health(service.health),
         } satisfies PartData,
         ...PART,
-        partition: 0,
+        place: 'left',
     }));
     const asked = topology.organisations.map((organisation): FlowNodeSpec => ({
         id: organisationId(organisation.id),
@@ -138,11 +144,16 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
         } satisfies OrganisationData,
         width: CARD.width,
         height: cardHeight(organisation.nodes.length),
-        partition: 2,
+        place: 'right',
     }));
     return {
-        nodes: [gateway, ...used, ...asked],
+        nodes: [...row, gateway, ...used, ...asked],
         edges: [
+            ...callers.map((caller): FlowEdgeSpec => ({
+                id: `from:${callerId(caller.iss)}`,
+                source: callerId(caller.iss),
+                target: GATEWAY,
+            })),
             ...services.map((service) => serviceEdge(service, words)),
             ...topology.organisations.map((organisation) =>
                 edgeTo(
@@ -153,27 +164,8 @@ export function topologyGraph(topology: Topology, services: readonly Service[], 
                 ),
             ),
         ],
+        headings: { left: words.usedBy, right: words.askedBy },
     };
-}
-
-// The words above a column of the graph, at the left of its first part; none over an empty column.
-function heading(nodes: readonly Node[], type: string, text: string): Node[] {
-    const column = nodes.filter((node) => node.type === type);
-    const first = column.toSorted((a, b) => a.position.y - b.position.y)[0];
-    if (first === undefined) return [];
-    return [
-        {
-            id: `heading:${type}`,
-            type: 'heading',
-            data: { text },
-            position: { x: first.position.x, y: first.position.y - HEADING.height - HEADING.gap },
-            width: first.width ?? PART.width,
-            height: HEADING.height,
-            selectable: false,
-            focusable: false,
-            draggable: false,
-        },
-    ];
 }
 
 /**
@@ -185,70 +177,6 @@ function rowOrder(callers: readonly TopologyCaller[]): TopologyCaller[] {
     const others = callers.filter((caller) => !caller.contactPoint);
     const half = Math.ceil(others.length / 2);
     return [...others.slice(0, half), ...points, ...others.slice(half)];
-}
-
-/**
- * The laid-out graph read top to bottom: the gateway and each column lifted level, the callers
- * in a row above everything, centred on the gateway, with an edge from each down into its top. The
- * columns move down to make room for the callers. Each edge of the gateway leaves by the side its
- * part lies on, and each column is headed by what it holds.
- */
-export function withCallers(
-    laid: { nodes: readonly Node[]; edges: readonly Edge[] },
-    callers: readonly TopologyCaller[],
-    words: TopologyWords,
-): { nodes: Node[]; edges: Edge[] } {
-    const top = Math.min(...laid.nodes.map((node) => node.position.y));
-    // How far each column rises so its first part stands level with the top of the graph.
-    const lift = new Map<string | undefined, number>();
-    for (const node of laid.nodes) {
-        lift.set(node.type, Math.min(lift.get(node.type) ?? Infinity, node.position.y - top));
-    }
-    const drop = callers.length > 0 ? CALLER.height + CALLER_DROP : 0;
-    const body = laid.nodes.map((node) => ({
-        ...node,
-        position: { x: node.position.x, y: node.position.y - (lift.get(node.type) ?? 0) + drop },
-    }));
-    const services = new Set(body.filter((node) => node.type === 'service').map((node) => node.id));
-    const edges = laid.edges.map((edge) => ({
-        ...edge,
-        sourceHandle: services.has(edge.target) ? SIDE.left : SIDE.right,
-    }));
-    const headed = [
-        ...heading(body, 'service', words.usedBy),
-        ...heading(body, 'organisation', words.askedBy),
-        ...body,
-    ];
-    const gateway = laid.nodes.find((node) => node.id === GATEWAY);
-    if (gateway === undefined || callers.length === 0) return { nodes: headed, edges };
-    const ordered = rowOrder(callers);
-    const step = CALLER.width + CALLER_GAP;
-    const middle = ordered.findIndex((caller) => caller.contactPoint);
-    const centre = gateway.position.x + (gateway.width ?? PART.width) / 2;
-    const left =
-        middle < 0 ? centre - (ordered.length * step - CALLER_GAP) / 2 : centre - middle * step - CALLER.width / 2;
-    const placed = ordered.map((caller, index): Node => ({
-        id: callerId(caller.iss),
-        type: 'caller',
-        ariaLabel: `${words.callerKind(caller)} ${words.callerName(caller)}`,
-        data: {
-            kind: words.callerKind(caller),
-            title: words.callerName(caller),
-            line: words.callerLine(caller),
-        } satisfies PartData,
-        position: { x: left + index * step, y: top },
-        width: CALLER.width,
-        height: CALLER.height,
-    }));
-    const down = callers.map((caller): Edge => ({
-        id: `from:${callerId(caller.iss)}`,
-        source: callerId(caller.iss),
-        target: GATEWAY,
-        targetHandle: SIDE.top,
-        type: 'state',
-        data: {},
-    }));
-    return { nodes: [...placed, ...headed], edges: [...down, ...edges] };
 }
 
 /**

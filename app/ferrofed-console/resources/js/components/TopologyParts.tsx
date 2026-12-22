@@ -5,9 +5,9 @@ import { StateLine, pickedNode } from '@ferrohealth/ui/flow';
 import { Handle, Position, type Node, type NodeProps, type NodeTypes } from '@xyflow/react';
 import type { ReactNode } from 'react';
 
-import { SIDE, type OrganisationData, type PartData } from '@/lib/topology';
+import type { OrganisationData } from '@/lib/topology';
 
-// The look of the library's step nodes, so the topology reads as one with every other flow.
+// The look of the library's step node, so an organisation's card reads as one with the parts beside it.
 const card = 'flex size-full flex-col rounded-[10px] border bg-card px-3 py-2 text-left text-card-foreground shadow-xs';
 const handle = '!size-2 !border !border-muted-foreground !bg-card';
 
@@ -23,56 +23,14 @@ function Head({ kind, aside }: Readonly<{ kind: string; aside?: ReactNode }>) {
     );
 }
 
-/** The body of a caller, the gateway or a service: its title, then its state or one line. */
-function Part({ data, selected, children }: Readonly<{ data: PartData; selected: boolean; children: ReactNode }>) {
-    return (
-        <div className={`${card} justify-center ${selected ? pickedNode : ''}`}>
-            {children}
-            <Head kind={data.kind} />
-            <span className="shrink-0 truncate text-[13px] leading-5 font-semibold">{data.title}</span>
-            {data.state ? (
-                <StateLine tone={data.tone}>{data.state}</StateLine>
-            ) : (
-                <span className="shrink-0 truncate text-xs leading-4 text-muted-foreground">{data.line}</span>
-            )}
-        </div>
-    );
-}
-
-/** A caller above the gateway: its edge leaves from its foot. */
-function CallerNode({ data, selected }: NodeProps<Node<PartData, 'caller'>>) {
-    return (
-        <Part data={data} selected={selected}>
-            <Handle type="source" position={Position.Bottom} className={handle} />
-        </Part>
-    );
-}
-
-/** The gateway: the callers come in at its top, the services leave to its left, the organisations to its right. */
-function HubNode({ data, selected }: NodeProps<Node<PartData, 'hub'>>) {
-    return (
-        <Part data={data} selected={selected}>
-            <Handle id={SIDE.top} type="target" position={Position.Top} className={handle} />
-            <Handle id={SIDE.left} type="source" position={Position.Left} className={handle} />
-            <Handle id={SIDE.right} type="source" position={Position.Right} className={handle} />
-        </Part>
-    );
-}
-
-/** A service the gateway uses, on its left: the edge comes in at its right. */
-function ServiceNode({ data, selected }: NodeProps<Node<PartData, 'service'>>) {
-    return (
-        <Part data={data} selected={selected}>
-            <Handle type="target" position={Position.Right} className={handle} />
-        </Part>
-    );
-}
-
-/** An organisation the gateway asks, on its right: its state, then a line per node with its answer time. */
+/**
+ * An organisation the gateway asks, on its right: its state, then a line per node with its answer
+ * time. Its edge comes in by the handle named for its left side, as the `columns` layout sends it.
+ */
 function OrganisationNode({ data, selected }: NodeProps<Node<OrganisationData, 'organisation'>>) {
     return (
         <div className={`${card} ${selected ? pickedNode : ''}`}>
-            <Handle type="target" position={Position.Left} className={handle} />
+            <Handle id="left" type="target" position={Position.Left} className={handle} />
             <Head
                 kind={data.kind}
                 aside={data.state ? <StateLine tone={data.tone}>{data.state}</StateLine> : undefined}
@@ -96,20 +54,7 @@ function OrganisationNode({ data, selected }: NodeProps<Node<OrganisationData, '
     );
 }
 
-/** The words over a column of the graph, drawn and never picked. */
-function HeadingNode({ data }: NodeProps<Node<{ text: string }, 'heading'>>) {
-    return (
-        <span className="pointer-events-none block truncate text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-            {data.text}
-        </span>
-    );
-}
-
-/** The node types of the topology, beside the library's. */
+/** The node type of the topology beside the library's steps: an organisation's card. */
 export const topologyNodeTypes = {
-    caller: CallerNode,
-    hub: HubNode,
-    service: ServiceNode,
     organisation: OrganisationNode,
-    heading: HeadingNode,
 } satisfies NodeTypes;

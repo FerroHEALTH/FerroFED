@@ -1,0 +1,1 @@
+- The operator console is built on `@ferrohealth/ui` 0.32.0, and the topology is laid out by the library's `columns` preset: the callers in a row above the gateway, the services it uses on its left and the organisations it asks on its right, each column under its heading, with the outline in the same order (#2531).
