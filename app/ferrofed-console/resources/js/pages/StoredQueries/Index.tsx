@@ -78,28 +78,28 @@ export default function StoredQueriesIndex({ registry, runs, offers }: Readonly<
             id: 'newest',
             header: s.newest,
             enableSorting: false,
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             cell: ({ row }) => <span className="font-mono text-sm">{row.original.newest}</span>,
         },
         {
             id: 'versions',
             header: () => <span className="block text-right">{s.versions}</span>,
             enableSorting: false,
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             cell: ({ row }) => <span className="block text-right tabular-nums">{number(row.original.versions)}</span>,
         },
         {
             id: 'owner',
             header: s.owner,
             enableSorting: false,
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             cell: ({ row }) => <OwnerBadge owner={row.original.owner} />,
         },
         {
             id: 'runs',
             header: () => <span className="block text-right">{s.runsToday}</span>,
             enableSorting: false,
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             cell: ({ row }) => (
                 <span className="block text-right tabular-nums">
                     {counted ? number(counted[row.original.name] ?? 0) : '–'}
@@ -110,8 +110,8 @@ export default function StoredQueriesIndex({ registry, runs, offers }: Readonly<
             id: 'saved',
             header: s.saved,
             enableSorting: false,
-            meta: { phone: 'under' },
-            cell: ({ row }) => <span className="whitespace-nowrap">{moment(row.original.saved)}</span>,
+            meta: { oneLine: true, phone: 'under' },
+            cell: ({ row }) => moment(row.original.saved),
         },
         {
             id: 'namespace',

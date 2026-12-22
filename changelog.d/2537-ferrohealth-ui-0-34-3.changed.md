@@ -1,1 +1,0 @@
-- The operator console is built on `@ferrohealth/ui` 0.34.3. The topology opens with every node clear of the overview map, and Fit view keeps clear of the map and of an open details panel. A page stays as wide as the screen beside wide content, which scrolls inside its own block (#2537).

@@ -174,7 +174,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                     empty={r.noCertificates}
                     rows={certificates.map((certificate) => (
                         <TableRow key={`${certificate.used}-${certificate.sha256}`}>
-                            <TableCell className="max-w-72 whitespace-normal">
+                            <TableCell className="max-w-72">
                                 <span className="flex flex-col gap-0.5">
                                     <span className="font-medium">
                                         <KeyText text={certificate.subject} />
@@ -185,7 +185,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                                 </span>
                             </TableCell>
                             <TableCell className={wide}>{used(certificate)}</TableCell>
-                            <TableCell className={`${wide} max-w-56 whitespace-normal`}>
+                            <TableCell className={`${wide} max-w-56`}>
                                 <KeyText text={certificate.issuer} />
                             </TableCell>
                             <TableCell className={wide}>{certificate.key}</TableCell>
@@ -218,13 +218,11 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                             id={issuerAnchor(issuer.iss)}
                             className="scroll-mt-20 target:bg-muted"
                         >
-                            <TableCell className="font-mono text-sm whitespace-normal">
+                            <TableCell className="font-mono text-sm">
                                 <KeyText text={issuer.iss} />
                             </TableCell>
                             <TableCell>{r.roles[issuer.role]}</TableCell>
-                            <TableCell className={`${wide} font-mono text-sm whitespace-normal`}>
-                                {issuer.audience.join(', ')}
-                            </TableCell>
+                            <TableCell className={`${wide} font-mono text-sm`}>{issuer.audience.join(', ')}</TableCell>
                             <TableCell className={wide}>{r.verified[issuer.verified]}</TableCell>
                             <TableCell className={wide}>{issuer.contactPoint ? r.yes : r.no}</TableCell>
                         </TableRow>
@@ -241,7 +239,7 @@ export default function TrustIndex({ trust }: Readonly<Props>) {
                     empty={r.noKeys}
                     rows={keys.map((published) => (
                         <TableRow key={key(published)}>
-                            <TableCell className="max-w-72 whitespace-normal">
+                            <TableCell className="max-w-72">
                                 <span className="flex flex-col gap-0.5">
                                     <span className="font-mono text-sm">
                                         <KeyText text={key(published)} />

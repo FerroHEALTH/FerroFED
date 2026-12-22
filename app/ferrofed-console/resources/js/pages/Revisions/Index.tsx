@@ -215,6 +215,7 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             id: 'id',
             header: r.revision,
             enableSorting: false,
+            meta: { oneLine: true },
             cell: ({ row }) => (
                 <Link
                     href={`/revisions?revision=${row.original.id}${page > 1 ? `&page=${page}` : ''}`}
@@ -236,7 +237,7 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             id: 'reason',
             header: r.reason,
             enableSorting: false,
-            cell: ({ row }) => <span className="line-clamp-2 min-w-24 whitespace-normal">{row.original.reason}</span>,
+            cell: ({ row }) => <span className="line-clamp-2">{row.original.reason}</span>,
         },
         {
             id: 'author',

@@ -77,7 +77,7 @@ function Distribution({ copies, version }: Readonly<{ copies: StoredCopies; vers
                                     copy.status}
                             </StatusBadge>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell oneLine className="text-right tabular-nums">
                             {copy.latencyMs === null ? '–' : millis(copy.latencyMs, number)}
                         </TableCell>
                     </TableRow>

@@ -94,13 +94,13 @@ function EndpointsTable({
                 {node.endpoints.map((endpoint) => (
                     <TableRow key={endpoint.id}>
                         <TableCell className="font-mono text-sm">{endpoint.id}</TableCell>
-                        <TableCell>
+                        <TableCell oneLine>
                             <HealthBadge health={endpoint.health} />
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">
                             <LastAnswerCell answer={endpoint.lastAnswer} />
                         </TableCell>
-                        <TableCell className="hidden text-right md:table-cell">
+                        <TableCell oneLine className="hidden text-right md:table-cell">
                             <TimesCell times={endpoint.times} />
                         </TableCell>
                         <TableCell>

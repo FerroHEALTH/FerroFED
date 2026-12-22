@@ -76,10 +76,10 @@ export function NodeTable({ nodes }: Readonly<{ nodes: NodePart[] }>) {
                                 {t.endpointStatus[node.status] ?? node.status}
                             </StatusBadge>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell oneLine className="text-right tabular-nums">
                             {node.rows === null ? '–' : number(node.rows)}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell oneLine className="text-right tabular-nums">
                             {node.latencyMs === null ? '–' : millis(node.latencyMs, number)}
                         </TableCell>
                     </TableRow>

@@ -84,13 +84,14 @@ function useColumns(): DataTableColumn<ConsentDecision>[] {
             id: 'time',
             header: c.time,
             enableSorting: false,
-            cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{moment(row.original.at)}</span>,
+            meta: { oneLine: true },
+            cell: ({ row }) => <span className="tabular-nums">{moment(row.original.at)}</span>,
         },
         {
             id: 'query',
             header: c.query,
             enableSorting: false,
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             cell: ({ row }) => (
                 <AppLink href={`/queries/${row.original.query}`} className="font-mono text-xs underline">
                     <span title={row.original.query}>{row.original.query.slice(0, 8)}</span>

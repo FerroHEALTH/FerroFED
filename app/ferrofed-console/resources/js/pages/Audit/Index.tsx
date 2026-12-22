@@ -117,7 +117,8 @@ function useColumns(filters: Filters): DataTableColumn<AuditRow>[] {
             id: 'time',
             header: a.time,
             enableSorting: false,
-            cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{moment(row.original.recorded)}</span>,
+            meta: { oneLine: true },
+            cell: ({ row }) => <span className="tabular-nums">{moment(row.original.recorded)}</span>,
         },
         {
             id: 'action',
@@ -149,17 +150,18 @@ function useColumns(filters: Filters): DataTableColumn<AuditRow>[] {
             id: 'outcome',
             header: a.outcome,
             enableSorting: false,
+            meta: { oneLine: true },
             cell: ({ row }) => <Outcome outcome={row.original.outcome} />,
         },
         {
             id: 'record',
             header: a.record,
             enableSorting: false,
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             cell: ({ row }) => (
                 <AppLink
                     href={address('/audit', filters, row.original.id)}
-                    className="font-mono text-xs whitespace-nowrap underline-offset-4 hover:underline"
+                    className="font-mono text-xs underline-offset-4 hover:underline"
                 >
                     {row.original.id}
                 </AppLink>
