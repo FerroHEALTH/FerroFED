@@ -219,7 +219,7 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             cell: ({ row }) => (
                 <Link
                     href={`/revisions?revision=${row.original.id}${page > 1 ? `&page=${page}` : ''}`}
-                    className="font-mono max-sm:inline-block max-sm:min-w-20 underline-offset-4 hover:underline"
+                    className="font-mono max-sm:inline-block max-sm:min-w-15 underline-offset-4 hover:underline"
                     preserveScroll
                 >
                     {row.original.id}
