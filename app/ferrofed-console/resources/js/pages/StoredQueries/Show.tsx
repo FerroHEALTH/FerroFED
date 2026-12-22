@@ -70,14 +70,14 @@ function Distribution({ copies, version }: Readonly<{ copies: StoredCopies; vers
                     <TableRow key={copy.endpoint}>
                         <TableCell className="font-mono text-sm">{copy.endpoint}</TableCell>
                         <TableCell className="hidden sm:table-cell">{copy.organisation ?? '–'}</TableCell>
-                        <TableCell>
+                        <TableCell oneLine>
                             <StatusBadge tone={holds(copy) ? 'ok' : 'bad'}>
                                 {(holds(copy) ? s.copyStates.active : s.copyStates[copy.code ?? '']) ??
                                     t.endpointStatus[copy.status] ??
                                     copy.status}
                             </StatusBadge>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell oneLine className="text-right tabular-nums">
                             {copy.latencyMs === null ? '–' : millis(copy.latencyMs, number)}
                         </TableCell>
                     </TableRow>

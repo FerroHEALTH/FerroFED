@@ -215,10 +215,11 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             id: 'id',
             header: r.revision,
             enableSorting: false,
+            meta: { oneLine: true },
             cell: ({ row }) => (
                 <Link
                     href={`/revisions?revision=${row.original.id}${page > 1 ? `&page=${page}` : ''}`}
-                    className="font-mono underline-offset-4 hover:underline"
+                    className="font-mono max-sm:inline-block max-sm:min-w-15 underline-offset-4 hover:underline"
                     preserveScroll
                 >
                     {row.original.id}
@@ -236,7 +237,7 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             id: 'reason',
             header: r.reason,
             enableSorting: false,
-            cell: ({ row }) => <span className="line-clamp-2 min-w-24 whitespace-normal">{row.original.reason}</span>,
+            cell: ({ row }) => <span className="line-clamp-2">{row.original.reason}</span>,
         },
         {
             id: 'author',
@@ -250,7 +251,10 @@ function useColumns(page: number): DataTableColumn<RevisionRow>[] {
             header: r.state,
             enableSorting: false,
             cell: ({ row }) => (
-                <StatusBadge tone={stateTones[row.original.state]} className="h-auto whitespace-normal text-left">
+                <StatusBadge
+                    tone={stateTones[row.original.state]}
+                    className="max-sm:h-auto max-sm:text-left max-sm:whitespace-normal max-sm:wrap-normal"
+                >
                     {r.states[row.original.state] ?? row.original.state}
                 </StatusBadge>
             ),

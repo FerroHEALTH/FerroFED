@@ -62,6 +62,7 @@ function useResultColumn(): DataTableColumn<QueryRow> {
         id: 'result',
         header: q.result,
         enableSorting: false,
+        meta: { oneLine: true },
         cell: ({ row }) => <ResultBadge result={row.original.result} />,
     };
 }
@@ -74,7 +75,13 @@ export function useQueryColumns(): DataTableColumn<QueryRow>[] {
     const q = useConsoleMessages().queries;
     const { number } = useFormat();
     return [
-        { id: 'time', header: q.time, enableSorting: false, cell: ({ row }) => <QueryTime row={row.original} /> },
+        {
+            id: 'time',
+            header: q.time,
+            enableSorting: false,
+            meta: { oneLine: true },
+            cell: ({ row }) => <QueryTime row={row.original} />,
+        },
         {
             id: 'query',
             header: q.query,
@@ -100,14 +107,14 @@ export function useQueryColumns(): DataTableColumn<QueryRow>[] {
             id: 'answered',
             header: q.answered,
             enableSorting: false,
-            meta: { phone: 'under' },
+            meta: { oneLine: true, phone: 'under' },
             cell: ({ row }) => answeredOf(row.original, q.answeredOf),
         },
         {
             id: 'duration',
             header: q.duration,
             enableSorting: false,
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             cell: ({ row }) => <span className="tabular-nums">{millis(row.original.durationMs, number)}</span>,
         },
         useResultColumn(),
@@ -126,7 +133,7 @@ export function useRecentColumns(): DataTableColumn<QueryRow>[] {
             header: q.query,
             enableSorting: false,
             cell: ({ row }) => (
-                <span className="flex flex-col gap-0.5 whitespace-normal">
+                <span className="flex flex-col gap-0.5">
                     <QueryTime row={row.original} />
                     <QueryName row={row.original} />
                     <span className="text-xs text-muted-foreground">

@@ -137,11 +137,13 @@ function ResolvedRow({ resolution }: Readonly<{ resolution: Integrity['resolved'
             <TableCell className="font-mono text-sm">
                 {resolution.incidents.map((sequence) => `#${sequence}`).join(', ') || '–'}
             </TableCell>
-            <TableCell className="hidden whitespace-normal sm:table-cell">
+            <TableCell className="hidden sm:table-cell">
                 {resolution.kinds.map((kind) => t.incidents[kind] ?? kind).join(', ') || '–'}
             </TableCell>
-            <TableCell className="hidden text-muted-foreground md:table-cell">{moment(resolution.at)}</TableCell>
-            <TableCell className="whitespace-normal">
+            <TableCell oneLine className="hidden text-muted-foreground md:table-cell">
+                {moment(resolution.at)}
+            </TableCell>
+            <TableCell>
                 <span className="flex flex-col gap-0.5">
                     <span>{fill(i.clearedBy, { who })}</span>
                     <span className="text-xs text-muted-foreground">{resolution.reason}</span>

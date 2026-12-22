@@ -118,7 +118,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             header: m.organisation,
             enableSorting: false,
             cell: ({ row }) => (
-                <span className="flex flex-col whitespace-normal">
+                <span className="flex flex-col">
                     <AppLink href={`/organisations/${row.original.id}`} className="font-medium underline">
                         {row.original.name ?? row.original.id}
                     </AppLink>
@@ -132,6 +132,7 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             id: 'nodes',
             header: () => <span className="block text-right">{m.nodes}</span>,
             enableSorting: false,
+            meta: { oneLine: true },
             cell: ({ row }) => (
                 <span className="block text-right tabular-nums">{number(row.original.nodes.length)}</span>
             ),
@@ -140,13 +141,14 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
             id: 'health',
             header: m.health,
             enableSorting: false,
+            meta: { oneLine: true },
             cell: ({ row }) => <HealthBadge health={row.original.health} />,
         },
         {
             id: 'p50',
             header: () => <span className="block text-right">{m.p50}</span>,
             enableSorting: false,
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             cell: ({ row }) => (
                 <span className="block text-right tabular-nums">
                     {row.original.times === null ? '–' : millis(row.original.times.p50Ms, number)}

@@ -82,13 +82,14 @@ export default function NodesIndex({ members }: Readonly<Props>) {
             id: 'state',
             header: m.state,
             enableSorting: false,
+            meta: { oneLine: true },
             cell: ({ row }) => <HealthBadge health={row.original.health} />,
         },
         {
             id: 'times',
             header: () => <span className="block text-right">{m.p50p95}</span>,
             enableSorting: false,
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             cell: ({ row }) => (
                 <span className="block text-right">
                     <TimesCell times={row.original.times} />

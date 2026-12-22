@@ -78,10 +78,10 @@ function NodesTable({ nodes }: Readonly<{ nodes: NodeRow[] }>) {
                         <TableCell className="hidden md:table-cell">
                             {[node.product, node.version].filter(Boolean).join(' ') || '–'}
                         </TableCell>
-                        <TableCell>
+                        <TableCell oneLine>
                             <HealthBadge health={node.health} />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell oneLine className="text-right">
                             <TimesCell times={node.times} both={false} />
                         </TableCell>
                     </TableRow>
@@ -118,13 +118,13 @@ function EndpointsTable({
                             <TableCell className="hidden font-mono text-sm lg:table-cell">
                                 {endpoint.url ?? '–'}
                             </TableCell>
-                            <TableCell>
+                            <TableCell oneLine>
                                 <HealthBadge health={endpoint.health} />
                             </TableCell>
                             <TableCell className="hidden sm:table-cell">
                                 <LastAnswerCell answer={endpoint.lastAnswer} />
                             </TableCell>
-                            <TableCell>
+                            <TableCell oneLine>
                                 <CredentialsCell
                                     endpoint={endpoint.id}
                                     held={credentials.heldOf(endpoint.id)}

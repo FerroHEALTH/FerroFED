@@ -55,9 +55,7 @@ export default function ServicesIndex({ services }: Readonly<Props>) {
                         {name(row.original.key)}
                     </AppLink>
                     {s.purposes[row.original.key] ? (
-                        <span className="text-xs text-muted-foreground whitespace-normal">
-                            {s.purposes[row.original.key]}
-                        </span>
+                        <span className="text-xs text-muted-foreground">{s.purposes[row.original.key]}</span>
                     ) : null}
                 </span>
             ),
@@ -70,7 +68,7 @@ export default function ServicesIndex({ services }: Readonly<Props>) {
                 <span className="flex flex-col items-start gap-1">
                     <HealthBadge health={row.original.health} />
                     {row.original.fault ? (
-                        <span className="text-xs text-muted-foreground whitespace-normal">
+                        <span className="text-xs text-muted-foreground">
                             {s.faults[row.original.fault] ?? row.original.fault}
                         </span>
                     ) : null}

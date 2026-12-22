@@ -69,7 +69,7 @@ function Figures({ decisions }: Readonly<{ decisions: ConsentDecisions }>) {
 function DecisionCell({ row }: Readonly<{ row: ConsentDecision }>) {
     const c = useConsoleMessages().consent;
     return (
-        <StatusBadge tone={tones[row.outcome]} className="h-auto whitespace-normal text-left">
+        <StatusBadge tone={tones[row.outcome]} className="h-auto text-left whitespace-normal wrap-normal sm:min-w-40">
             {fill(c.decisions[row.outcome] ?? '', { count: row.nodes.length, total: row.candidates })}
         </StatusBadge>
     );
@@ -84,13 +84,14 @@ function useColumns(): DataTableColumn<ConsentDecision>[] {
             id: 'time',
             header: c.time,
             enableSorting: false,
-            cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{moment(row.original.at)}</span>,
+            meta: { oneLine: true },
+            cell: ({ row }) => <span className="tabular-nums">{moment(row.original.at)}</span>,
         },
         {
             id: 'query',
             header: c.query,
             enableSorting: false,
-            meta: { phone: 'hide' },
+            meta: { oneLine: true, phone: 'hide' },
             cell: ({ row }) => (
                 <AppLink href={`/queries/${row.original.query}`} className="font-mono text-xs underline">
                     <span title={row.original.query}>{row.original.query.slice(0, 8)}</span>
