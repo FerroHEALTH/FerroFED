@@ -273,6 +273,12 @@ test('picking a node in the topology opens its facts and its page', async ({ pag
 
 test('picking a caller in the topology opens its facts and its trust entry', async ({ page }) => {
     await page.goto('/topology');
+    // The graph starts at a readable zoom on the gateway, so the reader fits it to reach the callers on top.
+    await expect(
+        page.locator('.react-flow__node').or(page.getByRole('treeitem')).filter({ visible: true }).first(),
+    ).toBeVisible();
+    const fit = page.getByRole('button', { name: 'Fit view' });
+    if (await fit.isVisible()) await fit.click();
     await page
         .locator('.react-flow__node')
         .filter({ hasText: 'ncp.example.net' })
