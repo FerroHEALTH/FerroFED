@@ -261,6 +261,14 @@ the README.
 
 ![Help: the book, the console's build and the gateway it reads.](img/console/help.png)
 
+![Edit node: the node's system id and product, a card per endpoint with its address, whether it is in service and what a FHIR endpoint serves, and the reason.](img/console/node-edit.png)
+
+[Edit node in the dark theme](img/console/node-edit-dark.png)
+
+![A binding section: one row per setting, a write-only secret that is set, and the reason.](img/console/binding-edit.png)
+
+[A binding section in the dark theme](img/console/binding-edit-dark.png)
+
 ## Why a console of its own
 
 The gateway authenticates every request by bearer token and holds no browser
@@ -370,11 +378,3 @@ Every variable the service passes through is set only when your shell or
 `.env` sets it. `FERROFED_CONSOLE_PORT`, `FERROFED_CONSOLE_CPUS` and
 `FERROFED_CONSOLE_MEMORY` move the port and the limits, and
 `FERROFED_CONSOLE_OIDC_CLIENT_SECRET_FILE` another secret file.
-
-![Edit node: the node's system id and product, a card per endpoint with its address, whether it is in service and what a FHIR endpoint serves, and the reason.](img/console/node-edit.png)
-
-[Edit node in the dark theme](img/console/node-edit-dark.png)
-
-![A binding section: one row per setting, a write-only secret that is set, and the reason.](img/console/binding-edit.png)
-
-[A binding section in the dark theme](img/console/binding-edit-dark.png)

@@ -76,15 +76,15 @@ fixed in the same change.
 | v0.0.21 | 2026-11-25 | [see its findings](claims-review-2026.md#findings-of-2026-11-25) | [101 to 104](claims-review-2026.md#findings-of-2026-11-25) | the v0.0.21 version bump |
 | v0.0.22 | 2026-11-26 | [see its findings](claims-review-2026.md#findings-of-2026-11-26) | [105 to 107](claims-review-2026.md#findings-of-2026-11-26) | the v0.0.22 version bump |
 | v0.0.23 | 2026-11-30 | [see its findings](claims-review-2026.md#findings-of-2026-11-30) | [108 and 109](claims-review-2026.md#findings-of-2026-11-30) | the v0.0.23 version bump |
-| v0.0.24 | 2026-12-04 | [see its findings](claims-review-2026.md#findings-of-2026-12-04) | [110 and 111](claims-review-2026.md#findings-of-2026-12-04) | the v0.0.24 version bump |
-| v0.0.25 | 2026-12-06 | [see its findings](claims-review-2026.md#findings-of-2026-12-06) | [112 to 114](claims-review-2026.md#findings-of-2026-12-06) | the v0.0.25 version bump |
-| v0.0.26 | 2026-12-12 | [see its findings](claims-review-2026.md#findings-of-2026-12-12) | [115 and 116](claims-review-2026.md#findings-of-2026-12-12) | the v0.0.26 version bump |
-| v0.0.27 | 2026-12-20 | [see its findings](claims-review-2026.md#findings-of-2026-12-20) | [117](claims-review-2026.md#findings-of-2026-12-20) | the v0.0.27 version bump |
-| v0.0.28 | 2026-12-21 | [see its findings](claims-review-2026.md#findings-of-2026-12-21) | [118 and 119](claims-review-2026.md#findings-of-2026-12-21) | the v0.0.28 version bump |
-| v0.0.29 | 2026-12-21 | [see its findings](claims-review-2026.md#findings-of-2026-12-21-v0029) | [120 and 121](claims-review-2026.md#findings-of-2026-12-21-v0029) | the v0.0.29 version bump |
-| v0.0.30 | 2026-12-21 | [see its findings](claims-review-2026.md#findings-of-2026-12-21-v0030) | [122](claims-review-2026.md#findings-of-2026-12-21-v0030) | the v0.0.30 version bump |
-| v0.0.31 | 2026-12-22 | [see its findings](claims-review-2026.md#findings-of-2026-12-22-v0031) | [123 and 124](claims-review-2026.md#findings-of-2026-12-22-v0031) | the v0.0.31 version bump |
-| v0.0.32 | 2026-12-23 | [see its findings](claims-review-2026.md#findings-of-2026-12-23-v0032) | [125 to 127](claims-review-2026.md#findings-of-2026-12-23-v0032) | the v0.0.32 version bump |
+| v0.0.24 | 2026-12-04 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-04) | [110 and 111](claims-review-2026-12.md#findings-of-2026-12-04) | the v0.0.24 version bump |
+| v0.0.25 | 2026-12-06 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-06) | [112 to 114](claims-review-2026-12.md#findings-of-2026-12-06) | the v0.0.25 version bump |
+| v0.0.26 | 2026-12-12 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-12) | [115 and 116](claims-review-2026-12.md#findings-of-2026-12-12) | the v0.0.26 version bump |
+| v0.0.27 | 2026-12-20 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-20) | [117](claims-review-2026-12.md#findings-of-2026-12-20) | the v0.0.27 version bump |
+| v0.0.28 | 2026-12-21 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-21) | [118 and 119](claims-review-2026-12.md#findings-of-2026-12-21) | the v0.0.28 version bump |
+| v0.0.29 | 2026-12-21 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-21-v0029) | [120 and 121](claims-review-2026-12.md#findings-of-2026-12-21-v0029) | the v0.0.29 version bump |
+| v0.0.30 | 2026-12-21 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-21-v0030) | [122](claims-review-2026-12.md#findings-of-2026-12-21-v0030) | the v0.0.30 version bump |
+| v0.0.31 | 2026-12-22 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-22-v0031) | [123 and 124](claims-review-2026-12.md#findings-of-2026-12-22-v0031) | the v0.0.31 version bump |
+| v0.0.32 | 2026-12-23 | [see its findings](claims-review-2026-12.md#findings-of-2026-12-23-v0032) | [125 to 127](claims-review-2026-12.md#findings-of-2026-12-23-v0032) | the v0.0.32 version bump |
 
 ## Annex II, point 2.5
 
