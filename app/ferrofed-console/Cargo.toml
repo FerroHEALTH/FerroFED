@@ -54,6 +54,8 @@ ferrohealth-secret.workspace = true
 # The family TLS provider, X25519MLKEM768 first, installed as the process
 # default every client of the console is built over.
 ferrohealth-server = { workspace = true, features = ["console"] }
+# The console's log, in place of the framework's (`src/log.rs`).
+ferrohealth-telemetry.workspace = true
 rustls.workspace = true
 axum.workspace = true
 http.workspace = true
@@ -78,6 +80,8 @@ url.workspace = true
 ferrofed-testkit.workspace = true
 ferrohealth-session = { workspace = true, features = ["axum", "test-clock"] }
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }
+# The subscriber the log's case writes through.
+tracing-subscriber.workspace = true
 wiremock.workspace = true
 
 [lints]

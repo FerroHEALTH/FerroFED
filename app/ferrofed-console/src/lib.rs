@@ -16,6 +16,7 @@ pub mod federation;
 pub mod gateway;
 pub mod healthcheck;
 pub mod http;
+pub mod log;
 pub mod preferences;
 pub mod routes;
 pub mod sign_in;
