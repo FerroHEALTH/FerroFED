@@ -160,9 +160,7 @@ function Settings({ settings }: Readonly<{ settings: Part<CallersLearn> }>) {
     return (
         <Card className="h-fit">
             <CardHeader>
-                <CardTitle>
-                    <h2 className="text-base font-semibold">{c.settings}</h2>
-                </CardTitle>
+                <CardTitle>{c.settings}</CardTitle>
                 <CardDescription>{revision === null ? c.fromFile : fill(c.revision, { revision })}</CardDescription>
             </CardHeader>
             <CardContent>

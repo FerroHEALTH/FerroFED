@@ -277,11 +277,9 @@ function OpenedCard({
         <Card className="h-fit">
             <CardHeader>
                 <CardTitle>
-                    <h2 className="text-base font-semibold">
-                        {revision.base === null
-                            ? fill(r.openedFirst, { revision: revision.id })
-                            : fill(r.openedTitle, { revision: revision.id, base: revision.base })}
-                    </h2>
+                    {revision.base === null
+                        ? fill(r.openedFirst, { revision: revision.id })
+                        : fill(r.openedTitle, { revision: revision.id, base: revision.base })}
                 </CardTitle>
                 <CardDescription>
                     {[moment(revision.at), saver(revision.author), origin(revision)].join(' · ')}

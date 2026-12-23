@@ -238,9 +238,7 @@ function EditForm({
             ) : null}
             <Card>
                 <CardHeader>
-                    <CardTitle>
-                        <h2 className="text-base">{b.settings}</h2>
-                    </CardTitle>
+                    <CardTitle>{b.settings}</CardTitle>
                     <CardDescription>{b.settingsLine}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-5">
@@ -281,9 +279,7 @@ function EditForm({
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle>
-                        <h2 className="text-base">{b.secrets}</h2>
-                    </CardTitle>
+                    <CardTitle>{b.secrets}</CardTitle>
                     <CardDescription>{b.secretsLine}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-5">

@@ -140,9 +140,7 @@ function EndpointCard({
         <Card role="group" aria-label={name}>
             <CardHeader className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-col gap-1">
-                    <CardTitle>
-                        <h2 className={endpoint.held ? 'font-mono text-base wrap-anywhere' : 'text-base'}>{name}</h2>
-                    </CardTitle>
+                    <CardTitle className={endpoint.held ? 'font-mono wrap-anywhere' : undefined}>{name}</CardTitle>
                     <p className="text-sm text-muted-foreground">{fhir ? c.kindFhir : c.kindQuery}</p>
                 </div>
                 <Button type="button" variant="outline" aria-label={fill(n.removeNamed, { name })} onClick={onRemove}>
@@ -244,9 +242,7 @@ function EditForm({ id, draft, problems, failure }: Readonly<Omit<Props, 'draft'
             ) : null}
             <Card>
                 <CardHeader>
-                    <CardTitle>
-                        <h2 className="text-base">{c.stepNodeOnly}</h2>
-                    </CardTitle>
+                    <CardTitle>{c.stepNodeOnly}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-5">
                     <TextField
