@@ -41,6 +41,8 @@ mod revisions;
 #[cfg(test)]
 mod self_description;
 #[cfg(test)]
+mod served;
+#[cfg(test)]
 mod services;
 #[cfg(test)]
 mod settings;

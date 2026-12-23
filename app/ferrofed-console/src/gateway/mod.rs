@@ -50,6 +50,10 @@ use url::Url;
 use crate::caller::on_behalf;
 use crate::config::GatewaySettings;
 
+/// Where the gateway serves ITS-REST below its `{base}`. It answers `404` to an ITS-REST path
+/// outside it.
+pub(crate) const ITS_REST: &str = "/v1";
+
 pub mod audit;
 pub mod config;
 pub mod incidents;
@@ -377,7 +381,7 @@ impl Gateway {
     }
 
     /// Runs `ask` through the gateway's ITS-REST face as the operator:
-    /// `POST {base}/query/aql`, or `POST {base}/query/{name}[/{version}]`
+    /// `POST {base}/v1/query/aql`, or `POST {base}/v1/query/{name}[/{version}]`
     /// for a stored query (ITS-REST 1.1.0 Query API), with the federation
     /// headers `ask` chooses (§7a.2, §8.4, §11.4). The query and its
     /// parameters travel in the body.
@@ -389,7 +393,7 @@ impl Gateway {
         let call = |source| GatewayError::Call { source };
         let mut request = match &ask.target {
             Target::Aql(aql) => {
-                let mut request = Request::new(Method::POST, "/query/aql".to_owned());
+                let mut request = Request::new(Method::POST, format!("{ITS_REST}/query/aql"));
                 let body = QueryBody {
                     q: Some(aql),
                     query_parameters: &ask.parameters,
@@ -399,8 +403,8 @@ impl Gateway {
             }
             Target::Stored { name, version } => {
                 let path = match version {
-                    Some(version) => format!("/query/{}/{}", name.0, version.0),
-                    None => format!("/query/{}", name.0),
+                    Some(version) => format!("{ITS_REST}/query/{}/{}", name.0, version.0),
+                    None => format!("{ITS_REST}/query/{}", name.0),
                 };
                 let mut request = Request::new(Method::POST, path);
                 let body = QueryBody {

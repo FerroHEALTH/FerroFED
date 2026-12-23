@@ -8,7 +8,7 @@
 //! the drift repair that sends a held version to every member again.
 //!
 //! The listing is read under `{base}/operator/stored-queries`. A member's
-//! copy is read with ITS-REST `GET {base}/definition/query/{name}/{version}`
+//! copy is read with ITS-REST `GET {base}/v1/definition/query/{name}/{version}`
 //! naming every member in `openEHR-federation-endpoint: *`, which the
 //! gateway answers with the registry's definition and one `meta.federation`
 //! entry per member (§12.7 stored-query-drift). A new version is an ITS-REST
@@ -27,7 +27,7 @@ use openehr_its::rest::generated::definition::StoredQuery;
 use url::Url;
 
 use crate::caller::on_behalf;
-use crate::gateway::{AccessToken, Gateway, GatewayError};
+use crate::gateway::{AccessToken, Gateway, GatewayError, ITS_REST};
 
 /// The most pages of the registry the console reads for one page of its
 /// own, so a registry of any size costs a bounded number of calls.
@@ -184,7 +184,10 @@ impl Gateway {
         token: &AccessToken,
         at: &StoredAt,
     ) -> Result<Reported, GatewayError> {
-        let mut request = Request::new(Method::GET, at.path("/definition/query", ""));
+        let mut request = Request::new(
+            Method::GET,
+            at.path(&format!("{ITS_REST}/definition/query"), ""),
+        );
         every_member(&mut request)?;
         let (status, body) = self.exchange(&self.base, request, token).await?;
         reported(status, body, &[StatusCode::OK, StatusCode::MULTI_STATUS])
@@ -228,7 +231,10 @@ impl Gateway {
         distribute: bool,
     ) -> Result<Saved, GatewayError> {
         let call = |source| GatewayError::Call { source };
-        let mut request = Request::new(Method::PUT, at.path("/definition/query", ""));
+        let mut request = Request::new(
+            Method::PUT,
+            at.path(&format!("{ITS_REST}/definition/query"), ""),
+        );
         request.text_body(aql, "text/plain").map_err(call)?;
         if distribute {
             every_member(&mut request)?;

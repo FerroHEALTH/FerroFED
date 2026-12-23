@@ -510,7 +510,7 @@ test('the preferences page', async ({ page }) => {
 
 test('the help page states the build and the gateway', async ({ page }) => {
     await page.goto('/help');
-    await expect(page.getByText('laravel-rust')).toBeVisible();
+    await expect(page.getByText('laravel-rust', { exact: true })).toBeVisible();
     await capture(page, 'help');
 });
 

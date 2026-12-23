@@ -31,6 +31,7 @@ mod consent;
 mod consent_everywhere;
 mod consent_record;
 mod consent_withheld;
+mod console_routes;
 mod contact_point;
 mod contribution_write;
 mod conveyance;
