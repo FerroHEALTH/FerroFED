@@ -67,6 +67,8 @@ pub struct AppState {
     /// The name of this process, which every operator report names; fixed
     /// for the life of the process.
     replica: Replica,
+    /// When the process started, since when it keeps its own incidents.
+    started: jiff::Timestamp,
     /// The deployment profile the process started with, which a reload
     /// never changes.
     mode: DeploymentMode,
@@ -291,6 +293,7 @@ impl AppState {
             metrics: Arc::default(),
             processes: Processes::default(),
             replica: Replica::default(),
+            started: jiff::Timestamp::now(),
             mode: DeploymentMode::default(),
             trail: Arc::default(),
             listeners: crate::config::server::ListenerFiles::default(),
@@ -313,6 +316,7 @@ impl AppState {
             metrics,
             processes: Processes::default(),
             replica: Replica::default(),
+            started: jiff::Timestamp::now(),
             mode: DeploymentMode::default(),
             trail: Arc::default(),
             listeners: crate::config::server::ListenerFiles::default(),
@@ -350,6 +354,12 @@ impl AppState {
     #[must_use]
     pub const fn replica(&self) -> &Replica {
         &self.replica
+    }
+
+    /// Returns when the process started, which the incident report names.
+    #[must_use]
+    pub const fn started(&self) -> jiff::Timestamp {
+        self.started
     }
 
     /// Returns the deployment profile the process started with, which the

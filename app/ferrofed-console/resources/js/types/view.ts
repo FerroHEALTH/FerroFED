@@ -286,6 +286,9 @@ export type Resolution = {
 /** The Integrity page (`views::integrity::Integrity`). */
 export type Integrity = {
     replica: string | null;
+    started: string | null;
+    /** The incidents of each kind the replica counted and no longer keeps. */
+    unlisted: { kind: string; count: number }[];
     open: Incident[];
     resolved: Resolution[];
     counts: { kind: string; count: number }[];

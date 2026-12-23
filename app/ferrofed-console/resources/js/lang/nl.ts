@@ -327,9 +327,15 @@ export const nl: ConsoleMessages = {
     integrity: {
         title: 'Integriteit',
         line: 'De incidenten die replica {replica} bewaart. Elke replica bewaart zijn eigen.',
+        lineSince:
+            'De incidenten die replica {replica} bewaart sinds de start op {since}. Elke replica bewaart zijn eigen.',
+        unlisted: 'Eerdere incidenten staan niet in de lijst',
+        unlistedLine:
+            'Deze replica bewaart de laatste incidenten van elke soort. Wat er niet meer bij staat, kan nog open zijn:',
+        unlistedKind: '{kind}: {count} eerder',
         lineUnknown: 'De incidenten die de gateway bewaart. Elke replica bewaart zijn eigen.',
         open: 'Open',
-        noneOpen: 'Er staat geen incident open.',
+        noneOpen: 'Geen incident dat deze replica bewaart staat open.',
         resolved: 'Opgelost',
         noneResolved: 'Sinds de start van deze replica is geen incident gewist.',
         resolvedCaption: 'De incidenten die een beheerder op deze replica wiste',

@@ -195,6 +195,7 @@ async fn deployment(State(state): State<Arc<AppState>>) -> Json<DeploymentReport
 async fn incidents(State(state): State<Arc<AppState>>) -> Json<IncidentReport> {
     let mut report = IncidentReport::current();
     report.replica = Some(state.replica().to_string());
+    report.started = Some(state.started().to_string());
     Json(report)
 }
 
