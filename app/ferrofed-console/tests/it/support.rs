@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
-use app::config::{Config, Gateway as GatewaySection};
+use app::config::{Config, Gateway as GatewaySection, Server};
 use app::gateway::Gateway;
 use app::sign_in::sign_in;
 use ferrofed_testkit::console_sign_in::{Answer, Provider};
@@ -64,7 +64,18 @@ impl Console {
     pub(crate) async fn start() -> Result<Self, Box<dyn Error>> {
         let gateway = MockServer::start().await;
         let base = format!("{}/", gateway.uri());
-        Self::over(gateway, base, None).await
+        Self::over(gateway, base, None, Server::default()).await
+    }
+
+    /// A console whose provider and gateway are fresh, behind a proxy in
+    /// `10.0.0.0/8`.
+    pub(crate) async fn proxied() -> Result<Self, Box<dyn Error>> {
+        let gateway = MockServer::start().await;
+        let base = format!("{}/", gateway.uri());
+        let server = Server {
+            trusted_proxies: vec!["10.0.0.0/8".parse()?],
+        };
+        Self::over(gateway, base, None, server).await
     }
 
     /// A console whose provider and gateway are fresh, with `admin` as the
@@ -72,7 +83,13 @@ impl Console {
     pub(crate) async fn with_admin(admin: &MockServer) -> Result<Self, Box<dyn Error>> {
         let gateway = MockServer::start().await;
         let base = format!("{}/", gateway.uri());
-        Self::over(gateway, base, Some(format!("{}/", admin.uri()))).await
+        Self::over(
+            gateway,
+            base,
+            Some(format!("{}/", admin.uri())),
+            Server::default(),
+        )
+        .await
     }
 
     /// A console whose gateway address answers nothing: a loopback port
@@ -83,19 +100,22 @@ impl Console {
             MockServer::start().await,
             format!("http://{released}/"),
             None,
+            Server::default(),
         )
         .await
     }
 
     /// A console whose calls go to `base` and its admin calls to `admin`,
-    /// with `gateway` kept beside it.
+    /// with `gateway` kept beside it, behind the proxies of `server`.
     async fn over(
         gateway: MockServer,
         base: String,
         admin: Option<String>,
+        server: Server,
     ) -> Result<Self, Box<dyn Error>> {
         let provider = Provider::start().await?;
         let config = Config {
+            server,
             gateway: GatewaySection {
                 base_url: base,
                 admin_url: admin,
@@ -114,8 +134,13 @@ impl Console {
         };
         let settings = config.resolve()?;
         let sign_in = sign_in(&settings, Clock::system()).await?;
-        let app = app::testing::configure(settings.site, sign_in, Gateway::new(&settings.gateway)?)
-            .create();
+        let app = app::testing::configure(
+            settings.server,
+            settings.site,
+            sign_in,
+            Gateway::new(&settings.gateway)?,
+        )
+        .create();
         Ok(Self {
             app,
             provider,

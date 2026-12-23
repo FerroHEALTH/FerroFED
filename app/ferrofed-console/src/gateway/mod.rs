@@ -47,6 +47,7 @@ use openehr_its::rest::generated::definition::StoredQuery;
 use openehr_its::rest::generated::query::ResultSet;
 use url::Url;
 
+use crate::caller::on_behalf;
 use crate::config::GatewaySettings;
 
 pub mod audit;
@@ -454,7 +455,7 @@ impl Gateway {
     ) -> Result<Answer, GatewayError> {
         let answer = self
             .client(root, token)?
-            .execute(request)
+            .execute(on_behalf(request))
             .await
             .map_err(|source| GatewayError::Call { source })?;
         if answer.status() != StatusCode::OK {

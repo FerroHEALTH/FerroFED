@@ -34,6 +34,7 @@
   - [Preparing each CDR](operate/preparing-a-cdr.md)
 - [What FerroFED runs beside](operate/deployment-shape.md)
 - [The container image and the quickstart](operate/container.md)
+- [Serve it over HTTPS](operate/https.md)
   - [The Kubernetes package](operate/kubernetes.md)
 - [Upgrading](operate/upgrading.md)
   - [Rollback](operate/rollback.md)

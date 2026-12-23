@@ -309,6 +309,8 @@ jobs:
             compose-assets/gateway-compose.yaml \
             deploy/compose/ferrofed.toml \
             deploy/compose/registry.toml \
+            deploy/compose/compose.caddy.yaml \
+            deploy/compose/Caddyfile \
             --repo "$GITHUB_REPOSITORY" --clobber
 
       # The nginx reverse proxy of the production guide, deploy/nginx, under
@@ -753,6 +755,7 @@ jobs:
               ;;
           esac
           for asset in compose.yaml compose.yaml.sha256sum gateway-compose.yaml ferrofed.toml registry.toml \
+            compose.caddy.yaml Caddyfile \
             ferrofed.conf ferrofed.conf.sha256sum \
             ferrofed-conformance-seed-data.json \
             ferrofed-conformance-seed-data.json.sha256sum \

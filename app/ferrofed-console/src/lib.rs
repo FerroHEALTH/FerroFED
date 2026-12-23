@@ -10,6 +10,7 @@
 //! each page only what a typed view model lets through ([`views`]).
 
 pub mod about;
+pub mod caller;
 pub mod config;
 pub mod console;
 pub mod federation;

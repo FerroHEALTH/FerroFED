@@ -56,7 +56,8 @@ flowchart LR
   copy), with its SHA-256 as `compose.yaml.sha256sum`, and
   `deploy/compose/compose.yaml` as `gateway-compose.yaml` with
   `ferrofed.toml` and `registry.toml`: the gateway alone at this release's
-  image, with the two example files it mounts. It attaches the nginx reverse proxy
+  image, with the two example files it mounts, and its HTTPS overlay,
+  `compose.caddy.yaml` with `Caddyfile`. It attaches the nginx reverse proxy
   configuration of the production guide, `deploy/nginx/ferrofed.conf`, as
   `ferrofed.conf`, with its SHA-256 as `ferrofed.conf.sha256sum`, and fails
   when the tag's tree has no such file. It also attaches the conformance

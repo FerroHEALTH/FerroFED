@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+#
+# The proxy of compose.caddy.yaml. It ends TLS for the operator console and,
+# below /fed, for the gateway. A public host name gets its certificate from
+# an ACME CA; localhost gets one from Caddy's own CA.
+{
+	admin off
+	# There is no access log, and Caddy's own log leaves out the lines of a
+	# failed request: they name its address, which can name a patient.
+	log default {
+		exclude http.log http.handlers
+	}
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$FERROFED_HOST:localhost} {
+	header -Server
+	# A browser applies this to every port of a host, so localhost gets none.
+	@public not host localhost
+	header @public Strict-Transport-Security "max-age=31536000"
+
+	# The health routes name the gateway's dependencies, so they stay inside.
+	@health path /fed/health /fed/health/*
+	handle @health {
+		respond 403
+	}
+
+	# reverse_proxy replaces the X-Forwarded-* headers a client sends with
+	# its own, and both servers believe them from 127.0.0.1 alone.
+	@gateway path /fed /fed/*
+	handle @gateway {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}
