@@ -24,6 +24,12 @@ type Pending = { clientId: string; nonce: string; challenge: string };
 
 const pending = new Map<string, Pending>();
 
+/**
+ * What the gateway stub answers the operator who signs in next, which their access token opens with
+ * (`gateway.ts`). One worker runs the screens, so no other sign-in takes it.
+ */
+let next = 'usual';
+
 const base64url = (bytes: Buffer | string) => Buffer.from(bytes).toString('base64url');
 
 /** `claims` as a JWS Compact Serialization signed with ES256 (RFC 7518 §3.4). */
@@ -82,9 +88,11 @@ const server = createServer((request, response) => {
                 json(response, 400, { error: 'invalid_grant' });
                 return;
             }
+            const token = `${next}.${base64url(randomBytes(32))}`;
+            next = 'usual';
             const now = Math.floor(Date.now() / 1000);
             json(response, 200, {
-                access_token: base64url(randomBytes(32)),
+                access_token: token,
                 token_type: 'Bearer',
                 expires_in: 3600,
                 scope: SCOPE,
@@ -109,6 +117,12 @@ const server = createServer((request, response) => {
     }
     if (request.method === 'GET' && url.pathname === '/end-session') {
         redirect(response, url.searchParams.get('post_logout_redirect_uri') ?? 'http://127.0.0.1:8000/signed-out');
+        return;
+    }
+    if (request.method === 'POST' && url.pathname === '/next') {
+        next = url.searchParams.get('operator') ?? 'usual';
+        response.writeHead(204);
+        response.end();
         return;
     }
     if (request.method === 'GET' && url.pathname === '/up') {

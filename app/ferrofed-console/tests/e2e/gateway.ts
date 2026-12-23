@@ -137,6 +137,52 @@ function resources(text: string): string {
     return JSON.stringify(read);
 }
 
+/** A gateway of an empty federation: the lists of the fixture without their rows, and no count above zero. */
+function empty(fixture: string, text: string): string {
+    const read = JSON.parse(text) as Record<string, unknown>;
+    const without = (lists: string[]) => Object.assign(read, Object.fromEntries(lists.map((list) => [list, []])));
+    switch (fixture) {
+        case 'options.json':
+            without(['endpoints']);
+            break;
+        case 'dependencies.json':
+            read.endpoints = {};
+            break;
+        case 'nodes.json':
+            without(['nodes', 'organisations']);
+            break;
+        case 'resources.json':
+            without(['members', 'sections']);
+            break;
+        case 'incidents.json':
+            without(['recent', 'cleared']);
+            read.counts = zeroed(read.counts);
+            break;
+        case 'stored-queries.json':
+        case 'queries.json':
+        case 'consent.json':
+            without(['items']);
+            read.total = 0;
+            if (read.summary)
+                read.summary = { ...(zeroed(read.summary) as object), clients: {}, stored: {}, issuers: {} };
+            break;
+        case 'audit.json':
+            Object.assign(read.page as object, { items: [], total: 0 });
+            break;
+    }
+    return JSON.stringify(read);
+}
+
+/** `value` with every number zero and every measured time unknown. */
+function zeroed(value: unknown): unknown {
+    if (typeof value === 'number') return 0;
+    if (Array.isArray(value)) return value.map(zeroed);
+    if (value === null || typeof value !== 'object') return value;
+    return Object.fromEntries(
+        Object.entries(value).map(([key, held]) => [key, key.endsWith('_ms') ? null : zeroed(held)]),
+    );
+}
+
 const server = createServer((request, response) => {
     const url = new URL(request.url ?? '/', BASE);
     if (request.method === 'GET' && url.pathname === '/up') {
@@ -148,6 +194,17 @@ const server = createServer((request, response) => {
     if (request.method !== 'OPTIONS' && !request.headers.authorization?.startsWith('Bearer ')) {
         response.writeHead(401, { 'content-type': 'application/problem+json', 'www-authenticate': 'Bearer' });
         response.end(JSON.stringify({ title: 'Unauthorized', status: 401, code: 'unauthenticated' }));
+        return;
+    }
+    // The operator `provider.ts` signed in decides what the gateway is to them.
+    const operator = request.headers.authorization?.slice('Bearer '.length).split('.')[0];
+    if (operator === 'refused') {
+        response.writeHead(403, { 'content-type': 'application/problem+json' });
+        response.end(JSON.stringify({ title: 'Forbidden', status: 403, code: 'scope-insufficient' }));
+        return;
+    }
+    if (operator === 'silent') {
+        request.socket.destroy();
         return;
     }
     const fixture = answers.get(`${request.method} ${url.pathname}`);
@@ -166,6 +223,10 @@ const server = createServer((request, response) => {
         'x-request-id': FIXTURE_QUERY_ID,
     });
     const body = readFileSync(new URL(fixture, fixtures));
+    if (operator === 'empty' && fixture.endsWith('.json')) {
+        response.end(empty(fixture, body.toString()));
+        return;
+    }
     response.end(fixture === 'resources.json' ? resources(body.toString()) : body);
 });
 
