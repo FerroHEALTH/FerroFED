@@ -37,7 +37,11 @@ machine, and ports 80 and 443 have to be reachable from the internet.
 FERROFED_HOST=gateway.example.org
 FERROFED_BIND_HOST=0.0.0.0
 FERROFED_CONSOLE__OIDC__REDIRECT_URI=https://gateway.example.org/auth/callback
+FERROFED_CONSOLE__OIDC__POST_LOGOUT_REDIRECT_URI=https://gateway.example.org/signed-out
 ```
+
+Register both addresses at the OpenID Provider: a sign-in comes back to the
+first, a sign-out to the second.
 
 In `ferrofed.toml`, name `https://<host>/fed` in `[auth]` as the audience and
 `https://<host>/fed/.well-known/jwks.json` in `[signing] jwks_uri`.
@@ -47,6 +51,8 @@ What the overlay sets:
 - **Ports.** Caddy publishes 80 and 443, and no other service publishes a
   port. The gateway and the console listen on `127.0.0.1` inside Caddy's
   network namespace.
+- **The proxy's rights.** Caddy runs as an ordinary user without a
+  capability.
 - **Paths.** The gateway answers below `/fed`. Its health routes name its
   dependencies, so Caddy refuses them.
 - **Forwarded headers.** Caddy replaces the `X-Forwarded-*` headers a client

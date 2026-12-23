@@ -107,6 +107,7 @@ for _ in $(seq 1 30); do
 done
 [[ -s "$LANE_DIR/root.crt" ]] || fail "Caddy made no CA for localhost"
 export CURL_CA_BUNDLE="$LANE_DIR/root.crt"
+[[ "$("${compose[@]}" exec -T caddy id -u)" = 65532 ]] || fail "Caddy does not run as an ordinary user"
 for url in https://localhost/up https://localhost/fed/; do
   answered=false
   for _ in $(seq 1 60); do
