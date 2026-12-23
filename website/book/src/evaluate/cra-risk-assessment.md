@@ -36,8 +36,8 @@ advice.
 ## Date and revision
 
 This assessment was made on **2026-10-15**, against the code of FerroFED
-0.0.10 and the `main` branch after it, and last reviewed on **2026-12-22**,
-against FerroFED 0.0.31. It is updated with each release: the
+0.0.10 and the `main` branch after it, and last reviewed on **2026-12-23**,
+against FerroFED 0.0.32. It is updated with each release: the
 version-bump pull request reviews every row against what the release
 changes and adds a line to [Revisions](#revisions)
 ([`docs/release.md`](https://github.com/FerroHEALTH/FerroFED/blob/main/docs/release.md),
@@ -265,3 +265,4 @@ the ones a professional user needs to know.
 | 22 | 2026-12-21 | 0.0.29 | every row reviewed against the release: the operator console moves to `@ferrohealth/ui` 0.24.0 and draws its revisions, organisations and nodes lists to fit a phone, from the same gateway reads, with no clinical data and no `ehr_id`; the performance gate moves to `ferrohealth-perf` 0.33.4, a CI tool that no release ships. No point changes whether it applies |
 | 23 | 2026-12-21 | 0.0.30 | every row reviewed against the release: the operator console moves to `@ferrohealth/ui` 0.26.0, draws every list to fit a phone and the answer-time charts on a time axis, and picks a topology node through the library, from the same gateway reads, with no clinical data and no `ehr_id`. No point changes whether it applies |
 | 24 | 2026-12-22 | 0.0.31 | every row reviewed against the release: point (e) holds with rustls 0.23.49, whose listeners pick the key exchange group by their own rank and agree on X25519MLKEM768 with every client that offers it; the interoperability component moves to `eehrxf` 0.73.1, which changes nothing the gateway writes; the operator surface's query record names the issuer of each query and its summary counts the queries of each issuer, under the operator scope and with no `ehr_id`; the operator console moves to `@ferrohealth/ui` 0.34.5 and draws its topology and its tables from the same gateway reads, with no clinical data and no `ehr_id`. No point changes whether it applies |
+| 25 | 2026-12-23 | 0.0.32 | every row reviewed against the release: point (e) holds as written, a secret set in the console goes to a file of mode `0600`; the console's credentials form called that stored encrypted, which it is not, and now says what the gateway does, and the hardening checklist asks for an encrypted volume and backups for `config.secrets_dir` ([#2554](https://github.com/FerroHEALTH/FerroFED/issues/2554)); point (f) gains from two corrected forms, which put suspended endpoints back in service and replaced a node by one with the same id ([#2546](https://github.com/FerroHEALTH/FerroFED/issues/2546), [#2547](https://github.com/FerroHEALTH/FerroFED/issues/2547)); point (a) gains from a release scan that names its vulnerability database and refuses one of more than 24 hours old ([#2550](https://github.com/FerroHEALTH/FerroFED/issues/2550)). No point changes whether it applies |

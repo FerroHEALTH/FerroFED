@@ -1,1 +1,0 @@
-- A save of an endpoint's credentials writes only what you changed. Keys that state their default, such as `certificate_bound = false`, were dropped by any save (#2556).

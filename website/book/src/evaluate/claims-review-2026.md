@@ -976,3 +976,37 @@ Against Art 28(b), no limitation was left out:
   the console draws only what the gateway reports.
 
 No text suggested a use outside the intended purpose, (c).
+
+## Findings of 2026-12-23, v0.0.32
+
+The review at the v0.0.32 cut. Read in full: `README.md`, `CITATION.cff`,
+the information sheet's sections on the manufacturer and the version, the
+Upgrading page's note for the release, the operator console page and the
+assembled release notes. The whole book, `docs/`, `README.md` and the
+console's texts in both languages were searched for a claim that a secret is
+encrypted, and the book for the limits of the incident and stored query
+lists.
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+125. The console's credentials form said that a secret an operator types is
+     stored encrypted, from v0.0.27 on. The gateway writes it as it is to a
+     file only its own account can read. The form now says that, and the
+     hardening and configuration revisions pages ask for an encrypted volume
+     and backups
+     ([#2554](https://github.com/FerroHEALTH/FerroFED/issues/2554)).
+
+126. The operator console page named no way to change a member, and said
+     that every list, table and secret is changed by an import. It now
+     describes the forms for members and binding sections
+     ([#2548](https://github.com/FerroHEALTH/FerroFED/issues/2548)).
+
+127. The operator console page listed the open incidents without their
+     limit. It now says that a replica keeps the last 20 of each kind
+     ([#2549](https://github.com/FerroHEALTH/FerroFED/issues/2549)).
+
+Against Art 28(b), two limitations were left out and are now stated: the
+unencrypted secret files, and the incidents a replica no longer lists.
+
+No text suggested a use outside the intended purpose, (c).
