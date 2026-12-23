@@ -303,9 +303,7 @@ export default function IntegrityIndex({ integrity, cleared, action }: Readonly<
                     </section>
                     <Card className="h-fit">
                         <CardHeader>
-                            <CardTitle>
-                                <h2 className="text-base font-semibold">{i.counts}</h2>
-                            </CardTitle>
+                            <CardTitle>{i.counts}</CardTitle>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-4">
                             {integrity.value.counts.every((count) => count.count === 0) ? (

@@ -123,9 +123,7 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
                     {failure ? <FailureNote failure={failure} /> : null}
                     <Card>
                         <CardHeader>
-                            <CardTitle>
-                                <h2>{names[step][0]}</h2>
-                            </CardTitle>
+                            <CardTitle>{names[step][0]}</CardTitle>
                             {step === 'review' ? (
                                 <CardDescription>
                                     {head === null ? c.reviewFirst : fill(c.reviewLine, { next: head + 1, base: head })}
