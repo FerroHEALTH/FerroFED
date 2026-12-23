@@ -65,6 +65,7 @@
             "excluded": 41,
             "emergency": 4
         },
-        "nodes_excluded": 52
+        "nodes_excluded": 52,
+        "clients": { "gp-desktop": 29, "ward-portal": 19 }
     }
 }

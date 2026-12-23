@@ -57,6 +57,7 @@ async fn the_page_draws_the_decisions_and_the_settings() {
         .equals("decisions.value.asked", 1467)
         .equals("decisions.value.outcomes.excluded", 41)
         .equals("decisions.value.nodesExcluded", 52)
+        .equals("decisions.value.clients.gp-desktop", 29)
         .equals("decisions.value.replica", "replica-1")
         .equals("settings.state", "read")
         .equals("settings.value.revision", 3)

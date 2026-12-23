@@ -14,13 +14,18 @@ import type { Deployment, Part } from '@/types/view';
 /** The book every guide links into. */
 const BOOK = 'https://ferrofed.eu/docs/';
 
-/** The release notes as plain text: a Markdown link keeps its text, so no address runs past the card. */
-function plainNotes(notes: string): string {
-    return notes.replaceAll(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+/** A release note as plain text: a Markdown link keeps its text, and code and bold lose their marks. */
+function plainNote(note: string): string {
+    return note.replaceAll(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll(/`|\*\*/g, '');
 }
 
 /** This build of the console (`about::About`). */
-type Build = { commit: string; built: string; notes: string; components: { name: string; version: string }[] };
+type Build = {
+    commit: string;
+    built: string;
+    notes: string[];
+    components: { name: string; version: string }[];
+};
 
 /** The book, what is new, the diagnostic and About, read from this build and from the gateway. */
 export default function Help({ build, gateway }: Readonly<{ build: Build; gateway: Part<Deployment> }>) {
@@ -126,7 +131,7 @@ export default function Help({ build, gateway }: Readonly<{ build: Build; gatewa
                 shortcuts={everyShortcut(t.shortcuts)}
                 release={{
                     version: product.version,
-                    notes: [plainNotes(build.notes) || h.noNotes],
+                    notes: build.notes.length > 0 ? build.notes.map(plainNote) : [h.noNotes],
                     allHref: 'https://github.com/FerroHEALTH/FerroFED/blob/main/CHANGELOG.md',
                 }}
                 diagnostic={{

@@ -321,6 +321,7 @@ export type ConsentDecisions = {
     asked: number;
     outcomes: Record<ConsentOutcome, number>;
     nodesExcluded: number;
+    clients: Record<string, number>;
     replica: string | null;
 };
 
@@ -562,6 +563,9 @@ export type RevisionStanding = {
     awaiting: { deadline: string; secondsLeft: number; resources: string[] } | null;
     review: { revision: number; approval: string[]; approvals: number; approved: boolean; confirms: string[] } | null;
 };
+
+/** The configuration the gateway runs (`views::revisions::Applied`), `null` before a first revision. */
+export type AppliedRevision = { revision: number; at: string; by: Saver };
 
 /** One page of the history (`views::revisions::History`). */
 export type RevisionHistory = { rows: RevisionRow[]; total: number };

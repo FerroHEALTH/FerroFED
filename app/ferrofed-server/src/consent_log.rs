@@ -90,6 +90,15 @@ impl ConsentLog {
             .filter(|record| request.admits(record))
             .cloned()
             .collect();
+        let mut clients: BTreeMap<String, u64> = BTreeMap::new();
+        for client in held
+            .records
+            .newest_first()
+            .filter_map(|record| record.client.as_ref())
+        {
+            let named = clients.entry(client.clone()).or_default();
+            *named = named.saturating_add(1);
+        }
         let totals = held.counts.totals();
         let count = |counted: Counted| totals.get(&counted).copied().unwrap_or(0);
         let outcomes: BTreeMap<ConsentOutcome, u64> = ConsentOutcome::ALL
@@ -100,6 +109,7 @@ impl ConsentLog {
             decisions: count(Counted::Decision),
             outcomes,
             nodes_excluded: count(Counted::NodeExcluded),
+            clients,
         };
         (Page::of(admitted, request.page()), summary)
     }

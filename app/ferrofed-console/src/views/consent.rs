@@ -81,6 +81,8 @@ pub struct Decisions {
     pub outcomes: BTreeMap<ConsentOutcome, u64>,
     /// How many members were denied and never asked.
     pub nodes_excluded: u64,
+    /// How many of the kept decisions name each client.
+    pub clients: BTreeMap<String, u64>,
     /// The replica that answered.
     pub replica: Option<String>,
 }
@@ -110,6 +112,7 @@ impl From<ConsentDecisions> for Decisions {
             asked: decisions.summary.decisions,
             outcomes,
             nodes_excluded: decisions.summary.nodes_excluded,
+            clients: decisions.summary.clients,
             replica: decisions.page.replica,
         }
     }

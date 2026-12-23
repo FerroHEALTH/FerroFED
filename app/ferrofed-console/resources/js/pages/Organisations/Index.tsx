@@ -47,15 +47,17 @@ function NoOrganisations() {
     const m = useConsoleMessages().members;
     return (
         <EmptyState icon={<Building2Icon aria-hidden="true" />} title={m.empty} description={m.emptyLine}>
-            <Stepper
-                label={m.empty}
-                steps={m.steps.map((step, index) => ({
-                    id: String(index),
-                    title: step.title,
-                    state: 'todo' as const,
-                    detail: step.description,
-                }))}
-            />
+            <div className="text-left">
+                <Stepper
+                    label={m.empty}
+                    steps={m.steps.map((step, index) => ({
+                        id: String(index),
+                        title: step.title,
+                        state: 'todo' as const,
+                        detail: step.description,
+                    }))}
+                />
+            </div>
         </EmptyState>
     );
 }
@@ -226,10 +228,12 @@ export default function OrganisationsIndex({ members, ownership, saved }: Readon
                 title={m.organisations}
                 description={m.organisationsLine}
                 primary={
-                    <Link href="/organisations/new" className={buttonVariants()}>
-                        <PlusIcon aria-hidden="true" />
-                        {c.addOrganisation}
-                    </Link>
+                    owned ? (
+                        <Link href="/organisations/new" className={buttonVariants()}>
+                            <PlusIcon aria-hidden="true" />
+                            {c.addOrganisation}
+                        </Link>
+                    ) : undefined
                 }
                 secondary={
                     <Link href="/nodes" className={buttonVariants({ variant: 'outline' })}>

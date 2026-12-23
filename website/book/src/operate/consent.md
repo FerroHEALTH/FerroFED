@@ -92,7 +92,8 @@ keeps it for every purpose. `"pass-to-node"` needs at least one
 **The record of decisions.** Each replica keeps the pre-filter's decisions of
 the last 24 hours, at most 10,000, and the operator surface lists them on
 `GET {base}/operator/consent`, newest first, behind the operator scope, with
-`outcome`, `search` (a query id) and `client` filters. Every time the
+`outcome`, `search` (a query id) and `client` filters. `summary.clients`
+counts the kept records of each client. Every time the
 pre-filter is asked counts as a decision. A decision that denied a member
 adds a record with one of three outcomes: `refused` when it denied every
 candidate, so no member was asked; `excluded` when it denied some; and

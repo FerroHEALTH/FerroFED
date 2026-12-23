@@ -162,7 +162,9 @@ pub struct CertificateReport {
     pub not_before: String,
     /// The end of its validity, RFC 3339.
     pub not_after: String,
-    /// The algorithm of its public key, by OID name where known.
+    /// Its public key as an operator names it: the algorithm by name where
+    /// known, with the curve of an EC key or the bits of an RSA key, such as
+    /// `EC P-256` and `RSA 4096`.
     pub key: String,
     /// The SHA-256 fingerprint of its DER, upper-case hex pairs joined by
     /// colons.
@@ -187,7 +189,7 @@ mod tests {
             issuer: "CN=Example CA".to_owned(),
             not_before: "2026-01-01T00:00:00Z".to_owned(),
             not_after: "2027-01-01T00:00:00Z".to_owned(),
-            key: "ecPublicKey".to_owned(),
+            key: "EC P-256".to_owned(),
             sha256: "AB:CD".to_owned(),
         })?;
         assert!(

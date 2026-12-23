@@ -48,7 +48,8 @@ what it draws.
   incidents by kind, time and members, each opening the Integrity page, and
   any read that failed. Then come the queries per hour, a Federation card
   with the organisations, the nodes and the services by state and the
-  stored queries, and the five newest queries. Each part reads the gateway on its
+  stored queries, the configuration revision that runs with who applied it
+  and when, and the five newest queries. Each part reads the gateway on its
   own, so a read the gateway refuses is drawn as its failure and never as
   an empty list. The network by organisation lives on the Organisations
   page, and the running gateway's version, replica and profile are in
@@ -81,7 +82,8 @@ what it draws.
   median answer time; an empty federation shows the steps to a first
   member. An organisation's page shows its answer times over the last 24
   hours, its facts, and its nodes and endpoints. All nodes lists every node
-  worst first. A node's page says since when it has not answered, shows each
+  worst first, and "Add node" there names the organisations the console
+  holds, or adds a new one. A node's page says since when it has not answered, shows each
   endpoint's state, last answer and answer times, and "Probe now" asks the
   node through the gateway's admin listener and says what it showed. The
   states and times are what the replica the console reads observed
@@ -168,7 +170,7 @@ what it draws.
   answers it ([Client authentication](authentication.md)): every
   certificate the listeners serve or trust and each member endpoint's
   client identity, with its subject and SHA-256 fingerprint, issuer, key
-  algorithm, end date and state; the issuers on the trust list with what
+  algorithm with its curve or size, end date and state; the issuers on the trust list with what
   their tokens are, their audiences, how their keys are read and whether
   each is a national contact point; and the keys the JWK Set publishes,
   with their thumbprints and where a signing key stands in its rotation

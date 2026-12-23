@@ -34,11 +34,15 @@ function Figures({ summary }: Readonly<{ summary: QuerySummary }>) {
     const t = useConsoleMessages();
     const q = t.queries;
     const { number } = useFormat();
-    const shares: [QueryResult, number][] = [
-        ['complete', summary.results.complete],
-        ['partial', summary.results.partial],
-        ['failed', unanswered(summary)],
-    ];
+    // A day without a query has no share of anything.
+    const shares: [QueryResult, number][] =
+        summary.queries === 0
+            ? []
+            : [
+                  ['complete', summary.results.complete],
+                  ['partial', summary.results.partial],
+                  ['failed', unanswered(summary)],
+              ];
     return (
         <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-medium">{fill(q.today, { count: number(summary.queries) })}</span>

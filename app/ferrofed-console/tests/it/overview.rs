@@ -32,7 +32,9 @@ async fn the_overview_reads_the_gateway_with_the_operators_token() {
         .component("Overview")
         .equals("overview.deployment.state", "read")
         .equals("overview.deployment.value.version", "0.0.27")
-        .equals("overview.deployment.value.production", true);
+        .equals("overview.deployment.value.production", true)
+        .equals("overview.configuration.state", "failed")
+        .equals("overview.configuration.failure.kind", "noAdmin");
 }
 
 #[tokio::test]

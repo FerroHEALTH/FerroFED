@@ -62,7 +62,7 @@
             "issuer": "CN=Example Health CA",
             "not_before": "2026-09-04T00:00:00Z",
             "not_after": "2027-09-04T00:00:00Z",
-            "key": "ecPublicKey",
+            "key": "EC P-256",
             "sha256": "4F:A2:19:7C:3B:D1:0E:88:52:6A:F4:21:9C:B0:37:E5:12:8D:4A:6F:C3:90:7B:2E:58:D6:01:A9:3F:74:BC:E2"
         },
         {
@@ -72,7 +72,7 @@
             "issuer": "CN=Example Health CA",
             "not_before": "2025-12-30T00:00:00Z",
             "not_after": "2026-12-30T00:00:00Z",
-            "key": "ecPublicKey",
+            "key": "EC P-256",
             "sha256": "7C:0D:E1:45:9A:23:B8:6F:11:D2:7E:C4:05:93:AF:68:2B:E7:40:1C:D9:85:36:FA:72:0B:C1:5E:94:28:6D:A3"
         },
         {
@@ -82,7 +82,7 @@
             "issuer": "CN=Example Regional CA",
             "not_before": "2026-06-01T00:00:00Z",
             "not_after": "2027-06-01T00:00:00Z",
-            "key": "ecPublicKey",
+            "key": "EC P-256",
             "sha256": "B3:58:6A:0F:E2:91:4C:D7:28:B5:63:1E:A0:F9:47:8C:D3:12:6E:B4:59:0A:C7:3D:E8:21:96:4F:BA:05:7D:C2"
         },
         {
@@ -100,7 +100,7 @@
             "issuer": "CN=Example Regional CA",
             "not_before": "2024-01-01T00:00:00Z",
             "not_after": "2034-01-01T00:00:00Z",
-            "key": "rsaEncryption",
+            "key": "RSA 4096",
             "sha256": "5A:6E:B2:93:0C:F7:41:D8:2A:65:E0:1B:9F:C4:37:A8:D2:50:6B:E9:14:7C:A3:08:F5:2D:B6:91:4E:C0:73:D5"
         }
     ],

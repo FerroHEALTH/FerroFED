@@ -3,8 +3,8 @@
 
 //! The Overview's props, each read on its own.
 //!
-//! The federation, the open integrity incidents, the deployment, the stored
-//! queries and the query figures are read apart, so one that fails is drawn
+//! The federation, the open integrity incidents, the deployment, the running
+//! configuration, the stored queries and the query figures are read apart, so one that fails is drawn
 //! as its failure beside the others.
 //!
 //! An incident is drawn as [`crate::views::integrity`] draws it, never by its
@@ -17,6 +17,7 @@ use crate::federation::Federation;
 use crate::gateway::{Failure, GatewayError};
 use crate::views::integrity::{self, Incident};
 use crate::views::queries::Figures;
+use crate::views::revisions::Applied;
 
 /// One part of a page, read on its own.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -121,6 +122,9 @@ pub struct Overview {
     pub incidents: Part<Incidents>,
     /// How the gateway is deployed.
     pub deployment: Part<Deployment>,
+    /// The configuration revision the gateway runs, none while it runs its
+    /// configuration file.
+    pub configuration: Part<Option<Applied>>,
     /// How many stored query versions the gateway holds.
     pub stored_queries: Part<u64>,
     /// The query figures of the last day and the newest queries.

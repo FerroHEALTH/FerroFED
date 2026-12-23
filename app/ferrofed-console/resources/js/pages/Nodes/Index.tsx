@@ -1,26 +1,85 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import { AppLink, DataTable, DataTableFacet, PageHeader, useFormat, type DataTableColumn } from '@ferrohealth/ui';
-import { Head } from '@inertiajs/react';
-import { ServerIcon } from 'lucide-react';
+import {
+    AppLink,
+    Button,
+    buttonVariants,
+    DataTable,
+    DataTableFacet,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+    PageHeader,
+    useFormat,
+    type DataTableColumn,
+} from '@ferrohealth/ui';
+import { Head, Link } from '@inertiajs/react';
+import { PlusIcon, ServerIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { HealthBadge, TimesCell } from '@/components/MemberParts';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
+import { consoleOwns } from '@/lib/ownership';
 import type { FrameProps } from '@/types/global';
-import type { Health, Members, NodeRow, Part } from '@/types/view';
+import type { Health, Members, NodeRow, Ownership, Part } from '@/types/view';
 
 /** The page size of the list, which the console filters in the browser. */
 const SIZE = 25;
 
 /** Every node's props (`handlers::members::nodes`). */
-type Props = { members: Part<Members> };
+type Props = { members: Part<Members>; ownership: Part<Ownership> };
+
+/** The way to a new node: the organisation it joins, of those the console holds, or a new one. */
+function AddNode({ ownership }: Readonly<{ ownership: Part<Ownership> }>) {
+    const c = useConsoleMessages().change;
+    const owned = ownership.state === 'read' ? ownership.value : null;
+    const names = new Map(owned?.nodes.map((node) => [node.organisation, node.organisationName ?? node.organisation]));
+    const held = [...names].filter(([id]) => consoleOwns(owned, id)).sort(([, a], [, b]) => a.localeCompare(b));
+    // Without the read of who owns what, nothing says the console may add a node.
+    if (owned === null) return null;
+    if (held.length === 0) {
+        return (
+            <Link href="/organisations/new" className={buttonVariants()}>
+                <PlusIcon aria-hidden="true" />
+                {c.addOrganisation}
+            </Link>
+        );
+    }
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger render={<Button />}>
+                <PlusIcon aria-hidden="true" />
+                {c.addNode}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-w-80">
+                <DropdownMenuGroup>
+                    <DropdownMenuLabel>{c.addNodeTo}</DropdownMenuLabel>
+                    {held.map(([id, name]) => (
+                        <DropdownMenuItem
+                            key={id}
+                            className="wrap-anywhere"
+                            render={<Link href={`/organisations/new?organisation=${id}`} />}
+                        >
+                            {name}
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem render={<Link href="/organisations/new" />}>{c.addOrganisation}</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
 
 /** Every node of every organisation, worst first. */
-export default function NodesIndex({ members }: Readonly<Props>) {
+export default function NodesIndex({ members, ownership }: Readonly<Props>) {
     const t = useConsoleMessages();
     const m = t.members;
     const { number } = useFormat();
@@ -110,7 +169,7 @@ export default function NodesIndex({ members }: Readonly<Props>) {
     return (
         <>
             <Head title={m.allNodes} />
-            <PageHeader title={m.allNodes} description={m.allNodesLine} />
+            <PageHeader title={m.allNodes} description={m.allNodesLine} primary={<AddNode ownership={ownership} />} />
             {members.state === 'failed' ? (
                 <FailureNote failure={members.failure} />
             ) : (

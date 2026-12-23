@@ -33,7 +33,9 @@ use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
 use x509_cert::Certificate;
 use x509_cert::der::Decode;
+use x509_cert::der::asn1::{AnyRef, UintRef};
 use x509_cert::der::oid::ObjectIdentifier;
+use x509_cert::spki::SubjectPublicKeyInfoOwned;
 use x509_cert::time::Time;
 
 use crate::auth::trust::Trust;
@@ -233,7 +235,7 @@ fn described(used: CertificateUse, der: &[u8]) -> Result<CertificateReport, Trus
         issuer: tbs.issuer().to_string(),
         not_before: instant(validity.not_before)?.to_string(),
         not_after: instant(validity.not_after)?.to_string(),
-        key: key_algorithm(&tbs.subject_public_key_info().algorithm.oid),
+        key: key_name(tbs.subject_public_key_info()),
         sha256: fingerprint(der),
     })
 }
@@ -243,6 +245,67 @@ fn instant(time: Time) -> Result<Timestamp, TrustReportError> {
     jiff::SignedDuration::try_from(time.to_unix_duration())
         .and_then(Timestamp::from_duration)
         .map_err(TrustReportError::Validity)
+}
+
+/// The public key `info` as an operator names it: its algorithm, with the
+/// curve of an EC key (RFC 5480 §2.1.1.1) and the size of an RSA modulus
+/// (RFC 8017 appendix A.1.1).
+fn key_name(info: &SubjectPublicKeyInfoOwned) -> String {
+    let algorithm = key_algorithm(&info.algorithm.oid);
+    let detail = match algorithm.as_str() {
+        "RSA" => info
+            .subject_public_key
+            .as_bytes()
+            .and_then(modulus_bits)
+            .map(|bits| bits.to_string()),
+        "EC" => info
+            .algorithm
+            .parameters
+            .as_ref()
+            // NOTE: parameters that are no named curve leave the key named by its
+            // algorithm alone (RFC 5480 §2.1.1).
+            .and_then(|parameters| parameters.decode_as::<ObjectIdentifier>().ok())
+            .map(|curve| curve_name(&curve)),
+        _ => None,
+    };
+    match detail {
+        Some(detail) => format!("{algorithm} {detail}"),
+        None => algorithm,
+    }
+}
+
+/// The bits of the modulus of the DER `RSAPublicKey` `key`, or nothing when
+/// it is none.
+fn modulus_bits(key: &[u8]) -> Option<usize> {
+    // NOTE: a key that does not decode is named by its algorithm alone, since the
+    // report describes the certificate and never judges it.
+    let modulus = AnyRef::from_der(key)
+        .and_then(|key| {
+            key.sequence(|reader| {
+                let modulus = UintRef::decode(reader)?;
+                UintRef::decode(reader)?;
+                Ok::<_, x509_cert::der::Error>(modulus)
+            })
+        })
+        .ok()?;
+    let bytes = modulus.as_bytes();
+    let unused = usize::try_from(bytes.first()?.leading_zeros()).ok()?;
+    bytes.len().checked_mul(8)?.checked_sub(unused)
+}
+
+/// The name of the elliptic curve `oid` (RFC 5480 §2.1.1.1, RFC 5639 §4.1),
+/// or the OID itself for another.
+fn curve_name(oid: &ObjectIdentifier) -> String {
+    let name = match oid.to_string().as_str() {
+        "1.2.840.10045.3.1.7" => "P-256",
+        "1.3.132.0.34" => "P-384",
+        "1.3.132.0.35" => "P-521",
+        "1.3.36.3.3.2.8.1.1.7" => "brainpoolP256r1",
+        "1.3.36.3.3.2.8.1.1.11" => "brainpoolP384r1",
+        "1.3.36.3.3.2.8.1.1.13" => "brainpoolP512r1",
+        other => return other.to_owned(),
+    };
+    name.to_owned()
 }
 
 /// The name of the public key algorithm `oid` (RFC 3279 §2.3, RFC 8410 §3,
@@ -273,7 +336,7 @@ fn fingerprint(der: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{fingerprint, key_algorithm};
+    use super::{curve_name, fingerprint, key_algorithm, modulus_bits};
     use x509_cert::der::oid::ObjectIdentifier;
 
     #[test]
@@ -296,5 +359,31 @@ mod tests {
             "1.2.3.4",
             key_algorithm(&ObjectIdentifier::new_unwrap("1.2.3.4"))
         );
+    }
+
+    #[test]
+    fn a_known_curve_is_named_and_another_is_its_oid() {
+        assert_eq!(
+            "P-384",
+            curve_name(&ObjectIdentifier::new_unwrap("1.3.132.0.34"))
+        );
+        assert_eq!(
+            "1.3.132.0.10",
+            curve_name(&ObjectIdentifier::new_unwrap("1.3.132.0.10"))
+        );
+    }
+
+    #[test]
+    fn a_modulus_is_measured_in_bits_without_its_leading_zeros() {
+        // SEQUENCE { INTEGER 0x00FFFF, INTEGER 65537 }, then the same with 0x7FFF.
+        let sixteen = [
+            0x30, 0x0A, 0x02, 0x03, 0x00, 0xFF, 0xFF, 0x02, 0x03, 0x01, 0x00, 0x01,
+        ];
+        let fifteen = [
+            0x30, 0x09, 0x02, 0x02, 0x7F, 0xFF, 0x02, 0x03, 0x01, 0x00, 0x01,
+        ];
+        assert_eq!(Some(16), modulus_bits(&sixteen));
+        assert_eq!(Some(15), modulus_bits(&fifteen));
+        assert_eq!(None, modulus_bits(b"no key"), "a key that does not decode");
     }
 }

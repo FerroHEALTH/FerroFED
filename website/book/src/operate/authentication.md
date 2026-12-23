@@ -279,7 +279,7 @@ surface carries:
 | `GET {base}/operator/dependencies` | the state the gateway last observed of each member endpoint and service ([Health probes](health.md#the-dependency-report)) |
 | `GET {base}/operator/nodes` | every organisation and member node of the registry with the median and 95th percentile of its recent answer times, each node's state, last answer and the hourly series of each endpoint over the last 24 hours |
 | `GET {base}/operator/deployment` | how the process is deployed: its profile, the product version and the replica |
-| `GET {base}/operator/trust` | the issuers on the trust list with how each is verified, each key `{base}/.well-known/jwks.json` publishes with its RFC 7638 thumbprint and, for a key of the signing key ring, its rotation state (`current`, `previous` or `next`), and each certificate the listeners serve or trust and each member endpoint's client identity, with its subject, issuer, validity, key algorithm and SHA-256 fingerprint; public material only, never a private key, a secret or a file path |
+| `GET {base}/operator/trust` | the issuers on the trust list with how each is verified, each key `{base}/.well-known/jwks.json` publishes with its RFC 7638 thumbprint and, for a key of the signing key ring, its rotation state (`current`, `previous` or `next`), and each certificate the listeners serve or trust and each member endpoint's client identity, with its subject, issuer, validity, key algorithm with its curve or size (`EC P-256`, `RSA 4096`) and SHA-256 fingerprint; public material only, never a private key, a secret or a file path |
 
 The incident report is `{"counts": {...}, "recent": [...], "cleared":
 [...]}`: `counts` names every incident kind with how many the gateway

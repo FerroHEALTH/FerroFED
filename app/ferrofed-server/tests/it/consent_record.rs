@@ -99,6 +99,12 @@ async fn an_exclusion_adds_one_record_naming_the_query_and_the_member_and_no_pat
         decisions.summary.outcomes.get(&ConsentOutcome::Excluded)
     );
     assert_eq!(1, decisions.summary.nodes_excluded);
+    let named: u64 = decisions.summary.clients.values().sum();
+    assert_eq!(
+        u64::from(record.client.is_some()),
+        named,
+        "the summary counts the record under its client: {decisions:?}"
+    );
     assert!(decisions.page.replica.is_some(), "the replica is named");
     Ok(())
 }

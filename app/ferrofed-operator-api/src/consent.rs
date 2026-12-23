@@ -75,6 +75,9 @@ pub struct ConsentSummary {
     pub outcomes: BTreeMap<ConsentOutcome, u64>,
     /// How many members were denied and never sent a request.
     pub nodes_excluded: u64,
+    /// How many of the kept records name each client, every client the
+    /// `client` filter finds a record of.
+    pub clients: BTreeMap<String, u64>,
 }
 
 /// The query string of `GET {base}/operator/consent`: a page and a filter,
