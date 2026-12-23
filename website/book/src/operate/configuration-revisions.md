@@ -320,6 +320,10 @@ removes the files it wrote for it. The files of earlier values stay in the
 directory for the revisions that reference them; remove one once no
 revision you may roll back to references it.
 
+The gateway does not encrypt these files. An administrator of the host and
+anyone who can read a backup can read them, so encrypt the volume and the
+backups that hold `config.secrets_dir`.
+
 ```toml
 [config]
 ui = "managed"

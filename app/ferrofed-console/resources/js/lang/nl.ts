@@ -1170,7 +1170,7 @@ export const nl: ConsoleMessages = {
         identity: 'Clientcertificaat en sleutel',
         identityHint: 'Eén PEM met de certificaatketen en de privésleutel.',
         secretLines: {
-            value: 'Versleuteld opgeslagen. Niemand kan het teruglezen.',
+            value: 'Weggeschreven in een bestand dat alleen het eigen account van de gateway kan lezen. Het wordt nooit meer getoond.',
             file: 'De gateway leest het bij elke start en bij elke wijziging.',
         },
         revisionLine: 'Opslaan maakt een revisie die u toepast op de pagina Revisies.',

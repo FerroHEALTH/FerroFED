@@ -419,6 +419,7 @@ test('a node the console holds is edited with its endpoints', async ({ page }) =
     await expect(page.getByRole('heading', { level: 1, name: 'Edit node-d' })).toBeVisible();
     await page.locator('#node-reason').fill('A new address');
     await expect(page.getByRole('button', { name: 'Save as revision' })).toBeDisabled();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await capture(page, 'node-edit');
     await page.getByRole('button', { name: 'Add FHIR endpoint' }).click();
     const added = page.getByRole('group', { name: 'New FHIR endpoint', exact: true });
@@ -453,14 +454,14 @@ test('a binding section is edited with its settings and its secret', async ({ pa
     await page.goto('/resources');
     await page.getByRole('link', { name: 'pixm', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Patient identifiers (PIXm)' })).toBeVisible();
-    await expect(page.getByLabel('oauth2.client_id')).toHaveValue('ferrofed-gateway');
+    await expect(page.getByRole('textbox', { name: 'oauth2.client_id' })).toHaveValue('ferrofed-gateway');
     await capture(page, 'binding-edit');
-    await page.getByLabel('retries').fill('many');
+    await page.getByRole('textbox', { name: 'retries' }).fill('many');
     await page.locator('#binding-reason').fill('More tries');
     await page.getByRole('button', { name: 'Save as revision' }).click();
     await expect(page.getByText('Enter a value of the same type, as TOML writes it.')).toBeVisible();
     await capture(page, 'binding-edit-refused');
-    await page.getByLabel('retries').fill('3');
+    await page.getByRole('textbox', { name: 'retries' }).fill('3');
     await page.getByRole('button', { name: 'Save as revision' }).click();
     await expect(page).toHaveURL(/\/resources$/);
     await expect(page.getByText('Saved as revision 5.', { exact: false })).toBeVisible();

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    Alert,
+    AlertTitle,
     Button,
     buttonVariants,
     Card,
@@ -15,7 +17,7 @@ import {
     SwitchField,
 } from '@ferrohealth/ui';
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { PlusIcon, Trash2Icon } from 'lucide-react';
+import { CircleAlertIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
@@ -235,9 +237,10 @@ function EditForm({ id, draft, problems, failure }: Readonly<Omit<Props, 'draft'
         <form onSubmit={submit} className="flex max-w-3xl flex-col gap-4">
             {failure ? <FailureNote failure={failure} /> : null}
             {problems ? (
-                <p role="alert" className="text-sm font-medium">
-                    {n.notSaved}
-                </p>
+                <Alert variant="destructive">
+                    <CircleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{n.notSaved}</AlertTitle>
+                </Alert>
             ) : null}
             <Card>
                 <CardHeader>
@@ -325,9 +328,13 @@ function EditForm({ id, draft, problems, failure }: Readonly<Omit<Props, 'draft'
 
 /** The form that changes a node the console holds and its endpoints. */
 export default function NodesEdit({ id, draft, problems, failure }: Readonly<Props>) {
-    const n = useConsoleMessages().nodeForm;
+    const t = useConsoleMessages();
+    const c = t.change;
+    const n = t.nodeForm;
     const title = fill(n.title, { node: id });
-    setLayoutProps({ crumbs: [{ nav: 'allNodes', href: '/nodes' }, { title: id, href: `/nodes/${id}` }, { title }] });
+    setLayoutProps({
+        crumbs: [{ nav: 'allNodes', href: '/nodes' }, { title: id, href: `/nodes/${id}` }, { title: c.edit }],
+    });
     return (
         <>
             <Head title={title} />

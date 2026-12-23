@@ -4,6 +4,7 @@
 import {
     Alert,
     AlertDescription,
+    AlertTitle,
     Button,
     buttonVariants,
     Card,
@@ -19,7 +20,7 @@ import {
     StatusBadge,
 } from '@ferrohealth/ui';
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { InfoIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { CircleAlertIcon, InfoIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
@@ -230,9 +231,10 @@ function EditForm({
         <form onSubmit={submit} className="flex max-w-3xl flex-col gap-4">
             {failure ? <FailureNote failure={failure} /> : null}
             {problems ? (
-                <p role="alert" className="text-sm font-medium">
-                    {t.nodeForm.notSaved}
-                </p>
+                <Alert variant="destructive">
+                    <CircleAlertIcon aria-hidden="true" />
+                    <AlertTitle>{t.nodeForm.notSaved}</AlertTitle>
+                </Alert>
             ) : null}
             <Card>
                 <CardHeader>

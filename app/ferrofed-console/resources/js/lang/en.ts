@@ -1154,7 +1154,7 @@ export const en = {
         identity: 'Client certificate and key',
         identityHint: 'One PEM with the certificate chain and its private key.',
         secretLines: {
-            value: 'Stored encrypted. Nobody can read it back.',
+            value: "Written to a file that only the gateway's own account can read. It is never shown again.",
             file: 'The gateway reads it at each start and on change.',
         },
         revisionLine: 'Saving makes a revision you apply on the Revisions page.',
