@@ -230,6 +230,7 @@ impl AppState {
             metrics,
             processes: Processes::build(settings)?,
             replica: settings.server.replica.clone(),
+            started: jiff::Timestamp::now(),
             mode: match settings.profile {
                 Profile::Production => DeploymentMode::Production,
                 Profile::Development => DeploymentMode::Development,

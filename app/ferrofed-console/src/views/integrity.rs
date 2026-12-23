@@ -242,7 +242,7 @@ impl Cleared {
 mod tests {
     use std::collections::BTreeMap;
 
-    use super::{Clearer, Integrity};
+    use super::{Clearer, Count, Integrity};
     use ferrofed_operator_api::operator::{IncidentReport, RecordedClear, RecordedIncident};
     use ferrofed_operator_api::revision::Author;
 
