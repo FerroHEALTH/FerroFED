@@ -21,6 +21,7 @@ test.describe('another operator', () => {
     test('an empty federation says what comes first', async ({ page }) => {
         await signIn(page, 'empty');
         await expect(page.getByText('No query in the last day')).toBeVisible();
+        await expect(page.getByText('Not read')).toHaveCount(0);
         await capture(page, 'empty-overview');
         await page.goto('/organisations');
         await expect(page.getByText('No organisations yet').first()).toBeVisible();
@@ -38,6 +39,8 @@ test.describe('another operator', () => {
         await capture(page, 'refused-overview');
         await page.goto('/organisations');
         await expect(page.getByText('scope-insufficient').first()).toBeVisible();
+        await expect(page.getByText('You need the operator scope')).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Add organisation' })).toHaveCount(0);
         await capture(page, 'refused');
     });
 
@@ -77,6 +80,7 @@ test('the user menu and the product switcher', async ({ page }, info) => {
     await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
     await capture(page, 'user-menu', { fullPage: false });
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await page
         .getByRole('button', { name: /FerroFED/ })
         .first()

@@ -42,6 +42,8 @@ function AddNode({ ownership }: Readonly<{ ownership: Part<Ownership> }>) {
     const owned = ownership.state === 'read' ? ownership.value : null;
     const names = new Map(owned?.nodes.map((node) => [node.organisation, node.organisationName ?? node.organisation]));
     const held = [...names].filter(([id]) => consoleOwns(owned, id)).sort(([, a], [, b]) => a.localeCompare(b));
+    // Without the read of who owns what, nothing says the console may add a node.
+    if (owned === null) return null;
     if (held.length === 0) {
         return (
             <Link href="/organisations/new" className={buttonVariants()}>

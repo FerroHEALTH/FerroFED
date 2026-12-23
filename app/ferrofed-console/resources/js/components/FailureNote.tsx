@@ -17,11 +17,12 @@ export function FailureNote({ failure }: Readonly<{ failure: Failure }>) {
     ]
         .filter((part) => part !== null)
         .join(', ');
+    const scope = failure.code === 'scope-insufficient';
     return (
         <ErrorState
             status={failure.status ?? undefined}
-            title={t[failure.kind] ?? ''}
-            description={detail || undefined}
+            title={(scope ? t.scope : t[failure.kind]) ?? ''}
+            description={(scope ? `${t.scopeLine} (${detail})` : detail) || undefined}
             onRetry={() => router.reload()}
         />
     );

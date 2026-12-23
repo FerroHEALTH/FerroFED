@@ -68,6 +68,9 @@ export const nl: ConsoleMessages = {
     },
     failure: {
         forbidden: 'De gateway weigerde uw token voor dit overzicht.',
+        scope: 'U hebt de beheerscope nodig',
+        scopeLine:
+            'Uw token meldt u aan, maar draagt de scope niet die dit overzicht vraagt. Vraag wie uw aanmelding beheert om die toe te kennen en meld u daarna opnieuw aan.',
         refused: 'De gateway weigerde dit verzoek.',
         unreachable: 'De gateway was niet bereikbaar.',
         unreadable: 'De gateway gaf een antwoord dat de console niet kan lezen.',
@@ -304,6 +307,7 @@ export const nl: ConsoleMessages = {
         noNodes: 'Nog geen node',
         noServices: 'Geen naast de nodes',
         unknownLine: 'Niet gelezen',
+        noAnswers: 'Geen query om te meten',
         readFailed: 'Kon de {part} niet lezen',
         failed: 'Mislukt',
         parts: {

@@ -66,6 +66,9 @@ export const en = {
     },
     failure: {
         forbidden: 'The gateway refused your token for this read.',
+        scope: 'You need the operator scope',
+        scopeLine:
+            'Your token signs you in, but it does not carry the scope this read takes. Ask whoever runs your sign-in to grant it, then sign in again.',
         refused: 'The gateway refused this read.',
         unreachable: 'The gateway could not be reached.',
         unreadable: 'The gateway answered something the console cannot read.',
@@ -299,6 +302,7 @@ export const en = {
         noNodes: 'No node yet',
         noServices: 'None besides the nodes',
         unknownLine: 'Not read',
+        noAnswers: 'No query to measure',
         readFailed: 'The {part} could not be read',
         failed: 'Failed',
         parts: {

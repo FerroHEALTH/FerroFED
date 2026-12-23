@@ -195,7 +195,12 @@ export default function Overview({ overview }: Readonly<Props>) {
             id: 'median',
             label: o.medianAnswer,
             value: summary?.medianMs == null ? '–' : millis(summary.medianMs, number),
-            line: summary?.p95Ms == null ? o.unknownLine : fill(o.medianLine, { p95: millis(summary.p95Ms, number) }),
+            line:
+                summary === null
+                    ? o.unknownLine
+                    : summary.p95Ms === null
+                      ? o.noAnswers
+                      : fill(o.medianLine, { p95: millis(summary.p95Ms, number) }),
         },
         {
             id: 'complete',
@@ -278,12 +283,14 @@ export default function Overview({ overview }: Readonly<Props>) {
                 primary={
                     <>
                         {/* The action bar of a phone holds one action; the organisations page has this one. */}
-                        <Link
-                            href="/organisations/new"
-                            className={buttonVariants({ variant: 'outline', className: 'max-sm:hidden' })}
-                        >
-                            {t.change.addOrganisation}
-                        </Link>
+                        {overview.configuration.state === 'read' ? (
+                            <Link
+                                href="/organisations/new"
+                                className={buttonVariants({ variant: 'outline', className: 'max-sm:hidden' })}
+                            >
+                                {t.change.addOrganisation}
+                            </Link>
+                        ) : null}
                         <Link href="/queries/run" className={buttonVariants()}>
                             {o.runQuery}
                         </Link>
