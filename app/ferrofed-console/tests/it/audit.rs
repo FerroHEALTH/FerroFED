@@ -22,6 +22,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::support::{
     ACCESS, Console, FIXTURE_EHR_ID, LARAVEL_SESSION_COOKIE, REFRESH, SESSION_COOKIE, carried,
+    refusal,
 };
 
 /// An invented patient identifier a record of the repository would name,
@@ -249,10 +250,7 @@ async fn a_refused_trail_is_drawn_as_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/audit"))
-        .respond_with(ResponseTemplate::new(424).set_body_raw(
-            r#"{"code":"audit-trail-unavailable","message":"the repository did not answer"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(424, "audit-trail-unavailable"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -322,10 +320,7 @@ async fn an_export_the_gateway_refuses_returns_to_the_page_with_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/audit"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     let export = console

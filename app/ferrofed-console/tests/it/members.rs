@@ -10,7 +10,7 @@ use laravel::testing::MakesHttpRequests as _;
 use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-use crate::support::{ACCESS, Console, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture};
+use crate::support::{ACCESS, Console, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture, refusal};
 
 /// Mounts the self-description alone, for a test that answers the node
 /// report itself.
@@ -26,13 +26,10 @@ async fn serve_description(console: &Console) {
 }
 
 /// Mounts a node report refused with `status`.
-async fn refuse_node_report(console: &Console, status: u16) {
+async fn refuse_node_report(console: &Console, status: u16, code: &str) {
     Mock::given(method("GET"))
         .and(path("/operator/nodes"))
-        .respond_with(ResponseTemplate::new(status).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(status, code))
         .mount(&console.gateway)
         .await;
 }
@@ -89,7 +86,7 @@ async fn a_refused_node_report_is_drawn_as_its_failure() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     serve_description(&console).await;
-    refuse_node_report(&console, 403).await;
+    refuse_node_report(&console, 403, "scope-insufficient").await;
     for (at, part) in [
         ("/organisations", "members"),
         ("/nodes", "members"),
@@ -111,7 +108,7 @@ async fn a_node_report_the_gateway_fails_is_drawn_as_refused() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     serve_description(&console).await;
-    refuse_node_report(&console, 503).await;
+    refuse_node_report(&console, 503, "overloaded").await;
     let page = console
         .app
         .get("/organisations")
@@ -270,10 +267,7 @@ async fn a_refused_probe_returns_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
-        .respond_with(ResponseTemplate::new(404).set_body_raw(
-            r#"{"code":"no-destination","message":"no active endpoint"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(404, "no-destination"))
         .mount(&admin)
         .await;
     let probed = console

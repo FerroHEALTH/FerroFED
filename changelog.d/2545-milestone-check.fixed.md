@@ -1,1 +1,0 @@
-- The release's milestone check refuses when GitHub gives no answer. It read that as a milestone without an open item (#2545).

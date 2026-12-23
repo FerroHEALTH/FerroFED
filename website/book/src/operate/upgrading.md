@@ -98,6 +98,25 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
+### To v0.0.32, from v0.0.31
+
+A configuration that 0.0.31 accepts starts 0.0.32 unchanged. Two things to
+check once:
+
+- **The members you edited in the console** from v0.0.27 up to and
+  including v0.0.31. Saving an organisation put its suspended endpoints back
+  in service, and adding a node with an id that existed replaced that node.
+  Open Revisions and read what each revision saved in the console since
+  v0.0.27 changed: an endpoint whose `status` went from `suspended` to
+  `active`, and a node that lost endpoints
+  ([#2546](https://github.com/FerroHEALTH/FerroFED/issues/2546),
+  [#2547](https://github.com/FerroHEALTH/FerroFED/issues/2547)).
+- **The volume and the backups of `config.secrets_dir`.** The console said
+  in those releases that a secret you type is stored encrypted. The gateway
+  writes it as it is to a file only its own account can read, so encrypt
+  the volume and its backups
+  ([#2554](https://github.com/FerroHEALTH/FerroFED/issues/2554)).
+
 ### To v0.0.31, from v0.0.30
 
 A configuration that 0.0.30 accepts starts 0.0.31 unchanged: the release

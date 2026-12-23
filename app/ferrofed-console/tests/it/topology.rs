@@ -7,10 +7,10 @@
 //! never as an empty graph.
 
 use laravel::testing::MakesHttpRequests as _;
+use wiremock::Mock;
 use wiremock::matchers::{method, path};
-use wiremock::{Mock, ResponseTemplate};
 
-use crate::support::{Console, SESSION_COOKIE};
+use crate::support::{Console, SESSION_COOKIE, refusal};
 
 #[tokio::test]
 async fn the_topology_draws_every_organisation_node_and_service() {
@@ -51,10 +51,7 @@ async fn a_refused_node_report_fails_the_graph_and_keeps_the_services() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/nodes"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     console.serve_fixtures().await.expect("the fixtures mount");
@@ -112,10 +109,7 @@ async fn a_refused_trust_read_fails_the_callers_and_keeps_the_graph() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/trust"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     console.serve_fixtures().await.expect("the fixtures mount");
@@ -139,10 +133,7 @@ async fn a_refused_query_record_leaves_the_callers_without_a_count() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/queries"))
-        .respond_with(ResponseTemplate::new(503).set_body_raw(
-            r#"{"code":"unavailable","message":"the record is not ready"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(503, "overloaded"))
         .mount(&console.gateway)
         .await;
     console.serve_fixtures().await.expect("the fixtures mount");

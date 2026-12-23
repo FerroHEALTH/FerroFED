@@ -103,6 +103,7 @@
 - [What FerroFED claims](evaluate/what-ferrofed-claims.md)
   - [Claims review](evaluate/claims-review.md)
     - [Findings, 2026](evaluate/claims-review-2026.md)
+    - [Findings, December 2026](evaluate/claims-review-2026-12.md)
 - [Conformance statement](evaluate/conformance-statement.md)
 - [Regulatory status](evaluate/regulatory-status.md)
   - [Category crosswalks](evaluate/category-crosswalks.md)

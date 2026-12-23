@@ -86,6 +86,18 @@ what it draws.
   node through the gateway's admin listener and says what it showed. The
   states and times are what the replica the console reads observed
   ([Health](health.md#node-answer-times)).
+- **Changing the members.** An operator adds an organisation with its first
+  node and that node's Query API endpoint, adds a node to an organisation,
+  edits an organisation's name and membership, removes it, and takes a node
+  out of the queries or back in. "Edit node" changes the node's system id
+  and product and each endpoint's base URL, whether it is in service and,
+  for a FHIR endpoint, its categories, profiles and `ehr_id` system, and
+  adds and removes endpoints; a node keeps at least one Query API endpoint.
+  An endpoint's credentials open in a sheet, where a secret is written and
+  never shown again. Each change is saved as a revision, on the one the form
+  was drawn from, and applies from the Revisions page. A form changes only
+  what the operator changed. A member of the registry file or of a directory
+  is read-only here.
 - **Services.** Services lists each service the gateway asks besides its
   nodes (the identity resolver, the localizer, the demographics service,
   the consent pre-filter, the care services directory, the identity
@@ -99,7 +111,9 @@ what it draws.
   newest first, each with its number, its kind in words, what it means, the
   nodes and endpoints it names and when it happened, and the resolved ones
   with who cleared them and why, beside each kind's count since the
-  replica started. A collision about an `ehr_id` has Clear, which asks for a
+  replica started. The replica keeps the last 20 of each kind, and the page
+  says since when and how many earlier ones it no longer lists. A collision
+  about an `ehr_id` has Clear, which asks for a
   reason and sends `POST /admin/incidents/{sequence}/clear` to the admin
   listener, so the clear names the incident by its number and no `ehr_id`
   passes through the browser; a toast says what the replica forgot. A
@@ -178,7 +192,8 @@ what it draws.
   names a reason and saves them as the revision after the newest one
   through `PUT /admin/config/settings` ([Configuration
   revisions](configuration-revisions.md)); the revision is saved, not
-  applied. A list, a table and a secret are changed by an import, and a
+  applied. A binding section is changed on its own page under Resources and
+  owners; any other list, table or secret is changed by an import, and a
   secret shows only whether it is set and the file it is read from. Under
   `config.ui = "off"` the page is read-only.
 - **Revisions.** The Revisions page, under Configuration in the sidebar,
@@ -199,7 +214,11 @@ what it draws.
   credential, binding section and stored-query version of
   `GET /admin/config/resources`, with who owns it (the file, a directory,
   the console, the gateway or the store) and, for one the console holds,
-  whether it runs or waits to be applied, filtered by kind and owner.
+  whether it runs or waits to be applied, filtered by kind and owner. A
+  binding section opens a page with one row per setting and its write-only
+  secrets, where an operator changes it, adds one that is missing or removes
+  it, saved as a revision. A setting whose tables hold a secret each is
+  shown there and changed by an import.
 - **The topology.** The federation read top to bottom. The callers stand
   above the gateway: every issuer on the trust list, the national contact
   point marked, each with the queries it sent in the last 24 hours, and
@@ -241,6 +260,14 @@ the README.
 ![Preferences: the language, the density, the date format, the time zone and single-key shortcuts.](img/console/preferences.png)
 
 ![Help: the book, the console's build and the gateway it reads.](img/console/help.png)
+
+![Edit node: the node's system id and product, a card per endpoint with its address, whether it is in service and what a FHIR endpoint serves, and the reason.](img/console/node-edit.png)
+
+[Edit node in the dark theme](img/console/node-edit-dark.png)
+
+![A binding section: one row per setting, a write-only secret that is set, and the reason.](img/console/binding-edit.png)
+
+[A binding section in the dark theme](img/console/binding-edit-dark.png)
 
 ## Why a console of its own
 

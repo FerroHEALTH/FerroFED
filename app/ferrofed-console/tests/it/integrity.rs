@@ -17,7 +17,7 @@ use wiremock::matchers::{body_json, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::support::{
-    ACCESS, Console, FIXTURE_EHR_ID, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture,
+    ACCESS, Console, FIXTURE_EHR_ID, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture, refusal,
 };
 
 /// The reason the tests clear an incident for.
@@ -69,10 +69,7 @@ async fn a_refused_report_is_drawn_as_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/incidents"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -85,7 +82,7 @@ async fn a_refused_report_is_drawn_as_its_failure() {
         .equals("integrity.state", "failed")
         .equals("integrity.failure.kind", "forbidden")
         .equals("integrity.failure.status", 403)
-        .equals("integrity.failure.code", "forbidden");
+        .equals("integrity.failure.code", "scope-insufficient");
 }
 
 #[tokio::test]
@@ -156,10 +153,7 @@ async fn an_incident_the_replica_no_longer_keeps_returns_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
-        .respond_with(ResponseTemplate::new(404).set_body_raw(
-            r#"{"code":"not-found","message":"this replica keeps no incident about an ehr_id with that number"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(404, "not-found"))
         .mount(&admin)
         .await;
     let cleared = console
@@ -194,10 +188,7 @@ async fn a_clear_the_gateway_refuses_for_its_operator_returns_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&admin)
         .await;
     let cleared = console

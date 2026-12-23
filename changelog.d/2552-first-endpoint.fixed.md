@@ -1,1 +1,0 @@
-- The form that adds an organisation or a node asks for a Query API endpoint first. It offered a FHIR endpoint too, and the registry refuses a node that has no other. A FHIR endpoint is added on the node's edit page, with its categories, profiles and identifier system (#2552).

@@ -198,3 +198,27 @@ pub(crate) fn carried(response: &TestResponse) -> String {
         response.text()
     )
 }
+
+/// The table of every code the gateway refuses with, which the gateway's own
+/// tests hold to its codes.
+const CODES: &str = include_str!("../../../../website/book/src/integrate/errors.md");
+
+/// A refusal of the gateway: `status` with the RFC 9457 problem of `code`,
+/// as `error::body` of the gateway writes it.
+///
+/// # Panics
+/// Panics for a code the gateway does not answer with `status`, since a test
+/// over an answer it never gives says nothing.
+pub(crate) fn refusal(status: u16, code: &str) -> ResponseTemplate {
+    let row = format!("| <a id=\"{code}\"></a>`{code}` | {status} |");
+    assert!(
+        CODES.contains(&row),
+        "the gateway answers no {status} {code}"
+    );
+    ResponseTemplate::new(status).set_body_raw(
+        format!(
+            r#"{{"type":"https://ferrofed.eu/docs/integrate/errors.html#{code}","title":"Refused","status":{status},"detail":"refused","code":"{code}"}}"#
+        ),
+        "application/problem+json",
+    )
+}

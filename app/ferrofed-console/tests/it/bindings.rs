@@ -15,8 +15,8 @@ use serde_json::{Value, json};
 use wiremock::matchers::{body_json, method, path};
 use wiremock::{Mock, MockServer};
 
-use crate::membership::{followed, managed, refusal, resources_with, saved};
-use crate::support::SESSION_COOKIE;
+use crate::membership::{followed, managed, resources_with, saved};
+use crate::support::{SESSION_COOKIE, refusal};
 
 /// The settings the gateway holds of the section.
 const SETTINGS: &str = r#"{ base_url = "https://resolver.example.org/fhir", retries = 2, nodes = ["node-a", "node-b"], oauth2 = { client_id = "ferrofed" } }"#;

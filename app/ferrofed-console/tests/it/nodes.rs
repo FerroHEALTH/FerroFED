@@ -16,9 +16,9 @@ use wiremock::matchers::{body_partial_json, method, path};
 use wiremock::{Mock, ResponseTemplate};
 
 use crate::membership::{
-    managed, partly_suspended, refusal, resources, resources_with, saved, saved_members,
+    managed, partly_suspended, resources, resources_with, saved, saved_members,
 };
-use crate::support::SESSION_COOKIE;
+use crate::support::{SESSION_COOKIE, refusal};
 
 /// The member of `node-b` as the gateway holds it, with [`partly_suspended`].
 fn held() -> Value {
@@ -180,7 +180,7 @@ async fn a_revision_saved_in_between_is_the_form_s_failure() {
     let (console, admin, session) = managed().await;
     resources_with(&admin, partly_suspended).await;
     Mock::given(method("PUT"))
-        .respond_with(refusal(409, "revision-conflict"))
+        .respond_with(refusal(409, "revision-stale"))
         .mount(&admin)
         .await;
     let page = console
@@ -193,7 +193,7 @@ async fn a_revision_saved_in_between_is_the_form_s_failure() {
     page.assert_inertia()
         .component("Nodes/Edit")
         .equals("failure.status", 409)
-        .equals("failure.code", "revision-conflict");
+        .equals("failure.code", "revision-stale");
 }
 
 #[tokio::test]

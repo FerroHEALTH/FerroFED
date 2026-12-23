@@ -142,35 +142,45 @@ impl CredentialsForm {
             Some(settings) => table_of(settings).ok_or(Unsaveable)?,
             None => InlineTable::new(),
         };
+        // Only what differs from the sheet as it was drawn is written, so a key that
+        // says what its absence says too, such as `certificate_bound = false`, stays.
+        let drawn = held
+            .and_then(Credentials::of)
+            .and_then(|read| read.settings)
+            .unwrap_or_default();
+        let same = drawn.method == Some(method);
         let mut secrets = Vec::new();
         let (key, required) = match method {
             Method::Oauth => {
-                let shown = held
-                    .and_then(Credentials::of)
-                    .and_then(|read| read.settings)
-                    .and_then(|settings| settings.server);
                 let server = text(self.server.as_ref());
                 let client_id = text(self.client_id.as_ref());
                 if client_id.is_empty()
-                    || !(shown.as_deref() == Some(server) || is_base_url(server))
+                    || !(drawn.server.as_deref() == Some(server) || is_base_url(server))
                 {
                     return Err(Unsaveable);
                 }
                 let credentials = table_at(&mut table, "credentials")?;
-                credentials.remove("user");
+                if !same {
+                    credentials.remove("user");
+                }
                 let oauth = table_at(credentials, "oauth")?;
                 let at = if oauth.contains_key("token_endpoint") && !oauth.contains_key("issuer") {
                     "token_endpoint"
                 } else {
                     "issuer"
                 };
-                oauth.insert(at, Value::from(server));
-                oauth.insert("client_id", Value::from(client_id));
-                set_text(oauth, "scope", text(self.scope.as_ref()));
-                if self.certificate_bound {
-                    oauth.insert("certificate_bound", Value::from(true));
-                } else {
-                    oauth.remove("certificate_bound");
+                if drawn.server.as_deref() != Some(server) {
+                    oauth.insert(at, Value::from(server));
+                }
+                if drawn.client_id.as_deref() != Some(client_id) {
+                    oauth.insert("client_id", Value::from(client_id));
+                }
+                let scope = text(self.scope.as_ref());
+                if drawn.scope.as_deref().unwrap_or_default() != scope {
+                    set_text(oauth, "scope", scope);
+                }
+                if drawn.certificate_bound != self.certificate_bound {
+                    oauth.insert("certificate_bound", Value::from(self.certificate_bound));
                 }
                 (CLIENT_SECRET, false)
             }
@@ -180,14 +190,19 @@ impl CredentialsForm {
                     return Err(Unsaveable);
                 }
                 let credentials = table_at(&mut table, "credentials")?;
-                credentials.remove("oauth");
-                credentials.insert("user", Value::from(user));
+                if !same {
+                    credentials.remove("oauth");
+                }
+                if drawn.user.as_deref() != Some(user) {
+                    credentials.insert("user", Value::from(user));
+                }
                 (PASSWORD, true)
             }
             Method::MutualTls | Method::Other => {
-                if let Some(credentials) = table
-                    .get_mut("credentials")
-                    .and_then(Value::as_inline_table_mut)
+                if !same
+                    && let Some(credentials) = table
+                        .get_mut("credentials")
+                        .and_then(Value::as_inline_table_mut)
                 {
                     credentials.remove("oauth");
                     credentials.remove("user");
@@ -340,7 +355,7 @@ mod tests {
     use ferrofed_operator_api::console::{ConsoleState, Owner};
     use ferrofed_operator_api::resource::{Resource, SecretSlot, SectionResource};
 
-    use super::{CredentialsForm, Unsaveable};
+    use super::{Credentials, CredentialsForm, Method, Unsaveable};
 
     /// The console's OAuth 2.0 section of `node-b-pub`, with keys the sheet
     /// does not draw.
@@ -511,5 +526,97 @@ mod tests {
                 .contains(r#"issuer = "https://auth.example.org/""#)
         );
         assert_eq!(1, section.secrets.len());
+    }
+
+    /// The sheet of `held`, posted as it was drawn.
+    fn untouched(held: &SectionResource) -> CredentialsForm {
+        let drawn = Credentials::of(held)
+            .and_then(|read| read.settings)
+            .expect("the console holds it");
+        CredentialsForm {
+            method: drawn.method.map(|method| {
+                String::from(match method {
+                    Method::Oauth => "oauth",
+                    Method::MutualTls => "mutualTls",
+                    Method::Basic => "basic",
+                    Method::Other => "other",
+                })
+            }),
+            server: drawn.server,
+            client_id: drawn.client_id,
+            scope: drawn.scope,
+            certificate_bound: drawn.certificate_bound,
+            user: drawn.user,
+            secret: Some(String::from("keep")),
+            secret_value: None,
+            secret_file: None,
+            reason: Some(String::from("Untouched")),
+        }
+    }
+
+    /// A section of `settings` with `secret` set.
+    fn section(settings: &str, secret: &str) -> SectionResource {
+        SectionResource {
+            settings: Some(settings.to_owned()),
+            secrets: vec![SecretSlot {
+                key: secret.to_owned(),
+                reference: String::from("/run/secrets/synthetic"),
+            }],
+            ..held()
+        }
+    }
+
+    fn table(text: &str) -> toml::Table {
+        toml::from_str(&format!("held = {text}")).expect("a table")
+    }
+
+    /// Sections of each method, with every key the sheet draws stated, some as
+    /// their default, and keys it does not draw.
+    fn sections() -> Vec<SectionResource> {
+        vec![
+            section(
+                r#"{ credentials = { oauth = { issuer = "https://***@auth.example.org/", client_id = "ferrofed", scope = "", certificate_bound = false, refresh_margin = "30s" } }, tls = { trust_roots_file = "/etc/roots.pem" }, timeout = "5s" }"#,
+                "credentials.oauth.client_secret",
+            ),
+            section(
+                r#"{ credentials = { oauth = { token_endpoint = "https://auth.example.org/token", client_id = "ferrofed", scope = "system/*.read", certificate_bound = true } } }"#,
+                "credentials.oauth.client_secret",
+            ),
+            section(
+                r#"{ tls = { trust_roots_file = "/etc/roots.pem" }, credentials = { user = "gateway" } }"#,
+                "credentials.password",
+            ),
+            section(
+                r#"{ credentials = {  }, tls = { trust_roots_file = "/etc/roots.pem" } }"#,
+                "tls.client_identity",
+            ),
+        ]
+    }
+
+    #[test]
+    fn a_sheet_nobody_changed_saves_the_whole_section_as_it_was() {
+        for held in sections() {
+            let before = held.settings.clone().expect("settings");
+            let saved = untouched(&held)
+                .section(Some(&held), "Untouched", None)
+                .expect("a section");
+            assert_eq!(table(&before), table(&saved.settings));
+            assert!(saved.secrets.is_empty(), "{before}");
+        }
+    }
+
+    #[test]
+    fn a_changed_client_id_changes_that_key_alone() {
+        for held in sections().into_iter().take(2) {
+            let before = held.settings.clone().expect("settings");
+            let mut form = untouched(&held);
+            form.client_id = Some(String::from("ferrofed-2"));
+            let saved = form
+                .section(Some(&held), "Another", None)
+                .expect("a section");
+            let expected =
+                before.replace(r#"client_id = "ferrofed""#, r#"client_id = "ferrofed-2""#);
+            assert_eq!(table(&expected), table(&saved.settings));
+        }
     }
 }

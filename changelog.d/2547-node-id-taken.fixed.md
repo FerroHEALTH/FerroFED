@@ -1,1 +1,0 @@
-- Adding a node in the console with an id that exists is refused, whoever owns the node. It replaced that node, with its other endpoints and what they carry. A problem the server names in the add form is shown on its step (#2547).

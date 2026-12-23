@@ -25,6 +25,34 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.32] - 2026-12-23
+
+Security fixes until 2031-12-23, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Upgrade notes
+
+- **Check the members you edited in the console.** From v0.0.27 up to and including v0.0.31 two forms changed more than you asked. Both faults were found by reading the code, which is the same in each of those releases, and neither was tried on them. The console of v0.0.26 and before had neither, and members of the registry file or of a directory were never affected.
+  - Saving an organisation, also with a new name alone, put every suspended endpoint of it back in service, unless all of them were suspended. "Ask this node" did the same for one node (#2546).
+  - Adding a node with an id that existed replaced that node, whoever it belonged to, with the one endpoint of the form. Its other endpoints were gone, with their categories, profiles and consent refusal codes (#2547).
+  - Nothing took effect before somebody applied the revision. To check, open Revisions and read what each revision saved in the console since v0.0.27 changed: an endpoint whose `status` went from `suspended` to `active`, and a node that lost endpoints. Put back what you did not mean on the node's new edit page.
+- **Encrypt the volume and the backups of `config.secrets_dir`,** if you relied on the console, which said from v0.0.27 up to and including v0.0.31 that a secret you type is stored encrypted. It is not (#2554).
+
+### Changed
+
+- The release's vulnerability scan says which database it read. It downloads the database from `ghcr.io/aquasecurity/trivy-db:2` first, prints when it was made and refuses one of more than 24 hours old, and the vulnerability record carries the date in `vulnerability_database`. The scan that gates the image tags and the weekly scan of the published images do the same (#2550).
+
+### Fixed
+
+- A form the console refuses goes back to its own page, also with a second tab open. The console answers `Referrer-Policy: no-referrer`, so its script names the page a visit leaves in the `Console-Page` header (`withConsolePage` of `@ferrohealth/ui` 0.34.6), and `ferrohealth-server` 0.17.2 reads it. The console went back to the last page its session saw in any tab (#2541).
+- The release's milestone check refuses when GitHub gives no answer. It read that as a milestone without an open item (#2545).
+- Editing an organisation in the console leaves the state of its endpoints alone unless the operator chooses one. A new name for an organisation of which one endpoint was suspended put that endpoint back in service. A partly suspended organisation is shown as that in the form, and a change that stops half way names the nodes it saved (#2546).
+- Adding a node in the console with an id that exists is refused, whoever owns the node. It replaced that node, with its other endpoints and what they carry. A problem the server names in the add form is shown on its step (#2547).
+- The console changes a node's endpoints and the binding sections again, which was gone since the console was rebuilt. A node the console holds has an edit page: its system id, its product, the address of each endpoint, whether it is in service, and what a FHIR endpoint serves; endpoints are added and removed there. A binding section (`[pixm]`, `[pdqm]`, `[xcpd]`, `[nl_gf]`, `[federation.localization]`, `[federation.consent]`) has a page of its own on Resources and owners, with its settings and its write-only secrets. Both forms save on the revision they were drawn from and keep every key they do not show (#2548).
+- The integrity page says how many incidents of each kind the replica no longer keeps, and since when the replica keeps them. With more than 20 of a kind the oldest were missing without a word. `GET {base}/operator/incidents` answers `started`, when the replica started. The form that runs a query offers every stored query, where it offered the first 100 versions (#2549).
+- The form that adds an organisation or a node asks for a Query API endpoint first. It offered a FHIR endpoint too, and the registry refuses a node that has no other. A FHIR endpoint is added on the node's edit page, with its categories, profiles and identifier system (#2552).
+- The console's credentials form no longer says that a secret you type is stored encrypted. It never was: from v0.0.27 up to and including v0.0.31 the form said so, while the gateway writes the value as it is to a file in `config.secrets_dir` that only its own account can read (mode `0600`). That file and its protection are unchanged. If you relied on the text, encrypt the volume and the backups that hold `config.secrets_dir`: an administrator of the host and anyone who can read a backup can read them. The form and the book say so now (#2554).
+- A save of an endpoint's credentials writes only what you changed. Keys that state their default, such as `certificate_bound = false`, were dropped by any save (#2556).
+
 ## [0.0.31] - 2026-12-22
 
 Security fixes until 2031-12-22, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -8595,7 +8623,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.31...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.32...HEAD
+[0.0.32]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.31...v0.0.32
 [0.0.31]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.30...v0.0.31
 [0.0.30]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.29...v0.0.30
 [0.0.29]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.28...v0.0.29

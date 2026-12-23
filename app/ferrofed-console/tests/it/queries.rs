@@ -15,7 +15,7 @@ use serde_json::json;
 use wiremock::matchers::{body_partial_json, header, method, path, query_param};
 use wiremock::{Mock, ResponseTemplate};
 
-use crate::support::{ACCESS, Console, FIXTURE_QUERY_ID, SESSION_COOKIE, fixture};
+use crate::support::{ACCESS, Console, FIXTURE_QUERY_ID, SESSION_COOKIE, fixture, refusal};
 
 /// An invented `ehr_id` a query parameter carries, which no address shows.
 const PARAMETER_EHR_ID: &str = "4a1f7c3e-9b2d-4e6a-8c5f-0d3b7e9a1c64";
@@ -104,10 +104,7 @@ async fn a_refused_log_is_drawn_as_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/queries"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -152,10 +149,7 @@ async fn a_query_the_record_does_not_hold_is_drawn_as_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/queries/no-such-query"))
-        .respond_with(ResponseTemplate::new(404).set_body_raw(
-            r#"{"code":"not-found","message":"no query has that id"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(404, "not-found"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -284,10 +278,7 @@ async fn a_refused_query_is_drawn_with_its_status_and_code() {
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
         .and(path("/query/aql"))
-        .respond_with(ResponseTemplate::new(400).set_body_raw(
-            r#"{"code":"aql-invalid","message":"the query does not parse"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(400, "not-aql"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -301,7 +292,7 @@ async fn a_refused_query_is_drawn_with_its_status_and_code() {
         .equals("answer.state", "failed")
         .equals("answer.failure.kind", "refused")
         .equals("answer.failure.status", 400)
-        .equals("answer.failure.code", "aql-invalid");
+        .equals("answer.failure.code", "not-aql");
 }
 
 #[tokio::test]
