@@ -9,16 +9,13 @@ use laravel::testing::MakesHttpRequests as _;
 use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, ResponseTemplate};
 
-use crate::support::{ACCESS, Console, SESSION_COOKIE};
+use crate::support::{ACCESS, Console, SESSION_COOKIE, refusal};
 
-/// Mounts a dependency report refused with `status`.
-async fn refuse_report(console: &Console, status: u16) {
+/// Mounts a dependency report refused with `status` and `code`.
+async fn refuse_report(console: &Console, status: u16, code: &str) {
     Mock::given(method("GET"))
         .and(path("/operator/dependencies"))
-        .respond_with(ResponseTemplate::new(status).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(status, code))
         .mount(&console.gateway)
         .await;
 }
@@ -119,7 +116,7 @@ async fn a_path_that_is_no_service_key_is_not_found() {
 async fn a_refused_report_is_drawn_as_its_failure_on_both_pages() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");
-    refuse_report(&console, 403).await;
+    refuse_report(&console, 403, "scope-insufficient").await;
     for (at, part) in [
         ("/services", "services"),
         ("/services/resolver", "observed"),
@@ -138,7 +135,7 @@ async fn a_refused_report_is_drawn_as_its_failure_on_both_pages() {
 async fn a_report_the_gateway_fails_is_drawn_as_refused() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");
-    refuse_report(&console, 503).await;
+    refuse_report(&console, 503, "overloaded").await;
     let page = console
         .app
         .get("/services")

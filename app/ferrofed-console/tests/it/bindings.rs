@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use wiremock::matchers::{body_json, method, path};
 use wiremock::{Mock, MockServer};
 
-use crate::membership::{followed, managed, refusal, resources_with, saved};
+use crate::membership::{followed, managed, resources_with, saved};
 use crate::support::SESSION_COOKIE;
 
 /// The settings the gateway holds of the section.

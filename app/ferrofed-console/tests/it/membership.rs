@@ -15,7 +15,7 @@ use serde_json::json;
 use wiremock::matchers::{body_partial_json, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-use crate::support::{ACCESS, Console, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture};
+use crate::support::{ACCESS, Console, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture, refusal};
 
 /// A console on a gateway with an admin listener that answers the
 /// resources fixture, the operator signed in.
@@ -36,14 +36,6 @@ pub(crate) async fn managed() -> (Console, MockServer, String) {
         .mount(&admin)
         .await;
     (console, admin, session)
-}
-
-/// An answer of `status` with the gateway's error body `code`.
-pub(crate) fn refusal(status: u16, code: &str) -> ResponseTemplate {
-    ResponseTemplate::new(status).set_body_raw(
-        format!(r#"{{"code":"{code}","message":"refused"}}"#),
-        "application/json",
-    )
 }
 
 /// The saved revision, as the admin listener answers a change.
@@ -123,7 +115,7 @@ async fn resources_the_gateway_refuses_are_drawn_as_their_failure() {
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("GET"))
         .and(path("/admin/config/resources"))
-        .respond_with(refusal(403, "forbidden"))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&admin)
         .await;
     let page = console

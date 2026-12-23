@@ -9,7 +9,7 @@ use laravel::testing::MakesHttpRequests as _;
 use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, ResponseTemplate};
 
-use crate::support::{ACCESS, Console, FIXTURE_EHR_ID, SESSION_COOKIE, fixture};
+use crate::support::{ACCESS, Console, FIXTURE_EHR_ID, SESSION_COOKIE, fixture, refusal};
 
 #[tokio::test]
 async fn the_overview_reads_the_gateway_with_the_operators_token() {
@@ -73,10 +73,7 @@ async fn a_refused_read_is_drawn_as_its_failure_beside_the_others() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/incidents"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     console.serve_fixtures().await.expect("the fixtures mount");

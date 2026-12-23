@@ -18,7 +18,7 @@ use wiremock::matchers::{body_json, body_string, header, method, path, query_par
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::membership::{followed, managed, refusal};
-use crate::support::{ACCESS, SESSION_COOKIE, fixture};
+use crate::support::{ACCESS, SESSION_COOKIE, fixture, refusal};
 
 /// The page.
 const REVISIONS: &str = "/revisions";
@@ -118,7 +118,7 @@ async fn a_failed_read_is_drawn_as_the_failure_of_its_part() {
     let (console, admin, session) = managed().await;
     Mock::given(method("GET"))
         .and(path("/admin/config"))
-        .respond_with(refusal(503, "unavailable"))
+        .respond_with(refusal(503, "overloaded"))
         .mount(&admin)
         .await;
     answers(&admin, "/admin/config/revisions", "revisions.json").await;

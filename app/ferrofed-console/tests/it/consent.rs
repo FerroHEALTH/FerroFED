@@ -11,7 +11,7 @@ use laravel::testing::MakesHttpRequests as _;
 use wiremock::matchers::{header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-use crate::support::{ACCESS, Console, SESSION_COOKIE, fixture};
+use crate::support::{ACCESS, Console, SESSION_COOKIE, fixture, refusal};
 
 /// Answers the running configuration and the resources report on `admin`
 /// with their fixtures.
@@ -119,10 +119,7 @@ async fn a_refused_record_and_no_admin_listener_are_each_drawn_as_their_failure(
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/consent"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -134,7 +131,7 @@ async fn a_refused_record_and_no_admin_listener_are_each_drawn_as_their_failure(
     page.assert_inertia()
         .equals("decisions.state", "failed")
         .equals("decisions.failure.status", 403)
-        .equals("decisions.failure.code", "forbidden")
+        .equals("decisions.failure.code", "scope-insufficient")
         .equals("settings.state", "failed")
         .equals("settings.failure.kind", "noAdmin");
 }

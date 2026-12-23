@@ -10,7 +10,7 @@ use laravel::testing::MakesHttpRequests as _;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, ResponseTemplate};
 
-use crate::support::{Console, SESSION_COOKIE};
+use crate::support::{Console, SESSION_COOKIE, refusal};
 
 #[tokio::test]
 async fn the_page_draws_the_issuers_the_keys_and_the_certificates() {
@@ -79,10 +79,7 @@ async fn a_refused_read_is_drawn_as_the_page_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/trust"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     let page = console

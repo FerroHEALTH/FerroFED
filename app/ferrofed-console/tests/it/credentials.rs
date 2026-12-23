@@ -17,8 +17,8 @@ use serde_json::json;
 use wiremock::matchers::{body_partial_json, header, method, path};
 use wiremock::{Mock, MockServer};
 
-use crate::membership::{followed, managed, refusal, saved};
-use crate::support::{ACCESS, Console, SESSION_COOKIE};
+use crate::membership::{followed, managed, saved};
+use crate::support::{ACCESS, Console, SESSION_COOKIE, refusal};
 
 /// The page the sheet opens on, as the browser names it in `Referer`.
 const ORGANISATION: &str = "/organisations/org-b";
@@ -110,7 +110,7 @@ async fn routes_the_gateway_refuses_are_drawn_as_their_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/creating-systems"))
-        .respond_with(refusal(403, "forbidden"))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     console.serve_fixtures().await.expect("the fixtures mount");

@@ -16,7 +16,7 @@ use serde_json::json;
 use wiremock::matchers::{body_string, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-use crate::support::{ACCESS, Console, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture};
+use crate::support::{ACCESS, Console, LARAVEL_SESSION_COOKIE, SESSION_COOKIE, fixture, refusal};
 
 /// The stored query the fixtures hold two versions of.
 const NAME: &str = "org.example::vital_signs";
@@ -82,10 +82,7 @@ async fn a_refused_registry_is_drawn_as_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("GET"))
         .and(path("/operator/stored-queries"))
-        .respond_with(ResponseTemplate::new(403).set_body_raw(
-            r#"{"code":"forbidden","message":"no operator scope"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(403, "scope-insufficient"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -145,10 +142,7 @@ async fn a_refused_copy_check_is_drawn_as_its_failure() {
     serve_stored_query(&console).await;
     Mock::given(method("GET"))
         .and(path(format!("/definition/query/{NAME}/1.2.0")))
-        .respond_with(ResponseTemplate::new(404).set_body_raw(
-            r#"{"code":"not-found","message":"no such version"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(404, "not-found"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -313,10 +307,7 @@ async fn a_refused_send_again_returns_its_failure() {
         .mount(&console.gateway)
         .await;
     Mock::given(method("POST"))
-        .respond_with(ResponseTemplate::new(409).set_body_raw(
-            r#"{"code":"read-only","message":"the registry is read-only"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(404, "stored-query-unknown"))
         .mount(&admin)
         .await;
     let sent = console
@@ -337,7 +328,7 @@ async fn a_refused_send_again_returns_its_failure() {
     page.assert_inertia()
         .equals("action.kind", "refused")
         .equals("action.status", 409)
-        .equals("action.code", "read-only")
+        .equals("action.code", "stored-query-unknown")
         .equals("offers.value.admin", true);
 }
 
@@ -395,10 +386,7 @@ async fn a_version_the_gateway_refuses_draws_the_form_with_its_failure() {
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("PUT"))
         .and(path(format!("/definition/query/{NAME}/1.2.0")))
-        .respond_with(ResponseTemplate::new(409).set_body_raw(
-            r#"{"code":"version-exists","message":"the version is held"}"#,
-            "application/json",
-        ))
+        .respond_with(refusal(409, "stored-query-held"))
         .mount(&console.gateway)
         .await;
     let page = console
@@ -412,7 +400,7 @@ async fn a_version_the_gateway_refuses_draws_the_form_with_its_failure() {
         .component("StoredQueries/New")
         .equals("failure.kind", "refused")
         .equals("failure.status", 409)
-        .equals("failure.code", "version-exists");
+        .equals("failure.code", "stored-query-held");
 }
 
 #[tokio::test]

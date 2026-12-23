@@ -16,8 +16,8 @@ use serde_json::json;
 use wiremock::matchers::{body_json, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-use crate::membership::{followed, managed, refusal, saved};
-use crate::support::{ACCESS, SESSION_COOKIE, fixture};
+use crate::membership::{followed, managed, saved};
+use crate::support::{ACCESS, SESSION_COOKIE, fixture, refusal};
 
 /// The page.
 const SETTINGS: &str = "/settings";
@@ -84,7 +84,7 @@ async fn a_failed_read_is_drawn_as_its_failure() {
     let (console, admin, session) = managed().await;
     Mock::given(method("GET"))
         .and(path("/admin/config/running"))
-        .respond_with(refusal(503, "unavailable"))
+        .respond_with(refusal(503, "overloaded"))
         .mount(&admin)
         .await;
     let page = console
