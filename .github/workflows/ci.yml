@@ -785,6 +785,7 @@ jobs:
           bash scripts/release/withdraw.sh --self-test
           bash scripts/release/latest.sh --self-test
           bash scripts/release/milestone.sh --self-test
+          bash scripts/release/trivy-db.sh --self-test
           bash scripts/release/accompanying-documents.sh --self-test
           bash scripts/release/test-reports.sh --self-test
           bash scripts/release/archive.sh --self-test

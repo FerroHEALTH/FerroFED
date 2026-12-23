@@ -97,6 +97,8 @@ flowchart LR
   and `scripts/checks/vex-coverage.sh` joins the findings with the OpenVEX
   documents under `security/vex/` (Regulation (EU) 2024/2847 Annex I Part
   I(2)(a)). A finding with no statement that judges it refuses the release.
+  `scripts/release/trivy-db.sh` downloads the vulnerability database first and
+  refuses one made more than 24 hours ago; the record carries its date.
   The joined record, `ferrofed-vX.Y.Z-vulnerability-record.json`, and the raw
   reports, `ferrofed-vX.Y.Z-trivy-reports.tar.gz`, are attached to the draft
   (`security/vex/README.md`).
