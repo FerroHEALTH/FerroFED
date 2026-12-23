@@ -38,6 +38,7 @@ import { useEffect, useState } from 'react';
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
+import { useSaver } from '@/lib/saver';
 import type { FrameProps } from '@/types/global';
 import type {
     Failure,
@@ -47,7 +48,6 @@ import type {
     RevisionRow,
     RevisionStanding,
     RevisionState,
-    Saver,
 } from '@/types/view';
 
 type Props = {
@@ -68,12 +68,6 @@ const stateTones: Record<RevisionState, Tone> = {
     notApplied: 'info',
     earlier: 'neutral',
 };
-
-/** Who saved a revision, in words. */
-function useSaver(): (saver: Saver) => string {
-    const r = useConsoleMessages().revisions;
-    return (saver) => (saver.kind === 'operator' ? saver.subject : (r.authors[saver.kind] ?? saver.kind));
-}
 
 /** Where a revision came from, in words, naming the revision a rollback restores. */
 function useOrigin(): (row: RevisionRow) => string {
@@ -267,7 +261,11 @@ function OpenedCard({
     opened,
     standing,
     onRollBack,
-}: Readonly<{ opened: OpenedRevision; standing: RevisionStanding | null; onRollBack: () => void }>) {
+}: Readonly<{
+    opened: OpenedRevision;
+    standing: RevisionStanding | null;
+    onRollBack: () => void;
+}>) {
     const r = useConsoleMessages().revisions;
     const { moment } = useFormat();
     const saver = useSaver();
@@ -349,7 +347,10 @@ function RollBackDialog({
             destructive
             processing={busy}
             title={fill(r.rollBackTitle, { revision: standing.previous ?? '' })}
-            description={fill(r.rollBackLine, { revision: standing.previous ?? '', current: standing.current ?? '' })}
+            description={fill(r.rollBackLine, {
+                revision: standing.previous ?? '',
+                current: standing.current ?? '',
+            })}
             confirmLabel={r.rollBack}
             onConfirm={() => {
                 if (reason.trim() === '') return;

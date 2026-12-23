@@ -156,12 +156,15 @@ pub async fn organisation(
     ))
 }
 
-/// Every node, worst first.
+/// Every node, worst first, with who owns each, which says where a node may
+/// be added.
 pub async fn nodes(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
-    let members = Part::of("members", members(&gateway, &token).await, |members| {
-        members
-    });
-    inertia::render("Nodes/Index", props! { members => members })
+    let (members, resources) = owned(&gateway, &token).await;
+    let members = Part::of("members", members, |members| members);
+    inertia::render(
+        "Nodes/Index",
+        props! { members => members, ownership => resources.map(Ownership::from) },
+    )
 }
 
 /// One node, `value: null` for one the federation does not hold, with what

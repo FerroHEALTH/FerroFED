@@ -20,7 +20,7 @@ import {
     type Tone,
 } from '@ferrohealth/ui';
 import { Head, router } from '@inertiajs/react';
-import { ShieldCheckIcon, XIcon } from 'lucide-react';
+import { ShieldCheckIcon } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
@@ -38,7 +38,12 @@ import {
 } from '@/types/view';
 
 /** The page's filters (`handlers::consent::Filters`). */
-type Filters = { outcome: ConsentOutcome | null; search: string | null; client: string | null; page: number };
+type Filters = {
+    outcome: ConsentOutcome | null;
+    search: string | null;
+    client: string | null;
+    page: number;
+};
 
 /** The Consent page's props (`handlers::consent::index`). */
 type Props = { decisions: Part<ConsentDecisions>; settings: Part<CallersLearn>; filters: Filters };
@@ -213,6 +218,11 @@ export default function ConsentIndex({ decisions, settings, filters }: Readonly<
         visit({ search: text.trim() || null, page: 1 });
     };
     const filtered = filters.outcome !== null || filters.search !== null || filters.client !== null;
+    // A caller the address names stays in the list, also once the record keeps none of its decisions.
+    const callers = Object.entries({
+        ...(filters.client ? { [filters.client]: 0 } : {}),
+        ...(decisions.state === 'read' ? decisions.value.clients : {}),
+    }).sort(([one], [other]) => one.localeCompare(other));
     const replica = decisions.state === 'read' ? decisions.value.replica : null;
 
     return (
@@ -288,17 +298,17 @@ export default function ConsentIndex({ decisions, settings, filters }: Readonly<
                                             }
                                             clearLabel={c.clear}
                                         />
-                                        {filters.client ? (
-                                            <Button
-                                                variant="secondary"
-                                                size="sm"
-                                                title={c.removeClientFilter}
-                                                onClick={() => visit({ client: null, page: 1 })}
-                                            >
-                                                {fill(c.clientFilter, { client: filters.client })}
-                                                <XIcon aria-hidden="true" />
-                                            </Button>
-                                        ) : null}
+                                        <DataTableFacet
+                                            title={c.caller}
+                                            options={callers.map(([client, count]) => ({
+                                                value: client,
+                                                label: client,
+                                                count,
+                                            }))}
+                                            selected={filters.client ? [filters.client] : []}
+                                            onChange={(selected) => visit({ client: selected.at(-1) ?? null, page: 1 })}
+                                            clearLabel={c.clear}
+                                        />
                                     </div>
                                 }
                             />

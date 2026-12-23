@@ -345,3 +345,17 @@ async fn the_resources_page_lists_every_resource_with_its_owner() {
         .equals("resources.value.rows.0.href", "/nodes/node-a")
         .equals("resources.value.rows.3.state", "pending");
 }
+
+#[tokio::test]
+async fn the_overview_names_the_running_revision_and_who_applied_it() {
+    let (console, admin, session) = managed().await;
+    answers(&admin, "/admin/config", "standing.json").await;
+    let page = console.app.get("/").cookie(SESSION_COOKIE, &session).await;
+    page.assert_ok();
+    page.assert_inertia()
+        .component("Overview")
+        .equals("overview.configuration.state", "read")
+        .equals("overview.configuration.value.revision", 4)
+        .equals("overview.configuration.value.at", "2026-12-19T09:00:00Z")
+        .equals("overview.configuration.value.by.subject", "operator-1");
+}

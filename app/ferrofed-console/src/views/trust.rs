@@ -291,7 +291,7 @@ mod tests {
             issuer: "CN=Example CA".to_owned(),
             not_before: "2026-01-01T00:00:00Z".to_owned(),
             not_after: "2027-01-01T00:00:00Z".to_owned(),
-            key: "ecPublicKey".to_owned(),
+            key: "EC P-256".to_owned(),
             sha256: "AB:CD".to_owned(),
         }
     }

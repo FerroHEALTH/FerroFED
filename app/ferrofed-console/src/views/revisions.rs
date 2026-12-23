@@ -205,6 +205,27 @@ impl StandingView {
     }
 }
 
+/// The revision the gateway runs, as the Overview names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Applied {
+    /// Its number.
+    pub revision: u64,
+    /// When it was applied, RFC 3339.
+    pub at: String,
+    /// Who applied it.
+    pub by: Saver,
+}
+
+impl From<&Current> for Applied {
+    fn from(mark: &Current) -> Self {
+        Self {
+            revision: mark.revision.get(),
+            at: mark.applied_at.to_string(),
+            by: Saver::from(&mark.applied_by),
+        }
+    }
+}
+
 /// One page of the history, newest first.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct History {

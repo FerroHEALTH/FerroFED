@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 import {
+    AppLink,
     buttonVariants,
     DataTable,
     DefinitionList,
@@ -19,8 +20,10 @@ import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { toneOf } from '@/lib/health';
 import { millis, percent, unanswered } from '@/lib/queries';
+import { useSaver } from '@/lib/saver';
 import type { FrameProps } from '@/types/global';
 import type {
+    AppliedRevision,
     Deployment,
     Failure,
     Federation,
@@ -37,6 +40,7 @@ type Props = {
         federation: Part<Federation>;
         incidents: Part<{ open: Incident[] }>;
         deployment: Part<Deployment>;
+        configuration: Part<AppliedRevision | null>;
         storedQueries: Part<number>;
         queries: Part<QueryFigures>;
     };
@@ -44,6 +48,71 @@ type Props = {
 
 /** The states a node's count is shown for in the status card, worst first. */
 const STATES: readonly Health[] = ['unreachable', 'degraded', 'excluded', 'reachable', 'notProbed'];
+
+/** The configuration the gateway runs: its revision, who applied it and when, and the deployment behind it. */
+function Running({
+    configuration,
+    deployment,
+}: Readonly<{ configuration: Part<AppliedRevision | null>; deployment: Part<Deployment> }>) {
+    const t = useConsoleMessages();
+    const o = t.overview;
+    const { moment, number } = useFormat();
+    const saver = useSaver();
+    const applied = configuration.state === 'read' ? configuration.value : null;
+    return (
+        <section aria-labelledby="running-configuration" className="mt-4 flex flex-col gap-3 border-t pt-4">
+            <div className="flex items-baseline justify-between gap-2">
+                <h3 id="running-configuration" className="font-medium">
+                    {o.running}
+                </h3>
+                <AppLink href="/revisions" className="text-sm font-medium underline-offset-4 hover:underline">
+                    {t.nav.revisions}
+                </AppLink>
+            </div>
+            {configuration.state === 'failed' ? (
+                <p className="text-sm text-muted-foreground">
+                    {fill(o.readFailed, { part: o.parts.configuration })}: {t.failure[configuration.failure.kind]}
+                </p>
+            ) : null}
+            <DefinitionList
+                items={[
+                    ...(configuration.state === 'read'
+                        ? [
+                              {
+                                  id: 'revision',
+                                  label: o.revision,
+                                  value: applied ? number(applied.revision) : o.fromFile,
+                              },
+                          ]
+                        : []),
+                    ...(applied
+                        ? [
+                              {
+                                  id: 'applied',
+                                  label: o.applied,
+                                  value: (
+                                      <span className="wrap-anywhere">
+                                          {fill(o.appliedBy, { at: moment(applied.at), who: saver(applied.by) })}
+                                      </span>
+                                  ),
+                              },
+                          ]
+                        : []),
+                    ...(deployment.state === 'read'
+                        ? [
+                              { id: 'version', label: o.gatewayVersion, value: deployment.value.version },
+                              {
+                                  id: 'profile',
+                                  label: o.profile,
+                                  value: deployment.value.production ? o.production : o.development,
+                              },
+                          ]
+                        : []),
+                ]}
+            />
+        </section>
+    );
+}
 
 /** The federation as the replica sees it: four figures, what needs attention, queries per hour, the state and the newest queries. */
 export default function Overview({ overview }: Readonly<Props>) {
@@ -133,7 +202,10 @@ export default function Overview({ overview }: Readonly<Props>) {
             label: o.completeAnswers,
             value: summary ? percent(summary.results.complete, summary.queries) : '–',
             line: summary
-                ? fill(o.completeLine, { partial: number(summary.results.partial), other: number(unanswered(summary)) })
+                ? fill(o.completeLine, {
+                      partial: number(summary.results.partial),
+                      other: number(unanswered(summary)),
+                  })
                 : o.unknownLine,
         },
     ];
@@ -204,9 +276,14 @@ export default function Overview({ overview }: Readonly<Props>) {
             <OverviewPage
                 description={replica ? fill(o.line, { replica }) : o.lineUnknown}
                 primary={
-                    <Link href="/queries/run" className={buttonVariants()}>
-                        {o.runQuery}
-                    </Link>
+                    <>
+                        <Link href="/organisations/new" className={buttonVariants({ variant: 'outline' })}>
+                            {t.change.addOrganisation}
+                        </Link>
+                        <Link href="/queries/run" className={buttonVariants()}>
+                            {o.runQuery}
+                        </Link>
+                    </>
                 }
                 stats={stats}
                 attention={{ items: attention, empty: o.allClear }}
@@ -229,7 +306,12 @@ export default function Overview({ overview }: Readonly<Props>) {
                     status: {
                         title: o.federation,
                         link: { label: o.organisations, href: '/organisations' },
-                        children: status,
+                        children: (
+                            <>
+                                {status}
+                                <Running configuration={overview.configuration} deployment={overview.deployment} />
+                            </>
+                        ),
                     },
                     table: {
                         title: o.recent,
