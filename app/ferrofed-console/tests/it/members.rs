@@ -26,10 +26,10 @@ async fn serve_description(console: &Console) {
 }
 
 /// Mounts a node report refused with `status`.
-async fn refuse_node_report(console: &Console, status: u16) {
+async fn refuse_node_report(console: &Console, status: u16, code: &str) {
     Mock::given(method("GET"))
         .and(path("/operator/nodes"))
-        .respond_with(refusal(status, "scope-insufficient"))
+        .respond_with(refusal(status, code))
         .mount(&console.gateway)
         .await;
 }
@@ -86,7 +86,7 @@ async fn a_refused_node_report_is_drawn_as_its_failure() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     serve_description(&console).await;
-    refuse_node_report(&console, 403).await;
+    refuse_node_report(&console, 403, "scope-insufficient").await;
     for (at, part) in [
         ("/organisations", "members"),
         ("/nodes", "members"),
@@ -108,7 +108,7 @@ async fn a_node_report_the_gateway_fails_is_drawn_as_refused() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     serve_description(&console).await;
-    refuse_node_report(&console, 503).await;
+    refuse_node_report(&console, 503, "overloaded").await;
     let page = console
         .app
         .get("/organisations")

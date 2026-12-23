@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use wiremock::matchers::{body_json, body_string, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-use crate::membership::{followed, managed, refusal};
+use crate::membership::{followed, managed};
 use crate::support::{ACCESS, SESSION_COOKIE, fixture, refusal};
 
 /// The page.

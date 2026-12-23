@@ -144,15 +144,23 @@ const server = createServer((request, response) => {
         response.end();
         return;
     }
+    // The self-description is public; everything else takes the operator's token, as the gateway does.
+    if (request.method !== 'OPTIONS' && !request.headers.authorization?.startsWith('Bearer ')) {
+        response.writeHead(401, { 'content-type': 'application/problem+json', 'www-authenticate': 'Bearer' });
+        response.end(JSON.stringify({ title: 'Unauthorized', status: 401, code: 'unauthenticated' }));
+        return;
+    }
     const fixture = answers.get(`${request.method} ${url.pathname}`);
     if (!fixture) {
-        response.writeHead(404, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ code: 'not-found', message: 'the stub gateway has no such read' }));
+        response.writeHead(404, { 'content-type': 'application/problem+json' });
+        response.end(JSON.stringify({ title: 'Not Found', status: 404, code: 'not-found' }));
         return;
     }
     // The admin listener answers a saved or imported revision 201 Created, as the gateway does.
     const created = request.method !== 'GET' && (fixture === 'revision.json' || fixture === 'imported.json');
-    response.writeHead(created ? 201 : 200, {
+    // One member of the fixture misses its copy, which the gateway answers 207 Multi-Status.
+    const partly = fixture === 'copies.json';
+    response.writeHead(created ? 201 : partly ? 207 : 200, {
         'content-type': fixture.endsWith('.toml') ? 'application/toml' : 'application/json',
         'cache-control': 'no-store',
         'x-request-id': FIXTURE_QUERY_ID,

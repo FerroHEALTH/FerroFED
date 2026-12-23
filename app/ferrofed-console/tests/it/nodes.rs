@@ -18,7 +18,7 @@ use wiremock::{Mock, ResponseTemplate};
 use crate::membership::{
     managed, partly_suspended, resources, resources_with, saved, saved_members,
 };
-use crate::support::SESSION_COOKIE;
+use crate::support::{SESSION_COOKIE, refusal};
 
 /// The member of `node-b` as the gateway holds it, with [`partly_suspended`].
 fn held() -> Value {

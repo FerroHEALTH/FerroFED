@@ -7,8 +7,8 @@
 //! never as an empty graph.
 
 use laravel::testing::MakesHttpRequests as _;
+use wiremock::Mock;
 use wiremock::matchers::{method, path};
-use wiremock::{Mock, ResponseTemplate};
 
 use crate::support::{Console, SESSION_COOKIE, refusal};
 

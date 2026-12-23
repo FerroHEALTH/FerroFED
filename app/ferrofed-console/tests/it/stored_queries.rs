@@ -327,7 +327,7 @@ async fn a_refused_send_again_returns_its_failure() {
         .await;
     page.assert_inertia()
         .equals("action.kind", "refused")
-        .equals("action.status", 409)
+        .equals("action.status", 404)
         .equals("action.code", "stored-query-unknown")
         .equals("offers.value.admin", true);
 }
