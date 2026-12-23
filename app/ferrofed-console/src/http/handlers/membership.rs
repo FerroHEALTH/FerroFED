@@ -38,6 +38,9 @@ use crate::views::ownership::Ownership;
 /// says in a toast once.
 pub const SAVED: &str = "saved";
 
+/// The session flash that names the nodes a change saved before it failed.
+pub const PARTLY: &str = "partly";
+
 /// The revision a change saved, and what it did.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -291,7 +294,19 @@ pub async fn store(
             return Ok(refused(Part::Failed { failure }, None, None));
         }
     };
-    let (member, reason) = match form.checked() {
+    let checked = form.checked().and_then(|(member, reason)| {
+        // The gateway puts a member in the place of the one with its node id,
+        // so an id that is taken is a change of that node and never an add.
+        if resources
+            .nodes
+            .iter()
+            .any(|held| held.node == member.node.id.as_str())
+        {
+            return Err(Problems::from([("node", "nodeTaken")]));
+        }
+        Ok((member, reason))
+    });
+    let (member, reason) = match checked {
         Ok(checked) => checked,
         Err(problems) => {
             return Ok(refused(
@@ -338,13 +353,42 @@ pub struct OrganisationForm {
     pub reason: Option<String>,
 }
 
-/// The status every endpoint takes for `membership`, `None` for a word
-/// that is neither.
-fn status_of(membership: &str) -> Option<EndpointStatus> {
-    match membership {
-        "active" => Some(EndpointStatus::Active),
-        "suspended" => Some(EndpointStatus::Suspended),
-        _ => None,
+/// What an edit does with the endpoints of an organisation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Endpoints {
+    /// Each one stays as it is.
+    Kept,
+    /// Every one takes this status.
+    Every(EndpointStatus),
+}
+
+impl Endpoints {
+    /// What the word `membership` asks, `None` for a word that is none.
+    fn asked(membership: &str) -> Option<Self> {
+        match membership {
+            "unchanged" => Some(Self::Kept),
+            "active" => Some(Self::Every(EndpointStatus::Active)),
+            "suspended" => Some(Self::Every(EndpointStatus::Suspended)),
+            _ => None,
+        }
+    }
+}
+
+/// A change of several nodes that failed after it saved some of them.
+#[derive(Debug)]
+struct Stopped {
+    /// The nodes whose revision was saved.
+    saved: Vec<String>,
+    /// What stopped it.
+    error: Box<GatewayError>,
+}
+
+impl From<GatewayError> for Stopped {
+    fn from(error: GatewayError) -> Self {
+        Self {
+            saved: Vec::new(),
+            error: Box::new(error),
+        }
     }
 }
 
@@ -375,13 +419,23 @@ async fn save_each(
     token: &AccessToken,
     members: &[ConsoleMember],
     (base, reason): (Option<RevisionId>, &str),
-) -> Result<Option<RevisionId>, GatewayError> {
+) -> Result<Option<RevisionId>, Stopped> {
     let mut base = base;
+    let mut saved = Vec::new();
     for member in members {
-        let saved = gateway
+        match gateway
             .save_member(token, member, Change { base, reason })
-            .await?;
-        base = Some(saved.id);
+            .await
+        {
+            Ok(revision) => base = Some(revision.id),
+            Err(error) => {
+                return Err(Stopped {
+                    saved,
+                    error: Box::new(error),
+                });
+            }
+        }
+        saved.push(member.node.id.as_str().to_owned());
     }
     Ok(base)
 }
@@ -390,7 +444,7 @@ async fn save_each(
 fn outcome(
     back: Redirect,
     action: &'static str,
-    result: Result<Option<RevisionId>, GatewayError>,
+    result: Result<Option<RevisionId>, Stopped>,
     change: Changed,
 ) -> Redirect {
     match result {
@@ -402,7 +456,9 @@ fn outcome(
             },
         ),
         Ok(None) => back,
-        Err(error) => back.with(ACTION_FAILURE, logged(action, &error)),
+        Err(stopped) => back
+            .with(ACTION_FAILURE, logged(action, &stopped.error))
+            .with(PARTLY, stopped.saved),
     }
 }
 
@@ -420,6 +476,9 @@ fn organisation_of(request: &Request) -> laravel::Result<OrganisationId> {
 /// membership on every node the console holds of it, and returns to its
 /// page.
 ///
+/// A name that is still the one the form was drawn with and an
+/// `unchanged` membership leave each node as it is.
+///
 /// # Errors
 /// Fails with `404` for an organisation the console holds no node of, and
 /// `422` for a form that does not read or names no reason.
@@ -430,22 +489,30 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     let id = organisation_of(&request)?;
     let form: OrganisationForm = request.parse()?;
-    let status = status_of(text(form.membership.as_ref())).or_abort(422)?;
+    let endpoints = Endpoints::asked(text(form.membership.as_ref())).or_abort(422)?;
     let reason = text(form.reason.as_ref());
     laravel::abort_if(reason.is_empty(), 422)?;
     let back = Redirect::to(format!("/organisations/{}", id.as_str()));
     let result = match held_of(&gateway, &token, Some(id.as_str()), None).await {
         Ok(None) => return Err(laravel::abort(404)),
         Ok(Some((mut members, base))) => {
+            let name = optional(form.name.as_ref());
+            let drawn = members
+                .first()
+                .and_then(|member| member.organisation.name.clone());
             for member in &mut members {
-                member.organisation.name = optional(form.name.as_ref());
-                for endpoint in &mut member.endpoints {
-                    endpoint.status = status;
+                if name != drawn {
+                    member.organisation.name.clone_from(&name);
+                }
+                if let Endpoints::Every(status) = endpoints {
+                    for endpoint in &mut member.endpoints {
+                        endpoint.status = status;
+                    }
                 }
             }
             save_each(&gateway, &token, &members, (base, reason)).await
         }
-        Err(error) => Err(error),
+        Err(error) => Err(Stopped::from(error)),
     };
     Ok(outcome(back, "edit organisation", result, Changed::Edited))
 }
@@ -483,22 +550,31 @@ pub async fn destroy(
         Ok(None) => return Err(laravel::abort(404)),
         Ok(Some((members, base))) => {
             let mut base = base;
+            let mut saved = Vec::new();
             let mut failed = None;
             for member in &members {
                 match gateway
                     .remove_member(&token, &member.node.id, Change { base, reason })
                     .await
                 {
-                    Ok(saved) => base = Some(saved.id),
+                    Ok(revision) => {
+                        base = Some(revision.id);
+                        saved.push(member.node.id.as_str().to_owned());
+                    }
                     Err(error) => {
                         failed = Some(error);
                         break;
                     }
                 }
             }
-            failed.map_or(Ok(base), Err)
+            failed.map_or(Ok(base), |error| {
+                Err(Stopped {
+                    saved,
+                    error: Box::new(error),
+                })
+            })
         }
-        Err(error) => Err(error),
+        Err(error) => Err(Stopped::from(error)),
     };
     let back = match result {
         Ok(_) => Redirect::to("/organisations"),
@@ -557,7 +633,7 @@ pub async fn membership(
             }
             save_each(&gateway, &token, &members, (base, reason)).await
         }
-        Err(error) => Err(error),
+        Err(error) => Err(Stopped::from(error)),
     };
     Ok(outcome(back, "node membership", result, Changed::Edited))
 }

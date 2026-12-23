@@ -996,6 +996,7 @@ export const en = {
         cancel: 'Cancel',
         problems: {
             idInvalid: "Use letters, digits, '.', '-' or '_'.",
+            nodeTaken: 'A node with this id exists already.',
             systemIdInvalid: 'Enter an openEHR system id: an OID, a UUID or a domain name.',
             urlInvalid: 'Enter an absolute http or https URL with no user name or password.',
             connectionTypeInvalid: 'Choose a kind.',
@@ -1006,6 +1007,8 @@ export const en = {
         editNodes: 'Saved as one revision for each of its {count} nodes.',
         membershipActive: 'Active',
         membershipSuspended: 'Suspended: no query asks it',
+        membershipPartialLine: 'Each endpoint stays as it is now.',
+        partly: 'Saved before it failed: {nodes}. The other nodes are as they were.',
         removeTitle: 'Remove {organisation}?',
         removeLine:
             'Its {count} nodes and their endpoints leave the federation. Once the revision is applied, no query asks them, and answers already given keep their provenance.',
