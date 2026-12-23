@@ -277,7 +277,11 @@ export default function Overview({ overview }: Readonly<Props>) {
                 description={replica ? fill(o.line, { replica }) : o.lineUnknown}
                 primary={
                     <>
-                        <Link href="/organisations/new" className={buttonVariants({ variant: 'outline' })}>
+                        {/* The action bar of a phone holds one action; the organisations page has this one. */}
+                        <Link
+                            href="/organisations/new"
+                            className={buttonVariants({ variant: 'outline', className: 'max-sm:hidden' })}
+                        >
                             {t.change.addOrganisation}
                         </Link>
                         <Link href="/queries/run" className={buttonVariants()}>
