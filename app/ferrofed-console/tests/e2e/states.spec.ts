@@ -37,7 +37,7 @@ test.describe('another operator', () => {
         await signIn(page, 'refused');
         await capture(page, 'refused-overview');
         await page.goto('/organisations');
-        await expect(page.getByText('scope-insufficient')).toBeVisible();
+        await expect(page.getByText('scope-insufficient').first()).toBeVisible();
         await capture(page, 'refused');
     });
 
