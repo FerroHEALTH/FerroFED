@@ -23,7 +23,7 @@ test.describe('another operator', () => {
         await expect(page.getByText('No query in the last day')).toBeVisible();
         await capture(page, 'empty-overview');
         await page.goto('/organisations');
-        await expect(page.getByText('No organisation yet').first()).toBeVisible();
+        await expect(page.getByText('No organisations yet').first()).toBeVisible();
         await capture(page, 'empty-organisations');
         await page.goto('/queries');
         await expect(page.getByRole('heading', { level: 1, name: 'Query log' })).toBeVisible();
