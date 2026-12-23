@@ -20,7 +20,7 @@ use laravel::prelude::*;
 use openehr_federation::options::OptionsRoot;
 
 use crate::gateway::{AccessToken, Failure, Gateway, GatewayError};
-use crate::http::handlers::membership::{SAVED, Saved};
+use crate::http::handlers::membership::{PARTLY, SAVED, Saved};
 use crate::http::middleware::handle_inertia_requests::ACTION_FAILURE;
 use crate::views::credentials::Credentials;
 use crate::views::members::{Members, Probed};
@@ -135,10 +135,12 @@ pub async fn organisation(
     let routes = Part::of("creating systems", table, |table| routes_to(table, &nodes));
     let (ownership, credentials) =
         owned_with_credentials(resources, |member| member.organisation.as_str() == id);
-    let action = request
-        .session()
-        .ok()
-        .and_then(|session| session.pull::<Failure>(ACTION_FAILURE));
+    let session = request.session().ok();
+    let partly = session
+        .as_ref()
+        .and_then(|session| session.pull::<Vec<String>>(PARTLY))
+        .unwrap_or_default();
+    let action = session.and_then(|session| session.pull::<Failure>(ACTION_FAILURE));
     Ok(inertia::render(
         "Organisations/Show",
         props! {
@@ -149,6 +151,7 @@ pub async fn organisation(
             routes => routes,
             saved => saved(&request),
             action => action,
+            partly => partly,
         },
     ))
 }

@@ -20,7 +20,7 @@ import {
     type StepState,
 } from '@ferrohealth/ui';
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
 import { useConsoleMessages } from '@/lang';
@@ -116,7 +116,15 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
     }));
     const [saving, setSaving] = useState(false);
     const set = (next: Partial<MemberForm>) => setForm({ ...form, ...next });
-    const problem = (field: keyof MemberForm) => (problems?.[field] ? c.problems[problems[field]] : undefined);
+    // A problem the server names stands on its own step, which the page keeps while it is answered.
+    useEffect(() => {
+        if (firstWithProblem) setStep(firstWithProblem);
+    }, [problems, firstWithProblem]);
+    const taken = owned?.nodes.some((held) => held.node === form.node.trim()) ?? false;
+    const problem = (field: keyof MemberForm) => {
+        if (field === 'node' && taken) return c.problems.nodeTaken;
+        return problems?.[field] ? c.problems[problems[field]] : undefined;
+    };
     const at = keys.indexOf(step);
     const names: Record<StepKey, [string, string]> = {
         organisation: [c.stepOrganisation, c.stepOrganisationLine],
@@ -302,7 +310,10 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
                         </CardContent>
                     </Card>
                     <div className="flex flex-wrap gap-2">
-                        <Button type="submit" disabled={saving || ownership.state === 'failed'}>
+                        <Button
+                            type="submit"
+                            disabled={saving || ownership.state === 'failed' || (step === 'node' && taken)}
+                        >
                             {step === 'review' ? c.save : c.next}
                         </Button>
                         {at > 0 ? (

@@ -58,6 +58,22 @@ const answers = new Map<string, string>([
     ['POST /admin/config/credentials/node-b-pub/remove', 'revision.json'],
 ]);
 
+/** The resources of the fixture, with the waiting organisation's node on two endpoints, one of them suspended. */
+function resources(text: string): string {
+    const read = JSON.parse(text) as {
+        members: { node: string; endpoints: string[]; member: { endpoints: Record<string, string>[] } | null }[];
+    };
+    const waiting = read.members.find((held) => held.node === 'node-d');
+    waiting?.endpoints.push('node-d-old');
+    waiting?.member?.endpoints.push({
+        id: 'node-d-old',
+        url: 'https://old.cdr-d.example.org/openehr/v1',
+        connection_type: 'openehr-rest-query',
+        status: 'suspended',
+    });
+    return JSON.stringify(read);
+}
+
 const server = createServer((request, response) => {
     const url = new URL(request.url ?? '/', BASE);
     if (request.method === 'GET' && url.pathname === '/up') {
@@ -78,7 +94,8 @@ const server = createServer((request, response) => {
         'cache-control': 'no-store',
         'x-request-id': FIXTURE_QUERY_ID,
     });
-    response.end(readFileSync(new URL(fixture, fixtures)));
+    const body = readFileSync(new URL(fixture, fixtures));
+    response.end(fixture === 'resources.json' ? resources(body.toString()) : body);
 });
 
 server.listen(Number(new URL(BASE).port), '127.0.0.1');

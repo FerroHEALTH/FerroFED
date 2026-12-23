@@ -1013,6 +1013,7 @@ export const nl: ConsoleMessages = {
         cancel: 'Annuleren',
         problems: {
             idInvalid: "Gebruik letters, cijfers, '.', '-' of '_'.",
+            nodeTaken: 'Een node met deze id bestaat al.',
             systemIdInvalid: 'Vul een openEHR-systeem-id in: een OID, een UUID of een domeinnaam.',
             urlInvalid: 'Vul een absolute http- of https-URL in zonder gebruikersnaam of wachtwoord.',
             connectionTypeInvalid: 'Kies een soort.',
@@ -1023,6 +1024,8 @@ export const nl: ConsoleMessages = {
         editNodes: 'Opgeslagen als één revisie voor elk van de {count} nodes.',
         membershipActive: 'Actief',
         membershipSuspended: 'Opgeschort: geen query bevraagt het',
+        membershipPartialLine: 'Elk endpoint blijft zoals het nu is.',
+        partly: 'Opgeslagen voordat het misging: {nodes}. De andere nodes zijn zoals ze waren.',
         removeTitle: '{organisation} verwijderen?',
         removeLine:
             'De {count} nodes en hun endpoints verlaten de federatie. Zodra de revisie is toegepast bevraagt geen query ze, en gegeven antwoorden houden hun herkomst.',

@@ -141,6 +141,24 @@ test('an organisation the console owns is edited in a sheet', async ({ page }) =
     await capture(page, 'organisation-edit', { fullPage: false });
 });
 
+test('an organisation with one suspended endpoint starts its form on leaving each as it is', async ({ page }) => {
+    await page.goto('/organisations/org-d?edit=1');
+    await expect(page.getByRole('radio', { name: /Partly suspended/ })).toBeChecked();
+    await page.locator('#edit-organisation-reason').fill('Nothing changed yet');
+    await expect(page.getByRole('button', { name: 'Save as revision' })).toBeDisabled();
+    await page.locator('#edit-organisation-name').fill('Example Practice Dee');
+    await expect(page.getByRole('button', { name: 'Save as revision' })).toBeEnabled();
+    await capture(page, 'organisation-edit-partly', { fullPage: false });
+});
+
+test('a node id that exists is refused before the endpoint is asked', async ({ page }) => {
+    await page.goto('/organisations/new?organisation=org-b');
+    await page.locator('#member-node').fill('node-b');
+    await expect(page.getByText('A node with this id exists already.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await capture(page, 'organisation-new-taken');
+});
+
 test('removing an organisation asks for its id and a reason', async ({ page }) => {
     await page.goto('/organisations/org-b?remove=1');
     await expect(page.getByRole('alertdialog')).toBeVisible();

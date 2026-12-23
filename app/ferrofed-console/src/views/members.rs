@@ -91,7 +91,7 @@ pub enum Membership {
 impl Membership {
     /// The membership of a member whose endpoints are `suspended`, one flag
     /// each.
-    fn of(suspended: impl IntoIterator<Item = bool>) -> Self {
+    pub(crate) fn of(suspended: impl IntoIterator<Item = bool>) -> Self {
         let (mut held, mut out) = (0_usize, 0_usize);
         for flag in suspended {
             held = held.saturating_add(1);
