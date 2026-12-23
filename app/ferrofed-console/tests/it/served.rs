@@ -3,7 +3,7 @@
 
 //! The routes the gateway serves, which every call of the console is held to.
 //!
-//! `tests/served/routes.txt` names them by listener, and the gateway's own
+//! `conformance/console-routes.txt` names them by listener, and the gateway's own
 //! suite proves that it serves each. [`guard`] stands before every other
 //! answer of a test gateway and fails the case that asked for anything else,
 //! so no stub can hide a page that never works. `tests/served/served.ts`
@@ -22,7 +22,7 @@ pub(crate) enum Listener {
 }
 
 /// The list of the served routes.
-const ROUTES: &str = include_str!("../served/routes.txt");
+const ROUTES: &str = include_str!("../../../../conformance/console-routes.txt");
 
 /// Whether the gateway serves `method` on `path` at `listener`; a parameter
 /// takes any one segment that is not empty.

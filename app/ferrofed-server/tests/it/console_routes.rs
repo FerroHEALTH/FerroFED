@@ -5,7 +5,7 @@
 //! serves.
 //!
 //! The console's suite answers nothing but the list
-//! `ferrofed-console/tests/served/routes.txt`, so a route this gateway does
+//! `conformance/console-routes.txt`, so a route this gateway does
 //! not serve cannot stand in it. No specification governs this: our own test
 //! design.
 #![allow(
@@ -27,7 +27,7 @@ use crate::support::{call, request_lines};
 type TestResult = Result<(), Box<dyn Error>>;
 
 /// The list the console's suite reads.
-const ROUTES: &str = include_str!("../../../ferrofed-console/tests/served/routes.txt");
+const ROUTES: &str = include_str!("../../../../conformance/console-routes.txt");
 
 /// The methods and paths the list names on `listener`.
 fn routes(listener: &str) -> Vec<(&'static str, &'static str)> {
