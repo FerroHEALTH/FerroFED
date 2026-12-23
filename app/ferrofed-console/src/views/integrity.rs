@@ -119,6 +119,11 @@ pub struct Count {
 pub struct Integrity {
     /// The replica whose incidents these are.
     pub replica: Option<String>,
+    /// When that replica started, RFC 3339, since when it keeps them.
+    pub started: Option<String>,
+    /// How many incidents of each kind the replica counted and no longer
+    /// keeps, so that none of these lists holds them.
+    pub unlisted: Vec<Count>,
     /// The incidents no clear resolved, newest first.
     pub open: Vec<Incident>,
     /// The clears, newest first.
@@ -176,7 +181,26 @@ impl From<IncidentReport> for Integrity {
             })
             .collect();
         counts.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.kind.cmp(&b.kind)));
+        let unlisted = counts
+            .iter()
+            .filter_map(|counted| {
+                let kept = report
+                    .recent
+                    .iter()
+                    .filter(|recorded| recorded.kind == counted.kind)
+                    .count();
+                let count = counted
+                    .count
+                    .saturating_sub(u64::try_from(kept).unwrap_or(u64::MAX));
+                (count > 0).then(|| Count {
+                    kind: counted.kind.clone(),
+                    count,
+                })
+            })
+            .collect();
         Self {
+            unlisted,
+            started: report.started.clone(),
             open: open(&report),
             resolved: report
                 .cleared
@@ -218,7 +242,7 @@ impl Cleared {
 mod tests {
     use std::collections::BTreeMap;
 
-    use super::{Clearer, Integrity};
+    use super::{Clearer, Count, Integrity};
     use ferrofed_operator_api::operator::{IncidentReport, RecordedClear, RecordedIncident};
     use ferrofed_operator_api::revision::Author;
 
@@ -261,7 +285,32 @@ mod tests {
                 reason: String::from("an invented reason"),
             }],
             replica: Some(String::from("replica-1")),
+            started: Some(String::from("2026-12-15T06:00:00Z")),
         }
+    }
+
+    #[test]
+    fn incidents_the_replica_no_longer_keeps_are_counted_by_kind() {
+        assert_eq!(
+            vec![Count {
+                kind: String::from("LearnedCreatingSystemConflict"),
+                count: 1
+            }],
+            Integrity::from(report()).unlisted,
+            "every collision the report counts is kept"
+        );
+        let mut more = report();
+        more.recent = (2..22)
+            .map(|sequence| incident(sequence, "EhrIdCollision"))
+            .collect();
+        more.counts = BTreeMap::from([(String::from("EhrIdCollision"), 21)]);
+        assert_eq!(
+            vec![Count {
+                kind: String::from("EhrIdCollision"),
+                count: 1
+            }],
+            Integrity::from(more).unlisted
+        );
     }
 
     #[test]

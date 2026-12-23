@@ -115,6 +115,11 @@ async fn an_operator_reads_every_incident_kind_and_the_recent_incidents() -> Tes
         report.counts.len(),
         "every kind is listed: {report:?}"
     );
+    let started = report.started.as_deref().map(str::parse::<jiff::Timestamp>);
+    assert!(
+        matches!(started, Some(Ok(_))),
+        "the report says since when: {report:?}"
+    );
     assert!(
         report
             .recent

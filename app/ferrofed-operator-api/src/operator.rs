@@ -55,6 +55,10 @@ pub struct IncidentReport {
     /// names; absent from a report no surface answered.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub replica: Option<String>,
+    /// When that replica started, RFC 3339, which is since when it keeps
+    /// and counts incidents; absent from a report no surface answered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub started: Option<String>,
 }
 
 impl IncidentReport {
@@ -81,6 +85,7 @@ impl IncidentReport {
             recent,
             cleared,
             replica: None,
+            started: None,
         }
     }
 }

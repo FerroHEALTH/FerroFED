@@ -1,0 +1,1 @@
+- The integrity page says how many incidents of each kind the replica no longer keeps, and since when the replica keeps them. With more than 20 of a kind the oldest were missing without a word. `GET {base}/operator/incidents` answers `started`, when the replica started. The form that runs a query offers every stored query, where it offered the first 100 versions (#2549).

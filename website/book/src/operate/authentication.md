@@ -289,6 +289,7 @@ emitted since it started), its `kind`, its RFC 3339 `at`, its `description`,
 and the `creating_system_id`, `ehr_id`, `detection`, `endpoints` and `nodes` it is
 about. The gateway keeps the last 20 of each of the five kinds, so the
 report is one page of at most 100 incidents and takes no paging parameters.
+`started` is when the replica started, since when it keeps and counts them.
 `cleared` lists the last 20 collisions you cleared on this replica, oldest
 first, each with its `at`, its `ehr_id` (a bare UUID, else `null`), the
 member node ids as `claimants`, the `operator` who cleared it (`kind`
