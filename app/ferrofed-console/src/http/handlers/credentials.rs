@@ -19,13 +19,13 @@ use ferrofed_operator_api::console::{Owner, Resources};
 use ferrofed_operator_api::resource::{Resource, SecretChange, SectionRequest, SectionResource};
 use ferrofed_operator_api::revision::RevisionId;
 use ferrofed_registry::id::EndpointId;
-use ferrohealth_secret::secret::WriteOnly;
 use laravel::prelude::*;
 use toml_edit::{InlineTable, Value};
 
 use crate::gateway::config::Change;
 use crate::gateway::{AccessToken, Gateway, GatewayError};
 use crate::http::handlers::membership::{Changed, SAVED, Saved, is_base_url};
+use crate::http::handlers::secrets::{Secret, Unsaveable, text};
 use crate::http::middleware::handle_inertia_requests::ACTION_FAILURE;
 use crate::views::credentials::{
     CLIENT_IDENTITY, CLIENT_SECRET, Credentials, Method, PASSWORD, table_of,
@@ -83,15 +83,6 @@ pub struct RemovalForm {
     pub reason: Option<String>,
 }
 
-/// Why a form cannot be saved: it does not say what to save.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Unsaveable;
-
-/// The trimmed text of `field`, empty for none.
-fn text(field: Option<&String>) -> &str {
-    field.map_or("", |value| value.trim())
-}
-
 /// The inline table at `key` of `table`, made when it holds none.
 fn table_at<'a>(table: &'a mut InlineTable, key: &str) -> Result<&'a mut InlineTable, Unsaveable> {
     table
@@ -121,40 +112,12 @@ impl CredentialsForm {
         }
     }
 
-    /// The change to the method's secret `key`, `None` to keep it as it is;
-    /// `held` says whether it is set now.
-    fn secret_change(
-        &self,
-        key: &str,
-        held: bool,
-        required: bool,
-    ) -> Result<Option<SecretChange>, Unsaveable> {
-        let change = |value, file, clear| SecretChange {
-            key: key.to_owned(),
-            value,
-            file,
-            clear,
-        };
-        match text(self.secret.as_ref()) {
-            "keep" if held || !required => Ok(None),
-            "value" => match &self.secret_value {
-                Some(value) if !value.is_empty() => Ok(Some(change(
-                    Some(WriteOnly::new(value.as_str())),
-                    None,
-                    false,
-                ))),
-                _ => Err(Unsaveable),
-            },
-            "file" => {
-                let file = text(self.secret_file.as_ref());
-                if std::path::Path::new(file).is_absolute() {
-                    Ok(Some(change(None, Some(file.to_owned()), false)))
-                } else {
-                    Err(Unsaveable)
-                }
-            }
-            "clear" if !required => Ok(held.then(|| change(None, None, true))),
-            _ => Err(Unsaveable),
+    /// What the form does with the method's secret.
+    fn secret(&self) -> Secret<'_> {
+        Secret {
+            mode: text(self.secret.as_ref()),
+            value: self.secret_value.as_deref().unwrap_or_default(),
+            file: text(self.secret_file.as_ref()),
         }
     }
 
@@ -246,7 +209,7 @@ impl CredentialsForm {
                 clear: true,
             });
         }
-        secrets.extend(self.secret_change(key, set(key), required)?);
+        secrets.extend(self.secret().change(key, set(key), required)?);
         Ok(SectionRequest {
             base,
             reason: reason.to_owned(),

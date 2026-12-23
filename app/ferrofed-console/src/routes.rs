@@ -11,9 +11,9 @@ use http::Method;
 use laravel::routing::Router;
 
 use crate::http::handlers::{
-    audit, auth, consent, credentials, errors, help, integrity, members, membership, overview,
-    preferences, queries, resources, revisions, self_description, services, settings,
-    stored_queries, topology, trust,
+    audit, auth, bindings, consent, credentials, errors, help, integrity, members, membership,
+    nodes, overview, preferences, queries, resources, revisions, self_description, services,
+    settings, stored_queries, topology, trust,
 };
 use crate::http::middleware::signed_in::signed_in;
 use crate::sign_in::{ConsolePages, EXPIRED, SIGN_IN, SIGNED_OUT};
@@ -48,6 +48,8 @@ pub fn web(route: &mut Router) {
         route.get("/nodes/{node}", members::node);
         route.post("/nodes/{node}/probe", members::probe);
         route.put("/nodes/{node}/membership", membership::membership);
+        route.get("/nodes/{node}/edit", nodes::edit);
+        route.post("/nodes/{node}/edit", nodes::update);
         route.get("/services", services::index);
         route.get("/services/{service}", services::show);
         route.get("/consent", consent::index);
@@ -60,6 +62,9 @@ pub fn web(route: &mut Router) {
         route.get("/revisions/{revision}/export", revisions::export);
         route.post("/revisions/{revision}/{action}", revisions::act);
         route.get("/resources", resources::index);
+        route.get("/resources/bindings/{section}", bindings::edit);
+        route.post("/resources/bindings/{section}", bindings::update);
+        route.delete("/resources/bindings/{section}", bindings::destroy);
         route.get("/settings", settings::show);
         route.put("/settings", settings::update);
         route.get("/self-description", self_description::show);

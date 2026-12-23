@@ -1,19 +1,58 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import { AppLink, DataTable, DataTableFacet, PageHeader, useFormat, type DataTableColumn } from '@ferrohealth/ui';
-import { Head } from '@inertiajs/react';
-import { BoxesIcon } from 'lucide-react';
+import {
+    AppLink,
+    Button,
+    DataTable,
+    DataTableFacet,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    PageHeader,
+    useFormat,
+    type DataTableColumn,
+} from '@ferrohealth/ui';
+import { Head, router } from '@inertiajs/react';
+import { BoxesIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
+import { useSavedToast } from '@/components/SavedToast';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { filteredResources, noteOf, type ResourceFilters } from '@/lib/resources';
 import type { FrameProps } from '@/types/global';
-import type { Part, ResourceList, ResourceRow } from '@/types/view';
+import type { Part, ResourceList, ResourceRow, Saved } from '@/types/view';
 
-type Props = { resources: Part<ResourceList> };
+type Props = { resources: Part<ResourceList>; saved: Saved | null };
+
+/** The binding sections, by the names their pages take (`BindingSection`). */
+const sections = ['pixm', 'pdqm', 'xcpd', 'nl_gf', 'localization', 'consent'] as const;
+
+/** The menu that adds a binding section nobody provides yet. */
+function AddBinding({ rows }: Readonly<{ rows: ResourceRow[] }>) {
+    const b = useConsoleMessages().binding;
+    const held = new Set(rows.filter((row) => row.kind === 'binding').map((row) => row.href));
+    const absent = sections.filter((section) => !held.has(`/resources/bindings/${section}`));
+    if (absent.length === 0) return null;
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
+                <PlusIcon aria-hidden="true" />
+                {b.add}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                {absent.map((section) => (
+                    <DropdownMenuItem key={section} onClick={() => router.visit(`/resources/bindings/${section}`)}>
+                        {b.names[section]}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
 
 /** The rows a page of the table holds. */
 const PAGE = 25;
@@ -69,7 +108,8 @@ function useColumns(): DataTableColumn<ResourceRow>[] {
 }
 
 /** Who owns each member, onward credential, binding section and stored query. */
-export default function ResourcesIndex({ resources }: Readonly<Props>) {
+export default function ResourcesIndex({ resources, saved }: Readonly<Props>) {
+    useSavedToast(saved);
     const t = useConsoleMessages().resources;
     const { number } = useFormat();
     const columns = useColumns();
@@ -87,7 +127,11 @@ export default function ResourcesIndex({ resources }: Readonly<Props>) {
     return (
         <>
             <Head title={t.title} />
-            <PageHeader title={t.title} description={t.line} />
+            <PageHeader
+                title={t.title}
+                description={t.line}
+                secondary={resources.state === 'read' ? <AddBinding rows={resources.value.rows} /> : undefined}
+            />
             {resources.state === 'failed' ? (
                 <FailureNote failure={resources.failure} />
             ) : (

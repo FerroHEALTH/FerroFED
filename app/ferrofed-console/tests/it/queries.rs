@@ -433,3 +433,46 @@ async fn the_form_as_the_browser_posts_it_runs_with_its_blank_fields_left_out() 
     page.assert_ok();
     page.assert_inertia().equals("answer.state", "read");
 }
+
+/// Version `patch` of an invented stored query, as the gateway lists it.
+fn stored(patch: usize) -> serde_json::Value {
+    json!({
+        "name": "org.example::wide",
+        "type": "AQL",
+        "version": format!("1.0.{patch}"),
+        "saved": "2026-12-02T10:15:00Z",
+        "q": "SELECT e/ehr_id/value FROM EHR e",
+        "owner": "store",
+    })
+}
+
+#[tokio::test]
+async fn the_console_offers_every_stored_query_past_the_first_page() {
+    let console = Console::start().await.expect("the console starts");
+    let (session, _) = console.sign_in().await.expect("the operator signs in");
+    for (offset, versions) in [("0", 0..100), ("100", 100..101)] {
+        Mock::given(method("GET"))
+            .and(path("/operator/stored-queries"))
+            .and(query_param("offset", offset))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "items": versions.map(stored).collect::<Vec<_>>(),
+                "offset": offset.parse::<u64>().expect("a number"),
+                "total": 101,
+                "replica": "replica-1",
+            })))
+            .with_priority(1)
+            .mount(&console.gateway)
+            .await;
+    }
+    console.serve_fixtures().await.expect("the fixtures mount");
+    let page = console
+        .app
+        .get("/queries/run")
+        .cookie(SESSION_COOKIE, &session)
+        .await;
+    page.assert_ok();
+    page.assert_inertia()
+        .equals("stored.state", "read")
+        .has_count("stored.value", 101)
+        .equals("stored.value.100.version", "1.0.100");
+}

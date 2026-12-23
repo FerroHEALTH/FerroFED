@@ -11,8 +11,6 @@ export type MemberForm = {
     version: string;
     endpoint: string;
     url: string;
-    connectionType: 'openehr-rest-query' | 'hl7-fhir-rest';
-    ehrIdSystem: string;
     reason: string;
 };
 
@@ -29,14 +27,12 @@ function inline(entries: readonly [string, string][]): string {
 
 /** The `[[registry.members]]` entry the form adds, as the revision's TOML holds it, one line each. */
 export function memberToml(form: MemberForm): string[] {
-    const fhir = form.connectionType === 'hl7-fhir-rest';
     const endpoint: [string, string][] = [
         ['id', form.endpoint],
         ['url', form.url],
-        ['connection_type', form.connectionType],
+        ['connection_type', 'openehr-rest-query'],
         ['status', 'active'],
     ];
-    if (fhir) endpoint.push(['ehr_id_system', form.ehrIdSystem]);
     return [
         '[[registry.members]]',
         `organisation = ${inline([

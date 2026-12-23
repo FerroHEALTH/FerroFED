@@ -129,6 +129,9 @@ page: our own design.
   runs as `65532:65532`; mount the files read-only with mode `0400`, or
   `0440` with the gateway's group, as the Kubernetes example does
   ([The container image](container.md#the-gateway-from-a-release)).
+- [ ] **Encrypt the volume and the backups of `config.secrets_dir`.** The
+  gateway writes a secret set in the console there as it is, in a file only
+  its own account can read ([Configuration revisions](configuration-revisions.md)).
 - [ ] **Keep secrets out of the environment and the configuration file.** A
   `FERROFED__…_FILE` variable names a file, never the secret.
 - [ ] **Give each endpoint its own credential.** The gateway sends an

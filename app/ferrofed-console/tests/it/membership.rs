@@ -83,8 +83,6 @@ fn new_member() -> serde_json::Value {
         "version": "",
         "endpoint": "node-e-pub",
         "url": "https://cdr-e.example.org/openehr/v1",
-        "connectionType": "openehr-rest-query",
-        "ehrIdSystem": "",
         "reason": "A new member"
     })
 }
@@ -234,7 +232,6 @@ async fn a_form_with_bad_ids_a_url_with_a_password_or_no_reason_asks_the_gateway
             "systemId": "",
             "endpoint": "node-e-pub",
             "url": "https://user:secret@cdr-e.example.org/",
-            "connectionType": "smtp",
             "reason": " "
         }))
         .cookie(SESSION_COOKIE, &session)
@@ -246,7 +243,6 @@ async fn a_form_with_bad_ids_a_url_with_a_password_or_no_reason_asks_the_gateway
         .equals("problems.node", "idInvalid")
         .equals("problems.systemId", "systemIdInvalid")
         .equals("problems.url", "urlInvalid")
-        .equals("problems.connectionType", "connectionTypeInvalid")
         .equals("problems.reason", "reasonRequired")
         .missing("problems.endpoint")
         .equals("failure", serde_json::Value::Null);
@@ -493,12 +489,12 @@ async fn a_node_the_registry_file_provides_is_not_changed() {
 }
 
 /// The resources the fixture holds, as JSON.
-fn resources() -> serde_json::Value {
+pub(crate) fn resources() -> serde_json::Value {
     serde_json::from_str(&fixture("resources.json").expect("a fixture")).expect("JSON")
 }
 
 /// The resources of the fixture with `edit` applied, served in their place.
-async fn resources_with(admin: &MockServer, edit: impl FnOnce(&mut serde_json::Value)) {
+pub(crate) async fn resources_with(admin: &MockServer, edit: impl FnOnce(&mut serde_json::Value)) {
     let mut held = resources();
     edit(&mut held);
     Mock::given(method("GET"))
@@ -511,7 +507,7 @@ async fn resources_with(admin: &MockServer, edit: impl FnOnce(&mut serde_json::V
 
 /// An organisation of two nodes, the first with a suspended endpoint beside
 /// an active one that carries everything a form does not show.
-fn partly_suspended(resources: &mut serde_json::Value) {
+pub(crate) fn partly_suspended(resources: &mut serde_json::Value) {
     let endpoints = &mut resources["members"][1]["member"]["endpoints"];
     endpoints[0]["status"] = json!("suspended");
     endpoints.as_array_mut().expect("endpoints").push(json!({
@@ -527,7 +523,7 @@ fn partly_suspended(resources: &mut serde_json::Value) {
 }
 
 /// The members the console saved, in the order it saved them.
-async fn saved_members(admin: &MockServer) -> Vec<serde_json::Value> {
+pub(crate) async fn saved_members(admin: &MockServer) -> Vec<serde_json::Value> {
     admin
         .received_requests()
         .await

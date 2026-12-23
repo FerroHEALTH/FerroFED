@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use ferrofed_operator_api::operator::{PageRequest, StoredVersion};
+use ferrofed_operator_api::operator::StoredVersion;
 use ferrofed_operator_api::query::{QueryListRequest, QueryResult};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -246,20 +246,14 @@ async fn offered(
 ) -> (Part<Choices>, Part<Vec<Listed>>) {
     let (description, stored) = tokio::join!(
         gateway.report::<OptionsRoot>(token),
-        gateway.page::<StoredVersion<StoredQuery>>(
-            token,
-            PageRequest {
-                offset: 0,
-                limit: 100
-            }
-        ),
+        gateway.every::<StoredVersion<StoredQuery>>(token),
     );
     (
         Part::of("self-description", description, |description| {
             Choices::from(&description)
         }),
-        Part::of("stored queries", stored, |page| {
-            page.items
+        Part::of("stored queries", stored, |listed| {
+            listed
                 .into_iter()
                 .map(|listed| Listed {
                     name: listed.definition.name.to_string(),
