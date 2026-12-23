@@ -105,7 +105,7 @@ async fn a_stored_query_shows_its_versions_and_each_members_copy() {
     console.serve_fixtures().await.expect("the fixtures mount");
     serve_stored_query(&console).await;
     Mock::given(method("GET"))
-        .and(path(format!("/definition/query/{NAME}/1.0.0")))
+        .and(path(format!("/v1/definition/query/{NAME}/1.0.0")))
         .and(header("authorization", format!("Bearer {ACCESS}").as_str()))
         .and(names_every_member)
         .respond_with(ResponseTemplate::new(207).set_body_raw(
@@ -141,7 +141,7 @@ async fn a_refused_copy_check_is_drawn_as_its_failure() {
     console.serve_fixtures().await.expect("the fixtures mount");
     serve_stored_query(&console).await;
     Mock::given(method("GET"))
-        .and(path(format!("/definition/query/{NAME}/1.2.0")))
+        .and(path(format!("/v1/definition/query/{NAME}/1.2.0")))
         .respond_with(refusal(404, "not-found"))
         .mount(&console.gateway)
         .await;
@@ -166,7 +166,7 @@ async fn a_copy_check_answered_with_no_report_is_unreadable() {
     console.serve_fixtures().await.expect("the fixtures mount");
     serve_stored_query(&console).await;
     Mock::given(method("GET"))
-        .and(path(format!("/definition/query/{NAME}/1.2.0")))
+        .and(path(format!("/v1/definition/query/{NAME}/1.2.0")))
         .respond_with(
             ResponseTemplate::new(200).set_body_raw(r#"{"name":"x"}"#, "application/json"),
         )
@@ -261,7 +261,7 @@ async fn send_again_without_an_admin_listener_returns_its_failure() {
     console.serve_fixtures().await.expect("the fixtures mount");
     serve_stored_query(&console).await;
     Mock::given(method("GET"))
-        .and(path(format!("/definition/query/{NAME}/1.2.0")))
+        .and(path(format!("/v1/definition/query/{NAME}/1.2.0")))
         .respond_with(ResponseTemplate::new(207).set_body_raw(
             fixture("copies.json").expect("a fixture"),
             "application/json",
@@ -299,7 +299,7 @@ async fn a_refused_send_again_returns_its_failure() {
     console.serve_fixtures().await.expect("the fixtures mount");
     serve_stored_query(&console).await;
     Mock::given(method("GET"))
-        .and(path(format!("/definition/query/{NAME}/1.2.0")))
+        .and(path(format!("/v1/definition/query/{NAME}/1.2.0")))
         .respond_with(ResponseTemplate::new(207).set_body_raw(
             fixture("copies.json").expect("a fixture"),
             "application/json",
@@ -337,7 +337,7 @@ async fn a_new_version_is_put_as_its_aql_and_sent_to_every_member() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("PUT"))
-        .and(path(format!("/definition/query/{NAME}/1.3.0")))
+        .and(path(format!("/v1/definition/query/{NAME}/1.3.0")))
         .and(header("content-type", "text/plain"))
         .and(body_string(AQL))
         .and(names_every_member)
@@ -362,7 +362,7 @@ async fn a_new_version_kept_at_the_registry_names_no_member() {
     let console = Console::start().await.expect("the console starts");
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     Mock::given(method("PUT"))
-        .and(path(format!("/definition/query/{NAME}/1.3.0")))
+        .and(path(format!("/v1/definition/query/{NAME}/1.3.0")))
         .and(|request: &wiremock::Request| {
             !request.headers.contains_key("openEHR-federation-endpoint")
         })
@@ -385,7 +385,7 @@ async fn a_version_the_gateway_refuses_draws_the_form_with_its_failure() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("PUT"))
-        .and(path(format!("/definition/query/{NAME}/1.2.0")))
+        .and(path(format!("/v1/definition/query/{NAME}/1.2.0")))
         .respond_with(refusal(409, "stored-query-held"))
         .mount(&console.gateway)
         .await;

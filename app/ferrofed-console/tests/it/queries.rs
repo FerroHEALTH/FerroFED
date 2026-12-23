@@ -183,7 +183,7 @@ async fn the_console_runs_aql_in_the_body_with_the_chosen_options() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
-        .and(path("/query/aql"))
+        .and(path("/v1/query/aql"))
         .and(header("authorization", format!("Bearer {ACCESS}").as_str()))
         .and(|request: &wiremock::Request| {
             // NOTE: §8.4: the endpoint list is one field line, so it is compared as written.
@@ -243,7 +243,7 @@ async fn the_console_runs_a_stored_query_at_its_version() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
-        .and(path("/query/org.example::blood_pressure_latest/1.0.2"))
+        .and(path("/v1/query/org.example::blood_pressure_latest/1.0.2"))
         .and(body_partial_json(
             json!({ "query_parameters": { "ehr_id": PARAMETER_EHR_ID } }),
         ))
@@ -277,7 +277,7 @@ async fn a_refused_query_is_drawn_with_its_status_and_code() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
-        .and(path("/query/aql"))
+        .and(path("/v1/query/aql"))
         .respond_with(refusal(400, "not-aql"))
         .mount(&console.gateway)
         .await;
@@ -301,7 +301,7 @@ async fn an_answer_without_its_federation_record_is_unreadable() {
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
-        .and(path("/query/aql"))
+        .and(path("/v1/query/aql"))
         .respond_with(
             ResponseTemplate::new(200)
                 .set_body_raw(r#"{"q":"SELECT 1","rows":[[1]]}"#, "application/json"),
@@ -388,7 +388,7 @@ async fn the_form_as_the_browser_posts_it_runs_with_its_blank_fields_left_out() 
     let (session, _) = console.sign_in().await.expect("the operator signs in");
     console.serve_fixtures().await.expect("the fixtures mount");
     Mock::given(method("POST"))
-        .and(path("/query/aql"))
+        .and(path("/v1/query/aql"))
         .and(body_partial_json(
             json!({ "q": AQL, "query_parameters": {} }),
         ))
