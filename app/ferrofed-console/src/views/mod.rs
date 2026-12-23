@@ -9,10 +9,12 @@
 //! governs the shape: our own design.
 
 pub mod audit;
+pub mod binding;
 pub mod consent;
 pub mod credentials;
 pub mod integrity;
 pub mod members;
+pub mod node_draft;
 pub mod operator;
 pub mod overview;
 pub mod ownership;

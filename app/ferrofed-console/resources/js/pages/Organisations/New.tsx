@@ -9,12 +9,6 @@ import {
     CardDescription,
     CardHeader,
     CardTitle,
-    ChoiceField,
-    Field,
-    FieldDescription,
-    FieldError,
-    FieldLabel,
-    Input,
     PageHeader,
     Stepper,
     type StepState,
@@ -23,6 +17,7 @@ import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { FailureNote } from '@/components/FailureNote';
+import { TextField } from '@/components/TextField';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
 import { memberToml, type MemberForm } from '@/lib/member';
@@ -44,47 +39,9 @@ type StepKey = 'organisation' | 'node' | 'endpoint' | 'review';
 const fieldsOf: Record<StepKey, readonly (keyof MemberForm)[]> = {
     organisation: ['organisation', 'organisationName'],
     node: ['node', 'systemId', 'product', 'version'],
-    endpoint: ['connectionType', 'endpoint', 'url', 'ehrIdSystem'],
+    endpoint: ['endpoint', 'url'],
     review: ['reason'],
 };
-
-/** One text field of the form, with its hint and the problem the console found. */
-function TextField({
-    id,
-    label,
-    hint,
-    problem,
-    value,
-    onChange,
-    mono = false,
-    disabled = false,
-}: Readonly<{
-    id: string;
-    label: string;
-    hint?: string;
-    problem?: string;
-    value: string;
-    onChange: (value: string) => void;
-    mono?: boolean;
-    disabled?: boolean;
-}>) {
-    return (
-        <Field data-invalid={problem ? true : undefined}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
-            <Input
-                id={id}
-                className={mono ? 'font-mono' : undefined}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-                autoComplete="off"
-                disabled={disabled}
-                aria-invalid={problem ? true : undefined}
-            />
-            {hint ? <FieldDescription>{hint}</FieldDescription> : null}
-            <FieldError>{problem}</FieldError>
-        </Field>
-    );
-}
 
 /** The steps that add an organisation with its first node and endpoint, or a node to an organisation. */
 export default function OrganisationsNew({ ownership, organisation, problems, failure }: Readonly<Props>) {
@@ -110,8 +67,6 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
         version: '',
         endpoint: '',
         url: '',
-        connectionType: 'openehr-rest-query',
-        ehrIdSystem: '',
         reason: '',
     }));
     const [saving, setSaving] = useState(false);
@@ -238,22 +193,6 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
                             ) : null}
                             {step === 'endpoint' ? (
                                 <>
-                                    <ChoiceField
-                                        legend={c.kind}
-                                        name="connection-type"
-                                        choices={[
-                                            {
-                                                value: 'openehr-rest-query',
-                                                title: c.kindQuery,
-                                                description: c.kindQueryLine,
-                                            },
-                                            { value: 'hl7-fhir-rest', title: c.kindFhir, description: c.kindFhirLine },
-                                        ]}
-                                        value={form.connectionType}
-                                        onChange={(value) =>
-                                            set({ connectionType: value as MemberForm['connectionType'] })
-                                        }
-                                    />
                                     <TextField
                                         id="member-endpoint"
                                         label={c.endpointId}
@@ -272,16 +211,7 @@ export default function OrganisationsNew({ ownership, organisation, problems, fa
                                         onChange={(value) => set({ url: value })}
                                         mono
                                     />
-                                    {form.connectionType === 'hl7-fhir-rest' ? (
-                                        <TextField
-                                            id="member-ehr-id-system"
-                                            label={c.ehrIdSystem}
-                                            hint={c.ehrIdSystemHint}
-                                            value={form.ehrIdSystem}
-                                            onChange={(value) => set({ ehrIdSystem: value })}
-                                            mono
-                                        />
-                                    ) : null}
+                                    <p className="text-sm text-muted-foreground">{c.fhirLater}</p>
                                     <p className="text-sm text-muted-foreground">{c.credentialsLater}</p>
                                 </>
                             ) : null}

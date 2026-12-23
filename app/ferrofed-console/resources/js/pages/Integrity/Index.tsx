@@ -201,7 +201,7 @@ function ClearDialog({
 export default function IntegrityIndex({ integrity, cleared, action }: Readonly<Props>) {
     const t = useConsoleMessages();
     const i = t.integrity;
-    const { number } = useFormat();
+    const { number, moment } = useFormat();
     const { url } = usePage();
     const words = useClearedWords(cleared);
     useEffect(() => {
@@ -211,12 +211,14 @@ export default function IntegrityIndex({ integrity, cleared, action }: Readonly<
     const [clearing, setClearing] = useState<number | null>(() => askedClear(url));
     const asked = value?.open.find((incident) => incident.clearable && incident.sequence === clearing) ?? null;
     const replica = value?.replica ?? null;
+    const since = value?.started ? moment(value.started) : null;
+    const line = replica ? fill(since ? i.lineSince : i.line, { replica, since: since ?? '' }) : i.lineUnknown;
     const most = Math.max(1, ...(value?.counts.map((count) => count.count) ?? []));
 
     return (
         <>
             <Head title={i.title} />
-            <PageHeader title={i.title} description={replica ? fill(i.line, { replica }) : i.lineUnknown} />
+            <PageHeader title={i.title} description={line} />
             {action ? (
                 action.kind === 'noAdmin' ? (
                     <Alert className="mb-4">
@@ -238,6 +240,25 @@ export default function IntegrityIndex({ integrity, cleared, action }: Readonly<
                         <h2 id="integrity-open" className="text-base font-semibold">
                             {i.open}
                         </h2>
+                        {integrity.value.unlisted.length > 0 ? (
+                            <Alert>
+                                <CircleAlertIcon aria-hidden="true" />
+                                <AlertTitle>{i.unlisted}</AlertTitle>
+                                <AlertDescription>
+                                    <p>{i.unlistedLine}</p>
+                                    <ul className="list-disc pl-5">
+                                        {integrity.value.unlisted.map((counted) => (
+                                            <li key={counted.kind}>
+                                                {fill(i.unlistedKind, {
+                                                    kind: t.incidents[counted.kind] ?? counted.kind,
+                                                    count: number(counted.count),
+                                                })}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </AlertDescription>
+                            </Alert>
+                        ) : null}
                         {integrity.value.open.length === 0 ? (
                             <p className="text-sm text-muted-foreground">{i.noneOpen}</p>
                         ) : (

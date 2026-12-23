@@ -100,7 +100,7 @@ impl From<Resources> for ResourceList {
                 Resource::Binding(binding) => (
                     ResourceKind::Binding,
                     binding.path().join("."),
-                    Some(String::from("/settings")),
+                    Some(format!("/resources/bindings/{}", binding.as_str())),
                     approval.contains(binding),
                 ),
                 // NOTE: no specification governs this: our own design; a section the console does

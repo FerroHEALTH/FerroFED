@@ -12,6 +12,8 @@
 #[cfg(test)]
 mod audit;
 #[cfg(test)]
+mod bindings;
+#[cfg(test)]
 mod consent;
 mod credentials;
 #[cfg(test)]
@@ -22,6 +24,8 @@ mod integrity;
 mod members;
 #[cfg(test)]
 mod membership;
+#[cfg(test)]
+mod nodes;
 #[cfg(test)]
 mod overview;
 #[cfg(test)]
