@@ -329,7 +329,7 @@ x509-ocsp = { version = "0.3.0-rc.0", default-features = false }
 # Inertia and the root view. Pinned exactly, so the console and the
 # framework skills under .agents/skills/ move together. Verified against
 # crates.io on 2026-12-19.
-laravel-rust = { version = "=0.4.0", features = ["opentelemetry"] }
+laravel-rust = "=0.5.0"
 # The FerroHEALTH SMART and OAuth 2.0 resource-server crate (#1174):
 # every caller's token checked against its issuer's metadata and key set and
 # read from its standard claims, the SMART on openEHR grant rules over the

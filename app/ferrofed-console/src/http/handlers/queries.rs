@@ -207,7 +207,7 @@ impl RunForm {
         };
         let mut parameters = BTreeMap::new();
         for parameter in &self.parameters {
-            // NOTE: laravel-rust 0.4 validation.md, "Optional fields": a blank text arrives as null.
+            // NOTE: laravel-rust 0.5 validation.md, "Optional fields": a blank text arrives as null.
             let name = parameter
                 .name
                 .as_deref()

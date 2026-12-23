@@ -345,6 +345,12 @@ listens. Make a key with:
 printf 'APP_KEY=base64:%s\n' "$(openssl rand -base64 32)"
 ```
 
+The console logs to standard output, at the level `LOG_LEVEL` or `RUST_LOG`
+sets (`info` by default). `LOG_FORMAT` is `json` in the image and `text`
+elsewhere. Each request gets one line with the method, the route's template,
+the status, the duration and the request's id, and no line names a path or a
+query. The console exports no traces and no metrics.
+
 The image sets `SERVER_HOST=0.0.0.0` and `SERVER_PORT=3000`, runs as the
 numeric user `65532`, and runs `healthcheck`, which asks `GET /up`, as its
 `HEALTHCHECK`.

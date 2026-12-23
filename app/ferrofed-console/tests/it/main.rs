@@ -21,6 +21,8 @@ mod fixtures;
 #[cfg(test)]
 mod integrity;
 #[cfg(test)]
+mod log;
+#[cfg(test)]
 mod members;
 #[cfg(test)]
 mod membership;
