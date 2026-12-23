@@ -18,8 +18,9 @@ use laravel::http::middleware::TokenMismatch;
 use laravel::inertia;
 use laravel::prelude::*;
 
+use crate::caller::keep_address;
 use crate::config::error::Error;
-use crate::config::{Config, Site};
+use crate::config::{Config, Server, Site};
 use crate::gateway::Gateway;
 use crate::http::middleware::content_security_policy::ContentSecurityPolicy;
 use crate::http::middleware::handle_inertia_requests::{HandleInertiaRequests, NOTICE};
@@ -42,7 +43,7 @@ pub fn boot() -> Result<ApplicationBuilder, Error> {
         .map_err(Error::Runtime)?;
     let sign_in = runtime.block_on(sign_in::sign_in(&settings, Clock::system()))?;
     let gateway = Gateway::new(&settings.gateway).map_err(Error::Client)?;
-    Ok(configure(settings.site, sign_in, gateway))
+    Ok(configure(settings.server, settings.site, sign_in, gateway))
 }
 
 /// Runs the app of `builder` over the console's own log.
@@ -72,8 +73,10 @@ pub fn install_tls_provider() {
     }
 }
 
-/// The console app over `site`, `sign_in` and `gateway`.
+/// The console app behind the proxies of `server`, over `site`, `sign_in`
+/// and `gateway`.
 pub fn configure(
+    server: Server,
     site: Site,
     sign_in: SignIn<ConsolePages>,
     gateway: Gateway,
@@ -101,10 +104,13 @@ pub fn configure(
             let policy = ContentSecurityPolicy::new(sign_in.party());
             let shared = HandleInertiaRequests { site: site.clone() };
             move |middleware, config| {
+                // NOTE: RFC 7239 §8.1: a forwarded header is believed only from a proxy the
+                // operator names; it says whether the browser is on https.
+                middleware.trust_proxies(server.trusted_proxies.iter().map(ToString::to_string));
                 middleware.append(policy.for_debug(config.app.debug));
                 middleware.append(privacy_headers);
                 middleware.web(move |web| {
-                    web.append(request_line);
+                    web.append(request_line).append(keep_address);
                     // A refused form goes back to its own page: `no-referrer` leaves the browser without a
                     // `Referer`, and the last page the session saw can be a page of another tab.
                     web.append(layer(from_fn(console_page::referer)))

@@ -43,6 +43,7 @@ use std::time::Duration;
 
 use ferrohealth_config::loader::Loader;
 use ferrohealth_config::units::Duration as Span;
+use ferrohealth_server::client_address::TrustedProxy;
 use ferrohealth_session::config::client::OidcSettings;
 use ferrohealth_session::config::oidc::OidcSection;
 use ferrohealth_session::config::session::{SessionSection, SessionSettings};
@@ -59,6 +60,8 @@ pub const PREFIX: &str = "FERROFED_CONSOLE";
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
+    /// `[server]`: the proxies in front of the console.
+    pub server: Server,
     /// `[site]`: the organisation, the operator's profile, the site's time
     /// zone and the products the site runs beside FerroFED.
     pub site: Site,
@@ -70,6 +73,16 @@ pub struct Config {
     pub oidc: Option<OidcSection>,
     /// `[session]`: the store and the lifetimes of an operator's session.
     pub session: SessionSection,
+}
+
+/// `[server]`, what the console knows of the proxy that ends its TLS.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Server {
+    /// The proxies whose `X-Forwarded-*` headers are believed, each an
+    /// address or a CIDR block. Empty, the headers of every request are
+    /// ignored.
+    pub trusted_proxies: Vec<TrustedProxy>,
 }
 
 /// `[site]`, which every page's frame shows. It holds no secret and no
@@ -156,6 +169,8 @@ impl Default for Gateway {
 /// The checked settings the console runs on.
 #[derive(Debug, Clone)]
 pub struct Settings {
+    /// The proxies in front of the console.
+    pub server: Server,
     /// What the frame names.
     pub site: Site,
     /// The gateway.
@@ -244,6 +259,7 @@ impl Config {
             })
             .transpose()?;
         Ok(Settings {
+            server: self.server.clone(),
             site: self.site.clone(),
             gateway: GatewaySettings {
                 base,

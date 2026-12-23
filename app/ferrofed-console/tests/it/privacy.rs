@@ -134,3 +134,45 @@ async fn a_form_another_site_posts_without_the_token_changes_nothing() {
         carried(&forged)
     );
 }
+
+/// The addresses the calls to the gateway name, for a page asked from `peer`
+/// with `forwarded` as its `X-Forwarded-For`.
+async fn addresses_named(peer: [u8; 4], forwarded: &str) -> Vec<String> {
+    let console = Console::proxied().await.expect("the console starts");
+    let (session, _) = console.sign_in().await.expect("the operator signs in");
+    console
+        .app
+        .get("/topology")
+        .with_ip(peer)
+        .header("x-forwarded-for", forwarded)
+        .cookie(SESSION_COOKIE, &session)
+        .await;
+    let calls = console.gateway.received_requests().await;
+    let mut named: Vec<String> = calls
+        .expect("the requests are recorded")
+        .iter()
+        .map(|call| {
+            let named = call.headers.get("x-forwarded-for").expect("an address");
+            named.to_str().expect("ASCII").to_owned()
+        })
+        .collect();
+    named.dedup();
+    named
+}
+
+#[tokio::test]
+async fn a_call_to_the_gateway_names_the_address_a_trusted_proxy_reports() {
+    assert_eq!(
+        vec!["203.0.113.7"],
+        addresses_named([10, 0, 0, 5], "203.0.113.7").await
+    );
+}
+
+// NOTE: RFC 7239 §8.1: an address anybody can write says nothing about where they are.
+#[tokio::test]
+async fn an_address_any_other_sender_writes_is_not_passed_on() {
+    assert_eq!(
+        vec!["192.0.2.9"],
+        addresses_named([192, 0, 2, 9], "203.0.113.7").await
+    );
+}

@@ -302,6 +302,9 @@ base_url = "https://gateway.example.org/"
 admin_url = "http://ferrofed-0.ferrofed-admin.internal:9464/"
 timeout = "30s"
 
+[server]
+trusted_proxies = ["10.0.0.5"]
+
 [session]
 secure_cookie = true
 idle_timeout = "30min"
@@ -316,6 +319,10 @@ end_session_endpoint = "https://idp.example.org/realms/ferrofed/protocol/openid-
 post_logout_redirect_uri = "https://console.example.org/signed-out"
 scopes = ["openid"]
 ```
+
+`[server] trusted_proxies` names the proxies in front of the console, each an
+address or a CIDR block, whose `X-Forwarded-*` headers it believes. It is
+empty by default ([Serve it over HTTPS](https.md)).
 
 `[site]` is what the frame shows: the organisation under the product, the
 link to the operator's profile at the provider, the time zone dates are
@@ -381,7 +388,8 @@ Then open `http://127.0.0.1:3000`. The console reaches the gateway over
 the compose network at `http://ferrofed:8080/`
 (`FERROFED_CONSOLE__GATEWAY__BASE_URL`). `secure_cookie = false` is
 admitted only because the redirect URI is plain HTTP on loopback; behind a
-TLS reverse proxy, drop it and name the proxy's URL as the redirect URI.
+proxy that ends TLS, drop it and name the proxy's URL as the redirect URI
+([Serve it over HTTPS](https.md)).
 Every variable the service passes through is set only when your shell or
 `.env` sets it. `FERROFED_CONSOLE_PORT`, `FERROFED_CONSOLE_CPUS` and
 `FERROFED_CONSOLE_MEMORY` move the port and the limits, and

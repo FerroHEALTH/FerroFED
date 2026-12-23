@@ -137,6 +137,7 @@ impl Running {
         let console_settings = config.resolve()?;
         let sign_in = app::sign_in::sign_in(&console_settings, Clock::system()).await?;
         let app = app::testing::configure(
+            console_settings.server,
             console_settings.site,
             sign_in,
             app::gateway::Gateway::new(&console_settings.gateway)?,

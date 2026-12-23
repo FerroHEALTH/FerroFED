@@ -648,6 +648,7 @@ it.
 | Reference implementation runtime image | `eclipse-temurin:21.0.13.1_2-jre-noble@sha256:e6477549486b533e1953672f56f5599f9ba9a6274bab5c834cbb2f4a9d241807` | the `TEMURIN_JRE` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | Keycloak identity provider image | `quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222` | the `KEYCLOAK` constant in `tools/ferrofed-testkit/src/containers/images.rs` |
 | nginx reverse proxy image | `nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce` | read from this row by `scripts/checks/production-guide.sh`, which runs `deploy/nginx/ferrofed.conf` in it; `compose.yaml`, the quickstart's audit sink |
+| Caddy reverse proxy image | `caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0` | `deploy/compose/compose.caddy.yaml`, the HTTPS overlay of the release compose file (Apache License 2.0) |
 
 The quickstart's gateway image, `ghcr.io/ferrohealth/ferrofed`, carries the
 product version below as its tag default, and the guard holds the two equal.

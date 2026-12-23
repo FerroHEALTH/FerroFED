@@ -140,6 +140,7 @@ skipped at job level otherwise:
 | test | a member's tests are reached, over those members, and over the whole workspace when the server's tests are |
 | binding tests, e2e, the PostgreSQL 18 and differential e2e, the conformance report, the FHIR Validator, the feature lints, the performance gate | the server's tests are reached through code, or a container test reads a changed file |
 | release compose | the server's code is reached, or one of its scripts names a changed file |
+| https overlay | release compose runs, or the console is reached |
 | console | the console's code or tests are reached |
 | publish dry run | a member under `crates/` is reached |
 | cargo-deny, fuzz-lockfile, dependency-review | a manifest or a lockfile changed |

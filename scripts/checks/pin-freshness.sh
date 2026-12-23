@@ -421,7 +421,8 @@ POSTGRES_18	the oldest PostgreSQL line FerroFED's stores accept"
 # pin is current while that tag still names the pinned digest. nginx's
 # `stable-alpine` names the stable line, never the mainline one (#2315).
 readonly MATRIX_IMAGES="\
-nginx reverse proxy image	stable-alpine"
+nginx reverse proxy image	stable-alpine
+Caddy reverse proxy image	2-alpine"
 
 # matrix_images [MATRIX]: one "label<TAB>repository<TAB>tag<TAB>digest<TAB>
 # floating tag" record per MATRIX_IMAGES row, read from its pin cell
@@ -890,19 +891,19 @@ self_test() {
   # shellcheck disable=SC2016 # the backticks are Markdown, not a command substitution
   printf '%s\n' "${matrix_head[@]}" \
     '| nginx reverse proxy image | `nginx:1.2.3-alpine@sha256:abc0` | read by a script |' > "$work/matrix.md"
-  got="$(matrix_images "$work/matrix.md" | tr '\t' ' ')"
+  got="$(matrix_images "$work/matrix.md" | grep '^nginx' | tr '\t' ' ')"
   expect "nginx reverse proxy image nginx 1.2.3-alpine sha256:abc0 stable-alpine" "$got" "an image row of the matrix and the tag it follows"
   printf '%s\n' "${matrix_head[@]}" '| nginx reverse proxy image | nginx 1.2.3 | x |' > "$work/matrix.md"
-  got="$(matrix_images "$work/matrix.md" | cut -f1,2)"
+  got="$(matrix_images "$work/matrix.md" | grep '^nginx' | cut -f1,2)"
   rm "$work/matrix.md"
   expect "$(printf 'nginx reverse proxy image\t')" "$got" "a row with no digest pin reads empty"
   got="$(printf '%s\n' 1.30.8-alpine 2.0.1-alpine 1.31.2-alpine 1.30.10-alpine 1.30.8-alpine-slim stable-alpine 1.30-alpine 1.30.9 | release_tags -alpine | paste -sd ';' -)"
   expect "2.0.1-alpine;1.31.2-alpine;1.30.10-alpine;1.30.8-alpine" "$got" "the releases of a suffix, newest first"
   got="$(printf '%s\n' 2.0.1-alpine 1.31.2-alpine 1.30.8-alpine 1.30.10-alpine | release_tags -alpine 1.30 | paste -sd ';' -)"
   expect "1.30.10-alpine;1.30.8-alpine;2.0.1-alpine;1.31.2-alpine" "$got" "the releases of the pin's line come first"
-  expect "nginx reverse proxy image" "$(matrix_images | cut -f1)" "the nginx row of $MATRIX is read"
-  expect 1 "$(matrix_images | awk -F'\t' '$2 != "" && $3 != "" && $4 ~ /^sha256:[0-9a-f]{64}$/ { n++ } END { print n + 0 }')" \
-    "the nginx row of $MATRIX pins a repository, a tag and a digest"
+  expect "nginx reverse proxy image,Caddy reverse proxy image" "$(matrix_images | cut -f1 | paste -sd , -)" "the proxy rows of $MATRIX are read"
+  expect 2 "$(matrix_images | awk -F'\t' '$2 != "" && $3 != "" && $4 ~ /^sha256:[0-9a-f]{64}$/ { n++ } END { print n + 0 }')" \
+    "each proxy row of $MATRIX pins a repository, a tag and a digest"
 
   # shellcheck disable=SC2016 # the backticks are Markdown, not a command substitution
   printf '%s\n' "${matrix_head[@]}" \

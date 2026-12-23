@@ -26,6 +26,7 @@ use openehr_its::rest::client::{ClientError, ErrorBody, Request, path_segment};
 use openehr_its::rest::generated::definition::StoredQuery;
 use url::Url;
 
+use crate::caller::on_behalf;
 use crate::gateway::{AccessToken, Gateway, GatewayError};
 
 /// The most pages of the registry the console reads for one page of its
@@ -252,7 +253,7 @@ impl Gateway {
         request: Request,
         token: &AccessToken,
     ) -> Result<(StatusCode, ErrorBody), GatewayError> {
-        match self.client(root, token)?.execute(request).await {
+        match self.client(root, token)?.execute(on_behalf(request)).await {
             Ok(answer) => Ok((answer.status(), answer.error_body())),
             Err(ClientError::ServiceFailure { status, body, .. }) => Ok((status, body)),
             Err(source) => Err(GatewayError::Call { source }),
