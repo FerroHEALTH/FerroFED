@@ -38,7 +38,7 @@ import { EditOrganisationSheet, RemoveOrganisationDialog } from '@/components/Or
 import { useSavedToast } from '@/components/SavedToast';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
-import { consoleOwns, nodesOf, ownerOf } from '@/lib/ownership';
+import { consoleOwns, membershipOf, nodesOf, ownerOf } from '@/lib/ownership';
 import type { Credentials, Failure, NodeRow, OrganisationRow, Ownership, Part, Route, Saved } from '@/types/view';
 
 /** The organisation's props (`handlers::members::organisation`). */
@@ -50,6 +50,8 @@ type Props = {
     routes: Part<Route[]>;
     saved: Saved | null;
     action: Failure | null;
+    /** The nodes a change saved before it failed. */
+    partly: string[];
 };
 
 /** The organisation's nodes, each with its state and its median. */
@@ -195,6 +197,7 @@ export default function OrganisationsShow({
     routes,
     saved,
     action,
+    partly,
 }: Readonly<Props>) {
     const t = useConsoleMessages();
     const m = t.members;
@@ -223,8 +226,8 @@ export default function OrganisationsShow({
                 open={editing}
                 onOpenChange={setEditing}
                 id={id}
-                name={name}
-                suspended={held.length > 0 && held.every((node) => node.suspended)}
+                name={held[0]?.organisationName ?? null}
+                membership={membershipOf(held)}
                 nodes={held.length}
             />
             <RemoveOrganisationDialog
@@ -239,6 +242,11 @@ export default function OrganisationsShow({
     const notes = (
         <>
             {action ? <FailureNote failure={action} /> : null}
+            {partly.length > 0 ? (
+                <p role="status" className="text-sm">
+                    {fill(c.partly, { nodes: partly.join(', ') })}
+                </p>
+            ) : null}
             {ownership.state === 'failed' ? <FailureNote failure={ownership.failure} /> : null}
             {owner !== null && owner !== 'console' ? (
                 <Alert className="mb-4">

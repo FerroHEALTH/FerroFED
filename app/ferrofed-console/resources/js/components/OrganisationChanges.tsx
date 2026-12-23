@@ -21,6 +21,7 @@ import { useState, type FormEvent } from 'react';
 
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
+import type { Membership } from '@/types/view';
 
 /** The reason a change is saved with, which the revision history keeps. */
 export function ReasonField({
@@ -45,26 +46,37 @@ export function EditOrganisationSheet({
     onOpenChange,
     id,
     name,
-    suspended,
+    membership,
     nodes,
 }: Readonly<{
     open: boolean;
     onOpenChange: (open: boolean) => void;
     id: string;
     name: string | null;
-    suspended: boolean;
+    membership: Membership;
     nodes: number;
 }>) {
     const c = useConsoleMessages().change;
-    const [form, setForm] = useState({ name: name ?? '', membership: suspended ? 'suspended' : 'active', reason: '' });
+    // Endpoints that differ stay as they are until the operator chooses one state for all of them.
+    const drawn = membership === 'partial' ? 'unchanged' : membership;
+    const [form, setForm] = useState<{ name: string; membership: string; reason: string }>({
+        name: name ?? '',
+        membership: drawn,
+        reason: '',
+    });
+    const changed = form.name.trim() !== (name ?? '') || form.membership !== drawn;
     const [saving, setSaving] = useState(false);
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        router.put(`/organisations/${id}`, form, {
-            onStart: () => setSaving(true),
-            onFinish: () => setSaving(false),
-            onSuccess: () => onOpenChange(false),
-        });
+        router.put(
+            `/organisations/${id}`,
+            { ...form, membership: form.membership === drawn ? 'unchanged' : form.membership },
+            {
+                onStart: () => setSaving(true),
+                onFinish: () => setSaving(false),
+                onSuccess: () => onOpenChange(false),
+            },
+        );
     };
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -95,6 +107,15 @@ export function EditOrganisationSheet({
                             legend={c.membership}
                             name="membership"
                             choices={[
+                                ...(membership === 'partial'
+                                    ? [
+                                          {
+                                              value: 'unchanged',
+                                              title: c.memberships.partial,
+                                              description: c.membershipPartialLine,
+                                          },
+                                      ]
+                                    : []),
                                 { value: 'active', title: c.membershipActive },
                                 { value: 'suspended', title: c.membershipSuspended },
                             ]}
@@ -108,7 +129,7 @@ export function EditOrganisationSheet({
                         />
                     </div>
                     <SheetFooter>
-                        <Button type="submit" disabled={saving || form.reason.trim() === ''}>
+                        <Button type="submit" disabled={saving || !changed || form.reason.trim() === ''}>
                             {c.save}
                         </Button>
                         <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

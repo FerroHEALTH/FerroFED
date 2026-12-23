@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { consoleOwns, ownerOf, waiting } from './ownership';
+import { consoleOwns, membershipOf, ownerOf, waiting } from './ownership';
 import type { OwnedNode, Ownership } from '@/types/view';
 
 const node = (id: string, organisation: string, owner: OwnedNode['owner']): OwnedNode => ({
@@ -14,7 +14,7 @@ const node = (id: string, organisation: string, owner: OwnedNode['owner']): Owne
     product: null,
     owner,
     state: owner === 'console' ? 'pending' : null,
-    suspended: false,
+    membership: 'active',
     endpoints: [`${id}-pub`],
 });
 
@@ -25,6 +25,14 @@ const ownership: Ownership = {
 };
 
 describe('ownership', () => {
+    it('calls an organisation partly suspended when its nodes or their endpoints differ', () => {
+        const at = (membership: OwnedNode['membership']) => ({ ...node('node-b', 'org-b', 'console'), membership });
+        expect(membershipOf([at('active'), at('active')])).toBe('active');
+        expect(membershipOf([at('suspended'), at('suspended')])).toBe('suspended');
+        expect(membershipOf([at('active'), at('suspended')])).toBe('partial');
+        expect(membershipOf([at('partial')])).toBe('partial');
+    });
+
     it('names the owner of an organisation by its nodes', () => {
         expect(ownerOf(ownership, 'org-a')).toBe('file');
         expect(ownerOf(ownership, 'org-x')).toBeNull();

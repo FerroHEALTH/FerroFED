@@ -246,7 +246,7 @@ export default function NodesShow({ id, node, ownership, credentials, probed, ac
                                 label={c.askNode}
                                 description={c.askNodeLine}
                                 name="ask-node"
-                                checked={!held.suspended}
+                                checked={held.membership !== 'suspended'}
                                 onChange={(checked) => setAsking(checked)}
                             />
                         ) : (

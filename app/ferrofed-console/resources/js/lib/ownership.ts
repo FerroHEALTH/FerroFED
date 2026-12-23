@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-import type { OwnedNode, Owner, Ownership } from '@/types/view';
+import type { Membership, OwnedNode, Owner, Ownership } from '@/types/view';
 
 /** The nodes `ownership` names of the organisation `id`. */
 export function nodesOf(ownership: Ownership | null, id: string): OwnedNode[] {
@@ -27,4 +27,11 @@ export function waiting(ownership: Ownership | null, running: readonly string[])
         held.set(node.organisation, [...(held.get(node.organisation) ?? []), node]);
     }
     return held;
+}
+
+/** Whether the endpoints of `nodes` are in service: all, none, or a part of them. */
+export function membershipOf(nodes: readonly OwnedNode[]): Membership {
+    const states = new Set(nodes.map((node) => node.membership));
+    if (states.size > 1) return 'partial';
+    return nodes[0]?.membership ?? 'active';
 }

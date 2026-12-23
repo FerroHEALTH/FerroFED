@@ -1,0 +1,1 @@
+- Editing an organisation in the console leaves the state of its endpoints alone unless the operator chooses one. A new name for an organisation of which one endpoint was suspended put that endpoint back in service. A partly suspended organisation is shown as that in the form, and a change that stops half way names the nodes it saved (#2546).

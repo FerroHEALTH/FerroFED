@@ -16,6 +16,8 @@ use ferrofed_operator_api::revision::RevisionId;
 use ferrofed_registry::snapshot::EndpointStatus;
 use serde::Serialize;
 
+use crate::views::members::Membership;
+
 /// One member and who owns it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,8 +36,9 @@ pub struct OwnedNode {
     pub owner: Owner,
     /// Where a member the console holds stands against the running registry.
     pub state: Option<ConsoleState>,
-    /// Whether every endpoint of a member the console holds is suspended.
-    pub suspended: bool,
+    /// Whether the endpoints of a member the console holds are in service,
+    /// all of them or a part.
+    pub membership: Membership,
     /// Its endpoints, by `endpoint_id`.
     pub endpoints: Vec<String>,
 }
@@ -83,13 +86,11 @@ impl From<MemberResource> for OwnedNode {
             }),
             owner: resource.owner,
             state: resource.state,
-            suspended: held.is_some_and(|member| {
-                !member.endpoints.is_empty()
-                    && member
-                        .endpoints
-                        .iter()
-                        .all(|endpoint| endpoint.status == EndpointStatus::Suspended)
-            }),
+            membership: Membership::of(
+                held.iter()
+                    .flat_map(|member| &member.endpoints)
+                    .map(|endpoint| endpoint.status == EndpointStatus::Suspended),
+            ),
             endpoints: resource
                 .endpoints
                 .iter()

@@ -214,7 +214,7 @@ export type OwnedNode = {
     product: string | null;
     owner: Owner;
     state: ConsoleState | null;
-    suspended: boolean;
+    membership: Membership;
     endpoints: string[];
 };
 

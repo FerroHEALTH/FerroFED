@@ -111,7 +111,7 @@ async fn the_organisations_carry_who_owns_each_member() {
         )
         .equals("ownership.value.nodes.3.node", "node-d")
         .equals("ownership.value.nodes.3.state", "pending")
-        .equals("ownership.value.nodes.3.suspended", false)
+        .equals("ownership.value.nodes.3.membership", "active")
         .equals("saved", serde_json::Value::Null);
 }
 
@@ -490,4 +490,167 @@ async fn a_node_the_registry_file_provides_is_not_changed() {
         .cookie(SESSION_COOKIE, &session)
         .await
         .assert_status(404);
+}
+
+/// The resources the fixture holds, as JSON.
+fn resources() -> serde_json::Value {
+    serde_json::from_str(&fixture("resources.json").expect("a fixture")).expect("JSON")
+}
+
+/// The resources of the fixture with `edit` applied, served in their place.
+async fn resources_with(admin: &MockServer, edit: impl FnOnce(&mut serde_json::Value)) {
+    let mut held = resources();
+    edit(&mut held);
+    Mock::given(method("GET"))
+        .and(path("/admin/config/resources"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(held))
+        .with_priority(1)
+        .mount(admin)
+        .await;
+}
+
+/// An organisation of two nodes, the first with a suspended endpoint beside
+/// an active one that carries everything a form does not show.
+fn partly_suspended(resources: &mut serde_json::Value) {
+    let endpoints = &mut resources["members"][1]["member"]["endpoints"];
+    endpoints[0]["status"] = json!("suspended");
+    endpoints.as_array_mut().expect("endpoints").push(json!({
+        "id": "node-b-fhir",
+        "url": "https://cdr-b.example.org/fhir",
+        "connection_type": "hl7-fhir-rest",
+        "status": "active",
+        "consent_refusal_codes": ["consent-refused"],
+        "categories": ["laboratory-report"],
+        "profiles": ["https://example.org/profile"],
+        "ehr_id_system": "urn:oid:2.999.2"
+    }));
+}
+
+/// The members the console saved, in the order it saved them.
+async fn saved_members(admin: &MockServer) -> Vec<serde_json::Value> {
+    admin
+        .received_requests()
+        .await
+        .expect("the server records its requests")
+        .iter()
+        .filter(|request| request.method == "PUT")
+        .map(|request| {
+            let body: serde_json::Value = request.body_json().expect("a JSON body");
+            body["member"].clone()
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn an_edit_with_nothing_changed_sends_each_member_as_it_was() {
+    let (console, admin, session) = managed().await;
+    resources_with(&admin, partly_suspended).await;
+    Mock::given(method("PUT"))
+        .respond_with(saved())
+        .mount(&admin)
+        .await;
+    console
+        .app
+        .put("/organisations/org-b")
+        .json(
+            json!({ "name": "Example Clinic B", "membership": "unchanged", "reason": "Untouched" }),
+        )
+        .cookie(SESSION_COOKIE, &session)
+        .await
+        .assert_redirect_to("/organisations/org-b");
+    let mut held = resources();
+    partly_suspended(&mut held);
+    assert_eq!(
+        vec![
+            held["members"][1]["member"].clone(),
+            held["members"][2]["member"].clone()
+        ],
+        saved_members(&admin).await
+    );
+}
+
+#[tokio::test]
+async fn a_new_name_leaves_a_suspended_endpoint_suspended() {
+    let (console, admin, session) = managed().await;
+    resources_with(&admin, partly_suspended).await;
+    Mock::given(method("PUT"))
+        .respond_with(saved())
+        .mount(&admin)
+        .await;
+    console
+        .app
+        .put("/organisations/org-b")
+        .json(
+            json!({ "name": "Example Clinic Bee", "membership": "unchanged", "reason": "Renamed" }),
+        )
+        .cookie(SESSION_COOKIE, &session)
+        .await
+        .assert_redirect_to("/organisations/org-b");
+    let mut held = resources();
+    partly_suspended(&mut held);
+    let mut expected = held["members"][1]["member"].clone();
+    expected["organisation"]["name"] = json!("Example Clinic Bee");
+    assert_eq!(Some(&expected), saved_members(&admin).await.first());
+}
+
+#[tokio::test]
+async fn a_partly_suspended_node_is_shown_as_that() {
+    let (console, admin, session) = managed().await;
+    resources_with(&admin, partly_suspended).await;
+    let page = console
+        .app
+        .get("/organisations/org-b")
+        .cookie(SESSION_COOKIE, &session)
+        .await;
+    page.assert_inertia()
+        .equals("ownership.value.nodes.1.membership", "partial")
+        .equals("ownership.value.nodes.2.membership", "active");
+}
+
+#[tokio::test]
+async fn an_edit_that_stops_half_way_names_the_nodes_it_saved() {
+    let (console, admin, session) = managed().await;
+    Mock::given(method("PUT"))
+        .and(path("/admin/config/members/node-b"))
+        .respond_with(saved())
+        .mount(&admin)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path("/admin/config/members/node-c"))
+        .respond_with(refusal(422, "configuration-invalid"))
+        .mount(&admin)
+        .await;
+    let edited = console
+        .app
+        .put("/organisations/org-b")
+        .json(json!({ "name": "Example Clinic B", "membership": "suspended", "reason": "Moving" }))
+        .cookie(SESSION_COOKIE, &session)
+        .await;
+    let page = followed(&console, &session, &edited, "/organisations/org-b").await;
+    page.assert_inertia()
+        .equals("action.code", "configuration-invalid")
+        .equals("partly.0", "node-b");
+}
+
+#[tokio::test]
+async fn a_node_id_that_is_taken_is_refused_whoever_owns_the_node() {
+    for node in ["node-a", "node-b", "node-d"] {
+        let (console, admin, session) = managed().await;
+        Mock::given(method("PUT"))
+            .respond_with(saved())
+            .expect(0)
+            .mount(&admin)
+            .await;
+        let mut form = new_member();
+        form["node"] = json!(node);
+        let page = console
+            .app
+            .post("/organisations/new")
+            .json(form)
+            .cookie(SESSION_COOKIE, &session)
+            .await;
+        page.assert_inertia()
+            .component("Organisations/New")
+            .equals("problems.node", "nodeTaken");
+    }
 }
