@@ -170,9 +170,16 @@ export default function NodesShow({ id, node, ownership, credentials, probed, ac
                     </Button>
                 }
                 secondary={
-                    <Link href={`/queries?node=${row.id}`} className={buttonVariants({ variant: 'outline' })}>
-                        {c.affectedQueries}
-                    </Link>
+                    <>
+                        {held?.owner === 'console' ? (
+                            <Link href={`/nodes/${row.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
+                                {t.nodeForm.edit}
+                            </Link>
+                        ) : null}
+                        <Link href={`/queries?node=${row.id}`} className={buttonVariants({ variant: 'outline' })}>
+                            {c.affectedQueries}
+                        </Link>
+                    </>
                 }
             >
                 <HealthBadge health={row.health} />

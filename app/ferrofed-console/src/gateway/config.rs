@@ -19,7 +19,7 @@
 //! governs the console's resources: our own design.
 
 use ferrofed_operator_api::console::ConsoleMember;
-use ferrofed_operator_api::resource::SectionRequest;
+use ferrofed_operator_api::resource::{BindingSection, SectionRequest};
 use ferrofed_operator_api::revision::{Revision, RevisionId};
 use ferrofed_registry::id::{EndpointId, NodeId};
 use http::{Method, StatusCode};
@@ -130,6 +130,38 @@ impl Gateway {
             "/admin/config/credentials/{}/remove",
             path_segment(&endpoint.as_str())
         );
+        self.saved(token, (Method::POST, path), &change).await
+    }
+
+    /// Saves `request` as the binding section `section`, in place of the
+    /// console's or as a new one, as the revision after `request.base`. A
+    /// secret the request does not name keeps its reference.
+    ///
+    /// # Errors
+    /// As [`Gateway::save_credentials`]; also `404` (`resource-unknown`)
+    /// for a section the gateway is built without.
+    pub async fn save_binding(
+        &self,
+        token: &AccessToken,
+        section: BindingSection,
+        request: &SectionRequest,
+    ) -> Result<Revision, GatewayError> {
+        let path = format!("/admin/config/bindings/{}", section.as_str());
+        self.saved(token, (Method::PUT, path), request).await
+    }
+
+    /// Saves the revision after `change.base` without the console's binding
+    /// section `section`.
+    ///
+    /// # Errors
+    /// As [`Gateway::remove_credentials`].
+    pub async fn remove_binding(
+        &self,
+        token: &AccessToken,
+        section: BindingSection,
+        change: Change<'_>,
+    ) -> Result<Revision, GatewayError> {
+        let path = format!("/admin/config/bindings/{}/remove", section.as_str());
         self.saved(token, (Method::POST, path), &change).await
     }
 

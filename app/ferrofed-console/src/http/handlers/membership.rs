@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::gateway::config::Change;
 use crate::gateway::{AccessToken, Failure, Gateway, GatewayError};
+use crate::http::handlers::secrets::text;
 use crate::http::middleware::handle_inertia_requests::ACTION_FAILURE;
 use crate::views::operator::Signed;
 use crate::views::overview::Part;
@@ -122,11 +123,6 @@ pub struct MemberForm {
     pub endpoint: Option<String>,
     /// The endpoint's base URL.
     pub url: Option<String>,
-    /// The endpoint's connection type.
-    pub connection_type: Option<String>,
-    /// The identifier system an `hl7-fhir-rest` endpoint is told the
-    /// `ehr_id` in.
-    pub ehr_id_system: Option<String>,
     /// Why the member is added.
     pub reason: Option<String>,
 }
@@ -142,11 +138,6 @@ impl std::fmt::Debug for MemberForm {
             .field("endpoint", &self.endpoint)
             .finish_non_exhaustive()
     }
-}
-
-/// The trimmed text of `field`, empty for none.
-fn text(field: Option<&String>) -> &str {
-    field.map_or("", |value| value.trim())
 }
 
 /// The trimmed text of `field`, `None` when it is empty.
@@ -179,37 +170,15 @@ impl MemberForm {
         if !is_base_url(url) {
             problems.insert("url", "urlInvalid");
         }
-        let connection_type = match text(self.connection_type.as_ref()) {
-            "openehr-rest-query" => Some(ConnectionType::OpenehrRestQuery),
-            "hl7-fhir-rest" => Some(ConnectionType::Hl7FhirRest),
-            _ => {
-                problems.insert("connectionType", "connectionTypeInvalid");
-                None
-            }
-        };
         let reason = text(self.reason.as_ref());
         if reason.is_empty() {
             problems.insert("reason", "reasonRequired");
         }
-        let (
-            Some(organisation),
-            Some(node),
-            Some(system_id),
-            Some(endpoint),
-            Some(connection_type),
-            true,
-        ) = (
-            organisation,
-            node,
-            system_id,
-            endpoint,
-            connection_type,
-            problems.is_empty(),
-        )
+        let (Some(organisation), Some(node), Some(system_id), Some(endpoint), true) =
+            (organisation, node, system_id, endpoint, problems.is_empty())
         else {
             return Err(problems);
         };
-        let fhir = connection_type == ConnectionType::Hl7FhirRest;
         let member = ConsoleMember {
             organisation: ConsoleOrganisation {
                 id: organisation,
@@ -224,12 +193,14 @@ impl MemberForm {
             endpoints: vec![ConsoleEndpoint {
                 id: endpoint,
                 url: url.to_owned(),
-                connection_type,
+                // NOTE: no specification governs this: our own design; the registry takes no
+                // node without a Query API endpoint, so the first one is always that.
+                connection_type: ConnectionType::OpenehrRestQuery,
                 status: EndpointStatus::Active,
                 consent_refusal_codes: Vec::new(),
                 categories: Vec::new(),
                 profiles: Vec::new(),
-                ehr_id_system: optional(self.ehr_id_system.as_ref()).filter(|_| fhir),
+                ehr_id_system: None,
             }],
         };
         Ok((member, reason.to_owned()))
@@ -255,7 +226,7 @@ fn head(ownership: &Ownership) -> Option<RevisionId> {
 }
 
 /// Logs a failed change by its kind and status, never its body.
-fn logged(action: &'static str, error: &GatewayError) -> Failure {
+pub(crate) fn logged(action: &'static str, error: &GatewayError) -> Failure {
     let failure = error.failure();
     tracing::warn!(action, kind = ?failure.kind, status = ?failure.status, "an action on the gateway failed");
     failure
@@ -394,7 +365,7 @@ impl From<GatewayError> for Stopped {
 
 /// The members the console holds of the organisation `id`, and the
 /// revision a change is saved on; `None` when it holds none.
-async fn held_of(
+pub(crate) async fn held_of(
     gateway: &Gateway,
     token: &AccessToken,
     organisation: Option<&str>,

@@ -414,6 +414,53 @@ test('resources lists who owns each resource', async ({ page }) => {
     await capture(page, 'resources');
 });
 
+test('a node the console holds is edited with its endpoints', async ({ page }) => {
+    await page.goto('/nodes/node-d/edit');
+    await expect(page.getByRole('heading', { level: 1, name: 'Edit node-d' })).toBeVisible();
+    await page.locator('#node-reason').fill('A new address');
+    await expect(page.getByRole('button', { name: 'Save as revision' })).toBeDisabled();
+    await capture(page, 'node-edit');
+    await page.getByRole('button', { name: 'Add FHIR endpoint' }).click();
+    const added = page.getByRole('group', { name: 'New FHIR endpoint', exact: true });
+    await added.getByRole('textbox', { name: 'Endpoint id' }).fill('node-d-fhir-2');
+    await added.getByRole('textbox', { name: 'Base URL' }).fill('https://cdr-d.example.org/second');
+    await page.getByRole('button', { name: 'Save as revision' }).click();
+    await expect(added.getByText('Choose at least one category.')).toBeVisible();
+    await expect(added.getByText('Name at least one profile.')).toBeVisible();
+    await expect(added.getByRole('textbox', { name: 'Endpoint id' })).toHaveValue('node-d-fhir-2');
+    await capture(page, 'node-edit-refused');
+    await page.getByRole('button', { name: 'Remove New FHIR endpoint' }).click();
+    await page.locator('#endpoint-0-url').fill('https://moved.cdr-d.example.org/openehr/v1');
+    await page.getByRole('button', { name: 'Save as revision' }).click();
+    await expect(page).toHaveURL(/\/nodes\/node-d$/);
+});
+
+test('a binding section is edited with its settings and its secret', async ({ page }) => {
+    await page.goto('/resources');
+    await page.getByRole('link', { name: 'pixm', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Patient identifiers (PIXm)' })).toBeVisible();
+    await expect(page.getByLabel('oauth2.client_id')).toHaveValue('ferrofed-gateway');
+    await capture(page, 'binding-edit');
+    await page.getByLabel('retries').fill('many');
+    await page.locator('#binding-reason').fill('More tries');
+    await page.getByRole('button', { name: 'Save as revision' }).click();
+    await expect(page.getByText('Enter a value of the same type, as TOML writes it.')).toBeVisible();
+    await capture(page, 'binding-edit-refused');
+    await page.getByLabel('retries').fill('3');
+    await page.getByRole('button', { name: 'Save as revision' }).click();
+    await expect(page).toHaveURL(/\/resources$/);
+    await expect(page.getByText('Saved as revision 5.', { exact: false })).toBeVisible();
+});
+
+test('a binding section nobody provides is added from the resources', async ({ page }) => {
+    await page.goto('/resources');
+    await page.getByRole('button', { name: 'Add binding section' }).click();
+    await page.getByRole('menuitem', { name: 'Demographics (PDQm)' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Demographics (PDQm)' })).toBeVisible();
+    await page.getByRole('button', { name: 'Add secret' }).click();
+    await capture(page, 'binding-new');
+});
+
 test('the audit trail lists the records the gateway reads back', async ({ page }) => {
     await page.goto('/audit');
     await expect(page.getByRole('heading', { level: 1, name: 'Audit trail' })).toBeVisible();

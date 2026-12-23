@@ -49,6 +49,8 @@ const answers = new Map<string, string>([
     ['POST /admin/config/import', 'imported.json'],
     ['PUT /admin/config/settings', 'revision.json'],
     ['PUT /admin/config/members/node-e', 'revision.json'],
+    ['PUT /admin/config/members/node-d', 'revision.json'],
+    ['PUT /admin/config/bindings/pixm', 'revision.json'],
     ['PUT /admin/config/members/node-b', 'revision.json'],
     ['PUT /admin/config/members/node-c', 'revision.json'],
     ['POST /admin/config/members/node-b/remove', 'revision.json'],
@@ -58,10 +60,18 @@ const answers = new Map<string, string>([
     ['POST /admin/config/credentials/node-b-pub/remove', 'revision.json'],
 ]);
 
-/** The resources of the fixture, with the waiting organisation's node on two endpoints, one of them suspended. */
+/**
+ * The resources of the fixture, with the waiting organisation's node on three endpoints, one of them suspended and
+ * one for the exchange format, and with a binding section the console holds.
+ */
 function resources(text: string): string {
     const read = JSON.parse(text) as {
-        members: { node: string; endpoints: string[]; member: { endpoints: Record<string, string>[] } | null }[];
+        members: {
+            node: string;
+            endpoints: string[];
+            member: { endpoints: Record<string, string | string[]>[] } | null;
+        }[];
+        sections: object[];
     };
     const waiting = read.members.find((held) => held.node === 'node-d');
     waiting?.endpoints.push('node-d-old');
@@ -70,6 +80,24 @@ function resources(text: string): string {
         url: 'https://old.cdr-d.example.org/openehr/v1',
         connection_type: 'openehr-rest-query',
         status: 'suspended',
+    });
+    waiting?.endpoints.push('node-d-fhir');
+    waiting?.member?.endpoints.push({
+        id: 'node-d-fhir',
+        url: 'https://cdr-d.example.org/fhir',
+        connection_type: 'hl7-fhir-rest',
+        status: 'active',
+        categories: ['Patient-Summaries', 'nl-example-category-of-a-long-national-name'],
+        profiles: ['https://example.org/fhir/StructureDefinition/an-invented-profile-with-a-long-name-for-the-form'],
+        ehr_id_system: 'urn:oid:2.999.1',
+    });
+    read.sections.push({
+        resource: { binding: 'pixm' },
+        owner: 'console',
+        state: 'running',
+        settings:
+            '{ base_url = "https://resolver.example.org/a/long/path/of/an/invented/resolver/fhir", timeout = "5s", retries = 2, nodes = ["node-a", "node-b"], oauth2 = { client_id = "ferrofed-gateway" } }',
+        secrets: [{ key: 'oauth2.client_secret', reference: '/var/lib/ferrofed/secrets/pixm-client_secret' }],
     });
     return JSON.stringify(read);
 }

@@ -589,3 +589,36 @@ export type ResourceRow = {
 
 /** Every resource (`views::resources::ResourceList`). */
 export type ResourceList = { running: number | null; head: number | null; rows: ResourceRow[] };
+
+/** The connection types of an endpoint. */
+export type ConnectionType = 'openehr-rest-query' | 'hl7-fhir-rest';
+
+/** A node as its form starts from it (`views::node_draft::NodeDraft`). */
+export type NodeDraft = {
+    organisation: string;
+    systemId: string;
+    product: string | null;
+    version: string | null;
+    endpoints: {
+        id: string;
+        url: string;
+        connectionType: ConnectionType;
+        inService: boolean;
+        categories: string[];
+        profiles: string[];
+        ehrIdSystem: string | null;
+    }[];
+    base: number | null;
+};
+
+/** A binding section as its page draws it (`views::binding::Binding`). */
+export type Binding = {
+    section: string;
+    path: string;
+    owner: Owner | null;
+    state: ConsoleState | null;
+    settings: { key: string; value: string; fixed: boolean }[];
+    secrets: string[];
+    base: number | null;
+    approval: boolean;
+};

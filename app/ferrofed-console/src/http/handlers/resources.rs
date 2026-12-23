@@ -13,16 +13,25 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::gateway::Gateway;
+use crate::http::handlers::membership::{SAVED, Saved};
 use crate::views::operator::Signed;
 use crate::views::overview::Part;
 use crate::views::resources::ResourceList;
 
-/// `GET /resources`: every resource and its owner.
-pub async fn index(gateway: Inject<Gateway>, Signed(token): Signed) -> Page {
+/// `GET /resources`: every resource and its owner, with the revision the last
+/// change saved, once.
+pub async fn index(gateway: Inject<Gateway>, Signed(token): Signed, request: Request) -> Page {
     let resources = Part::of(
         "resources",
         gateway.admin_report::<Resources>(&token).await,
         ResourceList::from,
     );
-    inertia::render("Resources/Index", props! { resources => resources })
+    let saved = request
+        .session()
+        .ok()
+        .and_then(|session| session.pull::<Saved>(SAVED));
+    inertia::render(
+        "Resources/Index",
+        props! { resources => resources, saved => saved },
+    )
 }
