@@ -435,6 +435,20 @@ test('a node the console holds is edited with its endpoints', async ({ page }) =
     await expect(page).toHaveURL(/\/nodes\/node-d$/);
 });
 
+test('a node with many endpoints and long names is edited', async ({ page }) => {
+    const node = 'node-of-the-regional-collaboration-of-invented-hospitals-north-1';
+    await page.goto(`/nodes/${node}/edit`);
+    await expect(page.getByRole('heading', { level: 1, name: `Edit ${node}` })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^endpoint-of-the-regional/ })).toHaveCount(12);
+    const wider = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wider).toBeLessThanOrEqual(0);
+    await capture(page, 'node-edit-many');
+    await page.locator('#node-reason').scrollIntoViewIfNeeded();
+    await capture(page, 'node-edit-many-end', { fullPage: false });
+});
+
 test('a binding section is edited with its settings and its secret', async ({ page }) => {
     await page.goto('/resources');
     await page.getByRole('link', { name: 'pixm', exact: true }).click();

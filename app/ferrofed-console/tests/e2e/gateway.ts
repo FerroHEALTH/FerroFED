@@ -62,14 +62,23 @@ const answers = new Map<string, string>([
 
 /**
  * The resources of the fixture, with the waiting organisation's node on three endpoints, one of them suspended and
- * one for the exchange format, and with a binding section the console holds.
+ * one for the exchange format, with a node of twelve endpoints whose names are as long as the registry takes, and
+ * with a binding section the console holds.
  */
 function resources(text: string): string {
     const read = JSON.parse(text) as {
         members: {
             node: string;
+            organisation: string;
+            system_id: string;
             endpoints: string[];
-            member: { endpoints: Record<string, string | string[]>[] } | null;
+            owner: string;
+            state?: string;
+            member?: {
+                organisation: { id: string; name: string };
+                node: { id: string; system_id: string };
+                endpoints: Record<string, string | string[]>[];
+            };
         }[];
         sections: object[];
     };
@@ -90,6 +99,32 @@ function resources(text: string): string {
         categories: ['Patient-Summaries', 'nl-example-category-of-a-long-national-name'],
         profiles: ['https://example.org/fhir/StructureDefinition/an-invented-profile-with-a-long-name-for-the-form'],
         ehr_id_system: 'urn:oid:2.999.1',
+    });
+    const node = 'node-of-the-regional-collaboration-of-invented-hospitals-north-1';
+    const wide = Array.from(
+        { length: 12 },
+        (_, at) => `endpoint-of-the-regional-collaboration-of-invented-hospitals-${at + 10}`,
+    );
+    read.members.push({
+        node,
+        organisation: 'organisation-of-the-regional-collaboration-of-invented-hospitals',
+        system_id: 'cdr.regional-collaboration-of-invented-hospitals.example.org',
+        endpoints: wide,
+        owner: 'console',
+        state: 'pending',
+        member: {
+            organisation: {
+                id: 'organisation-of-the-regional-collaboration-of-invented-hospitals',
+                name: 'Regional Collaboration of Invented Hospitals, Clinics and Long-Term Care Homes of the Northern Provinces',
+            },
+            node: { id: node, system_id: 'cdr.regional-collaboration-of-invented-hospitals.example.org' },
+            endpoints: wide.map((id, at) => ({
+                id,
+                url: `https://${id}.regional-collaboration-of-invented-hospitals.example.org/ehrbase/rest/openehr/v1`,
+                connection_type: 'openehr-rest-query',
+                status: at % 4 === 3 ? 'suspended' : 'active',
+            })),
+        },
     });
     read.sections.push({
         resource: { binding: 'pixm' },
