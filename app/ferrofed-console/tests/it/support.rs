@@ -21,6 +21,8 @@ use url::Url;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
+use crate::served::{Listener, guard};
+
 /// The synthetic access token every test operator signs in with.
 pub(crate) const ACCESS: &str = "synthetic-operator-access-token";
 
@@ -81,6 +83,7 @@ impl Console {
     /// A console whose provider and gateway are fresh, with `admin` as the
     /// gateway's admin listener.
     pub(crate) async fn with_admin(admin: &MockServer) -> Result<Self, Box<dyn Error>> {
+        guard(admin, Listener::Admin).await;
         let gateway = MockServer::start().await;
         let base = format!("{}/", gateway.uri());
         Self::over(
@@ -113,6 +116,7 @@ impl Console {
         admin: Option<String>,
         server: Server,
     ) -> Result<Self, Box<dyn Error>> {
+        guard(&gateway, Listener::Client).await;
         let provider = Provider::start().await?;
         let config = Config {
             server,

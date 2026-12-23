@@ -233,6 +233,11 @@ impl Gateway {
         })
     }
 
+    /// The admin listener's application.
+    pub(crate) fn admin(&self) -> Router {
+        self.admin.clone()
+    }
+
     /// The registry document of member A alone.
     fn one(&self) -> PathBuf {
         self.dir.path().join("one.toml")

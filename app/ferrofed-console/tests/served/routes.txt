@@ -1,0 +1,44 @@
+# The routes of the gateway the console may ask for, one to a line: the listener, the method and
+# the path. The gateway's own suite proves that it serves each (`console_routes.rs`), and the
+# console's test gateways answer nothing else.
+client OPTIONS /
+client GET /operator/audit
+client GET /operator/audit/{record_id}
+client GET /operator/consent
+client GET /operator/creating-systems
+client GET /operator/dependencies
+client GET /operator/deployment
+client GET /operator/incidents
+client GET /operator/nodes
+client GET /operator/queries
+client GET /operator/queries/{query_id}
+client GET /operator/stored-queries
+client GET /operator/stored-queries/{qualified_query_name}
+client GET /operator/trust
+client POST /v1/query/aql
+client POST /v1/query/{qualified_query_name}
+client POST /v1/query/{qualified_query_name}/{version}
+client GET /v1/definition/query/{qualified_query_name}/{version}
+client PUT /v1/definition/query/{qualified_query_name}/{version}
+admin GET /admin/config
+admin GET /admin/config/resources
+admin GET /admin/config/running
+admin GET /admin/config/revisions
+admin GET /admin/config/revisions/{id}
+admin GET /admin/config/revisions/{id}/diff/{other}
+admin GET /admin/config/revisions/{id}/export
+admin POST /admin/config/revisions/{id}/apply
+admin POST /admin/config/revisions/{id}/approve
+admin POST /admin/config/revisions/{id}/confirm
+admin POST /admin/config/rollback
+admin POST /admin/config/import
+admin PUT /admin/config/settings
+admin PUT /admin/config/members/{node_id}
+admin POST /admin/config/members/{node_id}/remove
+admin PUT /admin/config/credentials/{endpoint_id}
+admin POST /admin/config/credentials/{endpoint_id}/remove
+admin PUT /admin/config/bindings/{section}
+admin POST /admin/config/bindings/{section}/remove
+admin POST /admin/incidents/{sequence}/clear
+admin POST /admin/nodes/{node_id}/probe
+admin POST /admin/stored-queries/{qualified_query_name}/{version}/distribute
