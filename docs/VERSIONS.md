@@ -773,6 +773,7 @@ them, so the book renders the same way in CI as it does on a laptop.
 | mdBook | 0.5.4 | `.github/actions/docs-toolchain/action.yml` `mdbook-version` |
 | mdbook-toc | 0.15.4 | `.github/actions/docs-toolchain/action.yml` `mdbook-toc-version` |
 | mdbook-mermaid | 0.17.1 | `.github/actions/docs-toolchain/action.yml` `mdbook-mermaid-version` |
+| `@ferrohealth/site` | 0.36.1, a file of the FerroUI release, held by its checksum in the lock file | `website/package.json`, `website/package-lock.json` |
 
 ## Licence
 

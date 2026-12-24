@@ -139,7 +139,7 @@ Today:
 - `scripts/gh/`: the tracker helpers (`rel.sh`, `project.sh`, `fields.sh`,
   `labels.sh`, `migrate-fields.sh`).
 - `scripts/vendor/`: the fetch scripts for every vendored corpus.
-- `website/`: the mdBook (`book/`) and the landing page (`landing/`);
+- `website/`: the mdBook (`book/`) and the site's own pages (`site/`);
   `deploy/`: the release compose file and the example Kubernetes manifests;
   `docker/`: the gateway and console Dockerfiles, the quickstart
   configuration of the root `compose.yaml` and the node database init script.

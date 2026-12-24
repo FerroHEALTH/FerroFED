@@ -3,7 +3,8 @@
 name: Install the docs toolchain
 description: >-
   Install the pinned mdBook toolchain (mdBook, mdbook-toc, mdbook-mermaid) that
-  renders the documentation site. The calling job checks out the repository
+  renders the documentation site, and the site's package, one file of a FerroUI
+  release held by the checksum in website/package-lock.json. The calling job checks out the repository
   first: a local action path (./.github/actions/docs-toolchain) resolves only
   after checkout, so this action does not check out.
 inputs:
@@ -27,3 +28,9 @@ runs:
     - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
       with:
         tool: mdbook@${{ inputs.mdbook-version }},mdbook-toc@${{ inputs.mdbook-toc-version }},mdbook-mermaid@${{ inputs.mdbook-mermaid-version }}
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: app/ferrofed-console/.node-version
+        package-manager-cache: false
+    - shell: bash
+      run: npm ci --prefix website --ignore-scripts --no-audit --no-fund

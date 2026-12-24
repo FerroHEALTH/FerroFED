@@ -43,12 +43,12 @@ flowchart TB
         a["Node A"]
         b["Node B"]
     end
-    client -->|"1. AQL"| gw
-    gw -->|"2. where?"| loc
-    gw -->|"3. which ehr_id?"| pix
-    gw -->|"4. ehr_id A"| a
-    gw -->|"4. ehr_id B"| b
-    gw -->|"5. RESULT_SET"| client
+    client -->|"1: AQL"| gw
+    gw -->|"2: where?"| loc
+    gw -->|"3: which ehr_id?"| pix
+    gw -->|"4: ehr_id A"| a
+    gw -->|"4: ehr_id B"| b
+    gw -->|"5: RESULT_SET"| client
 ```
 
 Step 2 is optional. Under `federation.node_selection = "ask-all"` every

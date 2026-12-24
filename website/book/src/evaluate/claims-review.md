@@ -37,7 +37,7 @@ manufacturers of the systems used by that healthcare provider".
 ## How a review is done
 
 The review reads every public text: `README.md`, `SUPPORT.md`, `SECURITY.md`,
-`llms.txt` and `CITATION.cff`; every page of this book; the landing page at
+`llms.txt` and `CITATION.cff`; every page of this book; the front page at
 <https://ferrofed.eu>; the README and the manifest description of each crate;
 and the title, description and labels of both container images. Each
 statement about FerroFED's intended purpose, interoperability or security is

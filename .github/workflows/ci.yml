@@ -692,7 +692,7 @@ jobs:
 
       # ---- site-links --------------------------------------------------
       # The site link guard: the site assembled as the Docs workflow publishes it,
-      # the landing page at the root and the book under /docs/, with every internal
+      # its own pages at the root and the book under /docs/, with every internal
       # link and anchor resolved offline, and README.md against the tree. It sits
       # here, in the required conclusion, because the Docs workflow's build is no
       # required check. --offline sends no request: an external link is skipped.
