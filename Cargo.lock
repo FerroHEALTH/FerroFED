@@ -4322,7 +4322,7 @@ dependencies = [
 
 [[package]]
 name = "openehr-federation"
-version = "0.0.78"
+version = "0.0.79"
 dependencies = [
  "ferrofed-testkit",
  "jiff 1.1.1",
