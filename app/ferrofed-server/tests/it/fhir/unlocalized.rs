@@ -151,12 +151,12 @@ async fn tells_an_outage_from_an_unknown_patient(route: Route) -> TestResult {
     );
     assert!(!asked, "{route:?}: fail-closed, no member is asked (N4)");
     let outcome: Value = serde_json::from_str(&text)?;
-    assert_eq!(outcome["resourceType"], "OperationOutcome", "{outcome}");
-    assert_eq!(outcome["issue"][0]["severity"], "error", "{outcome}");
+    let said = |pointer: &str| outcome.pointer(pointer).and_then(Value::as_str);
+    assert_eq!(said("/resourceType"), Some("OperationOutcome"), "{outcome}");
+    assert_eq!(said("/issue/0/severity"), Some("error"), "{outcome}");
     assert!(
-        outcome["issue"][0]["diagnostics"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("localization-unavailable: ")),
+        said("/issue/0/diagnostics")
+            .is_some_and(|text| text.starts_with("localization-unavailable: ")),
         "{route:?}: the outcome names the failure: {outcome}"
     );
 
