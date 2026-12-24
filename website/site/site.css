@@ -1,0 +1,6 @@
+/* SPDX-FileCopyrightText: Cadasto B.V. */
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* Only what this site draws beyond @ferrohealth/site: the statements under the release. */
+.whole { white-space: nowrap; }
+.stands { margin-top: 24px; }
+.stands li { padding-block: 14px; border-top: 1px solid var(--line); }

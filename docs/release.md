@@ -318,9 +318,9 @@ slow one.
    (`scripts/checks/upgrade-notes.sh`), and the book's Upgrading page
    (`website/book/src/operate/upgrading.md`) takes the release's notes in the
    same pull request.
-   The landing page's release badge needs no edit:
-   `scripts/site/assemble.sh` renders it from the workspace version, and
-   `scripts/checks/versions.sh` refuses a release typed into the page.
+   The site's front page needs no edit: it reads the newest release of
+   `CHANGELOG.md`, and `scripts/checks/versions.sh` refuses a release typed
+   into the page.
 4. **The public texts are reviewed against Regulation (EU) 2025/327 Art 28.**
    Every public text is read for a claim the release does not ship, a
    limitation it leaves out, or a use outside the intended purpose, and the

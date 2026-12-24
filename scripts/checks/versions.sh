@@ -58,10 +58,10 @@
 #  10. licence             LICENSE is the Business Source License 1.1 and no
 #                          first-party file claims MIT or Apache-2.0 as its
 #                          own.
-#  11. landing release     website/landing/index.html types no
-#                          "vX.Y.Z released" and carries the
-#                          {{version:ferrofed}} marker the assembly renders
-#                          from the root Cargo.toml.
+#  11. front page release  website/site/pages/index.js types no release and
+#                          writes the one of website/site/release.js, the
+#                          newest of CHANGELOG.md, which is the product
+#                          version.
 #  12. book pins           every row of the pin table on the book pages
 #                          website/book/src/evaluate/versions.md and
 #                          website/book/src/evaluate/information-sheet.md
@@ -279,21 +279,27 @@ newest_release() {
   sed -nE 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/p' "$changelog" | head -n1
 }
 
-# landing_release PAGE: PAGE types no release of its own ("vX.Y.Z
-# released") and carries the {{version:ferrofed}} marker, which
-# scripts/site/assemble.sh renders from the root Cargo.toml.
-landing_release() {
-  local page=$1 typed
-  typed="$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+ released' "$page" || true)"
+# front_page_release PAGE CHANGELOG PRODUCT: PAGE types no release of its own
+# and writes the one website/site/release.js reads, the newest of CHANGELOG,
+# which is the product version PRODUCT.
+front_page_release() {
+  local page="$1" changelog="$2" product="$3" typed newest
+  typed="$(grep -oE '([Rr]elease |v)[0-9]+\.[0-9]+\.[0-9]+' "$page" || true)"
   if [[ -n "$typed" ]]; then
-    bad "$page types a release by hand (${typed//$'\n'/, }); write v{{version:ferrofed}}, which the assembly renders"
+    bad "$page types a release by hand (${typed//$'\n'/, }); write the version release() reads"
     return 0
   fi
-  if ! grep -qF '{{version:ferrofed}}' "$page"; then
-    bad "$page carries no {{version:ferrofed}} marker for its hero badge"
+  # shellcheck disable=SC2016 # the page's own template literal, not this shell's
+  if ! grep -qF 'Release ${version}' "$page"; then
+    bad "$page does not write the release that release() reads"
     return 0
   fi
-  note "OK: $page renders its release from Cargo.toml"
+  newest="$(newest_release "$changelog")"
+  if [[ "$newest" != "$product" ]]; then
+    bad "$page writes $newest, the newest release of $changelog, but the product version is $product"
+    return 0
+  fi
+  note "OK: $page writes release $newest from $changelog"
   return 0
 }
 
@@ -647,12 +653,14 @@ self_test() {
   }
 
   printf '%s\n' '## [Unreleased]' '' '## [0.0.4] - 2026-10-09' '' '## [0.0.3] - 2026-10-02' > "$work/CHANGELOG.md"
-  printf '%s\n' '<a class="status">v{{version:ferrofed}} released</a>' > "$work/agree.html"
-  printf '%s\n' '<a class="status">v0.0.3 released</a>' > "$work/typed.html"
-  printf '%s\n' '<p>In v0.0.4</p>' > "$work/silent.html"
-  expect "a landing page that renders its release" 0 landing_release "$work/agree.html"
-  expect "a landing page that types its release" 1 landing_release "$work/typed.html"
-  expect "a landing page with no badge marker" 1 landing_release "$work/silent.html"
+  # shellcheck disable=SC2016 # the page's own template literal, not this shell's
+  printf '%s\n' 'say(`Release ${version}, ${day(published)}.`)' > "$work/agree.js"
+  printf '%s\n' 'say("Release 0.0.4, 9 October 2026.")' > "$work/typed.js"
+  printf '%s\n' 'say("Tested with AQL 1.0.1.")' > "$work/silent.js"
+  expect "a front page that reads its release" 0 front_page_release "$work/agree.js" "$work/CHANGELOG.md" 0.0.4
+  expect "a front page that types its release" 1 front_page_release "$work/typed.js" "$work/CHANGELOG.md" 0.0.4
+  expect "a front page that names no release" 1 front_page_release "$work/silent.js" "$work/CHANGELOG.md" 0.0.4
+  expect "a front page behind the product version" 1 front_page_release "$work/agree.js" "$work/CHANGELOG.md" 0.0.5
 
   local status_heading='## Status'
   printf '%s\n' "$status_heading" '' 'FerroFED is at v0.0.9 on its 0.0.x line.' > "$work/readme-current.md"
@@ -1025,12 +1033,8 @@ else
   note "no README.md or no product version yet, skipped"
 fi
 
-echo "== landing-page release (website/landing/index.html, rendered from Cargo.toml)"
-if [[ -f website/landing/index.html ]]; then
-  landing_release website/landing/index.html
-else
-  note "no website/landing/index.html yet, skipped"
-fi
+echo "== front page release (website/site/pages/index.js <-> CHANGELOG.md, $matrix product version)"
+front_page_release website/site/pages/index.js CHANGELOG.md "$want_product"
 
 echo "== support periods (CHANGELOG.md <-> SECURITY.md)"
 if [[ -f CHANGELOG.md ]] && [[ -f SECURITY.md ]]; then

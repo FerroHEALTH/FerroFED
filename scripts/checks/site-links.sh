@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: BUSL-1.1
 # The site link guard: every internal link and anchor of the published site
 # resolves (no specification governs this: our own design). It assembles the
-# site the way the Docs workflow does (scripts/site/assemble.sh, the landing
-# page at the root and the book under /docs/) into a temporary directory, and
+# site the way the Docs workflow does (scripts/site/assemble.sh, its own
+# pages at the root and the book under /docs/) into a temporary directory, and
 # runs lychee offline over every page with --include-fragments, so a link to a page
 # that does not exist and a link to an anchor a page does not carry both fail.
 # It then checks README.md the same way, against the repository tree GitHub
@@ -20,7 +20,8 @@
 #                                             missing page fail, a sound
 #                                             page passes, and a missing
 #                                             tool skips outside CI
-# Needs mdbook, mdbook-toc and mdbook-mermaid (the docs toolchain) and lychee
+# Needs the site's package (npm ci --prefix website --ignore-scripts), and
+# mdbook, mdbook-toc and mdbook-mermaid (the docs toolchain) and lychee
 # on PATH. Outside CI (CI unset), a missing one prints a SKIP naming it and
 # exits 0; in CI, which installs them all, it fails naming it. Exit 1 when a
 # link or an anchor does not resolve; 0 otherwise.
@@ -171,6 +172,10 @@ echo "== llms.txt (public pages only)"
 check_llms llms.txt
 
 require mdbook mdbook-toc mdbook-mermaid lychee
+if [[ -z "${CI:-}" && ! -x website/node_modules/.bin/ferrohealth-site ]]; then
+  echo "SKIP: site-links: the site's package is not installed; run 'npm ci --prefix website --ignore-scripts' to run this check"
+  exit 0
+fi
 
 site="$(mktemp -d)"
 trap 'rm -rf "$site"' EXIT
