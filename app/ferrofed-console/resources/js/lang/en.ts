@@ -217,7 +217,7 @@ export const en = {
         adHoc: 'Ad hoc AQL',
         notKept: 'Ad hoc AQL, not kept',
         unknownClient: 'Unknown client',
-        search: 'Search query id, stored query, client or purpose',
+        search: 'Id, stored query, client or purpose',
         apply: 'Search',
         nodeFilter: 'Node {node}',
         removeNodeFilter: 'Show the queries of every node',

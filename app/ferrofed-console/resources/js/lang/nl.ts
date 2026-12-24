@@ -221,7 +221,7 @@ export const nl: ConsoleMessages = {
         adHoc: 'Ad-hoc-AQL',
         notKept: 'Ad-hoc-AQL, niet bewaard',
         unknownClient: 'Onbekende client',
-        search: 'Zoek op query-id, opgeslagen query, client of doel',
+        search: 'Id, opgeslagen query, client of doel',
         apply: 'Zoeken',
         nodeFilter: 'Node {node}',
         removeNodeFilter: 'Toon de query’s van elke node',
