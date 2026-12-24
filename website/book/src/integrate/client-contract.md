@@ -314,6 +314,10 @@ openEHR-federation-system-id: cdr1.example.org, cdr3.example.org
   `LIMIT`. An endpoint that answered no rows, failed, timed out, or was
   skipped, `excluded` or `not-resolved` is not listed, and an answer that
   fails (`424`, `504`) lists none.
+- An endpoint whose member holds several records of the patient carries
+  `ehr_count`, how many its rows come from. It is absent for one record.
+  §9.5 leaves the entry open to a member of our own
+  ([Two records at one member](../operate/identity.md#two-records-of-a-patient-at-one-member)).
 - `meta.federation.endpoints[]` stays the record of every endpoint and its
   status (§11.1); the headers are a convenience. No specification fixes the
   list form, so FerroFED uses the form of the targeting header.

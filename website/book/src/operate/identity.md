@@ -163,6 +163,37 @@ members of that Manager `not-resolved` with the reason in `error`, and the
 query fails `424` under all-or-nothing; nothing is sent to the Manager
 without a token.
 
+### Two records of a patient at one member
+
+A member can hold two EHRs of one patient: it registered the patient twice,
+and the PIX Manager later found that both are one person. The Manager then
+answers both `ehr_id`s in that member's domain. No specification says what a
+gateway does with them, so this is FerroFED's own design:
+
+- **A query reads every record**, in one request to the member. The member
+  sorts, limits and counts over all of them. Its entry in
+  `meta.federation.endpoints[]` carries `ehr_count`, the number of records,
+  only when it is more than one.
+- **A document list and a prescription search ask each record on its own**,
+  so every document and prescription names the record it is in.
+- **The documents the gateway writes say so** in the narrative of each
+  section the member answered, because two records can repeat or contradict
+  each other.
+- **A write goes to the current record.** That is the one identifier the
+  Manager does not state as `old` (`Identifier.use`). When it states none as
+  `old`, nothing says which record is current: a received document is refused
+  with `409` and written nowhere, and the read of an EHR by subject answers
+  `409` ([`subject-records`](../integrate/errors.md#subject-records)).
+- **A `patient/` grant names one EHR.** It reaches that one at the member
+  that issued the token and the current one at any other member. A query over
+  a member with two records reaches beyond it and is refused `403`.
+
+To end it, the member merges the two records, and its feed tells the PIX
+Manager which `ehr_id` is replaced. The Manager then answers one.
+
+An identifier in the domain that is no `ehr_id` leaves the member
+unavailable, whatever else the domain holds.
+
 ### `[pixm]` as the localizer
 
 Under `federation.node_selection = "localized"` with no `[xcpd]`, the
@@ -172,7 +203,7 @@ for the patient at its Manager. Every other member is `not-localized` and is
 never asked. The resolution of the same query reuses that ITI-83 answer, so
 each query still asks each Manager once.
 
-A member whose domain holds two identifiers, or one that is no `ehr_id`, is a
+A member whose domain holds an identifier that is no `ehr_id` is a
 candidate, because the Manager holds the patient there; its resolution then
 reports why it could not be asked. A Manager that fails, answers in a form
 the gateway cannot read, or does not answer within
