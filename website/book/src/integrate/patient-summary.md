@@ -345,6 +345,10 @@ the patient. The answer is then `424` with an `OperationOutcome` naming
 face that locates a patient, and never the `404` or the empty `searchset` of a
 patient nobody holds (§14.1).
 
+In an app, treat the two answers differently. `404` means that no hospital
+holds a summary you may read. `424` means that nobody could be asked: show "the
+records could not be searched, try again later", and never "no records".
+
 Where the deployment discloses consent exclusions
 ([`federation.consent.disclose`](../operate/consent-exclusions.md)), every
 section names a member the consent pre-filter excluded, as in "No answer from:

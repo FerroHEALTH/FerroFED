@@ -401,6 +401,33 @@ that touches your rows, the answer carries `meta.federation.order`:
 | `cut_uncertain` | `true` when a row your `LIMIT` or `OFFSET` left out may belong in the answer in place of one it holds; `meta.federation.complete` is then `false` |
 | `error` | the same in words |
 
+Read the two members as two questions:
+
+- **Are all my rows here?** `complete` answers that. `false` means that
+  something can be missing.
+- **Are they in the right order?** `order` answers that. When it is absent, the
+  order is certain.
+
+For example, you ask for the one newest blood pressure. Hospital A answers
+`2026-07-01T10:00:00Z`, and hospital B answers `2026-07-01T11:30:00` without
+saying which zone it means. B's is the older one if it means Amsterdam time
+(09:30 UTC) and the newer one if it means UTC. You get one row and:
+
+```json
+"complete": false,
+"order": {
+  "endpoints": ["hospital-b"],
+  "cut_uncertain": true,
+  "error": "a member wrote times without an offset and the registry declares no time_zone for it, so rows may stand in another order"
+}
+```
+
+Do not show that row as the newest one: ask again with a higher `LIMIT` and show
+both, or say that a newer one may exist. Had you asked for the newest ten and
+the two hospitals held only these two, both rows would be in the answer.
+`complete` would be `true`, and `order` would only say that the two may stand
+the other way round.
+
 `MIN` and `MAX` answer the stored value, partial as it was written. Where the
 unknown zone decides which value is the extreme one, the members are
 `node-error` and the query fails `424`, because the result has to be exact
