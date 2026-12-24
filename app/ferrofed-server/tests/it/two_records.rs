@@ -17,7 +17,7 @@ use axum::Router;
 use axum::body::Body;
 use ferrofed_testkit::mock::Server;
 use http::{Request, StatusCode};
-use serde_json::Value;
+use serde::Deserialize;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, ResponseTemplate};
 
@@ -55,15 +55,40 @@ fn over(
     )
 }
 
+/// The members of an answer these cases read.
+#[derive(Deserialize)]
+struct Answered {
+    meta: Meta,
+}
+
+/// `meta`.
+#[derive(Deserialize)]
+struct Meta {
+    federation: Reported,
+}
+
+/// `meta.federation`.
+#[derive(Deserialize)]
+struct Reported {
+    endpoints: Vec<Endpoint>,
+}
+
+/// One entry of `meta.federation.endpoints[]`.
+#[derive(Deserialize)]
+struct Endpoint {
+    id: String,
+    ehr_count: Option<u64>,
+}
+
 /// The `ehr_count` of the endpoint `id` in the answer `text`.
 fn ehr_count(text: &str, id: &str) -> Result<Option<u64>, Box<dyn Error>> {
-    let answer: Value = serde_json::from_str(text)?;
-    let endpoint = answer
-        .pointer("/meta/federation/endpoints")
-        .and_then(Value::as_array)
-        .and_then(|endpoints| endpoints.iter().find(|one| one["id"] == id))
+    let answer: Answered = serde_json::from_str(text)?;
+    let endpoints = answer.meta.federation.endpoints;
+    let endpoint = endpoints
+        .into_iter()
+        .find(|endpoint| endpoint.id == id)
         .ok_or("the endpoint is reported")?;
-    Ok(endpoint.get("ehr_count").and_then(Value::as_u64))
+    Ok(endpoint.ehr_count)
 }
 
 // conformance: CP-26
