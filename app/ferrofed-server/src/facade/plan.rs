@@ -241,18 +241,13 @@ pub(crate) async fn patient(
         .into_iter()
         .filter(|member| located.admits(member))
         .collect();
-    let consented = match (&patient, &unidentified) {
-        (Some(patient), None) => {
-            consent::prefilter(
-                federation,
-                (patient, asking),
-                &candidates,
-                (deadline, set_aside),
-            )
-            .await
-        }
-        _ => consent::Prefiltered::default(),
-    };
+    let consented = consent_asked(
+        federation,
+        (asked, asking),
+        &candidates,
+        (deadline, set_aside),
+    )
+    .await;
     plan = settle_denied(plan, &mut membership.asked, &consented, disclosed)?;
     if disclosed {
         candidates.retain(|member| !consented.denied.contains(member));
@@ -338,6 +333,26 @@ async fn candidacy(
             localize(federation, (patient, on_behalf), members, deadline).await
         }
         _ => Localized::everyone(),
+    }
+}
+
+/// What the consent pre-filter decides about `candidates` for `patient`; a
+/// patient the demographics step left `unidentified` gives it nothing to
+/// decide (N27a).
+async fn consent_asked(
+    federation: &Federation,
+    ((patient, unidentified), asking): (
+        (Option<&PatientRef>, Option<&Unidentified>),
+        consent::Asking<'_>,
+    ),
+    candidates: &[NodeId],
+    until: (Instant, bool),
+) -> consent::Prefiltered {
+    match (patient, unidentified) {
+        (Some(patient), None) => {
+            consent::prefilter(federation, (patient, asking), candidates, until).await
+        }
+        _ => consent::Prefiltered::default(),
     }
 }
 
