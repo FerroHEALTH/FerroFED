@@ -126,7 +126,8 @@ async fn the_page_forwards_its_filters_and_reads_its_days_in_the_operators_zone(
         .and(query_param("limit", "25"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "state": "kept",
-            "page": { "items": [], "offset": 25, "total": 0 }
+            "page": { "items": [], "offset": 25, "total": 0 },
+            "purposes": [{ "code": "TREAT", "display": "treatment" }]
         })))
         .expect(1)
         .mount(&console.gateway)
@@ -140,6 +141,7 @@ async fn the_page_forwards_its_filters_and_reads_its_days_in_the_operators_zone(
     page.assert_ok();
     page.assert_inertia()
         .equals("trail.value.state", "kept")
+        .equals("trail.value.purposes.0.label", "treatment")
         .equals("filters.from", "2026-12-14")
         .equals("filters.to", "2026-12-18")
         .equals("filters.kind", "operator")
@@ -277,7 +279,8 @@ async fn the_export_walks_every_page_into_one_download_without_a_patient_or_a_to
             .and(query_param("kind", "access"))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({
                 "state": "kept",
-                "page": { "items": [record(id)], "offset": offset.parse::<u64>().expect("a number"), "total": 2 }
+                "page": { "items": [record(id)], "offset": offset.parse::<u64>().expect("a number"), "total": 2 },
+                "purposes": []
             })))
             .expect(1)
             .mount(&console.gateway)

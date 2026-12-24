@@ -317,8 +317,8 @@ The query record is one page of records with the figures of the last 24
 hours beside it, as `{"items": [...], "offset": 0, "total": 2, "summary":
 {...}}`. The page takes `offset` and `limit` as the routing table does, and
 three filters: `result` (`complete`, `partial`, `refused`, `timed-out` or
-`failed`), `search`, text the query id or the stored query's name holds,
-and `node`, a member node's registry id that one of the record's `nodes`
+`failed`), `search`, text the query id, the stored query's name, the
+caller's `client` or one of its `purposes` holds, in any case, and `node`, a member node's registry id that one of the record's `nodes`
 names. The filters choose the page; the `summary` stays the window's.
 A record names the query by `query_id`, the gateway's own request id that
 every node received, the arrival `at`, the `stored` query's `name` and

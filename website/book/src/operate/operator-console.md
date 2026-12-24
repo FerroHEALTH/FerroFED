@@ -62,7 +62,7 @@ what it draws.
   status, rows and answer time, the rows, and the raw result set. The query
   log lists the gateway's query record a page at a time, newest first, with
   the last day's share of complete, partial and refused or failed queries,
-  filtered by result or by a stored query, client or purpose. A query's
+  filtered by result or by query id, stored query, client or purpose. A query's
   page shows who asked, how many nodes answered in how long against the
   budget, each node's part and the AQL the gateway sent to each node, when
   it kept it ([Client authentication](authentication.md) describes the

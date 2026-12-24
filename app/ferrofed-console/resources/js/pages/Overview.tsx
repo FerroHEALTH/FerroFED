@@ -18,7 +18,7 @@ import { FailureNote } from '@/components/FailureNote';
 import { useRecentColumns } from '@/components/QueryCells';
 import { useConsoleMessages } from '@/lang';
 import { fill } from '@/lib/format';
-import { toneOf } from '@/lib/health';
+import { toneOf, unreached } from '@/lib/health';
 import { millis, percent, unanswered } from '@/lib/queries';
 import { useSaver } from '@/lib/saver';
 import type { FrameProps } from '@/types/global';
@@ -182,7 +182,8 @@ export default function Overview({ overview }: Readonly<Props>) {
             label: o.nodesReachable,
             value: federation ? fill(o.nodesOf, { reachable: count('reachable'), total: nodes.length }) : '–',
             line: federation
-                ? fill(o.nodesLine, { unreachable: count('unreachable'), excluded: count('excluded') })
+                ? (unreached(nodes, (health, held) => `${number(held)} ${t.health[health].toLowerCase()}`) ??
+                  (nodes.length > 0 ? o.nodesAll : o.noNodes))
                 : o.unknownLine,
         },
         {

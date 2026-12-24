@@ -231,6 +231,9 @@ pub enum AuditTrail {
     Kept {
         /// The page.
         page: Page<AuditRecord>,
+        /// Every purpose of use the records of the range declare, each code
+        /// once and in its order, whatever the filter.
+        purposes: Vec<AuditCoding>,
     },
     /// The range holds more of the gateway's records than one read takes,
     /// [`MAX_RANGE_RECORDS`].

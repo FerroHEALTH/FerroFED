@@ -176,7 +176,8 @@ pub struct QuerySummary {
 pub struct QueryFilter {
     /// Only records that settled this way.
     pub result: Option<QueryResult>,
-    /// Only records whose query id or stored query name holds this text.
+    /// Only records whose query id, stored query name, client or purposes of
+    /// use hold this text, in any case.
     pub search: Option<String>,
     /// Only records whose answers name this node, by its registry id.
     pub node: Option<String>,
@@ -188,11 +189,17 @@ impl QueryFilter {
     pub fn admits(&self, record: &QueryRecord) -> bool {
         let result = self.result.is_none_or(|result| record.result == result);
         let search = self.search.as_deref().is_none_or(|text| {
-            record.query_id.contains(text)
-                || record
-                    .stored
-                    .as_ref()
-                    .is_some_and(|stored| stored.name.contains(text))
+            let text = text.to_lowercase();
+            let stored = record.stored.as_ref().map(|stored| stored.name.as_str());
+            [
+                Some(record.query_id.as_str()),
+                stored,
+                record.client.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            .chain(record.purposes.iter().map(String::as_str))
+            .any(|held| held.to_lowercase().contains(&text))
         });
         let node = self.node.as_deref().is_none_or(|node| {
             record
@@ -217,7 +224,8 @@ pub struct QueryListRequest {
     pub limit: u64,
     /// Only records that settled this way.
     pub result: Option<QueryResult>,
-    /// Only records whose query id or stored query name holds this text.
+    /// Only records whose query id, stored query name, client or purposes of
+    /// use hold this text, in any case.
     pub search: Option<String>,
     /// Only records whose answers name this node, by its registry id.
     pub node: Option<String>,
@@ -354,6 +362,21 @@ mod tests {
             ..QueryFilter::default()
         };
         assert!(!other.admits(&record));
+    }
+
+    #[test]
+    fn a_search_finds_a_record_by_its_id_stored_query_client_and_purpose_in_any_case() {
+        let record = record();
+        let asked = |text: &str| QueryFilter {
+            search: Some(text.to_owned()),
+            ..QueryFilter::default()
+        };
+        for text in ["3F0A", "Vital_Signs", "EPD", "treat"] {
+            assert!(asked(text).admits(&record), "{text}");
+        }
+        for text in ["smart.example.org", "active-pub", "body-invalid"] {
+            assert!(!asked(text).admits(&record), "{text} is not searched");
+        }
     }
 
     #[test]

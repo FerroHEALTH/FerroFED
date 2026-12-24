@@ -149,5 +149,10 @@
         ],
         "offset": 0,
         "total": 4512
-    }
+    },
+    "purposes": [
+        { "code": "ETREAT", "display": "emergency treatment" },
+        { "code": "HOPERAT", "display": "healthcare operations" },
+        { "code": "TREAT", "display": "treatment" }
+    ]
 }
