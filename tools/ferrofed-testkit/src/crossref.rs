@@ -236,7 +236,7 @@ impl Resolver for StaticResolver {
             .iter()
             .map(|member| {
                 let resolution = match self.lookup(patient, member) {
-                    Some(ehr_id) => Resolution::Resolved(ehr_id.clone()),
+                    Some(ehr_id) => Resolution::Resolved(ehr_id.clone().into()),
                     None => Resolution::Unknown,
                 };
                 (member.clone(), resolution)

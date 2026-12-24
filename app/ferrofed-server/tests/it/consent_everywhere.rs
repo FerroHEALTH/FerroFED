@@ -130,7 +130,7 @@ impl Resolver for KnownAt {
             .filter_map(|member| {
                 let known = self.0.iter().find(|(at, _)| *at == member.as_str());
                 let resolution = match known {
-                    Some((_, ehr)) => Resolution::Resolved(EhrId::new(*ehr).ok()?),
+                    Some((_, ehr)) => Resolution::Resolved(EhrId::new(*ehr).ok()?.into()),
                     None => Resolution::Unknown,
                 };
                 Some((member.clone(), resolution))

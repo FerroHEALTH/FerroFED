@@ -23,6 +23,9 @@
 //! contacted, and one it does not deny is left to its node (N27a, N27). The resolution settles the answer:
 //!
 //! - one member knows the subject: its EHR, forwarded once;
+//! - the one member that knows it holds several records of it and nothing says
+//!   which is current: `409`, because the operation answers one EHR (no
+//!   specification governs this: our own design);
 //! - several members know it: `400` listing their endpoints, requiring an
 //!   explicit target, because the gateway never chooses by where the patient
 //!   resolved (§12.5.2, N41);
@@ -163,7 +166,11 @@ pub(crate) async fn serve(
     let consented = consent::prefilter(federation, (patient, asking), &members, asked).await;
     let unbound = (patient, &consented.denied, (on_behalf, &arrived.conveyance));
     let resolved = resolve(federation, candidates, unbound, budget.overall()).await;
-    let holders = resolved.holders.clone();
+    let holders: Vec<(&Endpoint, EhrId)> = resolved
+        .holders
+        .iter()
+        .flat_map(|(endpoint, records)| records.iter().map(|ehr_id| (*endpoint, ehr_id.clone())))
+        .collect();
     let settled = resolved.settled().map_err(|unserved| {
         unserved.disclosed_as(federation.discloses_consent_to(&arrived.conveyance))
     });

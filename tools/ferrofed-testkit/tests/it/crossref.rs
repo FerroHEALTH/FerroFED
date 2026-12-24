@@ -173,7 +173,7 @@ fn a_row_resolves_its_member_and_every_other_member_is_unknown() -> TestResult {
     let node_a: NodeId = "node-a".parse()?;
     let node_b: NodeId = "node-b".parse()?;
     assert!(
-        matches!(outcome.get(&node_a), Some(Resolution::Resolved(id)) if *id == EhrId::new(EHR_A)?),
+        matches!(outcome.get(&node_a), Some(Resolution::Resolved(records)) if records.current() == Some(&EhrId::new(EHR_A)?)),
         "node-a holds the patient under its ehr_id"
     );
     assert!(

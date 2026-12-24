@@ -92,6 +92,9 @@ impl Code {
             Self::SubjectSeveral => {
                 "the subject resolves at more than one member, and the gateway never chooses between them: name one in the openEHR-federation-endpoint header (§8.4, §12.5.2, N41)"
             }
+            Self::SubjectRecords => {
+                "the member holds more than one current record of the subject, and the gateway never chooses between them: query the subject to read every record, or read one by its ehr_id"
+            }
             Self::ResolutionUnavailable => {
                 "the cross-reference service could not answer, so where the subject has an EHR is unknown (§5.2, §11.2)"
             }

@@ -457,7 +457,7 @@ impl ferrofed_identity::role::resolver::Resolver for BothKnown {
                 let ehr = ferrofed_registry::id::EhrId::new(ehr).ok()?;
                 Some((
                     member.clone(),
-                    ferrofed_identity::role::resolver::Resolution::Resolved(ehr),
+                    ferrofed_identity::role::resolver::Resolution::Resolved(ehr.into()),
                 ))
             })
             .collect()

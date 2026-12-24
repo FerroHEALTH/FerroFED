@@ -28,6 +28,7 @@ use std::time::Instant;
 use axum::response::Response;
 use ferrofed_engine::conveyance::relayed::Relayed;
 use ferrofed_registry::id::{EhrId, NodeId};
+use ferrofed_registry::records::Records;
 use secrecy::ExposeSecret;
 
 use super::confined::Unconfined;
@@ -38,12 +39,12 @@ use crate::error::{self, Code};
 use crate::federation::Federation;
 use crate::security::{Event, TARGET};
 
-/// The patient a contact point's TRC binds and the `ehr_id` it has at each
+/// The patient a contact point's TRC binds and the records it has at each
 /// member that holds it.
 #[derive(Debug)]
 pub(crate) struct Binding {
     patient: TrcPatient,
-    held: BTreeMap<NodeId, EhrId>,
+    held: BTreeMap<NodeId, Records>,
 }
 
 impl Binding {
@@ -60,7 +61,9 @@ impl Binding {
 
     /// Whether `ehr_id` at `node` is the TRC patient's own EHR there.
     pub(crate) fn holds(&self, node: &NodeId, ehr_id: &EhrId) -> bool {
-        self.held.get(node) == Some(ehr_id)
+        self.held
+            .get(node)
+            .is_some_and(|records| records.contains(ehr_id))
     }
 
     /// The members at which `ehr_id` is the TRC patient's own EHR, in
@@ -68,7 +71,7 @@ impl Binding {
     pub(crate) fn holding(&self, ehr_id: &EhrId) -> Vec<NodeId> {
         self.held
             .iter()
-            .filter(|(_, held)| *held == ehr_id)
+            .filter(|(_, records)| records.contains(ehr_id))
             .map(|(node, _)| node.clone())
             .collect()
     }

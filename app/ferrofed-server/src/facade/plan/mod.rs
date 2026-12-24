@@ -42,6 +42,10 @@ use crate::facade::localize::{Localized, localize};
 use crate::federation::Federation;
 use ferrofed_operator_api::health::Observed;
 
+use over::asked_over;
+
+pub mod over;
+
 /// The plan of one query, and where each façade column of a node row comes
 /// from.
 #[derive(Debug)]
@@ -145,6 +149,19 @@ impl Selection<'_> {
             Self::Undirected | Self::Directed(_) => "not named by the request's endpoint directive",
             Self::Owner(_) => "the query's ehr_id is routed to another member (§12.5.1, N29)",
         }
+    }
+}
+
+impl Targets {
+    /// Every record the patient resolved to at `node`.
+    pub(crate) fn records_at<'a>(
+        &'a self,
+        node: &'a NodeId,
+    ) -> impl Iterator<Item = &'a EhrId> + Clone {
+        self.resolved
+            .iter()
+            .filter(move |(held, _)| held == node)
+            .map(|(_, ehr_id)| ehr_id)
     }
 }
 
@@ -282,13 +299,11 @@ pub(crate) async fn patient(
         // nothing, as `consent-denied` does, so a hidden exclusion reads as a member without the patient.
         let hidden = !disclosed && consented.denied.contains(&member);
         match resolutions.get(&member) {
-            Some(Resolution::Resolved(ehr_id)) if !hidden => {
-                let node = query.for_node(ehr_id.hier_object_id());
-                sources.get_or_insert_with(|| node.columns().to_vec());
-                plan = plan
-                    .dispatch(endpoint, sent(&node).with_scope(ehr_id.hier_object_id()))
-                    .map_err(TargetsError::Plan)?;
-                bound.push((member.clone(), ehr_id.clone()));
+            Some(Resolution::Resolved(records)) if !hidden => {
+                let (node, columns) = asked_over(query, records.iter())?;
+                sources.get_or_insert(columns);
+                plan = plan.dispatch(endpoint, node).map_err(TargetsError::Plan)?;
+                bound.extend(records.iter().map(|id| (member.clone(), id.clone())));
             }
             answer => {
                 let (error, failed) = unresolved(answer, resolver.is_some(), unknown)?;
@@ -354,43 +369,6 @@ async fn consent_asked(
         }
         _ => consent::Prefiltered::default(),
     }
-}
-
-/// The plan and the column sources of `query`, another query over the
-/// patient `targets` resolved, over `snapshot`.
-///
-/// One resolution serves every query over the same patient: each endpoint
-/// `targets` dispatches to is asked `query` scoped to the `ehr_id` the
-/// patient resolved to at its member, every other status stays as
-/// `targets` settled it, and the identifiers the resolution consumed stay
-/// withheld from every request (§7.1, §5.4.1, N33).
-///
-/// # Errors
-///
-/// [`TargetsError::Unbound`] for a dispatched endpoint whose member the
-/// resolution bound no `ehr_id` at.
-pub fn retarget(
-    snapshot: &RegistrySnapshot,
-    targets: &Targets,
-    query: &PatientQuery,
-) -> Result<(Plan, Vec<ColumnSource>), TargetsError> {
-    let mut sources = None;
-    let plan = targets.plan.clone().requerying(|endpoint, _| {
-        let ehr_id = snapshot
-            .endpoint(endpoint)
-            .and_then(|declared| {
-                targets
-                    .resolved
-                    .iter()
-                    .find(|(node, _)| node == declared.node())
-            })
-            .map(|(_, ehr_id)| ehr_id)
-            .ok_or(TargetsError::Unbound)?;
-        let node = query.for_node(ehr_id.hier_object_id());
-        sources.get_or_insert_with(|| node.columns().to_vec());
-        Ok::<_, TargetsError>(sent(&node).with_scope(ehr_id.hier_object_id()))
-    })?;
-    Ok((plan, sources.unwrap_or_default()))
 }
 
 /// The `not-resolved` error of a member the plan does not ask after the

@@ -46,7 +46,6 @@ use ferrofed_eehrxf::report::{Report, ServedError, Transcoding, Writes, Written}
 use ferrofed_eehrxf::summary::Held;
 use ferrofed_eehrxf::vaccination;
 use ferrofed_identity::role::header::PatientHeader;
-use ferrofed_registry::id::EndpointId;
 use fhir_types::r4::operation_outcome::OperationOutcome;
 use http::StatusCode;
 use openehr_base::prelude::ObjectVersionId;
@@ -104,7 +103,8 @@ pub(super) fn listed(
     let snapshot = federation.snapshot();
     let mut matches = Vec::new();
     let (writable, outcomes) = writable(federation, gathered, (subject, None));
-    for (written, endpoint, held, chosen) in writable {
+    for (written, held, chosen) in writable {
+        let endpoint = &chosen.via;
         let Ok(version) = ObjectVersionId::new(&held.uid) else {
             continue;
         };
@@ -169,7 +169,7 @@ pub(super) fn histories(
         writable(federation, gathered, (subject, Some(Written::Vaccination)));
     let histories = writable
         .into_iter()
-        .map(|(_, _, held, chosen)| (chosen, held.uid))
+        .map(|(_, held, chosen)| (chosen, held.uid))
         .collect();
     (histories, outcomes)
 }
@@ -184,37 +184,34 @@ fn writable(
     federation: &Federation,
     gathered: &Gathered,
     (subject, only): (Option<&Result<(), String>>, Option<Written>),
-) -> (Vec<(Written, EndpointId, Held, Chosen)>, Outcomes) {
+) -> (Vec<(Written, Held, Chosen)>, Outcomes) {
     let (mut writable, mut outcomes) = (Vec::new(), Vec::new());
     let wanted = |written: &Written| only.is_none_or(|only| only == *written);
-    for (written, endpoint, held) in once(federation, gathered) {
+    for (written, chosen, held) in once(federation, gathered) {
         if !wanted(&written) {
             continue;
         }
-        let Some(chosen) = member(federation, gathered, &endpoint) else {
-            continue;
-        };
         if written == Written::Vaccination
             && let Some(reason) = unwritable(&held, subject)
         {
             outcomes.push((
                 minted_urn(),
-                list::unavailable(endpoint.as_str(), written.named(), &reason),
+                list::unavailable(chosen.via.as_str(), written.named(), &reason),
             ));
             continue;
         }
-        writable.push((written, endpoint, held, chosen));
+        writable.push((written, held, chosen));
     }
     let answers = gathered
         .written
         .iter()
         .filter(|(written, _)| wanted(written))
         .flat_map(|(_, answers)| answers);
-    for (endpoint, answered) in answers {
+    for (member, answered) in answers {
         if let Answered::Silent { status, .. } = answered {
             outcomes.push((
                 minted_urn(),
-                list::silent(endpoint.as_str(), status.as_str()),
+                list::silent(member.via.as_str(), status.as_str()),
             ));
         }
     }
@@ -264,22 +261,21 @@ pub(super) async fn subject(
 /// Every composition of each written category `gathered` holds, once: a
 /// composition two members answered with under one full version id is kept
 /// at the member whose `system_id` created it, else at the lowest endpoint.
-fn once(federation: &Federation, gathered: &Gathered) -> Vec<(Written, EndpointId, Held)> {
+fn once(federation: &Federation, gathered: &Gathered) -> Vec<(Written, Chosen, Held)> {
     let snapshot = federation.snapshot();
     let mut every = Vec::new();
     for (written, answers) in &gathered.written {
-        let mut kept: BTreeMap<String, (EndpointId, Held, bool)> = BTreeMap::new();
-        for (endpoint, answered) in answers {
+        let mut kept: BTreeMap<String, (Chosen, Held, bool)> = BTreeMap::new();
+        for (member, answered) in answers {
             let Answered::Rows(rows) = answered else {
                 continue;
             };
             let system = snapshot
-                .endpoint(endpoint)
-                .and_then(|held| snapshot.node(held.node()))
+                .node(&member.node)
                 .map(|node| node.system_id().as_str().to_owned());
             for held in rows {
                 let Ok(version) = ObjectVersionId::new(&held.uid) else {
-                    every.push((*written, endpoint.clone(), held.clone()));
+                    every.push((*written, member.clone(), held.clone()));
                     continue;
                 };
                 let originating = system.as_deref().is_some_and(|system| {
@@ -292,34 +288,16 @@ fn once(federation: &Federation, gathered: &Gathered) -> Vec<(Written, EndpointI
                     .get(&key)
                     .is_none_or(|(_, _, held_originating)| originating && !held_originating);
                 if replace {
-                    kept.insert(key, (endpoint.clone(), held.clone(), originating));
+                    kept.insert(key, (member.clone(), held.clone(), originating));
                 }
             }
         }
         every.extend(
             kept.into_values()
-                .map(|(endpoint, held, _)| (*written, endpoint, held)),
+                .map(|(member, held, _)| (*written, member, held)),
         );
     }
     every
-}
-
-/// The member behind the Query API endpoint `endpoint`, as the list reached
-/// it by the `ehr_id` its patient resolved to there.
-fn member(federation: &Federation, gathered: &Gathered, endpoint: &EndpointId) -> Option<Chosen> {
-    let node = federation.snapshot().endpoint(endpoint)?.node().clone();
-    let ehr_id = gathered
-        .resolved
-        .iter()
-        .find(|(resolved, _)| resolved == &node)?
-        .1
-        .clone();
-    Some(Chosen {
-        via: endpoint.clone(),
-        node,
-        native: endpoint.clone(),
-        ehr_id,
-    })
 }
 
 /// `GET {fhir-base}/Binary/{token}` of a written report: the composition of

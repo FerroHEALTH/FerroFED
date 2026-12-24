@@ -31,6 +31,9 @@ pub(super) enum Unresolved {
     NoIdentifier,
     /// The member holds no EHR for the patient.
     NoEhr,
+    /// The member holds more than one record of the patient, and nothing
+    /// says which is current.
+    SeveralRecords,
     /// The identifiers name different patients, or one names none.
     Disagree,
     /// No resolver is configured.
@@ -62,6 +65,13 @@ impl Unresolved {
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "not-found",
                 &format!("member {member} holds no EHR for the document's patient"),
+            ),
+            Self::SeveralRecords => refused(
+                StatusCode::CONFLICT,
+                "conflict",
+                &format!(
+                    "member {member} holds more than one record of the document's patient and none is the one current record, so nothing was written; the member or the patient index has to say which it is"
+                ),
             ),
             Self::Disagree => refused(
                 StatusCode::UNPROCESSABLE_ENTITY,

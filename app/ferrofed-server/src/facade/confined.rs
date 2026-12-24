@@ -13,7 +13,10 @@
 //! set of `{node, ehr_id}` pairs of that patient. A request under the grant
 //! is admitted only when every pair it would dispatch or route to is in the
 //! set; any other patient, a query that names no patient, and an area that
-//! holds no EHR are refused `403` with nothing sent ([`refused`]). A bare
+//! holds no EHR are refused `403` with nothing sent ([`refused`]). The grant
+//! names one EHR per member: the token's own at the bound member, and the
+//! patient's current record at any other, so a query over a member that holds
+//! two records of the patient reaches beyond it and is refused too. A bare
 //! `ehr_id` is never compared across members, because one `ehr_id` can name
 //! another patient's EHR at another node (§12.5, §12.5.2).
 //!
@@ -32,6 +35,7 @@ use ferrofed_identity::role::behalf::OnBehalfOf;
 use ferrofed_identity::role::patient::{PatientRef, PatientRefError};
 use ferrofed_identity::role::resolver::{Resolution, ResolverError};
 use ferrofed_registry::id::{EhrId, EndpointId, NodeId};
+use ferrofed_registry::records::Records;
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use secrecy::SecretString;
 
@@ -113,7 +117,8 @@ impl Unconfined {
 ///
 /// The `ehrId` is resolved at every member, the bound member included, and
 /// that member keeps the `ehrId` itself: the token names the patient's EHR
-/// there (master07 §Context Selection).
+/// there (master07 §Context Selection). At another member the grant reaches
+/// the patient's current record, and none where nothing says which it is.
 ///
 /// # Errors
 ///
@@ -143,13 +148,17 @@ pub(crate) async fn confinement(
         SecretString::from(context.ehr_id().as_str().to_owned()),
     )
     .map_err(Unconfined::Patient)?;
-    let mut held = everywhere(federation, &patient, &caller.on_behalf(), deadline).await?;
-    if held
+    let records = everywhere(federation, &patient, &caller.on_behalf(), deadline).await?;
+    if records
         .get(&bound)
-        .is_some_and(|ehr_id| ehr_id != context.ehr_id())
+        .is_some_and(|records| !records.contains(context.ehr_id()))
     {
         return Err(Unconfined::Contradicted(bound));
     }
+    let mut held: BTreeMap<NodeId, EhrId> = records
+        .into_iter()
+        .filter_map(|(node, records)| Some((node, records.current()?.clone())))
+        .collect();
     held.insert(bound, context.ehr_id().clone());
     let at = snapshot
         .endpoints()
@@ -161,7 +170,7 @@ pub(crate) async fn confinement(
     Ok(Some(Confinement::new(context.endpoint().clone(), at)))
 }
 
-/// The `ehr_id` of `patient` at every member that holds it, resolved
+/// The records of `patient` at every member that holds any, resolved
 /// through the cross-reference at every member on behalf of `on_behalf`
 /// before `deadline` (§5.2).
 ///
@@ -175,7 +184,7 @@ pub(crate) async fn everywhere(
     patient: &PatientRef,
     on_behalf: &OnBehalfOf,
     deadline: Instant,
-) -> Result<BTreeMap<NodeId, EhrId>, Unconfined> {
+) -> Result<BTreeMap<NodeId, Records>, Unconfined> {
     let resolver = federation.resolver().ok_or(Unconfined::NoResolver)?;
     let members: Vec<NodeId> = federation
         .snapshot()
@@ -188,8 +197,8 @@ pub(crate) async fn everywhere(
     let mut held = BTreeMap::new();
     for member in members {
         match resolutions.remove(&member) {
-            Some(Resolution::Resolved(ehr_id)) => {
-                held.insert(member, ehr_id);
+            Some(Resolution::Resolved(records)) => {
+                held.insert(member, records);
             }
             Some(Resolution::Unknown) => {}
             Some(Resolution::Unavailable(source)) => {
@@ -203,8 +212,8 @@ pub(crate) async fn everywhere(
 
 /// Whether `patient`, the subject a confined request names, is the patient
 /// `confinement` names: resolved at the bound member alone, on behalf of
-/// `on_behalf`, before `deadline`, it must be the token's own `ehr_id` there
-/// (§5.2).
+/// `on_behalf`, before `deadline`, one of its records must be the token's own
+/// `ehr_id` there (§5.2).
 ///
 /// Nothing else is asked first, no localizer, no consent pre-filter and no
 /// other member, so a confined caller who names another patient makes the
@@ -232,9 +241,9 @@ pub(crate) async fn names_own(
         .resolve(patient, std::slice::from_ref(&bound), on_behalf, deadline)
         .await;
     match answers.remove(&bound) {
-        Some(Resolution::Resolved(ehr_id)) => {
-            Ok(confinement.ehr_id_at(confinement.bound()) == Some(&ehr_id))
-        }
+        Some(Resolution::Resolved(records)) => Ok(confinement
+            .ehr_id_at(confinement.bound())
+            .is_some_and(|own| records.contains(own))),
         Some(Resolution::Unknown) => Ok(false),
         Some(Resolution::Unavailable(source)) => Err(Unconfined::Unavailable {
             member: bound,

@@ -138,7 +138,7 @@ impl Resolver for Crossref {
                     Self::Down => Resolution::Unavailable(ResolverError::DeadlineExceeded),
                     Self::Knows(known) => match known.iter().find(|(at, _)| *at == member.as_str())
                     {
-                        Some((_, ehr)) => Resolution::Resolved(EhrId::new(*ehr).ok()?),
+                        Some((_, ehr)) => Resolution::Resolved(EhrId::new(*ehr).ok()?.into()),
                         None => Resolution::Unknown,
                     },
                 };

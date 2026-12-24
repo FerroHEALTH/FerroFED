@@ -13,7 +13,7 @@
 //! `$patient` and `$namespace` alone. The patient is localized, checked
 //! against the consent pre-filter and resolved once, for the first query,
 //! and every other query is planned over that resolution
-//! ([`plan::retarget`]), so the identity services are asked once per
+//! ([`plan::over::retarget`]), so the identity services are asked once per
 //! summary and every query reaches the same `{node, ehr_id}` pairs. Every
 //! query passes the rewrite and the outbound identifier-hygiene gate, so no
 //! patient identifier reaches a node (§5.4.1, N33). The queries are sent
@@ -273,7 +273,7 @@ pub(crate) async fn gather(
         let (plan, sources) = if position == 0 {
             (targets.plan.clone(), targets.sources.clone())
         } else {
-            plan::retarget(federation.snapshot(), &targets, patient_query(analysis)?)
+            plan::over::retarget(federation.snapshot(), &targets, patient_query(analysis)?)
                 .map_err(Failure::Plan)?
         };
         let plan = answer::planning::planned(
@@ -363,11 +363,12 @@ fn concluded(
             .filter(|(_, status)| *status != EndpointStatus::Active)
             .map(|(endpoint, status)| (endpoint.as_str().to_owned(), status.as_str().to_owned()))
             .collect();
-        for (endpoint, answered) in gathered.written.values().flatten() {
+        for (member, answered) in gathered.written.values().flatten() {
+            let endpoint = member.via.as_str();
             if let Answered::Silent { status, .. } = answered
-                && !silent.iter().any(|(named, _)| named == endpoint.as_str())
+                && !silent.iter().any(|(named, _)| named == endpoint)
             {
-                silent.push((endpoint.as_str().to_owned(), status.as_str().to_owned()));
+                silent.push((endpoint.to_owned(), status.as_str().to_owned()));
             }
         }
         for endpoint in &gathered.unresolved {
