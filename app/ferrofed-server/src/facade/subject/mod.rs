@@ -166,11 +166,7 @@ pub(crate) async fn serve(
     let consented = consent::prefilter(federation, (patient, asking), &members, asked).await;
     let unbound = (patient, &consented.denied, (on_behalf, &arrived.conveyance));
     let resolved = resolve(federation, candidates, unbound, budget.overall()).await;
-    let holders: Vec<(&Endpoint, EhrId)> = resolved
-        .holders
-        .iter()
-        .flat_map(|(endpoint, records)| records.iter().map(|ehr_id| (*endpoint, ehr_id.clone())))
-        .collect();
+    let holders = resolved.pairs();
     let settled = resolved.settled().map_err(|unserved| {
         unserved.disclosed_as(federation.discloses_consent_to(&arrived.conveyance))
     });

@@ -32,6 +32,17 @@ pub(super) struct Resolved<'a> {
 }
 
 impl<'a> Resolved<'a> {
+    /// Every record of the subject at every candidate that knows it, with
+    /// its endpoint.
+    pub(super) fn pairs(&self) -> Vec<(&'a Endpoint, EhrId)> {
+        self.holders
+            .iter()
+            .flat_map(|(endpoint, records)| {
+                records.iter().map(|ehr_id| (*endpoint, ehr_id.clone()))
+            })
+            .collect()
+    }
+
     /// The one endpoint that holds the subject's EHR, with the `ehr_id` of
     /// its current record there.
     ///
