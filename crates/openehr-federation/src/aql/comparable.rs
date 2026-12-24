@@ -33,46 +33,9 @@ use openehr_rm::v1_2::model::{self, Container};
 /// Whether every value `path` can name is a primitive or of an `Ordered` type,
 /// the values AQL defines an order for (AQL master03-syntax §ORDER BY).
 pub(super) fn comparable(path: &IdentifiedPath, from: &ContainsExpr) -> bool {
-    reached(path, from).is_some_and(|reached| {
-        !reached.collection && reached.types.iter().all(|declared| ordered(declared))
-    })
-}
-
-/// Whether `path` names the `value` of a `DV_DATE` or a `DV_DATE_TIME`, the
-/// ISO 8601 string of a date, which may be partial (RM data types
-/// `DV_DATE_TIME.value`).
-pub(super) fn dated(path: &IdentifiedPath, from: &ContainsExpr) -> bool {
-    let named = path
-        .path
-        .iter()
-        .flat_map(|object| &object.parts)
-        .last()
-        .is_some_and(|part| part.name == "value");
-    named
-        && reached(path, from).is_some_and(|reached| {
-            !reached.holders.is_empty()
-                && reached
-                    .holders
-                    .iter()
-                    .all(|holder| matches!(*holder, "DV_DATE" | "DV_DATE_TIME"))
-        })
-}
-
-/// What a path reaches in the RM.
-struct Reached {
-    /// The declared types its last attribute is read on.
-    holders: BTreeSet<&'static str>,
-    /// The declared types of the values it names.
-    types: BTreeSet<&'static str>,
-    /// Whether the last attribute is a container.
-    collection: bool,
-}
-
-/// Walks `path` from the class `from` binds its variable to, or `None` when
-/// an attribute is on no type reached.
-fn reached(path: &IdentifiedPath, from: &ContainsExpr) -> Option<Reached> {
-    let root = bound_class(from, &path.root).and_then(model::class)?;
-    let mut holders = BTreeSet::new();
+    let Some(root) = bound_class(from, &path.root).and_then(model::class) else {
+        return false;
+    };
     let mut types = BTreeSet::from([root.name]);
     let mut collection = false;
     for part in path.path.iter().flat_map(|object| &object.parts) {
@@ -88,15 +51,52 @@ fn reached(path: &IdentifiedPath, from: &ContainsExpr) -> Option<Reached> {
             }
         }
         if next.is_empty() {
-            return None;
+            return false;
         }
-        holders = std::mem::replace(&mut types, next);
+        types = next;
     }
-    Some(Reached {
-        holders,
-        types,
-        collection,
-    })
+    !collection && types.iter().all(|declared| ordered(declared))
+}
+
+/// Whether `path` names the `value` of a `DV_DATE` or a `DV_DATE_TIME`, the
+/// ISO 8601 string of a date, which may be partial (RM data types
+/// `DV_DATE_TIME.value`).
+///
+/// Every ordered query asks this, so the walk ends at the class `value` is
+/// read on, and it reads the subtypes of a class only for an attribute the
+/// class itself lacks: a subtype can only narrow what the class declares.
+pub(super) fn dated(path: &IdentifiedPath, from: &ContainsExpr) -> bool {
+    let mut parts = path.path.iter().flat_map(|object| &object.parts);
+    if parts.next_back().is_none_or(|part| part.name != "value") {
+        return false;
+    }
+    let Some(root) = bound_class(from, &path.root).and_then(model::class) else {
+        return false;
+    };
+    let mut holders = vec![root.name];
+    for part in parts {
+        let mut next: Vec<&'static str> = Vec::new();
+        for holder in &holders {
+            let own = model::attribute(holder, &part.name);
+            let narrower = if own.is_none() { subtypes(holder) } else { &[] };
+            let inherited = narrower
+                .iter()
+                .filter_map(|class| model::attribute(class, &part.name));
+            for attribute in own.into_iter().chain(inherited) {
+                for reached in std::iter::once(attribute.declared_type).chain(attribute.ref_target)
+                {
+                    if !next.contains(&reached) {
+                        next.push(reached);
+                    }
+                }
+            }
+        }
+        holders = next;
+    }
+    !holders.is_empty()
+        && holders
+            .iter()
+            .all(|holder| matches!(*holder, "DV_DATE" | "DV_DATE_TIME"))
 }
 
 /// The concrete subtypes an attribute of type `declared` may hold: those of

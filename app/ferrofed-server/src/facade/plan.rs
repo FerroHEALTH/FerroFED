@@ -228,13 +228,14 @@ pub(crate) async fn patient(
     )
     .await?;
     let mut plan = exclude(Plan::default().withholding(withheld), &membership.excluded)?;
-    let located = match (&unidentified, &patient) {
-        (Some(Unidentified::ClosedOut(failure)), _) => Localized::closed(failure.clone()),
-        (None, Some(patient)) if undirected => {
-            localize(federation, (patient, on_behalf), &members, deadline).await
-        }
-        _ => Localized::everyone(),
-    };
+    let asked = (patient.as_ref(), unidentified.as_ref());
+    let located = candidacy(
+        federation,
+        asked,
+        (on_behalf, undirected),
+        (&members, deadline),
+    )
+    .await;
     plan = settle_alternates(&located, plan, membership.alternates)?;
     let mut candidates: Vec<NodeId> = members
         .into_iter()
@@ -319,6 +320,25 @@ pub(crate) async fn patient(
         set_aside: consented.set_aside,
         resolver: crate::health::dependencies::of_resolutions(&resolutions),
     })
+}
+
+/// Which of `members` are candidates for `patient`: those localization names
+/// for an undirected request, none where the step that feeds it left the
+/// patient `unidentified` and the deployment fails closed, and every one
+/// otherwise (§14.1, N4, §8).
+async fn candidacy(
+    federation: &Federation,
+    (patient, unidentified): (Option<&PatientRef>, Option<&Unidentified>),
+    (on_behalf, undirected): (&OnBehalfOf, bool),
+    (members, deadline): (&[NodeId], Instant),
+) -> Localized {
+    match (unidentified, patient) {
+        (Some(Unidentified::ClosedOut(failure)), _) => Localized::closed(failure.clone()),
+        (None, Some(patient)) if undirected => {
+            localize(federation, (patient, on_behalf), members, deadline).await
+        }
+        _ => Localized::everyone(),
+    }
 }
 
 /// The plan and the column sources of `query`, another query over the

@@ -566,49 +566,53 @@ fn collected(
         written: written::Answers::new(),
         own: Vec::new(),
     };
-    for (section, answer, sources, rows) in answers {
-        let held = rows.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        let mut section_answers = Vec::with_capacity(gathered.reached.len());
-        let mut unread = BTreeMap::new();
-        for (index, reached) in gathered.reached.iter_mut().enumerate() {
-            let status = if reached.status == EndpointStatus::NotResolved {
-                EndpointStatus::NotResolved
-            } else {
-                answer
-                    .federation()
-                    .endpoints()
-                    .iter()
-                    .find(|record| record.id().as_str() == reached.endpoint.as_str())
-                    .map_or(EndpointStatus::Excluded, EndpointOutcome::status)
-            };
-            if status != EndpointStatus::Active {
-                section_answers.push((
-                    index,
-                    Answer::Silent {
-                        status: status.as_str().to_owned(),
-                    },
-                ));
-                continue;
-            }
-            let rows = held.get(&reached.endpoint).map_or(&[][..], Vec::as_slice);
-            reached
-                .objects
-                .extend(cells::node_root_objects(rows, sources).0);
-            let held = compositions(rows, sources);
-            if held.len() < rows.len() {
-                unread.insert(index, rows.len().saturating_sub(held.len()));
-            }
-            section_answers.push((index, Answer::Answered(held)));
-        }
-        let listed_once = once(&mut section_answers, &mut gathered.reached);
-        gathered.sections.push(SectionAnswers {
-            section: *section,
-            answers: section_answers,
-            listed_once,
-            unread,
-        });
+    for ran in answers {
+        let section = answered(ran, &mut gathered.reached);
+        gathered.sections.push(section);
     }
     Ok(gathered)
+}
+
+/// What each origin of `reached` answered the one section query `ran`: its
+/// compositions, each held once, how many of its rows could not be read, or
+/// the §11.1 status it stayed silent with.
+fn answered((section, answer, sources, rows): &Ran, reached: &mut [Reached]) -> SectionAnswers {
+    let held = rows.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    let mut answers = Vec::with_capacity(reached.len());
+    let mut unread = BTreeMap::new();
+    for (index, reached) in reached.iter_mut().enumerate() {
+        let status = if reached.status == EndpointStatus::NotResolved {
+            EndpointStatus::NotResolved
+        } else {
+            answer
+                .federation()
+                .endpoints()
+                .iter()
+                .find(|record| record.id().as_str() == reached.endpoint.as_str())
+                .map_or(EndpointStatus::Excluded, EndpointOutcome::status)
+        };
+        if status != EndpointStatus::Active {
+            let status = status.as_str().to_owned();
+            answers.push((index, Answer::Silent { status }));
+            continue;
+        }
+        let rows = held.get(&reached.endpoint).map_or(&[][..], Vec::as_slice);
+        reached
+            .objects
+            .extend(cells::node_root_objects(rows, sources).0);
+        let held = compositions(rows, sources);
+        if held.len() < rows.len() {
+            unread.insert(index, rows.len().saturating_sub(held.len()));
+        }
+        answers.push((index, Answer::Answered(held)));
+    }
+    let listed_once = once(&mut answers, reached);
+    SectionAnswers {
+        section: *section,
+        answers,
+        listed_once,
+        unread,
+    }
 }
 
 /// Leaves in `answers` one copy of each composition two or more origins of

@@ -110,7 +110,8 @@ async fn answered(
     let (members, tables) = route.served(&terminology);
     let tables = format!(
         "{tables}\n[[pixm.manager]]\nendpoint.url = \"{}/fhir/\"\n\n[pixm.manager.members]\n\
-         \"node-a\" = \"urn:oid:2.999.10\"\n\"node-b\" = \"urn:oid:2.999.20\"\n",
+         \"node-a\" = \"urn:oid:2.999.10\"\n\"node-b\" = \"urn:oid:2.999.20\"\n\n\
+         [federation.localization]\ntimeout = '1s'\n",
         pix.uri()
     );
     let dir = tempfile::tempdir()?;
