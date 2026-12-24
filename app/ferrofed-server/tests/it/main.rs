@@ -149,6 +149,7 @@ mod traces;
 mod track10;
 mod transport;
 mod troubleshooting;
+mod two_records;
 mod usage_report;
 mod versioned_write;
 #[cfg(feature = "binding-ihe")]

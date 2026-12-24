@@ -551,6 +551,10 @@ fn collected(
         .map(|reached| Origin {
             endpoint: reached.endpoint.as_str().to_owned(),
             organisation: organisation(snapshot, &reached.node),
+            records: resolved
+                .iter()
+                .filter(|(node, _)| *node == reached.node)
+                .count(),
         })
         .collect();
     let mut gathered = Gathered {

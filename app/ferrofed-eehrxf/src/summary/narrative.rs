@@ -4,12 +4,13 @@
 //! A section's generated narrative.
 //!
 //! It says what the section holds, which members gave no answer, which
-//! compositions no mapping covers and which members serve their own summary.
+//! compositions no mapping covers, which members hold several records of the
+//! patient and which members serve their own summary.
 //! No specification governs the wording: our own design.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::summary::{Covered, Elsewhere, NOT_EXHAUSTIVE, Origin};
+use crate::summary::{Answer, Covered, Elsewhere, NOT_EXHAUSTIVE, Origin};
 
 /// The names of the organisations at `authors`.
 pub(super) fn authors_shown(
@@ -53,6 +54,24 @@ pub(super) fn narrative(
     paragraphs
 }
 
+/// The paragraphs that name each origin of `answers` that answered from more
+/// than one record of the patient.
+pub(super) fn several(answers: &[(usize, Answer)], origins: &[Origin]) -> Vec<String> {
+    answers
+        .iter()
+        .filter(|(_, answer)| matches!(answer, Answer::Answered(_)))
+        .filter_map(|(index, _)| origins.get(*index))
+        .filter(|origin| origin.records > 1)
+        .map(|origin| {
+            format!(
+                "{} holds {} records of this patient; all are read here, so entries may repeat or contradict each other.",
+                origin.organisation.shown(),
+                origin.records
+            )
+        })
+        .collect()
+}
+
 /// The paragraphs that count the rows each origin answered with that name no
 /// version id or no template id, or hold no composition, `counted` by origin.
 pub(super) fn unread(counted: &BTreeMap<usize, usize>, origins: &[Origin]) -> Vec<String> {
@@ -87,4 +106,45 @@ pub(super) fn covered_elsewhere(elsewhere: &[Elsewhere]) -> Vec<String> {
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::several;
+    use crate::summary::{Answer, Organisation, Origin};
+
+    fn origin(name: &str, records: usize) -> Origin {
+        Origin {
+            endpoint: format!("{name}-pub"),
+            organisation: Organisation {
+                id: name.to_owned(),
+                name: Some(format!("Synthetic {name}")),
+                identifiers: Vec::new(),
+            },
+            records,
+        }
+    }
+
+    #[test]
+    fn only_a_member_that_answered_from_several_records_is_named() {
+        let origins = [origin("one", 1), origin("two", 2), origin("silent", 2)];
+        let answers = [
+            (0, Answer::Answered(Vec::new())),
+            (1, Answer::Answered(Vec::new())),
+            (
+                2,
+                Answer::Silent {
+                    status: String::from("time-out"),
+                },
+            ),
+        ];
+        let lines = several(&answers, &origins);
+        let [line] = lines.as_slice() else {
+            panic!("one member: {lines:?}");
+        };
+        assert!(
+            line.starts_with("Synthetic two holds 2 records of this patient"),
+            "{line}"
+        );
+    }
 }
