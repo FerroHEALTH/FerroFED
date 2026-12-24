@@ -15,7 +15,7 @@
 //!   of 1 January.
 //!
 //! Two values whose spans overlap have no order the gateway can prove, unless
-//! one node wrote both without an offset. [`uncertain`] finds whether any
+//! one node wrote both without an offset. `uncertain` finds whether any
 //! such pair touches the rows of the answer.
 
 use std::collections::{BTreeMap, BTreeSet};

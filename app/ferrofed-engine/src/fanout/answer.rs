@@ -16,8 +16,9 @@ use openehr_federation::attribute::EndpointAttribute;
 use openehr_federation::dedup::DedupMode;
 use openehr_federation::envelope;
 use openehr_federation::error::WireError;
+use openehr_federation::merge::place::Uncertain;
 use openehr_federation::merge::{Disagreement, Merged, NodeAnswer, combine, merge};
-use openehr_federation::meta::FederationMeta;
+use openehr_federation::meta::{FederationMeta, OrderRecord};
 use openehr_federation::object::Uri;
 use openehr_federation::order::ResultOrder;
 use openehr_federation::outcome::{ConsentRefusal, EndpointOutcome, ErrorDetail, Outcome};
@@ -215,8 +216,6 @@ fn attributes(
         .collect()
 }
 
-/// The openEHR `system_id` of the node behind `endpoint`, as the registry
-/// records it (§12a.1).
 /// The time zone the registry declares for the member behind `endpoint`.
 fn time_zone<'a>(
     snapshot: &'a RegistrySnapshot,
@@ -246,6 +245,8 @@ fn order_record(uncertain: &Uncertain) -> Result<Option<OrderRecord>, FanOutErro
     }))
 }
 
+/// The openEHR `system_id` of the node behind `endpoint`, as the registry
+/// records it (§12a.1).
 fn system_id<'a>(snapshot: &'a RegistrySnapshot, endpoint: &EndpointId) -> Option<&'a str> {
     let registered = snapshot.endpoint(endpoint)?;
     snapshot

@@ -69,8 +69,8 @@ The gateway then places those times among the times of other members. Without
 the key it cannot, and an answer whose order or `LIMIT` depends on it says so
 in `meta.federation.order` ([Dates and times over several
 members](../integrate/client-contract.md#dates-and-times-over-several-members)).
-A name that is no IANA time zone refuses the document. The FHIR form has no
-place for the key.
+A name that is no IANA time zone refuses the document. The FHIR form and
+the `[registry.members]` tables have no place for the key.
 
 ### A member's own exchange-format endpoint
 
