@@ -234,6 +234,8 @@ from the repository, behind the operator scope like every
   a day before `to` by default. `kind` (`access` or `operator`), `outcome`
   (`success` or `failure`) and `purpose` (a purpose-of-use code) filter
   the page, and `offset` and `limit` page it, at most 100 records a page.
+  `purposes` names every purpose of use the range's records declare,
+  whatever the filter.
   The gateway searches the repository with ITI-81 by `source.identifier`,
   its `source_id`, so it lists only its own records.
 - `GET {base}/operator/audit/{record_id}` answers one record by the

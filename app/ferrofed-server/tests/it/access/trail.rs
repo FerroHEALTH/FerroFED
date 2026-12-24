@@ -100,6 +100,17 @@ async fn the_trail_lists_an_access_and_its_record_without_the_data_subject()
     assert!(listed["request_id"].is_string(), "{listed}");
     assert!(listed.get("operator").is_none(), "{listed}");
     names_no_subject(&trail.to_string())?;
+    let purposes = trail["purposes"].as_array().ok_or("the purposes")?;
+    for declared in listed["purposes"].as_array().ok_or("a record's purposes")? {
+        assert!(purposes.contains(declared), "{trail}");
+    }
+    let (status, filtered) = operator_get(&app, "/operator/audit?kind=operator").await?;
+    assert_eq!(StatusCode::OK, status, "{filtered}");
+    assert_eq!(0, filtered["page"]["total"], "{filtered}");
+    assert_eq!(
+        trail["purposes"], filtered["purposes"],
+        "the range's purposes, whatever the filter"
+    );
 
     let id = listed["id"].as_str().ok_or("a record id")?;
     let (status, entry) = operator_get(&app, &format!("/operator/audit/{id}")).await?;

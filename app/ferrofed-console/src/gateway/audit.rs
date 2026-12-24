@@ -108,7 +108,7 @@ impl Gateway {
                 ..asked.clone()
             };
             let page = match self.record(token, &page).await? {
-                AuditTrail::Kept { page } => page,
+                AuditTrail::Kept { page, .. } => page,
                 AuditTrail::TooMany { .. } => return Ok(Walked::TooMany),
                 AuditTrail::NotKept { .. } => return Ok(Walked::NotKept),
             };

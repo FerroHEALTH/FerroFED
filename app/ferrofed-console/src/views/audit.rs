@@ -12,8 +12,6 @@
 //! `ehr_id` or token reaches the browser (§5.4.1, N33). No specification
 //! governs these views: our own design.
 
-use std::collections::BTreeMap;
-
 use ferrofed_operator_api::audit::{
     AuditCoding, AuditDestination, AuditEntry, AuditKind, AuditOutcome, AuditRecord, AuditRevision,
     AuditTrail, OutcomeFilter,
@@ -117,7 +115,7 @@ pub enum Trail {
         rows: Vec<TrailRow>,
         /// How many records the range and the filters admit.
         total: u64,
-        /// The purposes of use the page's records declare, for the facet.
+        /// The purposes of use the range's records declare, for the facet.
         purposes: Vec<Purpose>,
     },
     /// The range holds more records than one read takes.
@@ -135,22 +133,17 @@ pub enum Trail {
 impl From<AuditTrail> for Trail {
     fn from(trail: AuditTrail) -> Self {
         match trail {
-            AuditTrail::Kept { page } => {
-                let purposes: BTreeMap<String, String> = page
-                    .items
+            AuditTrail::Kept { page, purposes } => Self::Kept {
+                rows: page.items.iter().map(TrailRow::from).collect(),
+                total: page.total,
+                purposes: purposes
                     .iter()
-                    .flat_map(|record| &record.purposes)
-                    .map(|coding| (coding.code.clone(), shown(coding)))
-                    .collect();
-                Self::Kept {
-                    rows: page.items.iter().map(TrailRow::from).collect(),
-                    total: page.total,
-                    purposes: purposes
-                        .into_iter()
-                        .map(|(code, label)| Purpose { code, label })
-                        .collect(),
-                }
-            }
+                    .map(|coding| Purpose {
+                        code: coding.code.clone(),
+                        label: shown(coding),
+                    })
+                    .collect(),
+            },
             AuditTrail::TooMany { limit } => Self::TooMany { limit },
             AuditTrail::NotKept { destination } => Self::NotKept { destination },
         }
