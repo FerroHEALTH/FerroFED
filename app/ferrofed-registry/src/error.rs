@@ -199,6 +199,14 @@ pub enum LoadError {
         /// `product` or `version`.
         member: &'static str,
     },
+    /// A node's `time_zone` is no IANA time zone.
+    #[error("node {node} declares time_zone {name:?}, which is no IANA time zone")]
+    TimeZone {
+        /// The node.
+        node: NodeId,
+        /// The name declared.
+        name: String,
+    },
     /// A node or an endpoint names an organisation the document does not
     /// declare.
     #[error("{referrer} names organisation {organisation}, which is not declared")]

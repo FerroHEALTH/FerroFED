@@ -614,6 +614,13 @@ dispatched (N8).
   silent on whether a by-subject read is a query; the question is a draft on
   #212. The localizer shows on `GET {base}/operator/dependencies` under the members'
   rule and is counted by outcome (#410).
+  On the FHIR face every route that locates a patient (the summary, the
+  document list, the prescription and immunisation searches, the lookup,
+  `$match` and a dispensation) answers the same `424` as an
+  `OperationOutcome` (#2581), under `partial` too, since no member answered:
+  a `404` or an empty `searchset` would say that the patient has no data.
+  `facade::located` decides it once, as an error variant each route has to
+  handle.
 - **The XCPD audit.** ITI TF-2 §3.55.5.1 has the Initiating Gateway record
   an audit message for every exchange, and ITI TF-1 Table 27.1.3-1 groups it
   with an ATNA Secure Node. `ihe-iti` hands the full message to an
@@ -2126,7 +2133,9 @@ stateDiagram-v2
 - `not-resolved` (patient unknown) and `consent-denied` are answers and never
   fail the query (§11.3, N6). A resolver that could not answer is an in-scope
   failure (section 6, decision A17).
-- `complete` is true only when every in-scope node is `active`.
+- `complete` is true only when every in-scope node is `active`, and no row can
+  be missing from a `LIMIT` because a time zone is unknown (the Tier
+  comparator, below).
 - A client that sends `openEHR-federation-completeness: partial` gets the rows
   that arrived and a `200` that says what is missing. `all` is accepted when
   requested explicitly.
@@ -2176,13 +2185,49 @@ one `ORDER BY` column, the first rule that applies decides:
    temporal, then string, then data value object, then other JSON;
 3. **within a class**: numbers exactly, an integer as an integer and a fraction
    as the `f64` the JSON reader holds, an integer never rounded through `f64`;
-   complete date-times by instant, through `openehr-base`'s `diff` from the
-   epoch (an offset is honoured), zoned before unzoned; strings by Unicode code
+   dates and date-times by the instant they are placed at, as the next
+   paragraphs say, one with an offset before one without at the same instant;
+   strings by Unicode code
    point, which is reproducible where a locale collation is not (FerroFED's
    own); data values by `openehr-rm`'s `less_than` where
    `is_strictly_comparable_to` holds;
 4. **fallback**: the canonical JSON of the value by code point, deterministic
    and documented.
+
+**Where a date or a time stands** (#2582; no specification governs it: our
+own design). AQL compares dates as dates and says nothing of a missing offset
+or a partial value.
+
+- A value with an offset is one instant, through `openehr-base`'s `diff` from
+  the epoch.
+- A value without one is in the node's own zone: ITS-REST 1.1.0 says that
+  without a time zone "the local timezone is assumed", which only the node
+  knows. The registry states it as `[[node]] time_zone`, an IANA name, and the
+  value is then an instant. In the hour the clocks change by it is one of two.
+- Without that key the gateway does not guess. The value is somewhere in the
+  26 hours the world's offsets span (`-12:00` to `+14:00`), and is placed as if
+  it were UTC, which keeps the order total and the answer the same on every
+  repeat.
+- A partial date is placed at its first moment, `2024-05` at the start of
+  1 May, as FerroEHR orders it. Only a column the RM types as the `value` of a
+  `DV_DATE` or a `DV_DATE_TIME` is read so; elsewhere `2024` stays a string.
+
+Two values whose spans overlap have no order anyone can prove, except two
+that one node wrote without an offset, which share its zone. When such a pair
+touches the rows of the answer, `meta.federation.order` says so: `endpoints`,
+the members whose times it depends on, `error`, and `cut_uncertain`, `true`
+when a row the `LIMIT` or the `OFFSET` left out may belong in the answer in
+place of one it holds. That last case also makes `complete` `false`. §11.4 has
+`complete` `true` "only when" every in-scope node reached `active`, so it may
+be `false` for another reason, and a newest result that is missing is one. An
+uncertain order with nothing cut keeps `complete`, since every row is there.
+The rows a node held back at its own `LIMIT` add no doubt: the node ordered
+them in its own zone, so each lies behind `n` rows it did return.
+
+A node's visible-order check leaves out a pair the gateway cannot order. `MIN`
+and `MAX` place their values the same way and answer the stored text, partial
+as it was; values the zone alone could tell apart refuse their nodes
+(`node-error`), because §11.6.3 wants an exactly correct result.
 
 The row order is the `ORDER BY` keys in turn, then `endpoint_id`, then the
 row key by the comparator above (the `uid/value` or `ehr_id/value` string a

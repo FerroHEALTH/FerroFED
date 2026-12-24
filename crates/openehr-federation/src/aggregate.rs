@@ -13,6 +13,8 @@
 //! the `merge` feature reads the same description. It is plain data, so
 //! neither feature depends on the other.
 
+use std::collections::BTreeSet;
+
 /// An AQL aggregate function (AQL 1.1.0 §Aggregate functions), by the name
 /// `OPTIONS {base}/` declares it under `aggregates.decomposable` (§7a.2).
 ///
@@ -108,13 +110,32 @@ impl Recombine {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Recombination {
     columns: Vec<Recombine>,
+    dates: BTreeSet<usize>,
 }
 
 impl Recombination {
     /// The recombination of the façade columns `columns`, in façade order.
     #[must_use]
     pub fn new(columns: Vec<Recombine>) -> Self {
-        Self { columns }
+        Self {
+            columns,
+            dates: BTreeSet::new(),
+        }
+    }
+
+    /// This recombination with the node columns `columns` known to hold a date
+    /// or a date-time by the RM, so a partial one is placed at its first
+    /// moment.
+    #[must_use]
+    pub fn with_dates(mut self, columns: impl IntoIterator<Item = usize>) -> Self {
+        self.dates.extend(columns);
+        self
+    }
+
+    /// Whether the node column `column` holds a date or a date-time by the RM.
+    #[must_use]
+    pub fn is_date(&self, column: usize) -> bool {
+        self.dates.contains(&column)
     }
 
     /// How each façade column is recombined, in façade order.

@@ -58,6 +58,47 @@ pub(super) fn comparable(path: &IdentifiedPath, from: &ContainsExpr) -> bool {
     !collection && types.iter().all(|declared| ordered(declared))
 }
 
+/// Whether `path` names the `value` of a `DV_DATE` or a `DV_DATE_TIME`, the
+/// ISO 8601 string of a date, which may be partial (RM data types
+/// `DV_DATE_TIME.value`).
+///
+/// Every ordered query asks this, so the walk ends at the class `value` is
+/// read on, and it reads the subtypes of a class only for an attribute the
+/// class itself lacks: a subtype can only narrow what the class declares.
+pub(super) fn dated(path: &IdentifiedPath, from: &ContainsExpr) -> bool {
+    let mut parts = path.path.iter().flat_map(|object| &object.parts);
+    if parts.next_back().is_none_or(|part| part.name != "value") {
+        return false;
+    }
+    let Some(root) = bound_class(from, &path.root).and_then(model::class) else {
+        return false;
+    };
+    let mut holders = vec![root.name];
+    for part in parts {
+        let mut next: Vec<&'static str> = Vec::new();
+        for holder in &holders {
+            let own = model::attribute(holder, &part.name);
+            let narrower = if own.is_none() { subtypes(holder) } else { &[] };
+            let inherited = narrower
+                .iter()
+                .filter_map(|class| model::attribute(class, &part.name));
+            for attribute in own.into_iter().chain(inherited) {
+                for reached in std::iter::once(attribute.declared_type).chain(attribute.ref_target)
+                {
+                    if !next.contains(&reached) {
+                        next.push(reached);
+                    }
+                }
+            }
+        }
+        holders = next;
+    }
+    !holders.is_empty()
+        && holders
+            .iter()
+            .all(|holder| matches!(*holder, "DV_DATE" | "DV_DATE_TIME"))
+}
+
 /// The concrete subtypes an attribute of type `declared` may hold: those of
 /// an RM class, and none of a foundation type, which is a value type (BASE
 /// `master03-primitive_types.adoc` §Overview).
@@ -116,7 +157,7 @@ mod tests {
     use openehr_query::ast::{ColumnExpr, SelectQuery};
     use openehr_query::parser::parse_str;
 
-    use super::comparable;
+    use super::{comparable, dated};
 
     fn selected(aql: &str) -> Vec<bool> {
         let query: SelectQuery = parse_str(aql).unwrap();
@@ -138,6 +179,29 @@ mod tests {
                    o/data/events/data/items/value/magnitude, v/commit_audit/time_committed \
                    FROM EHR e CONTAINS VERSION v CONTAINS COMPOSITION c CONTAINS OBSERVATION o";
         assert_eq!(selected(aql), [true; 8]);
+    }
+
+    #[test]
+    fn only_the_value_of_a_date_or_a_date_time_is_dated() {
+        let aql = "SELECT c/context/start_time/value, e/time_created/value, \
+                   o/data/events/time/value, c/context/start_time, c/name/value, \
+                   o/data/events/data/items/value/value \
+                   FROM EHR e CONTAINS COMPOSITION c CONTAINS OBSERVATION o";
+        let query: SelectQuery = parse_str(aql).unwrap();
+        let found: Vec<bool> = query
+            .select
+            .columns
+            .iter()
+            .map(|column| match &column.column {
+                ColumnExpr::Path(path) => dated(path, &query.from),
+                _ => panic!("the fixture selects paths only"),
+            })
+            .collect();
+        assert_eq!(
+            found,
+            [true, true, true, false, false, false],
+            "an ELEMENT's value may be any data value"
+        );
     }
 
     #[test]

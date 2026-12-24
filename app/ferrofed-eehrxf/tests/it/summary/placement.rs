@@ -65,6 +65,7 @@ fn answers(held: &Held) -> Vec<SectionAnswers> {
                     }),
                 )],
                 listed_once: Vec::new(),
+                unread: std::collections::BTreeMap::new(),
             }
         })
         .collect()

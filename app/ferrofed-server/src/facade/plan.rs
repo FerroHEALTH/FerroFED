@@ -58,6 +58,10 @@ pub struct Targets {
     /// Whether the localizer, or a step that feeds it, did not answer, so
     /// a member it left out may hold the patient (§14.1).
     pub unlocalized: bool,
+    /// Why no member was a candidate, when the localizer, or a step that
+    /// feeds it, did not answer and the deployment fails closed (§14.1): the
+    /// request reached nobody, so it says nothing about the patient.
+    pub closed_out: Option<ErrorDetail>,
     /// The endpoint of each member the resolver could not answer for, in
     /// endpoint order, which an answer that asks no query names.
     pub unresolved: Vec<EndpointId>,
@@ -224,30 +228,26 @@ pub(crate) async fn patient(
     )
     .await?;
     let mut plan = exclude(Plan::default().withholding(withheld), &membership.excluded)?;
-    let located = match (&unidentified, &patient) {
-        (Some(Unidentified::ClosedOut(failure)), _) => Localized::closed(failure.clone()),
-        (None, Some(patient)) if undirected => {
-            localize(federation, (patient, on_behalf), &members, deadline).await
-        }
-        _ => Localized::everyone(),
-    };
+    let asked = (patient.as_ref(), unidentified.as_ref());
+    let located = candidacy(
+        federation,
+        asked,
+        (on_behalf, undirected),
+        (&members, deadline),
+    )
+    .await;
     plan = settle_alternates(&located, plan, membership.alternates)?;
     let mut candidates: Vec<NodeId> = members
         .into_iter()
         .filter(|member| located.admits(member))
         .collect();
-    let consented = match (&patient, &unidentified) {
-        (Some(patient), None) => {
-            consent::prefilter(
-                federation,
-                (patient, asking),
-                &candidates,
-                (deadline, set_aside),
-            )
-            .await
-        }
-        _ => consent::Prefiltered::default(),
-    };
+    let consented = consent_asked(
+        federation,
+        (asked, asking),
+        &candidates,
+        (deadline, set_aside),
+    )
+    .await;
     plan = settle_denied(plan, &mut membership.asked, &consented, disclosed)?;
     if disclosed {
         candidates.retain(|member| !consented.denied.contains(member));
@@ -262,6 +262,7 @@ pub(crate) async fn patient(
     if let Some(failure) = located.failure.clone() {
         plan = plan.localization_failed(failure);
     }
+    let closed = located.failed_closed();
     let (mut sources, mut resolution_failed) = (None, false);
     let (mut unanswered, mut bound) = (Vec::new(), Vec::new());
     for (member, endpoint) in membership.asked {
@@ -307,12 +308,52 @@ pub(crate) async fn patient(
         sources,
         resolution_failed,
         unlocalized: located.failure.is_some(),
+        closed_out: located.failure.filter(|_| closed),
         unresolved: unanswered,
         resolved: bound,
         denied: consented.denied,
         set_aside: consented.set_aside,
         resolver: crate::health::dependencies::of_resolutions(&resolutions),
     })
+}
+
+/// Which of `members` are candidates for `patient`: those localization names
+/// for an undirected request, none where the step that feeds it left the
+/// patient `unidentified` and the deployment fails closed, and every one
+/// otherwise (§14.1, N4, §8).
+async fn candidacy(
+    federation: &Federation,
+    (patient, unidentified): (Option<&PatientRef>, Option<&Unidentified>),
+    (on_behalf, undirected): (&OnBehalfOf, bool),
+    (members, deadline): (&[NodeId], Instant),
+) -> Localized {
+    match (unidentified, patient) {
+        (Some(Unidentified::ClosedOut(failure)), _) => Localized::closed(failure.clone()),
+        (None, Some(patient)) if undirected => {
+            localize(federation, (patient, on_behalf), members, deadline).await
+        }
+        _ => Localized::everyone(),
+    }
+}
+
+/// What the consent pre-filter decides about `candidates` for `patient`; a
+/// patient the demographics step left `unidentified` gives it nothing to
+/// decide (N27a).
+async fn consent_asked(
+    federation: &Federation,
+    ((patient, unidentified), asking): (
+        (Option<&PatientRef>, Option<&Unidentified>),
+        consent::Asking<'_>,
+    ),
+    candidates: &[NodeId],
+    until: (Instant, bool),
+) -> consent::Prefiltered {
+    match (patient, unidentified) {
+        (Some(patient), None) => {
+            consent::prefilter(federation, (patient, asking), candidates, until).await
+        }
+        _ => consent::Prefiltered::default(),
+    }
 }
 
 /// The plan and the column sources of `query`, another query over the
@@ -593,6 +634,7 @@ pub fn unscoped(
         sources: query.node_query().columns().to_vec(),
         resolution_failed: false,
         unlocalized: false,
+        closed_out: None,
         unresolved: Vec::new(),
         resolved: Vec::new(),
         denied: BTreeSet::new(),

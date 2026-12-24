@@ -141,7 +141,8 @@ flowchart TB
 - **`ORDER BY` with `LIMIT n`:** each node is sent `LIMIT n`, and the gateway
   orders the union and cuts it to `n` again (§11.6.1, N39, CP-32). A node
   that returned `n` rows out of the Tier's order is `node-error`, because its
-  cut may hide a row.
+  cut may hide a row. Where the order depends on a time zone nobody declared,
+  `meta.federation.order` says so.
 - **`OFFSET k`:** each node is sent `LIMIT k + n`, up to a window you
   configure, and the gateway slices the merged order (§11.6.2, N39).
 - **Aggregates:** `COUNT`, `SUM`, `MIN`, `MAX` and `AVG` over several nodes

@@ -32,7 +32,7 @@ fn lookup(query: &str) -> Result<Request<Body>, http::Error> {
 }
 
 /// The lookup of the test patient by its identifier.
-fn of_patient() -> Result<Request<Body>, http::Error> {
+pub(in crate::fhir) fn of_patient() -> Result<Request<Body>, http::Error> {
     lookup(&format!(
         "identifier={}%7C{PATIENT}",
         NAMESPACE.replace(':', "%3A")
@@ -40,7 +40,7 @@ fn of_patient() -> Result<Request<Body>, http::Error> {
 }
 
 /// A `[[testkit.consent_denied]]` row denying the test patient at `member`.
-fn denied(member: &str) -> String {
+pub(in crate::fhir) fn denied(member: &str) -> String {
     format!(
         "\n[[testkit.consent_denied]]\nnamespace = \"{NAMESPACE}\"\nvalue = \"{PATIENT}\"\nmember = \"{member}\"\n"
     )

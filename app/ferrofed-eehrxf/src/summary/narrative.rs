@@ -53,6 +53,22 @@ pub(super) fn narrative(
     paragraphs
 }
 
+/// The paragraphs that count the rows each origin answered with that name no
+/// version id or no template id, or hold no composition, `counted` by origin.
+pub(super) fn unread(counted: &BTreeMap<usize, usize>, origins: &[Origin]) -> Vec<String> {
+    counted
+        .iter()
+        .map(|(index, count)| {
+            let member = origins
+                .get(*index)
+                .map_or("a member", |origin| origin.organisation.shown());
+            format!(
+                "Not shown: {count} record(s) from {member}, answered without a composition, a version id or a template id."
+            )
+        })
+        .collect()
+}
+
 /// The paragraphs that name each member of `elsewhere` that answered as
 /// serving its own patient summary, which holds its data for the section.
 pub(super) fn covered_elsewhere(elsewhere: &[Elsewhere]) -> Vec<String> {

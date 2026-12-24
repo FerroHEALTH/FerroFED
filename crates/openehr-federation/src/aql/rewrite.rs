@@ -12,7 +12,7 @@ use openehr_query::ast::{
 use openehr_query::lexer::CompOp;
 use openehr_query::visit::{VisitMut, walk_terminal_mut};
 
-use super::comparable::comparable;
+use super::comparable::{comparable, dated};
 use super::refusal::Refusal;
 use crate::dedup::DedupMode;
 use crate::order::{Direction, ResultOrder, SortColumn, SortKey};
@@ -332,6 +332,7 @@ fn push_order(
         return Ok(keyed(order, &mut query.select.columns));
     }
     let mut keys = Vec::with_capacity(query.order_by.len());
+    let mut dates = Vec::new();
     for term in &query.order_by {
         // NOTE: AQL master03-syntax §ORDER BY assumes comparable data, and §11.6.1 contains the
         // federated first rows in each node's first rows only under a total order.
@@ -349,6 +350,9 @@ fn push_order(
             }
             None => hide(&mut query.select.columns, &term.path),
         };
+        if dated(&term.path, &query.from) {
+            dates.push(column);
+        }
         keys.push(SortKey::new(column, direction(term.order)));
     }
     let tie_break = if distinct {
@@ -376,6 +380,9 @@ fn push_order(
             .collect();
         let mut columns = Vec::with_capacity(tie_break.len());
         for (index, path) in tie_break {
+            if dated(&path, &query.from) {
+                dates.push(index);
+            }
             push_ascending(&mut query.order_by, path);
             columns.push(index);
         }
@@ -390,7 +397,7 @@ fn push_order(
             vec![column]
         })
     };
-    let order = ResultOrder::new(keys, tie_break, limit);
+    let order = ResultOrder::new(keys, tie_break, limit).with_dates(dates);
     Ok(keyed(order, &mut query.select.columns))
 }
 

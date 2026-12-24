@@ -187,3 +187,29 @@ async fn a_failing_node_fails_the_aggregate_424_with_no_row() -> TestResult {
     );
     Ok(())
 }
+
+/// `MAX` over a date recombines a partial date by its first moment and
+/// answers the stored text (#2582; no specification governs it: our own
+/// design).
+// conformance: CP-10
+#[tokio::test]
+async fn the_latest_date_over_two_nodes_may_be_partial() -> TestResult {
+    #[derive(Deserialize)]
+    struct Latest {
+        rows: Vec<(String,)>,
+    }
+    let a = node(r#"["2019-05-01T00:00:00Z"]"#).await;
+    let b = node(r#"["2024-05"]"#).await;
+    let dir = tempfile::tempdir()?;
+    let app = federation(&dir, &a, &b, "")?;
+    let query = format!(
+        "SELECT MAX(c/context/start_time/value) AS latest FROM EHR e CONTAINS COMPOSITION c \
+         WHERE e/ehr_status/subject/external_ref/id/value = '{PATIENT}' \
+         AND e/ehr_status/subject/external_ref/namespace = '{NAMESPACE}'"
+    );
+    let (status, text) = call(app, post(body(&query)?)?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let answer: Latest = serde_json::from_str(&text)?;
+    assert_eq!(answer.rows, [("2024-05".to_owned(),)], "as it was stored");
+    Ok(())
+}

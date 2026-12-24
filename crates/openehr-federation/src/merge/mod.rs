@@ -112,6 +112,7 @@ mod compare;
 mod decode;
 mod dedup;
 mod distinct;
+pub mod place;
 mod rows;
 
 use std::cmp::Ordering;
@@ -119,6 +120,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
+use jiff::tz::TimeZone;
 use openehr_its::rest::generated::query::ResultSetRow;
 
 use crate::aggregate::Recombination;
@@ -130,6 +132,7 @@ use crate::order::{Direction, ResultOrder};
 use cell::Cell;
 use compare::{cmp_cell, rank_classes};
 use decode::{Decoded, DecodedRow, Placed, decode_node};
+use place::{Uncertain, either_way};
 use rows::{Contributors, Shaped, cut};
 
 /// The rows one endpoint answered.
@@ -138,6 +141,7 @@ pub struct NodeAnswer {
     endpoint: String,
     system_id: Option<String>,
     attributes: Vec<String>,
+    time_zone: Option<TimeZone>,
     rows: Vec<ResultSetRow>,
 }
 
@@ -149,6 +153,7 @@ impl NodeAnswer {
             endpoint: endpoint.into(),
             system_id: None,
             attributes: Vec::new(),
+            time_zone: None,
             rows,
         }
     }
@@ -171,6 +176,14 @@ impl NodeAnswer {
         self.attributes = values;
         self
     }
+
+    /// This answer with the time zone the node's times without an offset are in,
+    /// as the registry declares it.
+    #[must_use]
+    pub fn with_time_zone(mut self, zone: TimeZone) -> Self {
+        self.time_zone = Some(zone);
+        self
+    }
 }
 
 /// The merged answer: the rows in the Tier order, cut at the `LIMIT`, the
@@ -182,6 +195,7 @@ pub struct Merged {
     row_endpoints: Vec<Contributors>,
     refused: Vec<Refused>,
     suppressed: Suppressed,
+    uncertain: Uncertain,
 }
 
 /// The rows version-identity dedup suppressed (§10.2, §10.3, N36).
@@ -272,6 +286,14 @@ impl Merged {
     #[must_use]
     pub fn suppressed(&self) -> &Suppressed {
         &self.suppressed
+    }
+
+    /// What the order of the rows leaves unproven, because a node wrote times
+    /// without an offset and no zone is known for it; empty when the order is
+    /// certain.
+    #[must_use]
+    pub fn uncertain(&self) -> &Uncertain {
+        &self.uncertain
     }
 
     /// The rows and the refusals.
@@ -425,7 +447,11 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
     let mut refused = Vec::new();
     let mut decoded: Vec<(Arc<str>, Vec<DecodedRow>)> = Vec::new();
     for node in nodes {
-        match decode_node(node.rows, &node.attributes, order) {
+        match decode_node(
+            node.rows,
+            (&node.attributes, node.time_zone.as_ref()),
+            order,
+        ) {
             Ok(rows) => decoded.push((Arc::from(node.endpoint), rows)),
             Err(reason) => refused.push(Refused {
                 endpoint: node.endpoint,
@@ -477,6 +503,7 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
             |(_, kept, _), (endpoint, _, _)| kept.absorbed.push(endpoint),
         );
     }
+    let uncertain = place::uncertain(&accepted, order);
     let mut rows: Vec<Shaped> = accepted
         .into_iter()
         .map(|(endpoint, row, raw)| {
@@ -488,7 +515,10 @@ pub fn merge(mut nodes: Vec<NodeAnswer>, order: &ResultOrder) -> Merged {
         })
         .collect();
     cut(&mut rows, order);
-    Merged::shaped(rows, refused, suppressed)
+    Merged {
+        uncertain,
+        ..Merged::shaped(rows, refused, suppressed)
+    }
 }
 
 /// Recombines the one-row answers of an aggregate query into the
@@ -531,7 +561,8 @@ pub fn combine(
     let mut refused = Vec::new();
     let mut answers = Vec::new();
     for node in nodes {
-        match aggregate::validate(node.endpoint, node.rows, recombination, expected) {
+        let answered = (node.rows, node.time_zone.as_ref());
+        match aggregate::validate(node.endpoint, answered, recombination, expected) {
             Ok(Some(answer)) => answers.push(answer),
             Ok(None) => {}
             Err(refusal) => refused.push(refusal),
@@ -588,6 +619,7 @@ fn check(rows: &[(Decoded, ResultSetRow)], order: &ResultOrder) -> Result<(), Di
     for pair in rows.windows(2) {
         if let [(a, _), (b, _)] = pair
             && dispatched(a, b, order) == Ordering::Greater
+            && !unproven(a, b)
         {
             return Err(Disagreement::Order);
         }
@@ -604,6 +636,17 @@ fn check(rows: &[(Decoded, ResultSetRow)], order: &ResultOrder) -> Result<(), Di
         }
     }
     Ok(())
+}
+
+/// Whether the first key `a` and `b` differ on is two times the node may
+/// have written in either order, since one of them states no offset and no
+/// zone is known for the node.
+fn unproven(a: &Decoded, b: &Decoded) -> bool {
+    a.keys
+        .iter()
+        .zip(&b.keys)
+        .find(|(x, y)| cmp_cell(x, y) != Ordering::Equal)
+        .is_some_and(|(x, y)| either_way(x, y))
 }
 
 /// The order a node was sent: the keys, then the tie-break ascending.

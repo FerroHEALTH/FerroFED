@@ -10,6 +10,7 @@ use std::ops::Range;
 use openehr_query::ast::{AggregateCall, ColumnExpr, SelectExpr, SelectQuery, StatFunc};
 
 use super::Context;
+use super::comparable::dated;
 use super::refusal::{Indecomposable, Refusal};
 use crate::aggregate::{AggregateFunction, Recombination, Recombine};
 use crate::dedup::DedupMode;
@@ -62,6 +63,7 @@ pub(super) fn decompose(
     let columns = std::mem::take(&mut query.select.columns);
     let mut node: Vec<SelectExpr> = Vec::with_capacity(columns.len());
     let mut recombined = Vec::with_capacity(columns.len());
+    let mut dates = Vec::new();
     for column in columns {
         let call = match column.column {
             ColumnExpr::Aggregate(call) => call,
@@ -120,6 +122,11 @@ pub(super) fn decompose(
                 continue;
             }
         };
+        if let AggregateCall::Stat { path, .. } = &call
+            && dated(path, &query.from)
+        {
+            dates.push(index);
+        }
         node.push(SelectExpr {
             column: ColumnExpr::Aggregate(call),
             alias: column.alias,
@@ -127,7 +134,7 @@ pub(super) fn decompose(
         recombined.push(recombine);
     }
     query.select.columns = node;
-    Ok(Recombination::new(recombined))
+    Ok(Recombination::new(recombined).with_dates(dates))
 }
 
 /// The function an aggregate call applies.

@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 
+use jiff::tz::TimeZone;
 use url::Url;
 
 use super::{ConnectionType, Endpoint, Node, NodeIdentifier, Organisation};
@@ -95,12 +96,22 @@ pub(super) fn nodes(
                 });
             }
         }
+        let time_zone = match doc.time_zone {
+            Some(name) => {
+                let Ok(zone) = TimeZone::get(&name) else {
+                    return Err(LoadError::TimeZone { node: doc.id, name });
+                };
+                Some(zone)
+            }
+            None => None,
+        };
         let node = Node {
             id: doc.id.clone(),
             organisation: doc.organisation,
             system_id: doc.system_id,
             product: doc.product,
             version: doc.version,
+            time_zone,
             identifiers,
         };
         nodes.insert(doc.id, node);

@@ -62,7 +62,8 @@ fn an_order_by_path_that_is_selected_is_read_where_it_is() {
             vec![SortKey::new(1, Direction::Descending)],
             vec![0],
             Some(10)
-        ),
+        )
+        .with_dates([1]),
         "the key reads node column 1, the uid node column 0, and the façade keeps LIMIT 10"
     );
 }
@@ -87,6 +88,7 @@ fn an_order_by_path_that_is_not_selected_becomes_a_hidden_column() {
             vec![2],
             Some(5)
         )
+        .with_dates([1])
     );
     let Ok(Analysis::Patient(query)) = analysed(&aql, &ask_all()) else {
         panic!("a patient query")
@@ -495,7 +497,8 @@ fn an_ehr_only_query_is_tie_broken_on_the_ehr_id() {
             vec![SortKey::new(1, Direction::Descending)],
             vec![2],
             Some(2)
-        ),
+        )
+        .with_dates([1]),
         "§11.6.1: a row with no uid breaks ties on its ehr_id after endpoint_id"
     );
     assert_eq!(
@@ -530,6 +533,7 @@ fn a_selected_ehr_id_is_the_tie_break_where_it_is() {
             vec![0],
             Some(3)
         )
+        .with_dates([1])
     );
 }
 
@@ -633,7 +637,8 @@ fn under_distinct_an_ehr_only_query_gets_no_ehr_id_column() {
             vec![0],
             Some(2)
         )
-        .with_distinct(vec![0, 1]),
+        .with_distinct(vec![0, 1])
+        .with_dates([1]),
         "N13: the Tier compares the client's two columns, and nothing else"
     );
     assert_eq!(columns.len(), 2, "N17, §9.2: the client's two columns");
@@ -661,5 +666,6 @@ fn a_patient_query_scoped_to_one_ehr_pushes_no_ehr_key() {
             Vec::new(),
             Some(1)
         )
+        .with_dates([0])
     );
 }

@@ -7,12 +7,14 @@
 
 use std::sync::Arc;
 
+use jiff::tz::TimeZone;
 use openehr_base::v1_3::base_types::identification::lexical::composite_id_key;
 use openehr_base::v1_3::base_types::identification::object_version_id::ObjectVersionId;
 use openehr_its::rest::generated::query::ResultSetRow;
 
 use super::Disagreement;
-use super::cell::{self, Cell, canonical, decode};
+use super::cell::{self, Cell, canonical, decode, decode_date};
+use super::place::in_zone;
 use crate::order::{ResultOrder, SortColumn};
 
 /// One row as the comparator reads it.
@@ -42,7 +44,7 @@ pub(super) type Placed = (Arc<str>, Decoded, ResultSetRow);
 /// is refused as a row that lacks a column the order reads.
 pub(super) fn decode_node(
     rows: Vec<ResultSetRow>,
-    attributes: &[String],
+    (attributes, zone): (&[String], Option<&TimeZone>),
     order: &ResultOrder,
 ) -> Result<Vec<(Decoded, ResultSetRow)>, Disagreement> {
     rows.into_iter()
@@ -51,7 +53,7 @@ pub(super) fn decode_node(
                 .keys()
                 .iter()
                 .map(|key| match key.column() {
-                    SortColumn::Node(column) => ordered(&raw, column, order),
+                    SortColumn::Node(column) => placed(&raw, column, (order, zone)),
                     SortColumn::Endpoint(index) => attributes.get(index).map(|v| cell::text(v)),
                 })
                 .collect::<Option<Vec<Cell>>>()
@@ -59,7 +61,7 @@ pub(super) fn decode_node(
             let tie = order
                 .tie_break()
                 .iter()
-                .map(|column| ordered(&raw, *column, order))
+                .map(|column| placed(&raw, *column, (order, zone)))
                 .collect::<Option<Vec<Cell>>>()
                 .ok_or(Disagreement::ShortRow)?;
             let mut distinct = order
@@ -107,6 +109,21 @@ pub(super) fn decode_node(
 /// the node sent it.
 // NOTE: BASE master05 §"Composite Identifiers and Case", §11.6.1: outside dedup the uid orders as
 // sent, since a node that changes a uid's case is outside the containment argument of §11.6.1.
+/// The decoded cell of `raw` at `column` as an order key: a date placed among
+/// the instants of the answer, in the time zone `zone` of its node.
+fn placed(
+    raw: &ResultSetRow,
+    column: usize,
+    (order, zone): (&ResultOrder, Option<&TimeZone>),
+) -> Option<Cell> {
+    let cell = if order.is_date(column) {
+        decode_date(raw.get(column)?)
+    } else {
+        ordered(raw, column, order)?
+    };
+    Some(in_zone(cell, zone))
+}
+
 fn ordered(raw: &ResultSetRow, column: usize, order: &ResultOrder) -> Option<Cell> {
     let cell = decode(raw.get(column)?);
     Some(match cell {

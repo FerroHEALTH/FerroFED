@@ -14,8 +14,9 @@
 //! 2. the class rank orders a cross-class pair: boolean, number, temporal,
 //!    string, data value, other JSON;
 //! 3. within a class: numbers exactly, never an integer through `f64`;
-//!    complete date-times by instant through `openehr-base`, zoned before
-//!    unzoned; strings by Unicode code point (FerroFED's own); data values by
+//!    dates and date-times by the instant they are placed at
+//!    ([`super::place`]), one with an offset before one without at the same
+//!    instant; strings by Unicode code point (FerroFED's own); data values by
 //!    `openehr-rm`'s `less_than` within a comparability class;
 //! 4. otherwise the canonical JSON text by code point.
 
@@ -74,9 +75,9 @@ fn cmp_int_float(int: i128, float: f64) -> Ordering {
 }
 
 fn cmp_temporal(a: &Temporal, b: &Temporal) -> Ordering {
-    b.zoned
-        .cmp(&a.zoned)
-        .then_with(|| a.nanos.cmp(&b.nanos))
+    a.nanos
+        .cmp(&b.nanos)
+        .then_with(|| b.zoned.cmp(&a.zoned))
         .then_with(|| a.text.cmp(&b.text))
 }
 
@@ -183,6 +184,24 @@ mod tests {
             json!("abc"),
             json!([1]),
             json!(null),
+        ];
+        for pair in ordered.windows(2) {
+            if let [a, b] = pair {
+                assert_eq!(
+                    cmp_cell(&decode(a), &decode(b)),
+                    Ordering::Less,
+                    "{a} before {b}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_time_without_an_offset_is_placed_among_the_instants() {
+        let ordered = [
+            json!("2026-01-01T09:00:00Z"),
+            json!("2026-01-01T10:00:00"),
+            json!("2026-01-01T11:00:00Z"),
         ];
         for pair in ordered.windows(2) {
             if let [a, b] = pair {

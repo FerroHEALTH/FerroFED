@@ -141,6 +141,11 @@ all-or-nothing, and under `partial` it holds an `outcome` entry for each
 member and no summary written on request. It is never the empty
 `searchset` of a patient no member holds.
 
+When the localizer does not answer, the list is `424` naming
+`localization-unavailable`, under `partial` too, since no member was asked.
+Where the deployment discloses consent exclusions, an `outcome` entry names
+each member the consent pre-filter excluded, `consent-denied`.
+
 ### Laboratory reports in the list
 
 The list also names the patient's laboratory reports, the ones the gateway

@@ -117,6 +117,9 @@ pub(in crate::fhir) async fn search(asked: Asked, uri: Uri) -> Response {
                 response
             }
             Err(Unprescribed::Failure(failure)) => failure.respond(request_id, outbound),
+            Err(Unprescribed::Unlocalized(failure)) => {
+                crate::facade::located::unlocalized(&failure, (request_id, outbound))
+            }
             Err(Unprescribed::Internal(what)) => {
                 tracing::error!(request_id = %outbound, what, "the prescription search could not be run");
                 crate::error::fixed(Code::Internal, request_id)

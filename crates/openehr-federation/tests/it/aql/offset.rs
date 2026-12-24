@@ -160,7 +160,8 @@ fn an_ehr_only_page_asks_each_node_for_k_plus_n_rows_tie_broken_on_the_ehr_id() 
             vec![2],
             Some(5)
         )
-        .with_offset(3),
+        .with_offset(3)
+        .with_dates([1]),
         "§11.6.2: every node picks the same tied rows at its k + n cut"
     );
     assert_eq!(

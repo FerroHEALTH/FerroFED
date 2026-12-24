@@ -53,6 +53,25 @@ id = "hospital-b"
 consent_refusal_codes = ["consent-refused"]   # what this node writes in Error.code
 ```
 
+### The time zone of a node
+
+Some systems write times without an offset, such as `2026-07-01T11:30:00`.
+Only the node knows which zone it means, so declare it:
+
+```toml
+[[node]]
+id = "hospital-b"
+# ... organisation, system_id
+time_zone = "Europe/Amsterdam"   # an IANA time zone name
+```
+
+The gateway then places those times among the times of other members. Without
+the key it cannot, and an answer whose order or `LIMIT` depends on it says so
+in `meta.federation.order` ([Dates and times over several
+members](../integrate/client-contract.md#dates-and-times-over-several-members)).
+A name that is no IANA time zone refuses the document. The FHIR form and
+the `[registry.members]` tables have no place for the key.
+
 ### A member's own exchange-format endpoint
 
 A member CDR may serve the patient summary in the European exchange format

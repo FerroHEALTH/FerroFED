@@ -38,7 +38,7 @@ pub(super) mod recorded;
 mod translated;
 
 /// The `[[fhir.serve]]` tables declaring both members for both categories.
-pub(super) const SERVED_BOTH: &str = "\n[[fhir.serve]]\ncategory = \"Electronic-Prescriptions\"\nmembers = [\"node-a\", \"node-b\"]\n\n\
+pub(in crate::fhir) const SERVED_BOTH: &str = "\n[[fhir.serve]]\ncategory = \"Electronic-Prescriptions\"\nmembers = [\"node-a\", \"node-b\"]\n\n\
      [[fhir.serve]]\ncategory = \"Electronic-Dispensations\"\nmembers = [\"node-a\", \"node-b\"]\n";
 
 /// The system of the business identifier of every test dispensation.
@@ -72,14 +72,18 @@ pub(in crate::fhir) const BY_IDENTIFIER: &str =
     r#"{"identifier":{"system":"urn:oid:2.999.5.1","value":"SYNTHETIC-RX-WITHHELD-A1"}}"#;
 
 /// `POST {fhir-base}/MedicationDispense` of `body`.
-pub(super) fn post(body: &str) -> Result<Request<Body>, http::Error> {
+pub(in crate::fhir) fn post(body: &str) -> Result<Request<Body>, http::Error> {
     Request::post(format!("{FHIR}/MedicationDispense"))
         .header(header::CONTENT_TYPE, "application/fhir+json")
         .body(Body::from(body.to_owned()))
 }
 
 /// The own endpoint `id` of `node`, at `base`, serving both categories.
-pub(super) fn own_endpoint(id: &str, (node, organisation): (&str, &str), base: &str) -> String {
+pub(in crate::fhir) fn own_endpoint(
+    id: &str,
+    (node, organisation): (&str, &str),
+    base: &str,
+) -> String {
     format!(
         "\n[[endpoint]]\nid = \"{id}\"\nnode = \"{node}\"\nurl = \"{base}/fhir\"\n\
          connection_type = \"hl7-fhir-rest\"\nmanaging_organisation = \"{organisation}\"\n\

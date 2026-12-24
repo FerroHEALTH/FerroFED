@@ -207,7 +207,8 @@ stored queries under `eu.ferrofed.eehrxf`
 5. Each composition a section query selected is mapped by every FHIRconnect
    mapping the deployment supplies for that section and the composition's
    template. A composition no mapping covers is counted in the section's
-   narrative, never dropped in silence.
+   narrative, never dropped in silence, and so is a row a member answered
+   without a composition, a version id or a template id.
 6. The document is written: the composition, the patient, the gateway's
    `Device` and the operator's `Organization` as its authors, each member
    whose data a section holds as an author of that section, one `Provenance`
@@ -337,6 +338,22 @@ they answer alike. A patient the identifier cross-reference could not
 answer for at any member is not one of them: the summary fails with `424`,
 naming each member `not-resolved`, and under `partial` every section names
 each member and none of them is `unknown`.
+
+When the localizer does not answer, no member is asked and nothing is known of
+the patient. The answer is then `424` with an `OperationOutcome` naming
+`localization-unavailable`, under `partial` too, on every route of the FHIR
+face that locates a patient, and never the `404` or the empty `searchset` of a
+patient nobody holds (§14.1).
+
+In an app, treat the two answers differently. `404` means that no hospital
+holds a summary you may read. `424` means that nobody could be asked: show "the
+records could not be searched, try again later", and never "no records".
+
+Where the deployment discloses consent exclusions
+([`federation.consent.disclose`](../operate/consent-exclusions.md)), every
+section names a member the consent pre-filter excluded, as in "No answer from:
+Hospital B (consent-denied)". When it excluded every member that might hold
+the patient, the answer is `403` naming `consent-denied`.
 
 The header is asked before any member, and a summary whose header cannot be
 written asks no member:

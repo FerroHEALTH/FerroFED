@@ -37,7 +37,7 @@ pub(crate) const VERSION: &str = "4f5c1d1e-0000-4000-8000-000000001980::cdr-a.ex
 const OBJECT: &str = "4f5c1d1e-0000-4000-8000-000000001980";
 
 /// The `[fhir.vaccination]` table of the vendored patient summary template.
-fn declared() -> String {
+pub(crate) fn declared() -> String {
     let path = |value: &Path| toml::Value::String(value.display().to_string()).to_string();
     let archetypes = medication::patient_summary_archetype_paths()
         .iter()

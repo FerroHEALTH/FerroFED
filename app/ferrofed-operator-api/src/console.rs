@@ -138,6 +138,9 @@ impl ConsoleMember {
                 system_id: self.node.system_id.clone(),
                 product: self.node.product.clone(),
                 version: self.node.version.clone(),
+                // NOTE: no specification governs this: our own design; a member declared here has no
+                // zone yet, so an order over its local times is reported as uncertain (#2586).
+                time_zone: None,
                 identifiers: Vec::new(),
             }],
             endpoints: self

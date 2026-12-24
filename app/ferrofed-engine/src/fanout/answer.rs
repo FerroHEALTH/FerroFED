@@ -16,8 +16,9 @@ use openehr_federation::attribute::EndpointAttribute;
 use openehr_federation::dedup::DedupMode;
 use openehr_federation::envelope;
 use openehr_federation::error::WireError;
+use openehr_federation::merge::place::Uncertain;
 use openehr_federation::merge::{Disagreement, Merged, NodeAnswer, combine, merge};
-use openehr_federation::meta::FederationMeta;
+use openehr_federation::meta::{FederationMeta, OrderRecord};
 use openehr_federation::object::Uri;
 use openehr_federation::order::ResultOrder;
 use openehr_federation::outcome::{ConsentRefusal, EndpointOutcome, ErrorDetail, Outcome};
@@ -29,6 +30,9 @@ use tracing::field::Empty;
 use super::seen::{self, Seen};
 use super::{Budget, Completion, FanOutError, FederatedAnswer, Verdict, decide};
 use crate::dispatch::Contact;
+
+/// What `meta.federation.order.error` says.
+const ORDER_UNCERTAIN: &str = "a member wrote times without an offset and the registry declares no time_zone for it, so rows may stand in another order";
 
 /// The outcome the answer reports for a node that failed with `outcome`, and
 /// the outcome it replaced, when the plan withholds consent with `concealed`.
@@ -108,6 +112,9 @@ pub(super) fn answer(
             if let Some(system_id) = system_id(snapshot, &endpoint) {
                 answer = answer.with_system_id(system_id);
             }
+            if let Some(zone) = time_zone(snapshot, &endpoint) {
+                answer = answer.with_time_zone(zone.clone());
+            }
             if !shaping.attributes.is_empty() {
                 answer =
                     answer.with_attributes(attributes(snapshot, &endpoint, shaping.attributes)?);
@@ -154,6 +161,9 @@ pub(super) fn answer(
         .map_err(FanOutError::Envelope)?
         .with_timeout(budget.record())
         .with_dedup(dedup);
+    if let Some(order) = order_record(merged.uncertain())?.filter(|_| !verdict.failed()) {
+        federation = federation.with_order(order);
+    }
     if verdict.failed() {
         attributed.clear();
     } else if let Some(error) = unrepresentable {
@@ -210,6 +220,35 @@ fn attributes(
             })
         })
         .collect()
+}
+
+/// The time zone the registry declares for the member behind `endpoint`.
+fn time_zone<'a>(
+    snapshot: &'a RegistrySnapshot,
+    endpoint: &EndpointId,
+) -> Option<&'a jiff::tz::TimeZone> {
+    snapshot
+        .node(snapshot.endpoint(endpoint)?.node())?
+        .time_zone()
+}
+
+/// What `uncertain` leaves unproven as the envelope reports it, or `None`
+/// for a certain order.
+fn order_record(uncertain: &Uncertain) -> Result<Option<OrderRecord>, FanOutError> {
+    if uncertain.is_empty() {
+        return Ok(None);
+    }
+    let endpoints = uncertain
+        .endpoints()
+        .map(openehr_federation::id::EndpointId::new)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(FanOutError::Envelope)?;
+    Ok(Some(OrderRecord {
+        endpoints: Some(endpoints),
+        cut_uncertain: Some(uncertain.cut()),
+        error: Some(ORDER_UNCERTAIN.to_owned()),
+        ..OrderRecord::default()
+    }))
 }
 
 /// The openEHR `system_id` of the node behind `endpoint`, as the registry

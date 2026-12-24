@@ -640,3 +640,72 @@ async fn a_distinct_whole_object_under_a_limit_is_refused_400() -> TestResult {
     }
     Ok(())
 }
+
+/// `meta.federation` of an answer, as a client reads it.
+#[derive(serde::Deserialize)]
+struct Reported {
+    meta: ReportedMeta,
+}
+
+/// The `meta` of a [`Reported`].
+#[derive(serde::Deserialize)]
+struct ReportedMeta {
+    federation: FederationMeta,
+}
+
+/// The rows and `meta.federation` of [`QUERY`] over node A, which writes the
+/// offset of its times, and node B, which writes none, its registry entry
+/// with the keys `declared`.
+async fn over_a_local_time(
+    declared: &str,
+) -> Result<(Vec<Vec<String>>, FederationMeta), Box<dyn Error>> {
+    let a = node(&[
+        ("a1", "2026-07-01T10:00:00Z"),
+        ("a2", "2026-07-01T09:45:00Z"),
+    ])
+    .await;
+    let b = node(&[("b1", "2026-07-01T11:30:00")]).await;
+    let system = "system_id = \"cdr-b.example.org\"\n";
+    let registry =
+        registry(&a.uri(), &b.uri(), "").replacen(system, &format!("{system}{declared}"), 1);
+    let dir = tempfile::tempdir()?;
+    let app = gateway(dir.path(), &registry, "", "")?;
+    let (status, text) = call(app, post(body(QUERY)?)?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    schema::validate(&text)?;
+    let answer: Answer = serde_json::from_str(&text)?;
+    let reported: Reported = serde_json::from_str(&text)?;
+    Ok((answer.rows, reported.meta.federation))
+}
+
+/// The client is told that the order, and what the `LIMIT` left out, depend
+/// on a time zone nobody declared (#2582; no specification governs it: our own
+/// design).
+// conformance: CP-32
+#[tokio::test]
+async fn an_order_that_depends_on_an_undeclared_zone_is_said_to_the_client() -> TestResult {
+    let (_, federation) = over_a_local_time("").await?;
+    let order = federation.order().ok_or("meta.federation.order")?;
+    let named: Vec<&str> = order
+        .endpoints
+        .iter()
+        .flatten()
+        .map(openehr_federation::id::EndpointId::as_str)
+        .collect();
+    assert_eq!(named, ["node-b-pub"], "node B wrote no offset");
+    assert_eq!(order.cut_uncertain, Some(true));
+    assert!(order.error.is_some(), "and says so in words");
+    assert!(!federation.complete(), "a row may be missing");
+    Ok(())
+}
+
+/// With the zone declared, node B's 11:30 is 09:30Z and stands last.
+// conformance: CP-32
+#[tokio::test]
+async fn a_declared_zone_orders_the_answer_and_leaves_nothing_to_say() -> TestResult {
+    let (rows, federation) = over_a_local_time("time_zone = \"Europe/Amsterdam\"\n").await?;
+    assert_eq!(rows, [["a1"], ["a2"]], "the two latest instants");
+    assert!(federation.order().is_none(), "the order is certain");
+    assert!(federation.complete());
+    Ok(())
+}

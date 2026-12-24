@@ -25,6 +25,8 @@ use openehr_rm::v1_2::data_types::quantity::dv_ordered::DvOrdered;
 use rust_decimal::Decimal;
 use serde_json::{Number, Value};
 
+use super::place::anywhere;
+
 /// One decoded cell, in the class order of the Tier comparator: boolean,
 /// number, temporal, string, data value, other JSON, and null last.
 #[derive(Debug, Clone)]
@@ -73,16 +75,20 @@ pub(super) enum Num {
     Float(f64),
 }
 
-/// A complete ISO 8601 date-time, keyed on its instant.
+/// An ISO 8601 date or date-time, keyed on the instant it is placed at
+/// ([`super::place`]).
 #[derive(Debug, Clone)]
 pub(super) struct Temporal {
-    /// Whether the value carries an offset; zoned and unzoned values are
-    /// incomparable in `openehr-base`, so zoned ones sort first (FerroFED's
-    /// own).
+    /// Whether the value carries an offset.
     pub(super) zoned: bool,
-    /// Nanoseconds from the epoch of the same zonedness, on the UTC axis for
-    /// a zoned value.
+    /// Where it is placed, in nanoseconds from the epoch: its instant, or for
+    /// a value in no known zone its local time read as UTC.
     pub(super) nanos: i128,
+    /// The earliest instant it may be.
+    pub(super) earliest: i128,
+    /// The latest instant it may be, the same as the earliest for a value
+    /// whose instant is known.
+    pub(super) latest: i128,
     /// The value as written, the tie-break between two spellings of one
     /// instant.
     pub(super) text: String,
@@ -123,6 +129,54 @@ pub(super) fn decode(value: &Value) -> Cell {
 /// value, as the client receives it: a JSON string (§9.3).
 pub(super) fn text(value: &str) -> Cell {
     decode(&Value::String(value.to_owned()))
+}
+
+/// Decodes a cell of a column that holds a date or a date-time by the RM: a
+/// partial one, such as `2024-05`, is placed at its first moment.
+///
+/// Any other cell is decoded as [`decode`] does.
+pub(super) fn decode_date(value: &Value) -> Cell {
+    match decode(value) {
+        Cell::Text(text) => partial(&text).map_or(Cell::Text(text), Cell::Temporal),
+        other => other,
+    }
+}
+
+/// The first moment of the partial date or date-time `text`, or `None` for a
+/// string that is neither.
+// NOTE: a string that is no ISO 8601 date is legitimately a string, so a failed parse is the
+// answer and not an error.
+fn partial(text: &str) -> Option<Temporal> {
+    let written = Iso8601DateTime {
+        value: text.to_owned(),
+    };
+    let year = written.year()?;
+    let or = |part: Option<u32>, first: u32| part.unwrap_or(first);
+    let zone = match written.timezone() {
+        Some(0) => "Z".to_owned(),
+        Some(minutes) => {
+            let sign = if minutes < 0 { '-' } else { '+' };
+            let ahead = minutes.unsigned_abs();
+            format!(
+                "{sign}{:02}:{:02}",
+                ahead.div_euclid(60),
+                ahead.rem_euclid(60)
+            )
+        }
+        None => String::new(),
+    };
+    let completed = format!(
+        "{year:04}-{:02}-{:02}T{:02}:{:02}:{:02}{zone}",
+        or(written.month(), 1),
+        or(written.day(), 1),
+        or(written.hour(), 0),
+        or(written.minute(), 0),
+        or(written.second(), 0),
+    );
+    Some(Temporal {
+        text: text.to_owned(),
+        ..temporal(&completed)?
+    })
 }
 
 /// Reads the version uid of a row, the dedup key of §10.2: `Ok(None)` for
@@ -194,13 +248,21 @@ fn temporal(text: &str) -> Option<Temporal> {
     let magnitude = seconds
         .checked_mul(1_000_000_000)?
         .checked_add(fraction_nanos(since.fractional_seconds()?)?)?;
+    let nanos = if since.is_negative()? {
+        magnitude.checked_neg()?
+    } else {
+        magnitude
+    };
+    let (earliest, latest) = if zoned {
+        (nanos, nanos)
+    } else {
+        anywhere(nanos)
+    };
     Some(Temporal {
         zoned,
-        nanos: if since.is_negative()? {
-            magnitude.checked_neg()?
-        } else {
-            magnitude
-        },
+        nanos,
+        earliest,
+        latest,
         text: text.to_owned(),
     })
 }
@@ -299,7 +361,7 @@ pub(super) fn canonical(value: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cell, decode};
+    use super::{Cell, decode, decode_date};
     use serde_json::json;
 
     #[test]
@@ -321,6 +383,26 @@ mod tests {
         assert!(matches!(decode(&json!("2026-01")), Cell::Text(_)));
         assert!(matches!(decode(&json!("2026-01-01")), Cell::Text(_)));
         assert!(matches!(decode(&json!("abc")), Cell::Text(_)));
+    }
+
+    #[test]
+    fn a_partial_date_of_a_date_column_is_its_first_moment() {
+        for (partial, first) in [
+            ("2026", "2026-01-01T00:00:00"),
+            ("2026-05", "2026-05-01T00:00:00"),
+            ("2026-05-17", "2026-05-17T00:00:00"),
+            ("2026-05-17T09", "2026-05-17T09:00:00"),
+            ("2026-05-17T09:30+02:00", "2026-05-17T07:30:00Z"),
+        ] {
+            let (Cell::Temporal(placed), Cell::Temporal(moment)) =
+                (decode_date(&json!(partial)), decode(&json!(first)))
+            else {
+                panic!("{partial} is a date")
+            };
+            assert_eq!(placed.nanos, moment.nanos, "{partial}");
+            assert_eq!(placed.text, partial, "the text stays as written");
+        }
+        assert!(matches!(decode_date(&json!("abc")), Cell::Text(_)));
     }
 
     #[test]

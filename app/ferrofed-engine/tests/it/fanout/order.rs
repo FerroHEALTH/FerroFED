@@ -269,3 +269,37 @@ async fn a_bounded_window_out_of_the_federation_order_fails_the_query_424() -> T
     validated_body(answer)?;
     Ok(())
 }
+
+// conformance: CP-32
+#[tokio::test]
+async fn a_cut_that_depends_on_an_undeclared_time_zone_is_said_and_not_complete() -> TestResult {
+    let time = |value: &str| {
+        format!(
+            r##"{{"q":"node","columns":[{{"name":"#0"}},{{"name":"#1"}}],"rows":[["{value}","{value}"]]}}"##
+        )
+    };
+    let a = node(json(200, &time("2026-07-01T10:00:00Z"))).await;
+    let b = node(json(200, &time("2026-07-01T11:30:00"))).await;
+    let snapshot = federation(&[("node-a-pub", &a.uri()), ("node-b-pub", &b.uri())])?;
+    let plan = ordered_plan(&["node-a-pub", "node-b-pub"], 1)?;
+    let answer = run(&snapshot, plan, budget(2_000, 5_000)?).await?;
+    assert_eq!(answer.status(), StatusCode::OK, "every member answered");
+    let order = answer
+        .federation()
+        .order()
+        .ok_or("the order is said to be uncertain")?;
+    let named: Vec<&str> = order
+        .endpoints
+        .iter()
+        .flatten()
+        .map(openehr_federation::id::EndpointId::as_str)
+        .collect();
+    assert_eq!(named, ["node-b-pub"], "node-b wrote no offset");
+    assert_eq!(order.cut_uncertain, Some(true));
+    assert!(
+        !answer.federation().complete(),
+        "the row the LIMIT left out may be the first"
+    );
+    validated_body(answer)?;
+    Ok(())
+}

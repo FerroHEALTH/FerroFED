@@ -414,3 +414,27 @@ fn a_malformed_identifier_is_refused_at_load() {
         assert!(!message.is_empty(), "a refusal with a message");
     }
 }
+
+#[test]
+fn a_time_zone_the_database_does_not_know_is_refused_and_a_known_one_is_held() {
+    let declaring = |zone: &str| {
+        ONE_NODE.replacen(
+            "system_id = \"cdr-a.example.org\"\n",
+            &format!("system_id = \"cdr-a.example.org\"\ntime_zone = \"{zone}\"\n"),
+            1,
+        )
+    };
+    assert!(
+        matches!(
+            refusal(&declaring("Europe/Nowhere")),
+            LoadError::TimeZone { name, .. } if name == "Europe/Nowhere"
+        ),
+        "no such IANA time zone"
+    );
+    let snapshot = RegistrySnapshot::from_toml_str(&declaring("Europe/Amsterdam"))
+        .expect("a known zone loads");
+    assert!(
+        snapshot.nodes().all(|node| node.time_zone().is_some()),
+        "the node's zone is held"
+    );
+}

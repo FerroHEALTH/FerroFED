@@ -529,6 +529,7 @@ fn join_node(
             system_id,
             product: None,
             version: None,
+            time_zone: None,
             identifiers: Vec::new(),
         });
         return Ok(());
