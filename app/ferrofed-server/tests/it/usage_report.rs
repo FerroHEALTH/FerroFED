@@ -30,6 +30,7 @@ use ferrofed_server::config::error::Error as ConfigError;
 use ferrofed_server::state::AppState;
 use ferrofed_server::usage_report::status::{Facts, ProfileToken, Service};
 use ferrofed_server::usage_report::{Fed, identity};
+use ferrofed_testkit::unreachable;
 use ferrohealth_usage_report::reporter::{Reporter, StartOutcome, prepare};
 use ferrohealth_usage_report::section::{Deployment, Endpoint, UsageReportSection};
 use http::{Request, StatusCode};
@@ -316,10 +317,9 @@ async fn a_daily_report_that_does_not_reach_the_collector_keeps_its_window() -> 
     let (app, state) = gateway(dir.path(), (&a.uri(), &b.uri()))?;
     let (status, text) = call(app, post(body(&patient_query())?)?).await?;
     assert_eq!(StatusCode::OK, status, "{text}");
-    let unreachable = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?;
     let config = config(
         &dir.path().join("state"),
-        &format!("http://{unreachable}/v1/report"),
+        &format!("{}/v1/report", unreachable::BASE),
     )?;
     let reporter = reporter_over(&config, Arc::clone(&state))?;
     assert!(reporter.send_daily().await.is_err(), "nothing listens");

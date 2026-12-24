@@ -11,6 +11,7 @@ use app::config::{Config, Gateway as GatewaySection, Server};
 use app::gateway::Gateway;
 use app::sign_in::sign_in;
 use ferrofed_testkit::console_sign_in::{Answer, Provider};
+use ferrofed_testkit::unreachable;
 use ferrohealth_secret::secret_url::SecretUrl;
 use ferrohealth_session::clock::Clock;
 use ferrohealth_session::config::oidc::OidcSection;
@@ -95,13 +96,11 @@ impl Console {
         .await
     }
 
-    /// A console whose gateway address answers nothing: a loopback port
-    /// bound and released again.
+    /// A console whose gateway address answers nothing.
     pub(crate) async fn unreachable() -> Result<Self, Box<dyn Error>> {
-        let released = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?;
         Self::over(
             MockServer::start().await,
-            format!("http://{released}/"),
+            format!("{}/", unreachable::BASE),
             None,
             Server::default(),
         )
