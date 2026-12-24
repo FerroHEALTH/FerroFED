@@ -107,7 +107,7 @@ impl Withheld {
     /// The first part of `request` that carries a withheld identifier, in any
     /// form a node could read it in, or `None` for a clean request.
     ///
-    /// The scope literal the rewrite wrote (`'<ehr_id>'`) is masked out of
+    /// Each scope literal the rewrite wrote (`'<ehr_id>'`) is masked out of
     /// the AQL text before it is read, so a short identifier that happens to
     /// occur inside the node's own `ehr_id` is no false refusal. An
     /// identifier that contains the whole `ehr_id` is never masked: the
@@ -124,13 +124,19 @@ impl Withheld {
             let value = value.expose_secret();
             let escaped = escape_string(value);
             let in_aql = |fragment: &str| fragment.contains(value) || fragment.contains(&escaped);
-            let aql_carries = match request.scope.filter(|scope| !value.contains(*scope)) {
-                Some(scope) => {
+            let aql_carries = request
+                .scope
+                .iter()
+                .filter(|scope| !value.contains(scope.as_str()))
+                .fold(vec![request.aql], |unmasked, scope| {
                     let token = format!("'{}'", escape_string(scope));
-                    request.aql.split(token.as_str()).any(in_aql)
-                }
-                None => in_aql(request.aql),
-            };
+                    unmasked
+                        .into_iter()
+                        .flat_map(|text| text.split(token.as_str()).collect::<Vec<_>>())
+                        .collect()
+                })
+                .into_iter()
+                .any(in_aql);
             let carries =
                 |text: &str| text.contains(value) || decode::percent_decoded(text).contains(value);
             if aql_carries {
@@ -166,8 +172,9 @@ impl fmt::Debug for Withheld {
 pub struct Outbound<'a> {
     /// The AQL text of the body.
     pub aql: &'a str,
-    /// The node's own `ehr_id` the rewrite scoped the AQL to, if any.
-    pub scope: Option<&'a str>,
+    /// The node's own `ehr_id`s the rewrite scoped the AQL to: none, the
+    /// patient's one, or each when the node holds several of the patient.
+    pub scope: &'a [String],
     /// The body's paging members, as the text they are sent as.
     pub paging: &'a [String],
     /// The URL the request is sent to, of which the gate reads the path, the
@@ -301,7 +308,7 @@ mod tests {
     ) -> Outbound<'a> {
         Outbound {
             aql,
-            scope: None,
+            scope: &[],
             paging: &[],
             url,
             composed: Composed::default(),
@@ -377,11 +384,32 @@ mod tests {
 
     const EHR_ID: &str = "7d44b88c-4199-4bad-97dc-d78268e01398";
 
+    const OTHER_EHR_ID: &str = "9f3c0c7e-2b1d-4a55-8e0f-6a7b41998d0e";
+
+    static ONE: LazyLock<Vec<String>> = LazyLock::new(|| vec![EHR_ID.to_owned()]);
+    static BOTH: LazyLock<Vec<String>> =
+        LazyLock::new(|| vec![EHR_ID.to_owned(), OTHER_EHR_ID.to_owned()]);
+
     fn scoped(aql: &str) -> Outbound<'_> {
         Outbound {
-            scope: Some(EHR_ID),
+            scope: &ONE,
             ..request(aql, &QUERY_URL, &[])
         }
+    }
+
+    #[test]
+    fn each_of_two_scope_ehr_ids_is_masked_and_nothing_else() {
+        let aql = format!(
+            "SELECT c FROM EHR e CONTAINS COMPOSITION c WHERE e/ehr_id/value MATCHES {{'{EHR_ID}', '{OTHER_EHR_ID}'}}"
+        );
+        let both = |aql| Outbound {
+            scope: &BOTH,
+            ..request(aql, &QUERY_URL, &[])
+        };
+        assert_eq!(None, short().found_in(&both(&aql)));
+        assert_eq!(Some(Part::Aql), short().found_in(&scoped(&aql)));
+        let carrying = format!("{aql} AND c/name/value = '4199'");
+        assert_eq!(Some(Part::Aql), short().found_in(&both(&carrying)));
     }
 
     fn short() -> Withheld {

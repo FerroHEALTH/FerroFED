@@ -691,3 +691,27 @@ fn columns_are_the_gateways_rendering_of_the_facade_query_whatever_the_node() {
         "columns[] is a function of the façade query alone"
     );
 }
+
+#[test]
+fn a_node_that_holds_two_records_is_asked_for_both_in_one_query() {
+    const OTHER: &str = "0b1e7d1e-3f5a-4a2b-9c0d-5e6f7a8b9c0d";
+    let query = patient(
+        "SELECT c/uid/value AS uid FROM EHR e CONTAINS COMPOSITION c \
+         WHERE e/ehr_status/subject/external_ref/id/value = '12345' AND c/name/value = 'Report' \
+         ORDER BY uid LIMIT 5",
+    );
+    let (first, other) = (
+        HierObjectId::new(EHR_ID).unwrap(),
+        HierObjectId::new(OTHER).unwrap(),
+    );
+    let aql = query.for_node_with(&first, &[&other]).aql().to_owned();
+    let expected = format!("e/ehr_id/value MATCHES {{'{EHR_ID}', '{OTHER}'}}");
+    assert!(aql.contains(&expected), "{aql}");
+    assert!(aql.contains("LIMIT 5"), "the node limits over both: {aql}");
+    assert!(!aql.contains("12345"), "N33: {aql}");
+    assert_eq!(
+        query.for_node(&first).aql(),
+        query.for_node_with(&first, &[]).aql(),
+        "one record is asked for as before"
+    );
+}

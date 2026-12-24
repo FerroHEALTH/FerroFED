@@ -520,7 +520,7 @@ dependencies = [
 
 [[package]]
 name = "openehr-federation"
-version = "0.0.79"
+version = "0.0.80"
 dependencies = [
  "openehr-base",
  "openehr-its",

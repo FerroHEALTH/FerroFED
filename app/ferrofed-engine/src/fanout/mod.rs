@@ -89,6 +89,11 @@ pub const LOCALIZATION_MEMBER: &str = "localization";
 /// §14.1, and no specification names it: our own design).
 pub const CONSENT_MEMBER: &str = "consent";
 
+/// The `meta.federation.endpoints[]` member that says how many records of the
+/// patient a member's rows come from, present only when it is more than one
+/// (§9.5 leaves an entry open to it; no specification names it: our own design).
+pub const EHR_COUNT_MEMBER: &str = "ehr_count";
+
 /// The completion strategy a request runs under (§11.4, N37).
 ///
 /// Both apply to reads only; a write goes to one node and succeeds or fails
@@ -632,6 +637,11 @@ where
         return Err(FanOutError::PartialAggregate);
     }
     let order: Vec<EndpointId> = dispatch.keys().cloned().collect();
+    let several = dispatch
+        .iter()
+        .map(|(endpoint, query)| (endpoint.clone(), query.records()))
+        .filter(|(_, records)| *records > 1)
+        .collect();
     let until = tokio::time::Instant::from_std(deadline);
     let mut tasks = JoinSet::new();
     for (index, (endpoint, query)) in dispatch.into_iter().enumerate() {
@@ -695,6 +705,7 @@ where
         recombination: recombination.as_ref(),
         dedup,
         attributes: &attributes,
+        several: &several,
     };
     let mut answer = answer::answer(snapshot, records, shaping, budget, completion)?;
     for (member, error) in unavailable {

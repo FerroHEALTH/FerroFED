@@ -13,7 +13,9 @@
 //! `ehr_id`s (Annex A.1, "`targetSystem=<the domain's ehr_id system>`"). The
 //! resolver asks each Manager once per query, with one `targetSystem` per
 //! member it serves (`targetSystem` is `0..*`), and reads the identifier the
-//! answer holds in a member's domain as that member's `ehr_id`.
+//! answer holds in a member's domain as that member's `ehr_id`. A domain may
+//! hold several after the patient's registrations there were merged; each is
+//! a record of the patient, and one stated as `old` is not the current one.
 //!
 //! The patient identifier reaches the PIX Manager only, which is the
 //! transaction's purpose: in the request URL of the `GET` ITI-83 prescribes,
@@ -28,11 +30,14 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use ferrofed_registry::id::{EhrId, NodeId};
+use ferrofed_registry::records::Records;
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use ferrohealth_smart::client::outbound::OutboundClient;
 use ihe_atna::balp::AuditRecorder;
 use ihe_iti::pixm::error::{InvalidInput, PixmError};
-use ihe_iti::pixm::identifier::{CrossReference, SourceIdentifier, TargetSystem};
+use ihe_iti::pixm::identifier::{
+    CrossReference, CrossReferences, IdentifierUse, SourceIdentifier, TargetSystem,
+};
 use ihe_iti::pixm::{Invocation, PixmClient};
 use secrecy::{ExposeSecret, SecretString};
 use thiserror::Error;
@@ -123,10 +128,6 @@ pub enum PixmResolveError {
     /// The member's domain holds an identifier that is not an `ehr_id`.
     #[error("the PIX Manager answered an identifier for member {0} that is not an ehr_id")]
     NotAnEhrId(NodeId),
-    /// The member's domain holds more than one distinct identifier, so the
-    /// gateway cannot choose the `ehr_id` and does not guess.
-    #[error("the PIX Manager answered more than one identifier for member {0}")]
-    Ambiguous(NodeId),
     /// The PIXm client read an answer this resolver does not know how to
     /// interpret.
     #[error("the PIX Manager answered in a form this resolver does not interpret")]
@@ -148,7 +149,7 @@ struct Manager {
 /// The [`Resolver`] and the [`Localizer`] over ITI-83.
 ///
 /// As a resolver it answers [`Resolution::Resolved`] when a member's domain
-/// holds exactly one distinct identifier that reads as an `ehr_id`,
+/// holds identifiers that each read as an `ehr_id`,
 /// [`Resolution::Unknown`] when the Manager does not know the patient or the
 /// member's domain holds nothing, and [`Resolution::Unavailable`] for every
 /// failure, a namespace it cannot map included, so the query fails closed
@@ -287,12 +288,12 @@ impl fmt::Debug for PixmResolver {
 /// for localization, whether the member's domain holds the patient.
 #[derive(Debug)]
 enum Lookup {
-    /// The domain holds exactly one distinct identifier, which is an `ehr_id`.
-    Resolved(EhrId),
+    /// The domain holds one or more identifiers, each an `ehr_id`.
+    Resolved(Records),
     /// The Manager does not know the patient, or the domain holds nothing.
     Unknown,
-    /// The domain holds identifiers this resolver cannot use as the member's
-    /// `ehr_id`: one that is not an `ehr_id`, or more than one.
+    /// The domain holds an identifier this resolver cannot use as the
+    /// member's `ehr_id`, because it is none.
     Unusable(PixmResolveError),
     /// The exchange failed.
     Failed(Arc<PixmError>),
@@ -307,7 +308,7 @@ impl Lookup {
     /// The member's resolution (N3, N6).
     fn into_resolution(self) -> Resolution {
         match self {
-            Self::Resolved(ehr_id) => Resolution::Resolved(ehr_id),
+            Self::Resolved(records) => Resolution::Resolved(records),
             Self::Unknown => Resolution::Unknown,
             Self::Unusable(error) | Self::Unread(error) => unavailable(error),
             Self::Failed(error) => {
@@ -326,28 +327,7 @@ fn read(
     match answer {
         Ok(CrossReference::Matched(found)) => members
             .iter()
-            .map(|(member, domain)| {
-                let mut in_domain = found.in_domain(domain.as_str());
-                let lookup = match in_domain.next() {
-                    None => Lookup::Unknown,
-                    // NOTE: PIXm 3.1.0 §2:3.83.4.2.2.1 gives one targetIdentifier per business
-                    // identifier and §5.2 resolves to a set, so a repeated (system, value) is one.
-                    Some(first)
-                        if in_domain.any(|other| {
-                            other.value().expose_secret() != first.value().expose_secret()
-                        }) =>
-                    {
-                        Lookup::Unusable(PixmResolveError::Ambiguous(member.clone()))
-                    }
-                    Some(identifier) => match EhrId::new(identifier.value().expose_secret()) {
-                        Ok(ehr_id) => Lookup::Resolved(ehr_id),
-                        Err(_not_an_ehr_id) => {
-                            Lookup::Unusable(PixmResolveError::NotAnEhrId(member.clone()))
-                        }
-                    },
-                };
-                (member.clone(), lookup)
-            })
+            .map(|(member, domain)| (member.clone(), held(&found, (member, domain))))
             .collect(),
         Ok(CrossReference::SourceNotFound) => members
             .iter()
@@ -374,6 +354,28 @@ fn read(
                 .collect()
         }
     }
+}
+
+/// The records of the patient `found` names in the `domain` of `member`:
+/// every distinct `ehr_id`, the ones stated as `old` apart from the current.
+///
+/// One value that is no `ehr_id` leaves the member unusable, since the
+/// domain is then not the member's `ehr_id` domain, whatever else it holds.
+fn held(found: &CrossReferences, (member, domain): (&NodeId, &TargetSystem)) -> Lookup {
+    let (mut current, mut old) = (BTreeSet::new(), BTreeSet::new());
+    // NOTE: PIXm 3.1.0 §2:3.83.4.2.2.1 gives one targetIdentifier per business identifier
+    // and §5.2 resolves to a set, so a repeated value is one record and two values are two.
+    for identifier in found.in_domain(domain.as_str()) {
+        let Ok(ehr_id) = EhrId::new(identifier.value().expose_secret()) else {
+            return Lookup::Unusable(PixmResolveError::NotAnEhrId(member.clone()));
+        };
+        if identifier.identifier_use() == Some(IdentifierUse::Old) {
+            old.insert(ehr_id);
+        } else {
+            current.insert(ehr_id);
+        }
+    }
+    Records::of(current, old).map_or(Lookup::Unknown, Lookup::Resolved)
 }
 
 fn unavailable(error: PixmResolveError) -> Resolution {

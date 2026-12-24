@@ -49,7 +49,7 @@ fn withheld_part(
     let conveyed = options.conveyance().carried();
     options.withheld().found_in(&Outbound {
         aql: "",
-        scope: None,
+        scope: &[],
         paging: &[],
         url,
         composed,

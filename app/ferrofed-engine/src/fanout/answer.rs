@@ -22,13 +22,14 @@ use openehr_federation::meta::{FederationMeta, OrderRecord};
 use openehr_federation::object::Uri;
 use openehr_federation::order::ResultOrder;
 use openehr_federation::outcome::{ConsentRefusal, EndpointOutcome, ErrorDetail, Outcome};
+use openehr_federation::status::EndpointStatus;
 use openehr_its::rest::generated::query::{
     ResultSet, ResultSetColumn, ResultSetMetadata, ResultSetRow,
 };
 use tracing::field::Empty;
 
 use super::seen::{self, Seen};
-use super::{Budget, Completion, FanOutError, FederatedAnswer, Verdict, decide};
+use super::{Budget, Completion, EHR_COUNT_MEMBER, FanOutError, FederatedAnswer, Verdict, decide};
 use crate::dispatch::Contact;
 
 /// What `meta.federation.order.error` says.
@@ -74,6 +75,9 @@ pub(super) struct Shaping<'a> {
     pub(super) dedup: DedupMode,
     /// The ENDPOINT attributes added beside each endpoint's rows (§9.3).
     pub(super) attributes: &'a [EndpointAttribute],
+    /// How many records of the patient each endpoint was asked for, where
+    /// that is more than one.
+    pub(super) several: &'a BTreeMap<EndpointId, usize>,
 }
 
 /// The envelope over `records` in endpoint id order, the decision over it
@@ -145,7 +149,13 @@ pub(super) fn answer(
                 disagreeing(outcome, refusal.reason()),
                 None,
             )?,
-            None => endpoint_record(snapshot, &endpoint, outcome, row_count)?,
+            None => {
+                let mut record = endpoint_record(snapshot, &endpoint, outcome, row_count)?;
+                if let Some(count) = shaping.several.get(&endpoint) {
+                    report_several(&mut record, *count)?;
+                }
+                record
+            }
         };
         endpoints.push(record);
     }
@@ -314,6 +324,20 @@ fn endpoint_record(
         record = record.with_row_count(count).map_err(record_error)?;
     }
     Ok(record)
+}
+
+/// Records on the `active` endpoint `record` that its rows come from `count`
+/// records of the patient, as [`EHR_COUNT_MEMBER`].
+fn report_several(record: &mut EndpointOutcome, count: usize) -> Result<(), FanOutError> {
+    // NOTE: Regulation (EU) 2025/327 Art 8: a concealed refusal reads as a member that does
+    // not know the patient, so only a member that answered says how many records it holds.
+    if record.status() == EndpointStatus::Active {
+        record
+            .extra_mut()
+            .insert_serialized(EHR_COUNT_MEMBER, &count)
+            .map_err(FanOutError::Envelope)?;
+    }
+    Ok(())
 }
 
 /// Records in `federation` that a Step-1 service did not answer, as
