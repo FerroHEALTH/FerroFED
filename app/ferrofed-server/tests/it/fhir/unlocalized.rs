@@ -203,3 +203,19 @@ async fn a_patient_lookup_says_the_localizer_did_not_answer() -> TestResult {
 async fn a_dispensation_says_the_localizer_did_not_answer() -> TestResult {
     tells_an_outage_from_an_unknown_patient(Route::Dispensation).await
 }
+
+/// A localizer still silent when its budget ends did not answer, as one that
+/// fails did not (§11.5, §14.1).
+#[tokio::test]
+async fn a_summary_says_the_localizer_was_silent_until_the_budget_ended() -> TestResult {
+    let silent = Server::start().await;
+    Mock::given(any())
+        .respond_with(ResponseTemplate::new(200).set_delay(std::time::Duration::from_secs(10)))
+        .mount(&silent)
+        .await;
+    let (status, text, asked) = answered(Route::Summary, &silent).await?;
+    assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "§14.1: {text}");
+    assert!(text.contains("localization-unavailable: "), "{text}");
+    assert!(!asked, "fail-closed, no member is asked (N4)");
+    Ok(())
+}

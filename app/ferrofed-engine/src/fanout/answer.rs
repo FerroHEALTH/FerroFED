@@ -112,6 +112,9 @@ pub(super) fn answer(
             if let Some(system_id) = system_id(snapshot, &endpoint) {
                 answer = answer.with_system_id(system_id);
             }
+            if let Some(zone) = time_zone(snapshot, &endpoint) {
+                answer = answer.with_time_zone(zone.clone());
+            }
             if !shaping.attributes.is_empty() {
                 answer =
                     answer.with_attributes(attributes(snapshot, &endpoint, shaping.attributes)?);
@@ -158,6 +161,9 @@ pub(super) fn answer(
         .map_err(FanOutError::Envelope)?
         .with_timeout(budget.record())
         .with_dedup(dedup);
+    if let Some(order) = order_record(merged.uncertain())?.filter(|_| !verdict.failed()) {
+        federation = federation.with_order(order);
+    }
     if verdict.failed() {
         attributed.clear();
     } else if let Some(error) = unrepresentable {
