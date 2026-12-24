@@ -17,6 +17,7 @@
 //! [`AuditTrail::NotKept`]. No specification governs the read: our own
 //! design.
 
+use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
@@ -206,10 +207,16 @@ impl Trail {
                 limit: MAX_RANGE_RECORDS,
             });
         }
+        let purposes: BTreeMap<String, AuditCoding> = held
+            .iter()
+            .flat_map(|record| &record.purposes)
+            .map(|coding| (coding.code.clone(), coding.clone()))
+            .collect();
         held.retain(|record| request.admits(record));
         held.sort_by(|a, b| b.recorded.cmp(&a.recorded).then_with(|| b.id.cmp(&a.id)));
         Ok(AuditTrail::Kept {
             page: Page::of(held, request.page()),
+            purposes: purposes.into_values().collect(),
         })
     }
 

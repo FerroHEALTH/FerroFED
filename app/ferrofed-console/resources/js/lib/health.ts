@@ -19,3 +19,19 @@ export function toneOf(health: Health): Tone {
             return 'neutral';
     }
 }
+
+/** The states of a node that is not reachable, the worst first. */
+const NOT_REACHABLE = ['unreachable', 'degraded', 'notProbed', 'excluded'] as const satisfies readonly Health[];
+
+/** How many of `nodes` each state but reachable holds, worded by `say`; `null` when every node is reachable. */
+export function unreached(
+    nodes: readonly { health: Health }[],
+    say: (health: Health, count: number) => string,
+): string | null {
+    const parts = NOT_REACHABLE.map(
+        (health) => [health, nodes.filter((node) => node.health === health).length] as const,
+    )
+        .filter(([, count]) => count > 0)
+        .map(([health, count]) => say(health, count));
+    return parts.length > 0 ? parts.join(', ') : null;
+}
