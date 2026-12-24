@@ -34,6 +34,7 @@ use ferrofed_engine::hygiene::Withheld;
 use ferrofed_engine::single_node::native_search::{By, Elsewhere, Next, SearchAsked, Searched};
 use ferrofed_registry::id::{EndpointId, NodeId};
 use http::StatusCode;
+use openehr_federation::outcome::ErrorDetail;
 use openehr_federation::status::EndpointStatus;
 use secrecy::SecretString;
 use tokio::task::JoinSet;
@@ -179,6 +180,9 @@ pub(crate) enum Unprescribed {
     /// failed on the gateway's side.
     #[error(transparent)]
     Failure(Failure),
+    /// No member was asked, because the localizer did not answer (§14.1).
+    #[error("no member was asked, because the localizer did not answer")]
+    Unlocalized(ErrorDetail),
     /// The gateway could not run the search, for a reason of its own that
     /// names no value.
     #[error("the search could not be run: {0}")]
@@ -207,12 +211,13 @@ impl From<Unsummarised> for Unprescribed {
         match unlocated {
             Unsummarised::Failure(Failure::NoDestination) => Self::NotFound(None),
             Unsummarised::Failure(failure) => Self::Failure(failure),
+            Unsummarised::Unlocalized(failure) => Self::Unlocalized(failure),
             Unsummarised::Internal(what) => Self::Internal(what),
             // NOTE: no specification governs this: our own design; locating a patient asks no
             // section query, so it never ends in a summary's own outcomes.
-            Unsummarised::NotFound(_) | Unsummarised::Incomplete { .. } => {
-                Self::Internal("the patient could not be located")
-            }
+            Unsummarised::Excluded
+            | Unsummarised::NotFound(_)
+            | Unsummarised::Incomplete { .. } => Self::Internal("the patient could not be located"),
         }
     }
 }

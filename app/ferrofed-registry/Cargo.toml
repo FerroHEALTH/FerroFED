@@ -23,7 +23,9 @@ schema = ["dep:schemars"]
 [dependencies]
 schemars = { workspace = true, optional = true }
 ferrohealth-secret.workspace = true
-jiff.workspace = true
+# The zones of `[[node]] time_zone`, bundled, so a gateway on a host with no
+# zoneinfo reads the registry as any other does (#2582).
+jiff = { workspace = true, features = ["tzdb-bundle-always"] }
 openehr-base.workspace = true
 openehr-its = { workspace = true, features = ["rest"] }
 serde.workspace = true

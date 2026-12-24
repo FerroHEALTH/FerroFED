@@ -30,6 +30,9 @@ use super::seen::{self, Seen};
 use super::{Budget, Completion, FanOutError, FederatedAnswer, Verdict, decide};
 use crate::dispatch::Contact;
 
+/// What `meta.federation.order.error` says.
+const ORDER_UNCERTAIN: &str = "a member wrote times without an offset and the registry declares no time_zone for it, so rows may stand in another order";
+
 /// The outcome the answer reports for a node that failed with `outcome`, and
 /// the outcome it replaced, when the plan withholds consent with `concealed`.
 ///
@@ -214,6 +217,35 @@ fn attributes(
 
 /// The openEHR `system_id` of the node behind `endpoint`, as the registry
 /// records it (§12a.1).
+/// The time zone the registry declares for the member behind `endpoint`.
+fn time_zone<'a>(
+    snapshot: &'a RegistrySnapshot,
+    endpoint: &EndpointId,
+) -> Option<&'a jiff::tz::TimeZone> {
+    snapshot
+        .node(snapshot.endpoint(endpoint)?.node())?
+        .time_zone()
+}
+
+/// What `uncertain` leaves unproven as the envelope reports it, or `None`
+/// for a certain order.
+fn order_record(uncertain: &Uncertain) -> Result<Option<OrderRecord>, FanOutError> {
+    if uncertain.is_empty() {
+        return Ok(None);
+    }
+    let endpoints = uncertain
+        .endpoints()
+        .map(openehr_federation::id::EndpointId::new)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(FanOutError::Envelope)?;
+    Ok(Some(OrderRecord {
+        endpoints: Some(endpoints),
+        cut_uncertain: Some(uncertain.cut()),
+        error: Some(ORDER_UNCERTAIN.to_owned()),
+        ..OrderRecord::default()
+    }))
+}
+
 fn system_id<'a>(snapshot: &'a RegistrySnapshot, endpoint: &EndpointId) -> Option<&'a str> {
     let registered = snapshot.endpoint(endpoint)?;
     snapshot

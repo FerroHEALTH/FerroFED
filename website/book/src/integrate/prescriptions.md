@@ -442,7 +442,9 @@ all-or-nothing by default, as a federated query is (§11.3, §11.4). A member
 that does not answer, answers with no `searchset`, or links a page outside
 its own base fails the search: `504` for a member that is offline or timed
 out, `424` otherwise, with every such member named. A member the identifier
-cross-reference could not answer for fails it too, named `not-resolved`
+cross-reference could not answer for fails it too, named `not-resolved`, and
+a localizer that does not answer fails it with `424`
+`localization-unavailable`, since no member was asked
 (`fhir/prescriptions/mod.rs`: `a_silent_member_fails_the_search_and_is_named`,
 `an_unreachable_member_fails_the_search_with_a_gateway_time_out`;
 `fhir/prescriptions/resolution.rs`:

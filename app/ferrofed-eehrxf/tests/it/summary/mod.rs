@@ -89,6 +89,7 @@ fn answers(allergies: &[Held], b: &Answer) -> Vec<SectionAnswers> {
                 section,
                 answers: vec![(0, a), (1, b.clone())],
                 listed_once: Vec::new(),
+                unread: std::collections::BTreeMap::new(),
             }
         })
         .collect()

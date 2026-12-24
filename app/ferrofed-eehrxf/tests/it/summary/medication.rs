@@ -62,6 +62,7 @@ fn medication_answers(a: &[Held], b: &[Held]) -> Vec<SectionAnswers> {
                 section,
                 answers: vec![(0, held(a)), (1, held(b))],
                 listed_once: Vec::new(),
+                unread: std::collections::BTreeMap::new(),
             }
         })
         .collect()

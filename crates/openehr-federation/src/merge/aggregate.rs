@@ -15,11 +15,13 @@
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
+use jiff::tz::TimeZone;
 use openehr_its::rest::generated::query::ResultSetRow;
 use rust_decimal::Decimal;
 
-use super::cell::{self, Cell, Num, decode};
+use super::cell::{self, Cell, Num, decode, decode_date};
 use super::compare::cmp_cell;
+use super::place::{in_zone, overlap};
 use super::{Disagreement, Refused, Unrepresentable};
 use crate::aggregate::{Recombination, Recombine};
 
@@ -55,7 +57,7 @@ impl Answer {
 /// (one, or none under `LIMIT 0`), each value of the kind its function takes.
 pub(super) fn validate(
     endpoint: String,
-    mut rows: Vec<ResultSetRow>,
+    (mut rows, zone): (Vec<ResultSetRow>, Option<&TimeZone>),
     recombination: &Recombination,
     expected: usize,
 ) -> Result<Option<Answer>, Refused> {
@@ -72,7 +74,7 @@ pub(super) fn validate(
             Recombine::Count { column } => count(&row, column).map(Part::Count),
             Recombine::Sum { column } => sum(&row, column).map(Part::Sum),
             Recombine::Min { column } | Recombine::Max { column } => {
-                extreme(&row, column).map(Part::Extreme)
+                extreme(&row, column, (recombination, zone)).map(Part::Extreme)
             }
             Recombine::Avg {
                 sum: total,
@@ -118,11 +120,24 @@ fn sum(row: &ResultSetRow, column: usize) -> Result<Option<Num>, Disagreement> {
     }
 }
 
-/// A minimum or maximum: a number, a complete date-time, or `NULL`.
+/// A minimum or maximum: a number, a date-time, a date of a column that holds
+/// one by the RM, or `NULL`, a time without an offset placed in the time zone
+/// `zone` of the node.
 // NOTE: AQL 1.1.0 §MIN admits strings, whose order the Tier and a node need not
 // share (§11.6.1); no specification governs the rest: our own design.
-fn extreme(row: &ResultSetRow, column: usize) -> Result<Option<Cell>, Disagreement> {
-    match at(row, column)? {
+fn extreme(
+    row: &ResultSetRow,
+    column: usize,
+    (recombination, zone): (&Recombination, Option<&TimeZone>),
+) -> Result<Option<Cell>, Disagreement> {
+    let cell = if recombination.is_date(column) {
+        row.get(column)
+            .map(decode_date)
+            .ok_or(Disagreement::ShortRow)?
+    } else {
+        at(row, column)?
+    };
+    match in_zone(cell, zone) {
         cell @ (Cell::Number(_) | Cell::Temporal(_)) => Ok(Some(cell)),
         Cell::Null => Ok(None),
         _ => Err(Disagreement::AggregateValue),
@@ -140,25 +155,54 @@ fn mean(total: Option<Num>, counted: i128) -> Result<Part, Disagreement> {
     }
 }
 
-/// The endpoints whose `MIN` or `MAX` values are of kinds no one order
-/// compares: a number, a zoned date-time, an unzoned one (`openehr-base`
-/// holds the last two incomparable).
+/// The endpoints whose `MIN` or `MAX` values no one order compares: a number
+/// beside a date-time, or a date-time beside the extreme one whose instants
+/// cannot be told apart, because a node wrote it without an offset and no
+/// time zone is known for the node ([`super::place`]).
 pub(super) fn incomparable(answers: &[Answer], recombination: &Recombination) -> Vec<Refused> {
     let mut refused: BTreeSet<String> = BTreeSet::new();
     for (index, recombine) in recombination.columns().iter().enumerate() {
         if !matches!(recombine, Recombine::Min { .. } | Recombine::Max { .. }) {
             continue;
         }
-        let kinds: Vec<(&str, u8)> = answers
+        let held: Vec<(&str, &Cell)> = answers
             .iter()
             .filter_map(|answer| match answer.parts.get(index) {
-                Some(Part::Extreme(Some(cell))) => Some((answer.endpoint.as_str(), kind(cell))),
+                Some(Part::Extreme(Some(cell))) => Some((answer.endpoint.as_str(), cell)),
                 _ => None,
             })
             .collect();
-        let first = kinds.first().map(|(_, kind)| *kind);
-        if kinds.iter().any(|(_, kind)| Some(*kind) != first) {
-            refused.extend(kinds.iter().map(|(endpoint, _)| (*endpoint).to_owned()));
+        let dated = |cell: &Cell| matches!(cell, Cell::Temporal(_));
+        if held.iter().any(|(_, cell)| dated(cell)) && !held.iter().all(|(_, cell)| dated(cell)) {
+            refused.extend(held.iter().map(|(endpoint, _)| (*endpoint).to_owned()));
+            continue;
+        }
+        let Some(Cell::Temporal(extreme)) =
+            chosen(answers, index, wanted(*recombine)).and_then(|answer| {
+                match answer.parts.get(index) {
+                    Some(Part::Extreme(cell)) => cell.as_ref(),
+                    _ => None,
+                }
+            })
+        else {
+            continue;
+        };
+        // NOTE: two nodes that wrote the same text give one answer whichever instant is meant.
+        let unproven = held.iter().any(|(_, cell)| match cell {
+            Cell::Temporal(other) => other.text != extreme.text && overlap(other, extreme),
+            _ => false,
+        });
+        if unproven {
+            refused.extend(
+                held.iter()
+                    .filter(|(_, cell)| match cell {
+                        Cell::Temporal(other) => {
+                            other.text == extreme.text || overlap(other, extreme)
+                        }
+                        _ => false,
+                    })
+                    .map(|(endpoint, _)| (*endpoint).to_owned()),
+            );
         }
     }
     refused
@@ -170,11 +214,13 @@ pub(super) fn incomparable(answers: &[Answer], recombination: &Recombination) ->
         .collect()
 }
 
-fn kind(cell: &Cell) -> u8 {
-    match cell {
-        Cell::Temporal(temporal) if temporal.zoned => 1,
-        Cell::Temporal(_) => 2,
-        _ => 0,
+/// The side of the Tier order `recombine` picks: the greatest for `MAX`, and
+/// the least otherwise.
+fn wanted(recombine: Recombine) -> Ordering {
+    if matches!(recombine, Recombine::Max { .. }) {
+        Ordering::Greater
+    } else {
+        Ordering::Less
     }
 }
 
@@ -207,12 +253,7 @@ pub(super) fn recombine(
                 Total::Real(sum) => cell::exact_real(sum).ok_or(overflow)?,
             },
             Recombine::Min { column } | Recombine::Max { column } => {
-                let wanted = if matches!(recombine, Recombine::Max { .. }) {
-                    Ordering::Greater
-                } else {
-                    Ordering::Less
-                };
-                chosen(answers, index, wanted)
+                chosen(answers, index, wanted(*recombine))
                     .and_then(|answer| answer.row.get(column).cloned())
                     .unwrap_or_else(cell::null)
             }

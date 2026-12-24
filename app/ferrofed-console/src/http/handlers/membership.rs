@@ -189,6 +189,7 @@ impl MemberForm {
                 system_id,
                 product: optional(self.product.as_ref()),
                 version: optional(self.version.as_ref()),
+                time_zone: None,
             },
             endpoints: vec![ConsoleEndpoint {
                 id: endpoint,

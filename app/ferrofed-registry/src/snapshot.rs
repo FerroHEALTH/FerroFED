@@ -16,6 +16,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use jiff::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
@@ -180,6 +181,7 @@ pub struct Node {
     system_id: SystemId,
     product: Option<String>,
     version: Option<String>,
+    time_zone: Option<TimeZone>,
     identifiers: Vec<NodeIdentifier>,
 }
 
@@ -214,6 +216,13 @@ impl Node {
     #[must_use]
     pub fn version(&self) -> Option<&str> {
         self.version.as_deref()
+    }
+
+    /// The time zone of the times the node writes without an offset, or `None`
+    /// when the registry does not say, so nobody knows it.
+    #[must_use]
+    pub fn time_zone(&self) -> Option<&TimeZone> {
+        self.time_zone.as_ref()
     }
 
     /// The identifiers outside services name the node by, in document order.

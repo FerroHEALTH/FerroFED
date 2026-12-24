@@ -19,7 +19,7 @@ mod display;
 mod golden;
 mod imaging;
 mod imaging_received;
-mod immunization;
+pub(in crate::fhir) mod immunization;
 mod inserted;
 mod laboratory;
 mod laboratory_grant;

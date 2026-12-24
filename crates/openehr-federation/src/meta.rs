@@ -57,6 +57,34 @@ plain_record!(DedupRecord, "dedup", {
     suppressed_endpoints: optional,
 });
 
+/// What the order of the rows leaves unproven, `meta.federation.order`.
+///
+/// It is present only when a node wrote times without an offset, the registry
+/// declares no time zone for it, and rows of the answer could stand in
+/// another order for that reason. No specification governs the member: our
+/// own design (§9.1 leaves `meta.federation` open).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OrderRecord {
+    /// The endpoints whose times the order depends on.
+    pub endpoints: Option<Vec<EndpointId>>,
+    /// Whether a row the `LIMIT` or the `OFFSET` left out may belong to the
+    /// answer in place of one it holds, which clears `complete`.
+    pub cut_uncertain: Option<bool>,
+    /// What is uncertain, in words.
+    pub error: Option<String>,
+    /// The members this type does not model.
+    pub extra: Extra,
+}
+
+plain_record!(OrderRecord, "order", {
+    endpoints: optional,
+    cut_uncertain: optional,
+    error: optional,
+});
+
+/// The name of the [`OrderRecord`] member.
+const ORDER: &str = "order";
+
 /// The `meta.federation` object (§9.1, §9.5, §9.5.1, §11.4).
 ///
 /// `row_endpoints` attributes each row to the endpoints that contributed it
@@ -70,13 +98,17 @@ plain_record!(DedupRecord, "dedup", {
 /// endpoint reached `active` (§11.4, N37), so it is derived from the
 /// outcomes, and a reader refuses an envelope whose declared value disagrees.
 /// An endpoint reported `excluded` or `not-localized` was never in scope and
-/// does not clear it.
+/// does not clear it. An answer whose `LIMIT` may have left out a row that
+/// belongs in it ([`OrderRecord::cut_uncertain`]) is not complete either
+/// (our own design: §11.4 has `complete` `true` "only when" every in-scope
+/// node reached `active`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FederationMeta {
     endpoints: Vec<EndpointOutcome>,
     row_endpoints: RowEndpoints,
     timeout: Option<TimeoutBudget>,
     dedup: Option<DedupRecord>,
+    order: Option<OrderRecord>,
     extra: Extra,
 }
 
@@ -104,6 +136,7 @@ impl FederationMeta {
             row_endpoints: RowEndpoints::default(),
             timeout: None,
             dedup: None,
+            order: None,
             extra: Extra::default(),
         })
     }
@@ -191,14 +224,34 @@ impl FederationMeta {
         self
     }
 
-    /// Whether every in-scope endpoint reached `active` (§11.4, N37).
+    /// Sets what the order of the rows leaves unproven.
+    #[must_use]
+    pub fn with_order(mut self, order: OrderRecord) -> Self {
+        self.order = Some(order);
+        self
+    }
+
+    /// What the order of the rows leaves unproven, if anything.
+    #[must_use]
+    pub fn order(&self) -> Option<&OrderRecord> {
+        self.order.as_ref()
+    }
+
+    /// Whether every in-scope endpoint reached `active` (§11.4, N37) and no
+    /// row can be missing from a `LIMIT` for the order's sake.
     #[must_use]
     pub fn complete(&self) -> bool {
-        self.endpoints
-            .iter()
-            .map(EndpointOutcome::status)
-            .filter(|status| status.is_in_scope())
-            .all(|status| status == EndpointStatus::Active)
+        let cut_certain = self
+            .order
+            .as_ref()
+            .is_none_or(|order| order.cut_uncertain != Some(true));
+        cut_certain
+            && self
+                .endpoints
+                .iter()
+                .map(EndpointOutcome::status)
+                .filter(|status| status.is_in_scope())
+                .all(|status| status == EndpointStatus::Active)
     }
 
     /// The per-endpoint record, in the order the gateway reported it.
@@ -268,6 +321,7 @@ impl Serialize for FederationMeta {
         )?;
         optional_entry(&mut map, "timeout", self.timeout.as_ref())?;
         optional_entry(&mut map, "dedup", self.dedup.as_ref())?;
+        optional_entry(&mut map, ORDER, self.order.as_ref())?;
         self.extra.write(&mut map, "federation", Self::MEMBERS)?;
         map.end()
     }
@@ -360,6 +414,7 @@ fn read_meta(members: &mut Members) -> Result<FederationMeta, WireError> {
     meta.row_endpoints = normalised.row_endpoints;
     meta.timeout = members.optional("timeout")?;
     meta.dedup = members.optional("dedup")?;
+    meta.order = members.optional(ORDER)?;
     let derived = meta.complete();
     if declared != derived {
         return Err(WireError::CompleteMismatch { declared, derived });

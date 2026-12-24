@@ -106,7 +106,7 @@ use fhirconnect::operations::run::Settings;
 use crate::patient_summary::{Reason, Section, UNSELECTED};
 use crate::summary::error::AssemblyError;
 use crate::summary::mappings::{Feed, Mappings, Writes, admitted, slot_of};
-use crate::summary::narrative::{authors_shown, covered_elsewhere, narrative};
+use crate::summary::narrative::{authors_shown, covered_elsewhere, narrative, unread};
 use crate::summary::once::ListedOnce;
 use crate::summary::resources::{device, organization, patient, reference};
 use crate::transformation::preferred;
@@ -228,6 +228,9 @@ pub struct SectionAnswers {
     /// The compositions two or more origins answered with under one full
     /// version id, each listed once, from the origin kept.
     pub listed_once: Vec<ListedOnce>,
+    /// How many rows each origin answered with that name no version id or no
+    /// template id, or hold no composition, by its index in the origins.
+    pub unread: BTreeMap<usize, usize>,
 }
 
 /// Who writes the summary: the gateway and its operator.
@@ -548,6 +551,7 @@ impl Assembly {
         }
         let shown = authors_shown(&authors, &self.members, origins);
         let mut paragraphs = narrative(entries.len(), (&silent, &uncovered), origins, &shown);
+        paragraphs.extend(unread(&answers.unread, origins));
         paragraphs.extend(withheld);
         paragraphs.extend(duplicates::lines(&keys));
         paragraphs.extend(once::lines(&answers.listed_once, origins));
@@ -559,7 +563,7 @@ impl Assembly {
         if entries.is_empty() {
             section = section.absent_because(absent_because(
                 !silent.is_empty(),
-                !uncovered.is_empty() || !elsewhere.is_empty(),
+                !uncovered.is_empty() || !answers.unread.is_empty() || !elsewhere.is_empty(),
             ));
         }
         for entry in entries {

@@ -45,7 +45,7 @@ use openehr_base::v1_3::base_types::identification::lexical::{
 };
 use openehr_federation::aql::{Analysis, ColumnSource, PatientQuery};
 use openehr_federation::dedup::DedupMode;
-use openehr_federation::outcome::EndpointOutcome;
+use openehr_federation::outcome::{EndpointOutcome, ErrorDetail};
 use openehr_federation::status::EndpointStatus;
 use openehr_its::rest::generated::query::ResultSetRow;
 use tokio::task::JoinSet;
@@ -123,6 +123,9 @@ pub(crate) struct Gathered {
     /// The members whose consent pre-filter denial was set aside for an
     /// emergency purpose.
     pub(crate) set_aside: BTreeSet<NodeId>,
+    /// The Query API endpoint of each member the consent pre-filter
+    /// excluded, in endpoint order, where the deployment discloses it.
+    pub(crate) excluded: Vec<EndpointId>,
     /// The members that serve the patient summary themselves, each with
     /// what its own endpoint answered, in endpoint order.
     pub(crate) natives: Vec<Native>,
@@ -146,6 +149,13 @@ pub(crate) enum Unsummarised {
     /// fan-out failed on the gateway's side.
     #[error(transparent)]
     Failure(#[from] Failure),
+    /// No member was asked, because the localizer did not answer (§14.1).
+    #[error("no member was asked, because the localizer did not answer")]
+    Unlocalized(ErrorDetail),
+    /// The consent pre-filter excluded every member that might hold the
+    /// patient, in a deployment that discloses it (N27a).
+    #[error("the consent pre-filter excluded every member that might hold the patient")]
+    Excluded,
     /// The gateway could not run the section queries, for a reason of its
     /// own that names no value.
     #[error("the section queries could not be run: {0}")]
@@ -311,6 +321,9 @@ pub(crate) async fn gather(
     )?;
     gathered.set_aside = targets.set_aside;
     gathered.unresolved = targets.unresolved;
+    if disclosed {
+        gathered.excluded = excluded(federation.snapshot(), &targets.denied);
+    }
     for native in &natives {
         if native.answer.contact().left() {
             gathered.sent.insert(native.chosen.native.clone());
@@ -375,15 +388,30 @@ fn concluded(
         Scope::Summary => !gathered.reached.is_empty() || !gathered.natives.is_empty(),
         // NOTE: §11.3, §11.4: a list or a lookup naming a member the resolver could not answer
         // for is never the empty answer of a patient no member holds.
-        Scope::List | Scope::Lookup | Scope::Immunizations => {
-            dispatched || !gathered.unresolved.is_empty()
+        Scope::Lookup => dispatched || !gathered.unresolved.is_empty(),
+        Scope::List | Scope::Immunizations => {
+            dispatched || !gathered.unresolved.is_empty() || !gathered.excluded.is_empty()
         }
     };
     if !holds {
+        if scope == Scope::Summary && !gathered.excluded.is_empty() {
+            return Err(Unsummarised::Excluded);
+        }
         let set_aside = (!gathered.set_aside.is_empty()).then(|| Box::new(gathered));
         return Err(Unsummarised::NotFound(set_aside));
     }
     Ok(gathered)
+}
+
+/// The endpoint each member of `denied` would have been asked through, in
+/// endpoint order.
+fn excluded(snapshot: &RegistrySnapshot, denied: &BTreeSet<NodeId>) -> Vec<EndpointId> {
+    let endpoints: BTreeSet<EndpointId> = denied
+        .iter()
+        .filter_map(|member| snapshot.asked_through(member))
+        .map(|endpoint| endpoint.id().clone())
+        .collect();
+    endpoints.into_iter().collect()
 }
 
 /// The patient query of `analysis`, which every section query is.
@@ -532,6 +560,7 @@ fn collected(
         sent,
         queried: queried(analyses),
         set_aside: BTreeSet::new(),
+        excluded: Vec::new(),
         natives: Vec::new(),
         unresolved: Vec::new(),
         written: written::Answers::new(),
@@ -540,6 +569,7 @@ fn collected(
     for (section, answer, sources, rows) in answers {
         let held = rows.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let mut section_answers = Vec::with_capacity(gathered.reached.len());
+        let mut unread = BTreeMap::new();
         for (index, reached) in gathered.reached.iter_mut().enumerate() {
             let status = if reached.status == EndpointStatus::NotResolved {
                 EndpointStatus::NotResolved
@@ -564,13 +594,18 @@ fn collected(
             reached
                 .objects
                 .extend(cells::node_root_objects(rows, sources).0);
-            section_answers.push((index, Answer::Answered(compositions(rows, sources))));
+            let held = compositions(rows, sources);
+            if held.len() < rows.len() {
+                unread.insert(index, rows.len().saturating_sub(held.len()));
+            }
+            section_answers.push((index, Answer::Answered(held)));
         }
         let listed_once = once(&mut section_answers, &mut gathered.reached);
         gathered.sections.push(SectionAnswers {
             section: *section,
             answers: section_answers,
             listed_once,
+            unread,
         });
     }
     Ok(gathered)
@@ -648,7 +683,8 @@ fn version_key(uid: &str) -> Option<(String, String)> {
 
 /// The compositions of `rows`, each read from the composition, uid and
 /// template id columns `sources` places in a node row, with the
-/// attestations of a fourth column when the query selects one.
+/// attestations of a fourth column when the query selects one. A row that
+/// lacks one of the three gives none, which the caller counts.
 pub(crate) fn compositions(rows: &[ResultSetRow], sources: &[ColumnSource]) -> Vec<Held> {
     let node = |column: usize| match sources.get(column) {
         Some(ColumnSource::Node(index)) => Some(*index),
@@ -783,9 +819,18 @@ pub(crate) fn organisation(snapshot: &RegistrySnapshot, node: &NodeId) -> Organi
     }
 }
 
-/// The members `gathered` asked at their own endpoint, as the document
-/// names them.
+/// The members `gathered` asked at their own endpoint, and each the consent
+/// pre-filter excluded, as the document names them.
 pub(crate) fn elsewhere(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec<Elsewhere> {
+    let excluded = gathered.excluded.iter().filter_map(|endpoint| {
+        Some(Elsewhere {
+            endpoint: endpoint.as_str().to_owned(),
+            organisation: organisation(snapshot, snapshot.endpoint(endpoint)?.node()),
+            answer: Covered::Silent {
+                status: EndpointStatus::ConsentDenied.as_str().to_owned(),
+            },
+        })
+    });
     gathered
         .natives
         .iter()
@@ -802,5 +847,6 @@ pub(crate) fn elsewhere(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec
                 },
             },
         })
+        .chain(excluded)
         .collect()
 }

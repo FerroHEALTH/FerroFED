@@ -143,6 +143,7 @@ async fn found(
     let subject = super::written::subject(admitted, &arrived, gathered, patient).await;
     let (histories, mut outcomes) =
         super::written::histories(federation, gathered, subject.as_ref());
+    outcomes.extend(super::list::excluded(gathered));
     let patient_id = fhir.ids.patient(patient);
     let mut ids = vec![patient_id.clone()];
     let mut matches = Vec::new();

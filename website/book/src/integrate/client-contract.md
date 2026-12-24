@@ -382,6 +382,30 @@ Two remedies hold for any number of replicas:
   client's address each move you to a replica without your bindings, and a
   write that names no node is then `400` again.
 
+## Dates and times over several members
+
+An `ORDER BY` on a date or a time puts the values of all members in one order:
+
+- a value with an offset stands at its instant;
+- a value without one is read in the time zone the registry declares for its
+  member (`[[node]] time_zone`);
+- a partial date stands at its first moment, `2024-05` at the start of 1 May.
+
+When a member writes times without an offset and the registry declares no zone
+for it, two values less than about a day apart may stand in either order. If
+that touches your rows, the answer carries `meta.federation.order`:
+
+| Member | Meaning |
+|---|---|
+| `endpoints` | the members whose times the order depends on |
+| `cut_uncertain` | `true` when a row your `LIMIT` or `OFFSET` left out may belong in the answer in place of one it holds; `meta.federation.complete` is then `false` |
+| `error` | the same in words |
+
+`MIN` and `MAX` answer the stored value, partial as it was written. Where the
+unknown zone decides which value is the extreme one, the members are
+`node-error` and the query fails `424`, because the result has to be exact
+(§11.6.3).
+
 ## Self-description
 
 `OPTIONS {base}/` returns what the gateway does and which members stand

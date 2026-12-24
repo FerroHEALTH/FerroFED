@@ -30,9 +30,11 @@ include = ["src/**", "README.md", "LICENSE"]
 aql = ["dep:openehr-query", "dep:openehr-base", "dep:openehr-rm"]
 # The section 9 to 11 merge over node result sets (#52), with the aggregates
 # recombined across nodes (#54).
-merge = ["dep:openehr-rm", "dep:openehr-base", "dep:rust_decimal"]
+merge = ["dep:jiff", "dep:openehr-rm", "dep:openehr-base", "dep:rust_decimal"]
 
 [dependencies]
+# The time zone a node's times without an offset are in (#2582).
+jiff = { workspace = true, optional = true }
 openehr-base = { workspace = true, optional = true }
 openehr-its = { workspace = true, features = ["rest"] }
 openehr-query = { workspace = true, optional = true }
@@ -45,6 +47,8 @@ url.workspace = true
 
 [dev-dependencies]
 ferrofed-testkit.workspace = true
+# The time zone a test places a local time in.
+jiff = { workspace = true, features = ["tzdb-bundle-always"] }
 jsonschema.workspace = true
 proptest.workspace = true
 serde-saphyr.workspace = true

@@ -25,6 +25,7 @@ use crate::access::NoAccess;
 use crate::config::fhir::FhirSettings;
 use crate::error::Code;
 use crate::facade::demographics::{self, Unheaded};
+use crate::facade::located;
 use crate::facade::summary::own::Wanted;
 use crate::facade::summary::{self as gathered, Scope, Unsummarised};
 use crate::fhir::admission::Asked;
@@ -313,6 +314,10 @@ pub(super) fn refused(
     };
     match unsummarised {
         Unsummarised::Failure(failure) => failure.respond(request_id, outbound),
+        Unsummarised::Unlocalized(failure) => {
+            located::unlocalized(&failure, (request_id, outbound))
+        }
+        Unsummarised::Excluded => crate::error::fixed(Code::ConsentDenied, request_id),
         Unsummarised::Internal(what) => {
             tracing::error!(request_id = %outbound, what, "the section queries could not be run");
             crate::error::fixed(Code::Internal, request_id)

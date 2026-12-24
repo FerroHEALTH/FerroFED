@@ -502,7 +502,24 @@ fn entries(
             list::silent(endpoint.as_str(), EndpointStatus::NotResolved.as_str()),
         ));
     }
+    outcomes.extend(excluded(gathered));
     Ok((matches, outcomes))
+}
+
+/// An `outcome` entry for each member the consent pre-filter excluded, which
+/// `gathered` holds only where the deployment discloses it (N27a).
+pub(in crate::fhir) fn excluded(gathered: &Gathered) -> super::written::Outcomes {
+    let status = EndpointStatus::ConsentDenied.as_str();
+    gathered
+        .excluded
+        .iter()
+        .map(|endpoint| {
+            (
+                super::written::minted_urn(),
+                list::silent(endpoint.as_str(), status),
+            )
+        })
+        .collect()
 }
 
 /// The patient `subject` names: its identifier as sent, or the identifier

@@ -12,6 +12,8 @@
 //! description. It is plain data, so neither feature
 //! depends on the other.
 
+use std::collections::BTreeSet;
+
 /// The direction of one `ORDER BY` key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -109,6 +111,7 @@ pub struct ResultOrder {
     offset: u64,
     distinct: Option<Vec<usize>>,
     version_key: Option<usize>,
+    dates: BTreeSet<usize>,
 }
 
 impl ResultOrder {
@@ -123,6 +126,7 @@ impl ResultOrder {
             offset: 0,
             distinct: None,
             version_key: None,
+            dates: BTreeSet::new(),
         }
     }
 
@@ -159,6 +163,21 @@ impl ResultOrder {
     pub fn with_version_key(mut self, column: usize) -> Self {
         self.version_key = Some(column);
         self
+    }
+
+    /// This answer with the node columns `columns` known to hold a date or a
+    /// date-time by the RM, so the merge places a partial one, such as `2024`,
+    /// at its first moment instead of reading it as a string.
+    #[must_use]
+    pub fn with_dates(mut self, columns: impl IntoIterator<Item = usize>) -> Self {
+        self.dates.extend(columns);
+        self
+    }
+
+    /// Whether the node column `column` holds a date or a date-time by the RM.
+    #[must_use]
+    pub fn is_date(&self, column: usize) -> bool {
+        self.dates.contains(&column)
     }
 
     /// This answer starting at row `offset` of the Tier order: the merge keeps

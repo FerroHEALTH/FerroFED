@@ -54,7 +54,7 @@ use crate::config::fhir::FhirSettings;
 use crate::error::Code;
 use crate::facade::answer::Failure;
 use crate::facade::confined;
-use crate::facade::located::{Located, located};
+use crate::facade::located::{Located, located, unlocalized};
 use crate::facade::native::{self, Chosen};
 use crate::facade::prescriptions;
 use crate::facade::request::Arrived;
@@ -446,7 +446,17 @@ async fn resolved(
                 tracing::error!(request_id = %arrived.outbound, what, "a dispensation's patient could not be located");
                 return Err(crate::error::fixed(Code::Internal, arrived.request_id));
             }
-            Err(Unsummarised::NotFound(_) | Unsummarised::Incomplete { .. }) => {
+            Err(Unsummarised::Unlocalized(failure)) => {
+                return Err(unlocalized(
+                    &failure,
+                    (arrived.request_id, arrived.outbound),
+                ));
+            }
+            Err(
+                Unsummarised::Excluded
+                | Unsummarised::NotFound(_)
+                | Unsummarised::Incomplete { .. },
+            ) => {
                 return Err(crate::error::fixed(Code::Internal, arrived.request_id));
             }
         };

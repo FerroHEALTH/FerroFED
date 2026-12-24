@@ -71,6 +71,9 @@ pub struct ConsoleNode {
     /// The node's CDR product version (§9.5, N40).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
+    /// The IANA time zone of the times the node writes without an offset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_zone: Option<String>,
 }
 
 /// One endpoint of a [`ConsoleMember`], as the registry document's
@@ -138,6 +141,7 @@ impl ConsoleMember {
                 system_id: self.node.system_id.clone(),
                 product: self.node.product.clone(),
                 version: self.node.version.clone(),
+                time_zone: self.node.time_zone.clone(),
                 identifiers: Vec::new(),
             }],
             endpoints: self

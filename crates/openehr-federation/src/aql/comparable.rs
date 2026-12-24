@@ -33,9 +33,46 @@ use openehr_rm::v1_2::model::{self, Container};
 /// Whether every value `path` can name is a primitive or of an `Ordered` type,
 /// the values AQL defines an order for (AQL master03-syntax §ORDER BY).
 pub(super) fn comparable(path: &IdentifiedPath, from: &ContainsExpr) -> bool {
-    let Some(root) = bound_class(from, &path.root).and_then(model::class) else {
-        return false;
-    };
+    reached(path, from).is_some_and(|reached| {
+        !reached.collection && reached.types.iter().all(|declared| ordered(declared))
+    })
+}
+
+/// Whether `path` names the `value` of a `DV_DATE` or a `DV_DATE_TIME`, the
+/// ISO 8601 string of a date, which may be partial (RM data types
+/// `DV_DATE_TIME.value`).
+pub(super) fn dated(path: &IdentifiedPath, from: &ContainsExpr) -> bool {
+    let named = path
+        .path
+        .iter()
+        .flat_map(|object| &object.parts)
+        .last()
+        .is_some_and(|part| part.name == "value");
+    named
+        && reached(path, from).is_some_and(|reached| {
+            !reached.holders.is_empty()
+                && reached
+                    .holders
+                    .iter()
+                    .all(|holder| matches!(*holder, "DV_DATE" | "DV_DATE_TIME"))
+        })
+}
+
+/// What a path reaches in the RM.
+struct Reached {
+    /// The declared types its last attribute is read on.
+    holders: BTreeSet<&'static str>,
+    /// The declared types of the values it names.
+    types: BTreeSet<&'static str>,
+    /// Whether the last attribute is a container.
+    collection: bool,
+}
+
+/// Walks `path` from the class `from` binds its variable to, or `None` when
+/// an attribute is on no type reached.
+fn reached(path: &IdentifiedPath, from: &ContainsExpr) -> Option<Reached> {
+    let root = bound_class(from, &path.root).and_then(model::class)?;
+    let mut holders = BTreeSet::new();
     let mut types = BTreeSet::from([root.name]);
     let mut collection = false;
     for part in path.path.iter().flat_map(|object| &object.parts) {
@@ -51,11 +88,15 @@ pub(super) fn comparable(path: &IdentifiedPath, from: &ContainsExpr) -> bool {
             }
         }
         if next.is_empty() {
-            return false;
+            return None;
         }
-        types = next;
+        holders = std::mem::replace(&mut types, next);
     }
-    !collection && types.iter().all(|declared| ordered(declared))
+    Some(Reached {
+        holders,
+        types,
+        collection,
+    })
 }
 
 /// The concrete subtypes an attribute of type `declared` may hold: those of
@@ -116,7 +157,7 @@ mod tests {
     use openehr_query::ast::{ColumnExpr, SelectQuery};
     use openehr_query::parser::parse_str;
 
-    use super::comparable;
+    use super::{comparable, dated};
 
     fn selected(aql: &str) -> Vec<bool> {
         let query: SelectQuery = parse_str(aql).unwrap();
@@ -138,6 +179,29 @@ mod tests {
                    o/data/events/data/items/value/magnitude, v/commit_audit/time_committed \
                    FROM EHR e CONTAINS VERSION v CONTAINS COMPOSITION c CONTAINS OBSERVATION o";
         assert_eq!(selected(aql), [true; 8]);
+    }
+
+    #[test]
+    fn only_the_value_of_a_date_or_a_date_time_is_dated() {
+        let aql = "SELECT c/context/start_time/value, e/time_created/value, \
+                   o/data/events/time/value, c/context/start_time, c/name/value, \
+                   o/data/events/data/items/value/value \
+                   FROM EHR e CONTAINS COMPOSITION c CONTAINS OBSERVATION o";
+        let query: SelectQuery = parse_str(aql).unwrap();
+        let found: Vec<bool> = query
+            .select
+            .columns
+            .iter()
+            .map(|column| match &column.column {
+                ColumnExpr::Path(path) => dated(path, &query.from),
+                _ => panic!("the fixture selects paths only"),
+            })
+            .collect();
+        assert_eq!(
+            found,
+            [true, true, true, false, false, false],
+            "an ELEMENT's value may be any data value"
+        );
     }
 
     #[test]

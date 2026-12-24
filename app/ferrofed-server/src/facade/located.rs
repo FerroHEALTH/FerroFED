@@ -17,15 +17,19 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use axum::response::Response;
 use ferrofed_eehrxf::patient_summary::Section;
 use ferrofed_eehrxf::section_query::{ISSUER, PATIENT};
 use ferrofed_engine::fanout::{Completion, FanOutError};
+use ferrofed_engine::outbound_id::OutboundId;
 use http::HeaderMap;
 use openehr_federation::aql::Analysis;
 use openehr_federation::dedup::DedupMode;
+use openehr_federation::outcome::ErrorDetail;
 use openehr_its::rest::generated::query::AdhocQueryExecute;
 use openehr_its::rest::stored_query::QualifiedQueryName;
 
+use crate::error::{self, Code};
 use crate::facade::answer::{self, Failure};
 use crate::facade::request::{self, Arrived, Submitted};
 use crate::facade::summary::Unsummarised;
@@ -59,7 +63,9 @@ pub(crate) struct Located {
 ///
 /// The [`Unsummarised`] that says why the patient cannot be located,
 /// [`Failure::NoDestination`] among them when no member holds it or none
-/// may say so (§11.2, §11.3).
+/// may say so (§11.2, §11.3), and [`Unsummarised::Unlocalized`] when no
+/// member was asked because the localizer did not answer (§14.1), which no
+/// route may answer as a patient nobody holds.
 pub(crate) async fn located(
     federation: &Arc<Federation>,
     arrived: &Arrived<'_>,
@@ -99,6 +105,9 @@ pub(crate) async fn located(
     if targets.plan.has_no_destination() {
         return Err(Failure::NoDestination.into());
     }
+    if let Some(failure) = targets.closed_out {
+        return Err(Unsummarised::Unlocalized(failure));
+    }
     answer::planning::remember(federation, arrived.session, &targets);
     Ok(Located {
         completion,
@@ -106,6 +115,24 @@ pub(crate) async fn located(
         analyses,
         disclosed,
     })
+}
+
+/// The answer of every route that locates a patient when `failure` left no
+/// member to ask: the `424` the read of an EHR by subject gives, which the
+/// face writes as an `OperationOutcome` ([`crate::fhir`]).
+pub(crate) fn unlocalized(failure: &ErrorDetail, arrived: (&str, OutboundId)) -> Response {
+    let (request_id, outbound) = arrived;
+    let code = Code::LocalizationUnavailable;
+    tracing::error!(
+        code = code.as_str(),
+        request_id = %outbound,
+        "no member was asked for a patient, because the localizer did not answer"
+    );
+    let message = match failure {
+        ErrorDetail::Text(why) => format!("{}: {why}", code.message()),
+        ErrorDetail::Object(_) => code.message().to_owned(),
+    };
+    error::response(code, message, request_id)
 }
 
 /// Every section query, read and analysed as a stored query bound to the

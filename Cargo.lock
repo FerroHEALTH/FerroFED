@@ -4325,6 +4325,7 @@ name = "openehr-federation"
 version = "0.0.78"
 dependencies = [
  "ferrofed-testkit",
+ "jiff 1.1.1",
  "jsonschema",
  "openehr-base",
  "openehr-its",

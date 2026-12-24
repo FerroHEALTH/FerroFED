@@ -22,7 +22,7 @@ use crate::fhir::list::entries;
 use crate::support::call;
 
 /// `GET {fhir-base}/Immunization` for the test patient, with `extra`.
-fn search(extra: &str) -> Result<Request<Body>, http::Error> {
+pub(in crate::fhir) fn search(extra: &str) -> Result<Request<Body>, http::Error> {
     Request::get(format!(
         "/fhir/Immunization?patient.identifier={}%7C{PATIENT}{extra}",
         NAMESPACE.replace(':', "%3A")

@@ -58,6 +58,10 @@ pub struct Targets {
     /// Whether the localizer, or a step that feeds it, did not answer, so
     /// a member it left out may hold the patient (§14.1).
     pub unlocalized: bool,
+    /// Why no member was a candidate, when the localizer, or a step that
+    /// feeds it, did not answer and the deployment fails closed (§14.1): the
+    /// request reached nobody, so it says nothing about the patient.
+    pub closed_out: Option<ErrorDetail>,
     /// The endpoint of each member the resolver could not answer for, in
     /// endpoint order, which an answer that asks no query names.
     pub unresolved: Vec<EndpointId>,
@@ -262,6 +266,7 @@ pub(crate) async fn patient(
     if let Some(failure) = located.failure.clone() {
         plan = plan.localization_failed(failure);
     }
+    let closed = located.failed_closed();
     let (mut sources, mut resolution_failed) = (None, false);
     let (mut unanswered, mut bound) = (Vec::new(), Vec::new());
     for (member, endpoint) in membership.asked {
@@ -307,6 +312,7 @@ pub(crate) async fn patient(
         sources,
         resolution_failed,
         unlocalized: located.failure.is_some(),
+        closed_out: located.failure.filter(|_| closed),
         unresolved: unanswered,
         resolved: bound,
         denied: consented.denied,
@@ -593,6 +599,7 @@ pub fn unscoped(
         sources: query.node_query().columns().to_vec(),
         resolution_failed: false,
         unlocalized: false,
+        closed_out: None,
         unresolved: Vec::new(),
         resolved: Vec::new(),
         denied: BTreeSet::new(),

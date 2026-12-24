@@ -73,6 +73,10 @@ pub struct NodeDoc {
     pub product: Option<String>,
     /// The node's CDR product version (§9.5, N40).
     pub version: Option<String>,
+    /// The IANA time zone of the times the node writes without an offset,
+    /// such as `Europe/Amsterdam` (ITS-REST 1.1.0, Datetime format).
+    #[serde(default)]
+    pub time_zone: Option<String>,
     /// The identifiers outside services name the node by.
     #[serde(default, rename = "identifier")]
     pub identifiers: Vec<NodeIdentifierDoc>,
