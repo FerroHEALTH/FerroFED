@@ -5,6 +5,7 @@
 /#run
 /#family
 /404.html
+/.well-known/security.txt
 /assets/brand/README.md
 /assets/brand/favicon-32.png
 /assets/brand/favicon.ico

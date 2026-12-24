@@ -20,6 +20,7 @@ import {
   say,
   section,
   stack,
+  stands,
   text,
 } from '@ferrohealth/site';
 
@@ -58,6 +59,7 @@ const tests = [
   ['myhealth-eu/core', /^Core (.+)$/, 'MyHealth@EU core profiles $1', requirements],
   ['myhealth-eu/laboratory', /^Laboratory (.+)$/, 'MyHealth@EU laboratory report $1', requirements],
   ['myhealth-eu/discharge', /^HDR (.+)$/, 'MyHealth@EU discharge report $1', requirements],
+  ['myhealth-eu/imaging', /^Imaging (.+)$/, 'MyHealth@EU imaging report $1', requirements],
 ];
 const measured = async (badge) =>
   figures(
@@ -118,12 +120,12 @@ const covers = (safe, uses) =>
     ],
     [
       'Console',
-      'Servers that need attention, members and whether they answer, open incidents, the gateway and what it depends on. Other pages are planned.',
+      'Runs queries and stored queries, adds and changes members, and shows consent decisions, the audit trail, certificates, open incidents and which servers answer.',
       [['Console', '/docs/operate/operator-console.html']],
     ],
     [
       'Encryption',
-      `Safe against quantum computers in ${safe} of ${uses} uses that a standard covers.`,
+      `Counted as safe against quantum computers: ${safe} of the ${uses} uses that a standard covers. The list says how each use is counted.`,
       [['Every use', `${GH}/blob/main/docs/post-quantum.md`]],
     ],
   ]);
@@ -151,7 +153,7 @@ const ways = facts([
   ['Program', '<code>ferrofed</code> for Linux, x86_64 and aarch64.', [['Releases', `${GH}/releases/latest`]]],
   [
     'It needs',
-    'The openEHR servers you already run, and a patient index. Tested with FerroEHR and EHRbase.',
+    'The openEHR servers you already run, and a patient index. Tested with FerroEHR. EHRbase is checked for the node profile alone.',
     [['A production deployment', '/docs/operate/production.html']],
   ],
 ]);
@@ -290,7 +292,7 @@ export default async ({ record }) => {
         id: 'family',
         body:
           text(
-            'FerroFED asks <a href="https://ferropix.eu/">FerroPIX</a> who the patient is and <a href="https://ferroterm.eu/">FerroTERM</a> what a code means. It reads <a href="https://ferroehr.eu/">FerroEHR</a> and other openEHR servers, and documents from <a href="https://ferrobridge.eu/">FerroBRIDGE</a>.',
+            'FerroFED asks <a href="https://ferropix.eu/">FerroPIX</a> who the patient is and <a href="https://ferroterm.eu/">FerroTERM</a> what a code means. It reads <a href="https://ferroehr.eu/">FerroEHR</a> and other openEHR servers, and writes the European format with the library of <a href="https://ferrobridge.eu/">FerroBRIDGE</a>.',
           ) + text('<a href="https://ferrohealth.eu/">All seven products on ferrohealth.eu</a>'),
       }),
       section({ title: 'Documentation', id: 'documentation', body: documentation }),
@@ -300,10 +302,10 @@ export default async ({ record }) => {
         deep: true,
         body:
           say(`Release ${version}, <span class="whole">${day(published)}</span>.`) +
-          `<ul class="stands">
-<li>FerroFED is not certified and has no CE marking. The test results we publish are our own.</li>
-<li>Free to test, and free for non-commercial use. A hospital that runs it for its patients, or a company in its business, needs a <a href="https://ferrohealth.eu/licence/">commercial licence</a>.</li>
-</ul>`,
+          stands([
+            'FerroFED is not certified and has no CE marking. The test results we publish are our own.',
+            'Free to test, and free for non-commercial use. A hospital that runs it for its patients, or a company in its business, needs a <a href="https://ferrohealth.eu/licence/">commercial licence</a>.',
+          ]),
       }),
     ].join('\n'),
   };
