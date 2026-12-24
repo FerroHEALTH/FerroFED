@@ -1726,7 +1726,8 @@ jobs:
   # gateway of tests/e2e/gateway.ts, which answers the invented fixtures the
   # Rust suite reads as the operator API's types. The screens are the
   # `console-screens` artifact a reviewer checks against the design and
-  # scripts/site/console-screens.sh copies into the book and the README. It
+  # scripts/site/console-screens.sh copies into the book and the README. The
+  # small set of tests/site beside them is the family website's (#2590). It
   # runs in the merge group too, so the queue never takes a console change
   # whose lane has not passed on the merged tree (#2527).
   console:
@@ -1772,6 +1773,8 @@ jobs:
         run: cargo build --locked -p ferrofed-console
       - name: The screens, with axe
         run: npm run test:e2e
+      - name: The website's screens, with axe
+        run: npm run test:site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
