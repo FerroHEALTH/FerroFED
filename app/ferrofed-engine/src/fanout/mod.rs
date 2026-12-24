@@ -89,9 +89,11 @@ pub const LOCALIZATION_MEMBER: &str = "localization";
 /// §14.1, and no specification names it: our own design).
 pub const CONSENT_MEMBER: &str = "consent";
 
-/// The `meta.federation.endpoints[]` member that says how many records of the
-/// patient a member's rows come from, present only when it is more than one
-/// (§9.5 leaves an entry open to it; no specification names it: our own design).
+/// The `endpoints[]` member that counts the records of the patient a member's
+/// rows come from.
+///
+/// It is present only when that is more than one. §9.5 leaves an entry open
+/// to it; no specification names it: our own design.
 pub const EHR_COUNT_MEMBER: &str = "ehr_count";
 
 /// The completion strategy a request runs under (§11.4, N37).
@@ -637,11 +639,7 @@ where
         return Err(FanOutError::PartialAggregate);
     }
     let order: Vec<EndpointId> = dispatch.keys().cloned().collect();
-    let several = dispatch
-        .iter()
-        .map(|(endpoint, query)| (endpoint.clone(), query.records()))
-        .filter(|(_, records)| *records > 1)
-        .collect();
+    let several = several(&dispatch);
     let until = tokio::time::Instant::from_std(deadline);
     let mut tasks = JoinSet::new();
     for (index, (endpoint, query)) in dispatch.into_iter().enumerate() {
@@ -714,6 +712,16 @@ where
     answer.contacts = contacts;
     answer.observed = observed;
     Ok(answer)
+}
+
+/// How many records of the patient each endpoint of `dispatch` is asked for,
+/// where that is more than one.
+fn several(dispatch: &BTreeMap<EndpointId, NodeQuery>) -> BTreeMap<EndpointId, usize> {
+    dispatch
+        .iter()
+        .map(|(endpoint, query)| (endpoint.clone(), query.records()))
+        .filter(|(_, records)| *records > 1)
+        .collect()
 }
 
 /// The `time-out` of a node still outstanding when the overall budget ran out

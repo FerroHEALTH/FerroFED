@@ -262,7 +262,7 @@ openehr-mapping-core = "0.15.0"
 # records behind `balp` and `atna`), owned and published by FerroHEALTH/FerroPIX
 # since #367 and required by a caret range, at the release on
 # ihe-atna 0.48 (#2391).
-ihe-iti = "0.45.0"
+ihe-iti = "0.45.3"
 # The Dutch Generic Functions (NVI, Mitz, LRZa and the Nuts grant), owned and
 # published by FerroHEALTH/FerroPIX since #367 and required by a caret range, at
 # the release on ihe-iti 0.42 (#2391).

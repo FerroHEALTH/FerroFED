@@ -142,21 +142,18 @@ pub(super) fn answer(
             .refused()
             .iter()
             .find(|refusal| refusal.endpoint() == endpoint.as_str());
-        let record = match refusal {
+        let mut record = match refusal {
             Some(refusal) => endpoint_record(
                 snapshot,
                 &endpoint,
                 disagreeing(outcome, refusal.reason()),
                 None,
             )?,
-            None => {
-                let mut record = endpoint_record(snapshot, &endpoint, outcome, row_count)?;
-                if let Some(count) = shaping.several.get(&endpoint) {
-                    report_several(&mut record, *count)?;
-                }
-                record
-            }
+            None => endpoint_record(snapshot, &endpoint, outcome, row_count)?,
         };
+        if let Some(count) = shaping.several.get(&endpoint) {
+            report_several(&mut record, *count)?;
+        }
         endpoints.push(record);
     }
     let verdict = decide(&endpoints, completion);
