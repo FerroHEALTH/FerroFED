@@ -19,16 +19,17 @@ use axum::Router;
 use axum::body::Body;
 use eehrxf::crosswalk::prescription::MPD_MEDICATION_REQUEST;
 use ferrofed_eehrxf::prescriptions::mapped::Template;
+use ferrofed_registry::id::{EhrId, EndpointId};
+use ferrofed_server::fhir_wire::locator::Locator;
 use ferrofed_testkit::mock::Server;
 use ferrofed_testkit::{ehdsi_language, medication};
 use http::{Request, StatusCode};
 use serde_json::Value;
+use uuid::Uuid;
 use wiremock::matchers::{body_string_contains, method, path};
 use wiremock::{Mock, ResponseTemplate};
 
-use super::{
-    RX_B, built, entries, face_id, own, own_endpoint, page, provenance_agent, search, searchset,
-};
+use super::{RX_B, built, entries, own, own_endpoint, page, provenance_agent, search, searchset};
 use crate::facade::{EHR_A, EHR_B, PATIENT, PATIENT_TAIL, received, wire};
 use crate::fhir::{FHIR, TestResult};
 use crate::support::call;
@@ -341,6 +342,18 @@ async fn a_mapped_id_whose_composition_another_system_created_has_no_owner() -> 
     Ok(())
 }
 
+/// The face's id of the first prescription mapped from `composition`, held
+/// under `ehr_id` at node A.
+fn mapped_id(ehr_id: &str, composition: &str) -> Result<String, Box<dyn Error>> {
+    let endpoint = EndpointId::new("node-a-pub")?;
+    let composition = Uuid::try_parse(composition)?;
+    Ok(
+        Locator::mapped(endpoint, EhrId::new(ehr_id)?, composition, 0)
+            .id()
+            .ok_or("the parts fit an id")?,
+    )
+}
+
 /// The patient's second record at node A, and the order held in it.
 const SECOND_A: &str = "3333cccc-3333-4333-8333-333333333333";
 const SECOND: &str = "5f0c2a9e-0000-4000-8000-0000000000a2";
@@ -393,11 +406,11 @@ async fn each_of_two_records_is_asked_and_its_prescriptions_name_it() -> TestRes
     let expected = BTreeSet::from([
         (
             Some("synthetic-rx-first".to_owned()),
-            Some(face_id("node-a-pub", EHR_A, OWN)?),
+            Some(mapped_id(EHR_A, OWN)?),
         ),
         (
             Some("synthetic-rx-second".to_owned()),
-            Some(face_id("node-a-pub", SECOND_A, SECOND)?),
+            Some(mapped_id(SECOND_A, SECOND)?),
         ),
     ]);
     assert_eq!(expected, listed, "{bundle}");

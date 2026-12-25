@@ -300,8 +300,7 @@ pub(crate) async fn patient(
         let hidden = !disclosed && consented.denied.contains(&member);
         match resolutions.get(&member) {
             Some(Resolution::Resolved(records)) if !hidden => {
-                let (node, columns) = asked_over(query, records.iter())?;
-                sources.get_or_insert(columns);
+                let node = asked_over(query, records.iter(), &mut sources)?;
                 plan = plan.dispatch(endpoint, node).map_err(TargetsError::Plan)?;
                 bound.extend(records.iter().map(|id| (member.clone(), id.clone())));
             }

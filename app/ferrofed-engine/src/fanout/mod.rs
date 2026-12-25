@@ -719,8 +719,8 @@ where
 fn several(dispatch: &BTreeMap<EndpointId, NodeQuery>) -> BTreeMap<EndpointId, usize> {
     dispatch
         .iter()
+        .filter(|(_, query)| query.records() > 1)
         .map(|(endpoint, query)| (endpoint.clone(), query.records()))
-        .filter(|(_, records)| *records > 1)
         .collect()
 }
 

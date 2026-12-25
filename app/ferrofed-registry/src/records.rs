@@ -17,8 +17,12 @@ use crate::id::EhrId;
 /// one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Records {
-    all: BTreeSet<EhrId>,
-    current: Option<EhrId>,
+    /// The current record, or the first of them when nothing says which is.
+    first: EhrId,
+    /// The others, none of them `first`.
+    others: BTreeSet<EhrId>,
+    /// Whether `first` is the one current record.
+    settled: bool,
 }
 
 impl Records {
@@ -29,13 +33,19 @@ impl Records {
     /// current.
     #[must_use]
     pub fn of(current: BTreeSet<EhrId>, old: BTreeSet<EhrId>) -> Option<Self> {
-        let only = match current.len() {
-            1 => current.first().cloned(),
-            _ => None,
-        };
-        let mut all = current;
-        all.extend(old);
-        (!all.is_empty()).then_some(Self { all, current: only })
+        let settled = current.len() == 1;
+        let (mut others, mut old) = (current, old);
+        if !settled {
+            others.append(&mut old);
+        }
+        let first = others.pop_first()?;
+        old.remove(&first);
+        others.append(&mut old);
+        Some(Self {
+            first,
+            others,
+            settled,
+        })
     }
 
     /// The one record a write goes to and a read of one EHR answers, or
@@ -43,26 +53,27 @@ impl Records {
     /// which.
     #[must_use]
     pub fn current(&self) -> Option<&EhrId> {
-        self.current.as_ref()
+        self.settled.then_some(&self.first)
     }
 
     /// Whether `ehr_id` is one of the records.
     #[must_use]
     pub fn contains(&self, ehr_id: &EhrId) -> bool {
-        self.all.contains(ehr_id)
+        self.first == *ehr_id || self.others.contains(ehr_id)
     }
 
-    /// Every record, in `ehr_id` order.
+    /// Every record, the current one first and the others in `ehr_id` order.
     pub fn iter(&self) -> impl Iterator<Item = &EhrId> {
-        self.all.iter()
+        std::iter::once(&self.first).chain(&self.others)
     }
 }
 
 impl From<EhrId> for Records {
     fn from(ehr_id: EhrId) -> Self {
         Self {
-            all: BTreeSet::from([ehr_id.clone()]),
-            current: Some(ehr_id),
+            first: ehr_id,
+            others: BTreeSet::new(),
+            settled: true,
         }
     }
 }
@@ -93,7 +104,8 @@ mod tests {
     fn the_one_that_is_not_old_is_current() {
         let records = Records::of(ids(&[B]), ids(&[A])).expect("two records");
         assert_eq!(Some(B), records.current().map(EhrId::as_str));
-        assert_eq!(2, records.iter().count());
+        let order: Vec<&str> = records.iter().map(EhrId::as_str).collect();
+        assert_eq!(vec![B, A], order, "the current one first");
     }
 
     #[test]

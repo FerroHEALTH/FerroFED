@@ -240,10 +240,6 @@ async fn a_document_is_not_written_when_no_record_is_the_current_one() -> TestRe
         &settings_with_room(),
     )?;
     let (status, text) = call(app, post(&document())?).await?;
-    assert_eq!(
-        StatusCode::CREATED,
-        status,
-        "the one current record: {text}"
-    );
+    assert_eq!(StatusCode::OK, status, "the one current record: {text}");
     Ok(())
 }

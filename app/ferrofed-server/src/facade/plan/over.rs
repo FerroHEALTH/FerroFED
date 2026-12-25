@@ -38,9 +38,7 @@ pub fn retarget(
             .endpoint(endpoint)
             .into_iter()
             .flat_map(|declared| targets.records_at(declared.node()));
-        let (node, columns) = asked_over(query, held)?;
-        sources.get_or_insert(columns);
-        Ok::<_, TargetsError>(node)
+        asked_over(query, held, &mut sources)
     })?;
     Ok((plan, sources.unwrap_or_default()))
 }
@@ -65,16 +63,13 @@ pub(crate) fn retarget_at(
         }
     }
     let mut sources = None;
-    let plan = plan.requerying(|endpoint, _| {
-        let (node, columns) = asked_over(query, at.get(endpoint).into_iter())?;
-        sources.get_or_insert(columns);
-        Ok::<_, TargetsError>(node)
-    })?;
+    let plan = plan
+        .requerying(|endpoint, _| asked_over(query, at.get(endpoint).into_iter(), &mut sources))?;
     Ok((plan, sources.unwrap_or_default()))
 }
 
-/// The one node query that asks `query` over every record of `ehr_ids`, with
-/// its column sources (§7.1).
+/// The one node query that asks `query` over every record of `ehr_ids`
+/// (§7.1), its column sources left in `sources` when none are there yet.
 ///
 /// # Errors
 ///
@@ -82,12 +77,16 @@ pub(crate) fn retarget_at(
 pub(super) fn asked_over<'a>(
     query: &PatientQuery,
     ehr_ids: impl Iterator<Item = &'a EhrId>,
-) -> Result<(NodeQuery, Vec<ColumnSource>), TargetsError> {
-    let ids: Vec<_> = ehr_ids.map(EhrId::hier_object_id).collect();
-    let (first, others) = ids.split_first().ok_or(TargetsError::Unbound)?;
-    let node = query.for_node_with(first, others);
-    let scoped = ids
+    sources: &mut Option<Vec<ColumnSource>>,
+) -> Result<NodeQuery, TargetsError> {
+    let mut ids = ehr_ids.map(EhrId::hier_object_id);
+    let first = ids.next().ok_or(TargetsError::Unbound)?;
+    let others: Vec<_> = ids.collect();
+    let node = query.for_node_with(first, &others);
+    sources.get_or_insert_with(|| node.columns().to_vec());
+    Ok(others
         .iter()
-        .fold(sent(&node), |scoped, id| scoped.with_scope(id));
-    Ok((scoped, node.columns().to_vec()))
+        .fold(sent(&node).with_scope(first), |scoped, id| {
+            scoped.with_scope(id)
+        }))
 }

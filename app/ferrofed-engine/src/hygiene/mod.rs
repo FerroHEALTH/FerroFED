@@ -124,19 +124,7 @@ impl Withheld {
             let value = value.expose_secret();
             let escaped = escape_string(value);
             let in_aql = |fragment: &str| fragment.contains(value) || fragment.contains(&escaped);
-            let aql_carries = request
-                .scope
-                .iter()
-                .filter(|scope| !value.contains(scope.as_str()))
-                .fold(vec![request.aql], |unmasked, scope| {
-                    let token = format!("'{}'", escape_string(scope));
-                    unmasked
-                        .into_iter()
-                        .flat_map(|text| text.split(token.as_str()).collect::<Vec<_>>())
-                        .collect()
-                })
-                .into_iter()
-                .any(in_aql);
+            let aql_carries = outside(request.aql, request.scope, value, &in_aql);
             let carries =
                 |text: &str| text.contains(value) || decode::percent_decoded(text).contains(value);
             if aql_carries {
@@ -164,6 +152,22 @@ impl fmt::Debug for Withheld {
             .field("identifiers", &self.0.len())
             .finish()
     }
+}
+
+/// Whether a part of `text` outside the scope literal of each of `scopes`
+/// carries the identifier `value`, as `carries` tells.
+///
+/// An `ehr_id` that `value` contains whole is not masked.
+fn outside(text: &str, scopes: &[String], value: &str, carries: &impl Fn(&str) -> bool) -> bool {
+    let Some((scope, rest)) = scopes.split_first() else {
+        return carries(text);
+    };
+    if value.contains(scope.as_str()) {
+        return outside(text, rest, value, carries);
+    }
+    let token = format!("'{}'", escape_string(scope));
+    text.split(token.as_str())
+        .any(|part| outside(part, rest, value, carries))
 }
 
 /// What a request to a node carries that a node can read: the parts the gate
