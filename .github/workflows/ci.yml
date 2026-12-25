@@ -96,7 +96,7 @@ jobs:
       # the same class of live, token-holding code.
       - name: zizmor
         if: ${{ !cancelled() }}
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: zizmor@1.33.1
       - name: zizmor / Audit .github
@@ -139,7 +139,7 @@ jobs:
       # specification governs this: our own design).
       - name: shellcheck
         if: ${{ !cancelled() }}
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: shellcheck@0.12.0
       - name: shellcheck / Every tracked shell program is clean at severity=style
@@ -1057,7 +1057,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/fhir-packages
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-nextest
       # Every feature: a library feature no workspace member enables yet (the
@@ -1159,7 +1159,7 @@ jobs:
         with:
           cache-shared-key: binding-tests-${{ matrix.build }}
       - uses: ./.github/actions/fhir-packages
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-nextest
       - name: Build the server's tests in the build
@@ -1208,7 +1208,7 @@ jobs:
         with:
           cache-shared-key: e2e
       - uses: ./.github/actions/fhir-packages
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-nextest
       # The testkit's whole suite, and every other crate's container tests
@@ -1264,7 +1264,7 @@ jobs:
           cache-shared-key: e2e
           cache-save-if: "false"
       - uses: ./.github/actions/fhir-packages
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-nextest
       - run: >-
@@ -1300,7 +1300,7 @@ jobs:
           cache-shared-key: e2e
           cache-save-if: "false"
       - uses: ./.github/actions/fhir-packages
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-nextest
       # The local Maven repository the reference implementation is built
@@ -1632,7 +1632,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-deny@0.22.2
           # The newest cargo-deny the pinned action's manifest lists, installed
@@ -1666,7 +1666,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-hack
       # The Cargo book's named tool for verifying the declared rust-version,
@@ -1703,7 +1703,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
-      - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-hack
       - env:
