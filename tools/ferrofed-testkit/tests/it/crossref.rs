@@ -173,7 +173,7 @@ fn a_row_resolves_its_member_and_every_other_member_is_unknown() -> TestResult {
     let node_a: NodeId = "node-a".parse()?;
     let node_b: NodeId = "node-b".parse()?;
     assert!(
-        matches!(outcome.get(&node_a), Some(Resolution::Resolved(id)) if *id == EhrId::new(EHR_A)?),
+        matches!(outcome.get(&node_a), Some(Resolution::Resolved(records)) if records.current() == Some(&EhrId::new(EHR_A)?)),
         "node-a holds the patient under its ehr_id"
     );
     assert!(
@@ -239,12 +239,11 @@ fn a_row_naming_a_member_outside_the_registry_is_refused() -> TestResult {
 }
 
 #[test]
-fn two_rows_for_one_identifier_at_one_member_are_refused() -> TestResult {
-    let ehr_other = "0b6f1d2c-3a4e-4b5f-8c6d-7e8f9a0b1c2d";
-    let refused = fixture(&text(&[("node-a", EHR_A), ("node-a", ehr_other)], &[])?)?
+fn the_same_row_twice_is_refused() -> TestResult {
+    let refused = fixture(&text(&[("node-a", EHR_A), ("node-a", EHR_A)], &[])?)?
         .resolver(&registry()?)
         .err()
-        .ok_or("one patient has one ehr_id per member")?;
+        .ok_or("a row repeated is a mistake in the test")?;
     assert!(refused.contains("node-a"), "{refused}");
     assert!(!refused.contains(PATIENT_VALUE), "{refused}");
     Ok(())

@@ -30,6 +30,7 @@ use ferrofed_identity::role::localizer::{Localization, Localizer};
 use ferrofed_identity::role::patient::{IdentifierNamespace, PatientRef};
 use ferrofed_identity::role::resolver::{Identification, Resolution, Resolver};
 use ferrofed_registry::id::{EhrId, NodeId};
+use ferrofed_registry::records::Records;
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
@@ -50,6 +51,9 @@ struct EntryDoc {
     value: String,
     member: NodeId,
     ehr_id: EhrId,
+    /// Whether the cross-reference states the identifier as `old`.
+    #[serde(default)]
+    old: bool,
 }
 
 /// One consent row, as a test writes it: the patient whose consent denies
@@ -94,8 +98,8 @@ impl Fixture {
     ///
     /// # Errors
     ///
-    /// The reason when a row names no member of `registry`, or two rows map
-    /// one patient at one member to two EHRs.
+    /// The reason when a row names no member of `registry`, or two rows are
+    /// the same.
     pub fn resolver(&self, registry: &RegistrySnapshot) -> Result<Arc<StaticResolver>, String> {
         StaticResolver::new(&self.crossref, registry).map(Arc::new)
     }
@@ -159,6 +163,7 @@ struct Row {
     value: SecretString,
     member: NodeId,
     ehr_id: EhrId,
+    old: bool,
 }
 
 /// The [`Resolver`] and the [`Localizer`] over the fixed cross-reference.
@@ -186,10 +191,11 @@ impl StaticResolver {
             if rows.iter().any(|row| {
                 row.namespace == entry.namespace
                     && row.member == entry.member
+                    && row.ehr_id == entry.ehr_id
                     && row.value.expose_secret() == entry.value
             }) {
                 return Err(format!(
-                    "two cross-reference rows map one identifier in namespace {} at member {}",
+                    "two cross-reference rows map one identifier in namespace {} at member {} to one ehr_id",
                     entry.namespace, entry.member
                 ));
             }
@@ -198,20 +204,24 @@ impl StaticResolver {
                 value: entry.value.clone().into(),
                 member: entry.member.clone(),
                 ehr_id: entry.ehr_id.clone(),
+                old: entry.old,
             });
         }
         Ok(Self { rows })
     }
 
-    fn lookup(&self, patient: &PatientRef, member: &NodeId) -> Option<&EhrId> {
-        self.rows
+    fn lookup(&self, patient: &PatientRef, member: &NodeId) -> Option<Records> {
+        let (old, current): (Vec<&Row>, Vec<&Row>) = self
+            .rows
             .iter()
-            .find(|row| {
+            .filter(|row| {
                 row.member == *member
                     && row.namespace == *patient.namespace()
                     && row.value.expose_secret() == patient.withheld().expose_secret()
             })
-            .map(|row| &row.ehr_id)
+            .partition(|row| row.old);
+        let ids = |rows: Vec<&Row>| rows.into_iter().map(|row| row.ehr_id.clone()).collect();
+        Records::of(ids(current), ids(old))
     }
 }
 
@@ -236,7 +246,7 @@ impl Resolver for StaticResolver {
             .iter()
             .map(|member| {
                 let resolution = match self.lookup(patient, member) {
-                    Some(ehr_id) => Resolution::Resolved(ehr_id.clone()),
+                    Some(records) => Resolution::Resolved(records),
                     None => Resolution::Unknown,
                 };
                 (member.clone(), resolution)

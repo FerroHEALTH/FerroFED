@@ -72,7 +72,7 @@ openehr-am = "0.19.0"
 # the workspace and a version for its packaged manifest, moved with the member
 # (the Cargo reference, Specifying Dependencies, multiple locations); an app/*
 # member is never packaged, so it takes the path alone.
-openehr-federation = { path = "crates/openehr-federation", version = "0.0.79" }
+openehr-federation = { path = "crates/openehr-federation", version = "0.0.80" }
 # The shared audit library of the family, published from FerroHEALTH/FerroAUDIT
 # and required by a caret range: the ATNA ITI-20 sender and the BALP AuditEvent
 # (ihe-atna), and the EHDS logging component (ehds-logging), on the line
@@ -262,7 +262,7 @@ openehr-mapping-core = "0.15.0"
 # records behind `balp` and `atna`), owned and published by FerroHEALTH/FerroPIX
 # since #367 and required by a caret range, at the release on
 # ihe-atna 0.48 (#2391).
-ihe-iti = "0.45.0"
+ihe-iti = "0.45.3"
 # The Dutch Generic Functions (NVI, Mitz, LRZa and the Nuts grant), owned and
 # published by FerroHEALTH/FerroPIX since #367 and required by a caret range, at
 # the release on ihe-iti 0.42 (#2391).

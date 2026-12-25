@@ -175,8 +175,8 @@ pub(crate) fn chosen(snapshot: &RegistrySnapshot, targets: &Targets) -> Vec<Chos
 }
 
 /// Every member `targets` dispatches to that serves the category `code`
-/// itself at an endpoint `snapshot` holds, with its own `ehr_id`, in
-/// endpoint order.
+/// itself at an endpoint `snapshot` holds, once per record it holds of the
+/// patient, each with its own `ehr_id`, in endpoint order.
 pub(crate) fn chosen_for(
     snapshot: &RegistrySnapshot,
     targets: &Targets,
@@ -188,16 +188,40 @@ pub(crate) fn chosen_for(
         .filter_map(|via| {
             let node = snapshot.endpoint(via)?.node();
             let native: &NativeEndpoint = snapshot.native_for(node, code)?;
-            // NOTE: §7.1; the plan dispatches only to a member the patient resolved at, so
-            // a member with no ehr_id is legitimately not one the summary reaches.
-            let (_, ehr_id) = targets.resolved.iter().find(|(held, _)| held == node)?;
-            Some(Chosen {
-                via: via.clone(),
-                node: node.clone(),
-                native: native.id().clone(),
-                ehr_id: ehr_id.clone(),
-            })
+            Some((via, node, native.id()))
         })
+        .flat_map(|asked| per_record(targets, asked))
+        .collect()
+}
+
+/// The member `node`, whose client is `via`'s, asked at `native`, once per
+/// record of the patient `targets` resolved there.
+fn per_record<'a>(
+    targets: &'a Targets,
+    (via, node, native): (&'a EndpointId, &'a NodeId, &'a EndpointId),
+) -> impl Iterator<Item = Chosen> + 'a {
+    targets.records_at(node).map(move |ehr_id| Chosen {
+        via: via.clone(),
+        node: node.clone(),
+        native: native.clone(),
+        ehr_id: ehr_id.clone(),
+    })
+}
+
+/// Every member `targets` dispatches to that `wanted` admits, asked through
+/// its Query API endpoint, once per record it holds of the patient, in
+/// endpoint order.
+pub(crate) fn queried_among(
+    snapshot: &RegistrySnapshot,
+    targets: &Targets,
+    wanted: impl Fn(&EndpointId, &NodeId) -> bool,
+) -> Vec<Chosen> {
+    targets
+        .plan
+        .dispatched()
+        .filter_map(|via| Some((via, snapshot.endpoint(via)?.node())))
+        .filter(|(via, node)| wanted(via, node))
+        .flat_map(|(via, node)| per_record(targets, (via, node, via)))
         .collect()
 }
 

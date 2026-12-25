@@ -42,6 +42,7 @@ use ferrofed_engine::hygiene::Withheld;
 use ferrofed_identity::role::patient::{IdentifierNamespace, PatientRef};
 use ferrofed_identity::role::resolver::Resolution;
 use ferrofed_registry::id::{EhrId, NodeId};
+use ferrofed_registry::records::Records;
 use ferrofed_registry::snapshot::Endpoint;
 use http::StatusCode;
 use openehr_federation::status::EndpointStatus;
@@ -223,7 +224,7 @@ async fn resolve(
         }
     }
     let member = endpoint.node().clone();
-    let mut found: Option<EhrId> = None;
+    let mut found: Option<Records> = None;
     let mut unknown = false;
     for (patient, _) in &named {
         let master = match demographics::identify(
@@ -253,19 +254,24 @@ async fn resolve(
             )
             .await;
         match answers.remove(&member) {
-            Some(Resolution::Resolved(ehr_id)) => {
-                if found.as_ref().is_some_and(|held| *held != ehr_id) {
+            Some(Resolution::Resolved(records)) => {
+                if found.as_ref().is_some_and(|held| *held != records) {
                     return Err(Unresolved::Disagree);
                 }
-                found = Some(ehr_id);
+                found = Some(records);
             }
             Some(Resolution::Unknown) => unknown = true,
             Some(Resolution::Unavailable(_)) | None => return Err(Unresolved::Unavailable),
         }
     }
     match (found, unknown) {
-        (Some(ehr_id), false) => Ok(Resolved {
-            ehr_id,
+        (Some(records), false) => Ok(Resolved {
+            // NOTE: Regulation (EU) 2025/327 Art 13(3): nothing says which of two current
+            // records the document belongs in, so it is written in neither.
+            ehr_id: records
+                .current()
+                .cloned()
+                .ok_or(Unresolved::SeveralRecords)?,
             named: first,
             withheld,
         }),

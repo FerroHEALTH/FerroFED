@@ -10,7 +10,9 @@
 //! at, as the patient summary runs a section query: read and analysed as a
 //! stored query bound to the patient through `$patient` and `$namespace`
 //! alone, planned over the resolution the search made once
-//! ([`plan::retarget`]), sent to each map-mode member by its own `ehr_id`
+//! ([`plan::over::retarget_at`]), sent to each map-mode member by its own `ehr_id`,
+//! once per record it holds of the patient so each prescription's id names
+//! the record it is in,
 //! through the rewrite and the outbound identifier-hygiene gate (§5.4.1,
 //! N33), under the request's budget (§11.5). Of what a member answers, only a
 //! composition whose uid's `creating_system_id` is the member's own
@@ -36,12 +38,12 @@ use ferrofed_engine::hygiene::Withheld;
 use ferrofed_engine::single_node::forward::{ClientRequest, ForwardError};
 use ferrofed_identity::role::patient::IdentifierNamespace;
 use ferrofed_identity::role::resolver::Identification;
-use ferrofed_registry::id::{EndpointId, SystemId};
+use ferrofed_registry::id::{EndpointId, NodeId, SystemId};
 use ferrofed_registry::snapshot::{Node, RegistrySnapshot};
 use http::header::ACCEPT;
 use http::{HeaderMap, HeaderValue, Method, StatusCode};
 use openehr_base::prelude::ObjectVersionId;
-use openehr_federation::aql::ColumnSource;
+use openehr_federation::aql::{Analysis, ColumnSource};
 use openehr_federation::dedup::DedupMode;
 use openehr_federation::outcome::EndpointOutcome;
 use openehr_federation::status::EndpointStatus;
@@ -53,7 +55,7 @@ use uuid::Uuid;
 
 use crate::facade::answer::{self, Failure};
 use crate::facade::located::{self, Located};
-use crate::facade::native::Chosen;
+use crate::facade::native::{self, Chosen};
 use crate::facade::prescriptions::{Composed, Held, Member, Unprescribed, Unread};
 use crate::facade::request::Arrived;
 use crate::facade::summary::{compositions, patient_query};
@@ -76,16 +78,9 @@ pub(crate) async fn asked(
 ) -> Result<Vec<Member>, Unprescribed> {
     let snapshot = federation.snapshot();
     let targets = &located.targets;
-    let members: BTreeSet<EndpointId> = targets
-        .plan
-        .dispatched()
-        .filter(|endpoint| {
-            snapshot
-                .endpoint(endpoint)
-                .is_some_and(|held| mapped.contains_key(held.node().as_str()))
-        })
-        .cloned()
-        .collect();
+    let members = native::queried_among(snapshot, targets, |_, node| {
+        mapped.contains_key(node.as_str())
+    });
     if members.is_empty() {
         return Ok(Vec::new());
     }
@@ -97,24 +92,18 @@ pub(crate) async fn asked(
         arrived,
         located,
         (patient, (&name, Medication::Orders.aql())),
-        &members,
+        members,
         compositions,
     )
     .await?;
-    let mut asked = Vec::with_capacity(members.len());
-    for (endpoint, answered) in &queried {
-        let (chosen, mode, system_id) = member_of(snapshot, targets, mapped, endpoint)?;
+    let mut asked = Vec::with_capacity(queried.len());
+    for (chosen, answered) in queried {
+        let (mode, system_id) = mapping_of(snapshot, mapped, &chosen.node)?;
         let (held, composed) = match answered {
             Answered::Rows(held) => {
-                paged(held, (mode, &system_id), (patient, now), terminology).await
+                paged(&held, (mode, &system_id), (patient, now), terminology).await
             }
-            Answered::Silent { status, left } => (
-                Held::Unanswered {
-                    status: *status,
-                    left: *left,
-                },
-                Vec::new(),
-            ),
+            Answered::Silent { status, left } => (Held::Unanswered { status, left }, Vec::new()),
         };
         asked.push(Member {
             chosen,
@@ -144,11 +133,15 @@ pub(crate) enum Answered {
 pub(crate) type Read = fn(&[ResultSetRow], &[ColumnSource]) -> Vec<ferrofed_eehrxf::summary::Held>;
 
 /// Runs the reserved query `name`, of the text `aql`, for the patient `patient`
-/// over the members `members`, Query API endpoints the plan of `located`
-/// dispatches to, as `arrived` asks, and returns what each answered, in
-/// endpoint order, each row read by `reader`: [`compositions`] for a query that
+/// over the records `asked`, each at the Query API endpoint of a member the
+/// plan of `located` dispatches to, as `arrived` asks, and returns what each
+/// answered, each row read by `reader`: [`compositions`] for a query that
 /// selects whole compositions, [`described`](crate::facade::summary::described)
 /// for one that selects what the document list reads.
+///
+/// A member that holds several records of the patient is asked for one after
+/// the other, within the one budget of the request, so every answer says
+/// which record it is from.
 ///
 /// # Errors
 ///
@@ -158,10 +151,9 @@ pub(crate) async fn queried(
     arrived: &Arrived<'_>,
     located: &Located,
     (patient, (name, aql)): ((&str, &str), (&QualifiedQueryName, String)),
-    members: &BTreeSet<EndpointId>,
+    mut asked: Vec<Chosen>,
     reader: Read,
-) -> Result<Vec<(EndpointId, Answered)>, Unprescribed> {
-    let snapshot = federation.snapshot();
+) -> Result<Vec<(Chosen, Answered)>, Unprescribed> {
     let logged = arrived.outbound.to_string();
     let analysis = located::stored(
         federation,
@@ -169,22 +161,46 @@ pub(crate) async fn queried(
         patient,
         (name, aql, &logged),
     )?;
-    let (plan, sources) = plan::retarget(snapshot, &located.targets, patient_query(&analysis)?)
+    let mut answers = Vec::with_capacity(asked.len());
+    while !asked.is_empty() {
+        let mut round: BTreeMap<EndpointId, Chosen> = BTreeMap::new();
+        let mut later = Vec::new();
+        for member in asked {
+            if round.contains_key(&member.via) {
+                later.push(member);
+            } else {
+                round.insert(member.via.clone(), member);
+            }
+        }
+        asked = later;
+        answers.extend(asked_once(federation, arrived, located, (&analysis, round), reader).await?);
+    }
+    answers.sort_by(|(one, _), (other, _)| one.via.cmp(&other.via));
+    Ok(answers)
+}
+
+/// Runs `analysis` over the one record `asked` names at each endpoint, and
+/// returns what each answered, in endpoint order.
+async fn asked_once(
+    federation: &Arc<Federation>,
+    arrived: &Arrived<'_>,
+    located: &Located,
+    (analysis, asked): (&Analysis, BTreeMap<EndpointId, Chosen>),
+    reader: Read,
+) -> Result<Vec<(Chosen, Answered)>, Unprescribed> {
+    let logged = arrived.outbound.to_string();
+    let at = asked
+        .iter()
+        .map(|(endpoint, member)| (endpoint.clone(), member.ehr_id.clone()))
+        .collect();
+    let (plan, sources) = plan::over::retarget_at(&located.targets, patient_query(analysis)?, &at)
         .map_err(|failure| Unprescribed::Failure(Failure::Plan(failure)))?;
-    let mut plan = answer::planning::planned(
+    let plan = answer::planning::planned(
         located.disclosed,
         plan,
-        &analysis,
+        analysis,
         (located.completion, DedupMode::None, analysis.attributes()),
     );
-    let others: Vec<EndpointId> = plan
-        .dispatched()
-        .filter(|endpoint| !members.contains(*endpoint))
-        .cloned()
-        .collect();
-    for endpoint in &others {
-        plan = plan.leaving_out(endpoint);
-    }
     let rows: Arc<Mutex<BTreeMap<EndpointId, Vec<ResultSetRow>>>> = Arc::default();
     let read = Arc::clone(&rows);
     let plan = plan.reading(RowReader::new(move |endpoint, answered| {
@@ -208,9 +224,9 @@ pub(crate) async fn queried(
         .filter(|(_, contact)| contact.left())
         .map(|(endpoint, _)| endpoint)
         .collect();
-    Ok(members
-        .iter()
-        .map(|endpoint| {
+    Ok(asked
+        .into_iter()
+        .map(|(endpoint, member)| {
             let status = answer
                 .federation()
                 .endpoints()
@@ -218,56 +234,33 @@ pub(crate) async fn queried(
                 .find(|record| record.id().as_str() == endpoint.as_str())
                 .map_or(EndpointStatus::Excluded, EndpointOutcome::status);
             let answered = if status == EndpointStatus::Active {
-                let rows = held.get(endpoint).map_or(&[][..], Vec::as_slice);
+                let rows = held.get(&endpoint).map_or(&[][..], Vec::as_slice);
                 Answered::Rows(reader(rows, &sources))
             } else {
                 Answered::Silent {
                     status,
-                    left: left.contains(endpoint),
+                    left: left.contains(&endpoint),
                 }
             };
-            (endpoint.clone(), answered)
+            (member, answered)
         })
         .collect())
 }
 
-/// The map-mode member behind `endpoint` as the search reaches it, with its
-/// mapping among `mapped` and its `system_id`, its `ehr_id` the one `targets`
-/// resolved.
-fn member_of<'m>(
+/// The mapping among `mapped` of the map-mode member `node`, with its
+/// `system_id`.
+fn mapping_of<'m>(
     snapshot: &RegistrySnapshot,
-    targets: &plan::Targets,
     mapped: &'m BTreeMap<String, MapMode>,
-    endpoint: &EndpointId,
-) -> Result<(Chosen, &'m MapMode, SystemId), Unprescribed> {
-    let Some(node) = snapshot.endpoint(endpoint).map(|held| held.node().clone()) else {
-        return Err(Unprescribed::Internal(
-            "a map-mode endpoint is one the registry does not hold",
-        ));
-    };
-    let ehr_id = targets
-        .resolved
-        .iter()
-        .find(|(resolved, _)| resolved == &node)
-        .map(|(_, ehr_id)| ehr_id.clone())
+    node: &NodeId,
+) -> Result<(&'m MapMode, SystemId), Unprescribed> {
+    let system_id = snapshot.node(node).map(|held| held.system_id().clone());
+    mapped
+        .get(node.as_str())
+        .zip(system_id)
         .ok_or(Unprescribed::Internal(
-            "a map-mode member was asked with no ehr_id",
-        ))?;
-    let (Some(mode), Some(system_id)) = (
-        mapped.get(node.as_str()),
-        snapshot.node(&node).map(|held| held.system_id().clone()),
-    ) else {
-        return Err(Unprescribed::Internal(
             "a map-mode member has no mapping or no system_id",
-        ));
-    };
-    let chosen = Chosen {
-        via: endpoint.clone(),
-        node,
-        native: endpoint.clone(),
-        ehr_id,
-    };
-    Ok((chosen, mode, system_id))
+        ))
 }
 
 /// The pages the member owning the `system_id` answered in `rows`, each

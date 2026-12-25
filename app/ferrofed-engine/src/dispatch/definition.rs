@@ -366,7 +366,7 @@ impl<T: Transport + Clone> NodeClient<T> {
         };
         let told = Told {
             aql,
-            scope: None,
+            scope: &[],
             paging: &[],
         };
         // NOTE: SMART on openEHR master08 §Resource Scopes: a definition is no EHR's data, so

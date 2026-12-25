@@ -10,6 +10,7 @@
 //! search under all-or-nothing (§11.3, §11.4), and the read by the id the
 //! search names asks that member alone for that composition.
 
+use std::collections::BTreeSet;
 use std::error::Error;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -18,10 +19,13 @@ use axum::Router;
 use axum::body::Body;
 use eehrxf::crosswalk::prescription::MPD_MEDICATION_REQUEST;
 use ferrofed_eehrxf::prescriptions::mapped::Template;
+use ferrofed_registry::id::{EhrId, EndpointId};
+use ferrofed_server::fhir_wire::locator::Locator;
 use ferrofed_testkit::mock::Server;
 use ferrofed_testkit::{ehdsi_language, medication};
 use http::{Request, StatusCode};
 use serde_json::Value;
+use uuid::Uuid;
 use wiremock::matchers::{body_string_contains, method, path};
 use wiremock::{Mock, ResponseTemplate};
 
@@ -61,16 +65,8 @@ pub(super) fn order(uid: &str, prescription: &str) -> Result<String, Box<dyn Err
 /// A Query API answering the medication order query with the compositions
 /// `held`, each its composition and its version id.
 pub(super) async fn query_api(held: &[(String, &str)]) -> Server {
+    let body = answered(held);
     let server = Server::start().await;
-    let columns = r#"[{"name":"composition","path":"c"},{"name":"uid","path":"c/uid/value"},{"name":"template_id","path":"c/archetype_details/template_id/value"}]"#;
-    let rows: Vec<String> = held
-        .iter()
-        .map(|(composition, uid)| format!(r#"[{composition},"{uid}","{}"]"#, medication::TEMPLATE))
-        .collect();
-    let body = format!(
-        r#"{{"q":"node","columns":{columns},"rows":[{}]}}"#,
-        rows.join(",")
-    );
     Mock::given(method("POST"))
         .and(path("/v1/query/aql"))
         .and(body_string_contains(ORDER))
@@ -80,6 +76,20 @@ pub(super) async fn query_api(held: &[(String, &str)]) -> Server {
         .mount(&server)
         .await;
     server
+}
+
+/// The `RESULT_SET` of the medication order query holding the compositions
+/// `held`, each its composition and its version id.
+fn answered(held: &[(String, &str)]) -> String {
+    let columns = r#"[{"name":"composition","path":"c"},{"name":"uid","path":"c/uid/value"},{"name":"template_id","path":"c/archetype_details/template_id/value"}]"#;
+    let rows: Vec<String> = held
+        .iter()
+        .map(|(composition, uid)| format!(r#"[{composition},"{uid}","{}"]"#, medication::TEMPLATE))
+        .collect();
+    format!(
+        r#"{{"q":"node","columns":{columns},"rows":[{}]}}"#,
+        rows.join(",")
+    )
 }
 
 /// The `[[fhir.serve]]` table declaring node A in the map mode, with the
@@ -329,5 +339,88 @@ async fn a_mapped_id_whose_composition_another_system_created_has_no_owner() -> 
     let read = Request::get(format!("{FHIR}/MedicationRequest/{id}")).body(Body::empty())?;
     let (status, text) = call(router, read).await?;
     assert_eq!(StatusCode::NOT_FOUND, status, "A102 point 1: {text}");
+    Ok(())
+}
+
+/// The face's id of the first prescription mapped from `composition`, held
+/// under `ehr_id` at node A.
+fn mapped_id(ehr_id: &str, composition: &str) -> Result<String, Box<dyn Error>> {
+    let endpoint = EndpointId::new("node-a-pub")?;
+    let composition = Uuid::try_parse(composition)?;
+    Ok(
+        Locator::mapped(endpoint, EhrId::new(ehr_id)?, composition, 0)
+            .id()
+            .ok_or("the parts fit an id")?,
+    )
+}
+
+/// The patient's second record at node A, and the order held in it.
+const SECOND_A: &str = "3333cccc-3333-4333-8333-333333333333";
+const SECOND: &str = "5f0c2a9e-0000-4000-8000-0000000000a2";
+const SECOND_UID: &str = "5f0c2a9e-0000-4000-8000-0000000000a2::cdr-a.example.org::1";
+
+// NOTE: no specification governs a member with two records of one patient (#2602): our own
+// design; a prescription's id names its record, so each record is asked on its own.
+#[tokio::test]
+async fn each_of_two_records_is_asked_and_its_prescriptions_name_it() -> TestResult {
+    let a = Server::start().await;
+    for (ehr_id, uid, prescription) in [
+        (EHR_A, OWN_UID, "synthetic-rx-first"),
+        (SECOND_A, SECOND_UID, "synthetic-rx-second"),
+    ] {
+        let body = answered(&[(order(uid, prescription)?, uid)]);
+        Mock::given(method("POST"))
+            .and(path("/v1/query/aql"))
+            .and(body_string_contains(ehr_id))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_raw(body.into_bytes(), "application/json"),
+            )
+            .mount(&a)
+            .await;
+    }
+    let b = Server::start().await;
+    let own_b = own(page(searchset("https://cdr-b.example.org", &[], None))).await;
+    let dir = tempfile::tempdir()?;
+    let app = built(
+        dir.path(),
+        (&a.uri(), &b.uri()),
+        &[("node-a", EHR_A), ("node-a", SECOND_A), ("node-b", EHR_B)],
+        &own_endpoint("node-b-mpd", ("node-b", "org-b"), &own_b.uri()),
+        ("", &served()),
+    )?;
+    let (status, text) = call(app, search("")?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let bundle: Value = serde_json::from_str(&text)?;
+    let listed: BTreeSet<(Option<String>, Option<String>)> = mapped(&bundle)
+        .into_iter()
+        .map(|resource| {
+            let read = |pointer| {
+                resource
+                    .pointer(pointer)
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            };
+            (read("/identifier/0/value"), read("/id"))
+        })
+        .collect();
+    let expected = BTreeSet::from([
+        (
+            Some("synthetic-rx-first".to_owned()),
+            Some(mapped_id(EHR_A, OWN)?),
+        ),
+        (
+            Some("synthetic-rx-second".to_owned()),
+            Some(mapped_id(SECOND_A, SECOND)?),
+        ),
+    ]);
+    assert_eq!(expected, listed, "{bundle}");
+    let asked = received(&a).await?;
+    assert_eq!(2, asked.len(), "one request per record: {asked:?}");
+    assert!(
+        asked
+            .iter()
+            .all(|sent| sent.contains(EHR_A) != sent.contains(SECOND_A)),
+        "each names one record: {asked:?}"
+    );
     Ok(())
 }

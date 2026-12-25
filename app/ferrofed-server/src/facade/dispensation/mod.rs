@@ -35,7 +35,7 @@ mod lookup;
 mod mapped;
 pub(crate) mod withdrawal;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -423,6 +423,9 @@ fn held_to(
     None
 }
 
+/// The records of one patient, each with the member that holds it.
+type Pairs = BTreeSet<(NodeId, EhrId)>;
+
 /// The patient the identifiers `named` name, located once by the first and
 /// held to name the same `{node, ehr_id}` set among `prescribing` by every
 /// other, with every value the outbound gate withholds; `None` when no
@@ -433,7 +436,7 @@ async fn resolved(
     named: &[(&str, &str)],
     prescribing: &BTreeSet<String>,
 ) -> Result<Option<(Located, Arc<Withheld>)>, Response> {
-    let mut first: Option<(Located, BTreeMap<NodeId, EhrId>, Withheld)> = None;
+    let mut first: Option<(Located, Pairs, Withheld)> = None;
     let mut unknown = false;
     for &patient in named {
         let held = match located(federation, arrived, patient).await {
@@ -464,7 +467,7 @@ async fn resolved(
             unknown = true;
             continue;
         };
-        let pairs: BTreeMap<NodeId, EhrId> = held
+        let pairs: Pairs = held
             .targets
             .resolved
             .iter()

@@ -9,6 +9,7 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use ferrofed_registry::id::{EhrId, NodeId};
+use ferrofed_registry::records::Records;
 use thiserror::Error;
 
 use crate::role::behalf::OnBehalfOf;
@@ -35,8 +36,8 @@ pub enum ResolverError {
 /// The outcome of resolving one patient at one member.
 #[derive(Debug)]
 pub enum Resolution {
-    /// The member knows the patient under this `ehr_id`.
-    Resolved(EhrId),
+    /// The member holds these records of the patient, one or more.
+    Resolved(Records),
     /// The member does not know the patient (N6: this does not fail the
     /// query).
     Unknown,
@@ -60,7 +61,7 @@ pub enum Identification {
     Unsupported,
 }
 
-/// Resolves a patient to each member's local `ehr_id`.
+/// Resolves a patient to each member's local `ehr_id`s.
 ///
 /// Exactly one resolver is active, chosen in configuration. It never returns
 /// an error to the core: a failure is [`Resolution::Unavailable`] for the

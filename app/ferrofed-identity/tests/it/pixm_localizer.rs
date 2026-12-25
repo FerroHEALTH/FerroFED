@@ -137,7 +137,7 @@ async fn the_resolution_of_the_same_query_reuses_the_localization_call() {
         )
         .await;
     assert!(
-        matches!(resolutions.get(&node("node-a")), Some(Resolution::Resolved(ehr)) if ehr.as_str() == EHR_A)
+        matches!(resolutions.get(&node("node-a")), Some(Resolution::Resolved(records)) if records.current().is_some_and(|ehr| ehr.as_str() == EHR_A))
     );
     assert_eq!(1, calls(&server).await, "one ITI-83 call per query");
 
@@ -227,7 +227,7 @@ async fn another_caller_never_reads_a_kept_answer_and_each_access_is_recorded_na
         )
         .await;
     assert!(
-        matches!(resolutions.get(&node("node-a")), Some(Resolution::Resolved(ehr)) if ehr.as_str() == EHR_A)
+        matches!(resolutions.get(&node("node-a")), Some(Resolution::Resolved(records)) if records.current().is_some_and(|ehr| ehr.as_str() == EHR_A))
     );
     // NOTE: PIXm §2:3.83.5.2.1: each record names the caller whose request sent the ITI-83,
     // so caller B asks the Manager itself rather than reading caller A's answer.
@@ -358,7 +358,7 @@ async fn a_localization_past_the_capacity_keeps_nothing_and_its_resolution_asks_
         )
         .await;
     assert!(
-        matches!(resolutions.get(&node("node-a")), Some(Resolution::Resolved(ehr)) if ehr.as_str() == EHR_A),
+        matches!(resolutions.get(&node("node-a")), Some(Resolution::Resolved(records)) if records.current().is_some_and(|ehr| ehr.as_str() == EHR_A)),
         "the resolution past the capacity resolves: {resolutions:?}"
     );
     assert_eq!(

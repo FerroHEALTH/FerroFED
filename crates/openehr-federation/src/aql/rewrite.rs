@@ -6,11 +6,11 @@
 
 use openehr_query::ast::{
     ClassExprOperand, ColumnExpr, CompareOperand, ContainsConstraint, ContainsExpr, FunctionCall,
-    IdentifiedExpr, IdentifiedPath, ObjectPath, OrderByExpr, PathPart, Primitive, SelectExpr,
-    SelectQuery, SortOrder, Terminal, WhereExpr,
+    IdentifiedExpr, IdentifiedPath, MatchesOperand, ObjectPath, OrderByExpr, PathPart, Primitive,
+    SelectExpr, SelectQuery, SortOrder, Terminal, ValueListItem, WhereExpr,
 };
 use openehr_query::lexer::CompOp;
-use openehr_query::visit::{VisitMut, walk_terminal_mut};
+use openehr_query::visit::{VisitMut, walk_identified_expr_mut, walk_terminal_mut};
 
 use super::comparable::{comparable, dated};
 use super::refusal::Refusal;
@@ -617,18 +617,40 @@ fn uid_path(variable: &str) -> IdentifiedPath {
     attribute_path(variable, &["uid", "value"])
 }
 
-/// Writes the node's `ehr_id` into a template built by [`strip_where`].
-pub(super) fn scope_to(template: &SelectQuery, ehr_id: &str) -> SelectQuery {
+/// Writes the patient's `ehr_id` at the node, and the `others` it holds of the
+/// same patient, into a template built by [`strip_where`].
+pub(super) fn scope_to(template: &SelectQuery, ehr_id: &str, others: &[&str]) -> SelectQuery {
     let mut query = template.clone();
-    Substitute { ehr_id }.visit_select_query_mut(&mut query);
+    Substitute { ehr_id, others }.visit_select_query_mut(&mut query);
     query
 }
 
 struct Substitute<'a> {
     ehr_id: &'a str,
+    others: &'a [&'a str],
 }
 
 impl VisitMut for Substitute<'_> {
+    fn visit_identified_expr_mut(&mut self, node: &mut IdentifiedExpr) {
+        let several = match node {
+            IdentifiedExpr::Compare {
+                lhs: CompareOperand::Path(path),
+                rhs: Terminal::Parameter(name),
+                ..
+            } if name == EHR_ID && !self.others.is_empty() => IdentifiedExpr::Matches {
+                path: path.clone(),
+                operand: MatchesOperand::ValueList(
+                    std::iter::once(&self.ehr_id)
+                        .chain(self.others)
+                        .map(|id| ValueListItem::Primitive(Primitive::String((*id).to_owned())))
+                        .collect(),
+                ),
+            },
+            _ => return walk_identified_expr_mut(self, node),
+        };
+        *node = several;
+    }
+
     fn visit_terminal_mut(&mut self, node: &mut Terminal) {
         if matches!(node, Terminal::Parameter(name) if name == EHR_ID) {
             *node = Terminal::Primitive(Primitive::String(self.ehr_id.to_owned()));
@@ -661,7 +683,7 @@ mod tests {
             super::ehr_id_predicate(&variable),
         ));
         let node = to_aql(
-            &scope_to(&scoped, "7d44b88c-4199-4bad-97dc-d78268e01398"),
+            &scope_to(&scoped, "7d44b88c-4199-4bad-97dc-d78268e01398", &[]),
             None,
         );
         let expected = parse_str(

@@ -600,3 +600,20 @@ fn config_check_refuses_a_binding_without_a_resolver() -> TestResult {
     );
     Ok(())
 }
+
+// NOTE: SMART on openEHR master07 §Context Selection: the token names one EHR, so a query
+// over a member's two records of the patient reaches beyond the grant (#2602).
+// conformance: CP-17
+#[tokio::test]
+async fn a_grant_reaches_the_ehr_it_names_and_not_the_patient_s_other_record() -> TestResult {
+    let mut both = rows(EHR_A);
+    row(&mut both, (EHR_SYSTEM, EHR_A), ("node-a", UNKNOWN_EHR));
+    row(&mut both, (NAMESPACE, PATIENT), ("node-a", UNKNOWN_EHR));
+    let gateway = Gateway::with_rows(bound()?, &both).await?;
+    assert_confined(&gateway, as_the_patient(query()?)?).await?;
+    assert_confined(&gateway, as_the_patient(scoped_to(UNKNOWN_EHR, None)?)?).await?;
+    let (status, _, text) = sent(&gateway.app, as_the_patient(scoped_to(EHR_A, None)?)?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    assert_eq!(1, asked(&gateway.a).await?.len());
+    Ok(())
+}

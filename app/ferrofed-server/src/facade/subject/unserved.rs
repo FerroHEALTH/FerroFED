@@ -58,6 +58,13 @@ pub(super) enum Unserved {
         Listed(.0)
     )]
     Several(Vec<EndpointId>),
+    /// The one member that knows the subject holds several records of it,
+    /// and nothing says which is current: the operation answers one EHR
+    /// (no specification governs this: our own design).
+    #[error(
+        "the member behind endpoint {0} holds more than one current record of the subject, and the gateway never chooses between them: query the subject to read every record, or read one by its ehr_id"
+    )]
+    Records(EndpointId),
     /// The cross-reference could not answer for these candidates.
     #[error(
         "the cross-reference could not answer for endpoints {}, so whether the subject has an EHR there is unknown (§5.2, §11.2)",
@@ -122,6 +129,7 @@ impl Unserved {
             Self::Target(untargeted) => untargeted.code(),
             Self::Suspended | Self::Nowhere => Code::NoDestination,
             Self::Several(_) => Code::SubjectSeveral,
+            Self::Records(_) => Code::SubjectRecords,
             Self::Unresolved(_) | Self::Unidentified { closed: false, .. } => {
                 Code::ResolutionUnavailable
             }
@@ -198,6 +206,11 @@ mod tests {
                 Unserved::Several(vec![endpoint("a"), endpoint("b")]),
                 "subject-several",
                 StatusCode::BAD_REQUEST,
+            ),
+            (
+                Unserved::Records(endpoint("a")),
+                "subject-records",
+                StatusCode::CONFLICT,
             ),
             (
                 Unserved::Unresolved(vec![endpoint("a")]),

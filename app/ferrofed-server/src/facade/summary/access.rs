@@ -174,19 +174,18 @@ fn written_origins(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec<Aske
         .written
         .iter()
         .flat_map(|(written, answers)| answers.iter().map(move |answer| (*written, answer)))
-        .filter_map(|(written, (endpoint, answered))| {
+        .filter_map(|(written, (member, answered))| {
             let (status, rows) = match answered {
                 Answered::Rows(held) => (EndpointStatus::Active, held.len()),
                 Answered::Silent { status, left: true } => (*status, 0),
                 Answered::Silent { .. } => return None,
             };
-            let node = node_of(snapshot, endpoint)?;
             let category = recorded(written);
             Some(Asked {
-                endpoint: endpoint.as_str().to_owned(),
-                node: Some(node.as_str().to_owned()),
+                endpoint: member.via.as_str().to_owned(),
+                node: Some(member.node.as_str().to_owned()),
                 system_id: snapshot
-                    .node(&node)
+                    .node(&member.node)
                     .map(|held| held.system_id().as_str().to_owned()),
                 status: status.as_str().to_owned(),
                 rows: Some(rows),
@@ -269,16 +268,16 @@ fn own_origins(snapshot: &RegistrySnapshot, gathered: &Gathered, delivered: bool
 /// for, each at the endpoint it is asked through: the origins of the
 /// gateway's summary the list names, which none of them was asked for.
 pub(super) fn resolved_origins(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec<Asked> {
-    gathered
-        .resolved
-        .iter()
-        .filter(|(node, _)| {
+    let nodes: BTreeSet<&NodeId> = gathered.resolved.iter().map(|(node, _)| node).collect();
+    nodes
+        .into_iter()
+        .filter(|node| {
             !gathered
                 .sent
                 .iter()
-                .any(|sent| node_of(snapshot, sent).as_ref() == Some(node))
+                .any(|sent| node_of(snapshot, sent).as_ref() == Some(*node))
         })
-        .filter_map(|(node, _)| {
+        .filter_map(|node| {
             let endpoint = snapshot.asked_through(node)?;
             Some(Asked {
                 endpoint: endpoint.id().as_str().to_owned(),

@@ -91,7 +91,7 @@ pub struct NodeQuery {
     aql: String,
     offset: Option<u32>,
     fetch: Option<u64>,
-    scope: Option<String>,
+    scope: Vec<String>,
     width: usize,
 }
 
@@ -103,7 +103,7 @@ impl NodeQuery {
             aql: aql.into(),
             offset: None,
             fetch: None,
-            scope: None,
+            scope: Vec::new(),
             width: 0,
         }
     }
@@ -118,11 +118,11 @@ impl NodeQuery {
         self
     }
 
-    /// This query as scoped by the rewrite to the node's own `ehr_id`, which
-    /// the outbound gate reads past (§7.1).
+    /// This query as scoped by the rewrite to the node's own `ehr_id`, one
+    /// call per record of the patient, which the outbound gate reads past (§7.1).
     #[must_use]
     pub fn with_scope(mut self, ehr_id: &HierObjectId) -> Self {
-        self.scope = Some(ehr_id.value().to_owned());
+        self.scope.push(ehr_id.value().to_owned());
         self
     }
 
@@ -140,6 +140,11 @@ impl NodeQuery {
     pub fn with_fetch(mut self, fetch: u64) -> Self {
         self.fetch = Some(fetch);
         self
+    }
+
+    /// How many records of the patient the query is scoped to.
+    pub(crate) fn records(&self) -> usize {
+        self.scope.len()
     }
 
     /// The AQL text the node receives.

@@ -268,3 +268,43 @@ async fn a_patient_fed_at_both_members_resolves_through_pix_at_both() -> TestRes
     assert_eq!(1, pix.queries(), "one ITI-83 call for both members");
     Ok(())
 }
+
+/// The patient's second record at node A, which names no subject there.
+const SECOND_A: Uuid = Uuid::from_u128(0x7777_7777_7777_4777_8777_7777_7777_7777);
+
+// NOTE: no specification governs a member with two records of one patient (#2602): our own
+// design over PIXm 3.1.0 §2:3.83.4.2.2.1, one parameter per business identifier.
+#[tokio::test]
+async fn two_records_of_one_patient_at_one_member_are_both_read() -> TestResult {
+    if !containers::e2e_enabled() {
+        return Ok(());
+    }
+    let fed = vec![(DOMAIN_A, EHR_A), (DOMAIN_A, SECOND_A), (DOMAIN_B, EHR_B)];
+    let (nodes, pix) = Box::pin(nodes_and_pix(fed)).await?;
+    let mut second = plan(SECOND_A, DemoComposition::FirstClinic);
+    second.template = false;
+    for ehr in &mut second.ehrs {
+        ehr.subject = None;
+    }
+    seed::seed(&nodes.a.api_root(), &second).await?;
+    nodes.a.proxy.clear_journal();
+    let dir = tempfile::tempdir()?;
+
+    let app = gateway_resolving(dir.path(), &nodes.a, &nodes.b, &pixm_resolver(&pix))?;
+    let (status, text) = call(app, query(&patient_query())?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    crate::facade::schema::validate(&text)?;
+    let answer: Answer = serde_json::from_str(&text)?;
+    assert_eq!(3, answer.rows.len(), "both records of node A: {text}");
+    assert!(text.contains("\"ehr_count\":2"), "{text}");
+    let journal = nodes.a.proxy.journal();
+    let [sent] = journal.as_slice() else {
+        return Err(format!("one request, got {}", journal.len()).into());
+    };
+    assert!(
+        body_holds(sent, &EHR_A.to_string()) && body_holds(sent, &SECOND_A.to_string()),
+        "both records in one request"
+    );
+    assert_no_patient_identifier_on_the_wire(&nodes)?;
+    Ok(())
+}

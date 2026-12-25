@@ -16,8 +16,8 @@ use super::{DispatchError, DispatchOptions, NodeClient, NodeQuery};
 pub(super) struct Told<'a> {
     /// The AQL text the request carries, empty when it carries none.
     pub(super) aql: &'a str,
-    /// The `ehr_id` the query is scoped to.
-    pub(super) scope: Option<&'a str>,
+    /// Each `ehr_id` the query is scoped to.
+    pub(super) scope: &'a [String],
     /// The paging parameters, as written.
     pub(super) paging: &'a [String],
 }
@@ -33,11 +33,11 @@ impl<T: Transport> NodeClient<T> {
         options: &DispatchOptions,
     ) -> Result<(), DispatchError> {
         // NOTE: §7.1, the scope is the node's own ehr_id the rewrite wrote, so one that is no
-        // HIER_OBJECT_ID composes the query for none, which a confined conveyance refuses.
-        let scope = query
-            .scope
-            .as_deref()
-            .and_then(|scope| EhrId::new(scope).ok());
+        // HIER_OBJECT_ID, or several, composes it for no one, which a confined conveyance refuses.
+        let scope = match query.scope.as_slice() {
+            [scope] => EhrId::new(scope.as_str()).ok(),
+            _ => None,
+        };
         let paging: Vec<String> = [query.offset.map(u64::from), query.fetch]
             .into_iter()
             .flatten()
@@ -45,7 +45,7 @@ impl<T: Transport> NodeClient<T> {
             .collect();
         let told = Told {
             aql: query.aql(),
-            scope: query.scope.as_deref(),
+            scope: &query.scope,
             paging: &paging,
         };
         self.gate_told(scope.as_ref(), options, &told, |base| {
