@@ -7,7 +7,7 @@ paths: ["app/ferrofed-console/**"]
 
 # The FerroFED Console's own rules (`app/ferrofed-console`)
 
-The console is a Laravel for Rust app (`laravel-rust`, pinned `=0.4.0`)
+The console is a Laravel for Rust app (`laravel-rust`, pinned `=0.6.0`)
 whose pages are React components that Inertia hands their props, drawn with
 `@ferrohealth/ui`, the family's React library on shadcn
 (FerroHEALTH/FerroUI), pinned exactly in the console's `package.json`. No

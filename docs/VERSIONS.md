@@ -567,8 +567,8 @@ built on, read from `Cargo.lock` and `package.json` at build time.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| Laravel for Rust (`laravel-rust`) | =0.5.0 | the root `Cargo.toml` `[workspace.dependencies]` (pinned exactly) |
-| FerroUI (`@ferrohealth/ui`) | 0.35.5 | `app/ferrofed-console/package.json` |
+| Laravel for Rust (`laravel-rust`) | =0.6.0 | the root `Cargo.toml` `[workspace.dependencies]` (pinned exactly) |
+| FerroUI (`@ferrohealth/ui`) | 0.36.3 | `app/ferrofed-console/package.json` |
 | Node.js | 26.15.0 | `app/ferrofed-console/.node-version` |
 | Playwright | 1.66.1 | `app/ferrofed-console/package.json` |
 
