@@ -244,6 +244,9 @@ FerroFED's design:
 - The EHR's other resources have no SMART family. The gateway holds them to
   the `composition-` family over every template, the broadest grant over an
   EHR's content.
+- The gateway asks `c` for every `CONTRIBUTION`. From 6.0.0-rc19 on, a FerroEHR node
+  also asks the caller's `u` when it changes something and `d` when it deletes, and
+  refuses it without them.
 - The DEMOGRAPHIC API has no SMART family either, so a scope cannot grant it,
   and the gateway admits only the clients you list.
 - A `patient/` grant is confined to the patient of the token's launch context
