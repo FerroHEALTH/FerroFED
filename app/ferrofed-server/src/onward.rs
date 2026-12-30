@@ -35,7 +35,7 @@ use crate::config::settings::{Scheme, Settings};
 use ferrofed_engine::onward::upstream::UpstreamToken;
 use ferrohealth_server::revocation::{Clearing, RevocationCheck};
 use ferrohealth_server::tls_client::TlsClient;
-use openehr_its::rest::client::ReqwestTransport;
+use openehr_its::rest::client::{ReqwestTransport, Transport, TransportError};
 
 /// Why the onward clients of the nodes cannot be built.
 #[derive(Debug, thiserror::Error)]
@@ -77,7 +77,48 @@ pub enum OnwardError {
 
 /// The HTTP engine every request to a node and to its token endpoint is
 /// sent through: the `reqwest` engine, bounded in what it reads of an answer.
-pub(crate) type NodeTransport = ReqwestTransport;
+///
+/// Its error leaves without the address: a member's address is internal to
+/// the federation and its path holds an `ehr_id`, while the causes of an error
+/// reach the log and the caller's answer. No specification governs this: our
+/// own design.
+#[derive(Debug, Clone)]
+pub struct NodeTransport(ReqwestTransport);
+
+impl From<ReqwestTransport> for NodeTransport {
+    fn from(engine: ReqwestTransport) -> Self {
+        Self(engine)
+    }
+}
+
+#[async_trait::async_trait]
+impl Transport for NodeTransport {
+    async fn send(
+        &self,
+        request: http::Request<axum::body::Bytes>,
+    ) -> Result<http::Response<axum::body::Bytes>, TransportError> {
+        self.0.send(request).await.map_err(unaddressed)
+    }
+}
+
+/// `error` without the address its `reqwest` cause holds.
+fn unaddressed(error: TransportError) -> TransportError {
+    let strip = |source: Box<dyn std::error::Error + Send + Sync>| match source
+        .downcast::<reqwest::Error>()
+    {
+        Ok(reported) => Box::new(reported.without_url()),
+        Err(other) => other,
+    };
+    match error {
+        TransportError::Timeout { source } => TransportError::Timeout {
+            source: strip(source),
+        },
+        TransportError::Send { source } => TransportError::Send {
+            source: strip(source),
+        },
+        whole @ TransportError::BodyTooLarge { .. } => whole,
+    }
+}
 
 /// Returns the engine over `builder`: redirects off, `timeout` per request,
 /// which a call's deadline only shortens, and at most `limit` bytes read of
@@ -95,7 +136,8 @@ fn bounded(
     timeout: std::time::Duration,
     limit: usize,
 ) -> Result<NodeTransport, reqwest::Error> {
-    Ok(ReqwestTransport::with_builder_timeout(builder, timeout)?.with_max_body(limit))
+    let engine = ReqwestTransport::with_builder_timeout(builder, timeout)?;
+    Ok(NodeTransport(engine.with_max_body(limit)))
 }
 
 /// Returns the engine over `builder` that `settings` bound: the overall
@@ -578,5 +620,46 @@ mod tests {
         assert_eq!(Ok(Some(NamedGroup::X25519MLKEM768)), refused.agreed(0));
         assert_eq!(0, refused.served());
         Ok(())
+    }
+
+    /// Asks a member at `base` for an EHR and returns the failure, which holds
+    /// neither the member's address nor the `ehr_id`.
+    async fn failure_without_its_address(base: &str, timeout: Duration) -> TransportError {
+        let engine = bounded(reqwest::Client::builder(), timeout, 1024).expect("an engine");
+        let request = http::Request::get(format!("{base}/member-path/ehr/EHR-ID-IN-ADDRESS"))
+            .body(axum::body::Bytes::new())
+            .expect("a request");
+        let failure = engine.send(request).await.expect_err("the call fails");
+        let told = format!("{failure:?} {}", crate::chain(&failure));
+        assert!(!told.contains("EHR-ID-IN-ADDRESS"), "{told}");
+        assert!(!told.contains("member-path"), "{told}");
+        failure
+    }
+
+    #[tokio::test]
+    async fn a_member_out_of_reach_is_told_without_its_address() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("a port");
+        let base = format!("http://{}", listener.local_addr().expect("an address"));
+        drop(listener);
+        let failure = failure_without_its_address(&base, Duration::from_secs(30)).await;
+        assert!(
+            matches!(failure, TransportError::Send { .. }),
+            "{failure:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_member_that_is_too_slow_is_told_without_its_address() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("a port that accepts and never answers");
+        let base = format!("http://{}", listener.local_addr().expect("an address"));
+        let failure = failure_without_its_address(&base, Duration::from_millis(50)).await;
+        assert!(
+            matches!(failure, TransportError::Timeout { .. }),
+            "{failure:?}"
+        );
     }
 }
