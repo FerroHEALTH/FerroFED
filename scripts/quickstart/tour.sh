@@ -13,7 +13,8 @@
 # release-compose job of ci.yml runs this script over the gateway the change
 # builds, so a command the README shows is a command CI ran. GitHub renders no
 # include, so --self-test refuses a README copy that differs from the script
-# by a byte, and an anchor the README lacks.
+# by a byte, and an anchor the README lacks. The head of compose.yaml and two
+# pages of the book show the steps too, and --self-test holds them the same way.
 #
 # It runs the repository's compose.yaml, the file each release attaches:
 # writes the gateway's signing key, starts the gateway beside four FerroEHR
@@ -45,8 +46,19 @@ readme_body() {
     p { print }' README.md
 }
 
-# self_test: every anchor opens and closes once, and README.md shows every
-# anchor as the script holds it and no anchor the script lacks.
+# holds_block FILE NAME [PREFIX]: FILE shows the anchor NAME whole and in order,
+# each line after PREFIX.
+holds_block() {
+  local file="$1" name="$2" prefix="${3:-}" body
+  body="$(anchor_body "$name" | sed "s|^|$prefix|")"
+  [[ -n "$body" && $'\n'"$(cat "$file")"$'\n' == *$'\n'"$body"$'\n'* ]] && return 0
+  echo "tour: self-test failed: $file does not show the anchor '$name' as $SELF holds it." >&2
+  return 1
+}
+
+# self_test: every anchor opens and closes once, README.md shows every anchor
+# but `new-key` as the script holds it and no anchor the script lacks, and
+# compose.yaml and the book show `start` and `new-key` the same way.
 self_test() {
   cd "$root"
   bash -n "$SELF" || { echo "tour: self-test failed: $SELF does not parse." >&2; exit 1; }
@@ -62,7 +74,7 @@ self_test() {
     failed=1
   fi
   while IFS= read -r name; do
-    [[ -z "$name" ]] && continue
+    [[ -z "$name" || "$name" == new-key ]] && continue
     if ! grep -qx "<!-- tour:$name -->" README.md; then
       echo "tour: self-test failed: README.md shows no copy of the anchor '$name'." >&2
       failed=1
@@ -78,6 +90,10 @@ self_test() {
       failed=1
     fi
   done < <(sed -n 's/^<!-- tour:\([a-z-]*\) -->$/\1/p' README.md)
+  holds_block compose.yaml start '#   ' || failed=1
+  holds_block website/book/src/operate/container.md start || failed=1
+  holds_block website/book/src/operate/container.md new-key || failed=1
+  holds_block website/book/src/tutorials/first-federated-query.md start || failed=1
   [[ "$failed" == 0 ]] || exit 1
   echo "tour: self-test OK."
 }
@@ -97,7 +113,7 @@ cd "$root"
 export FERROFED__USAGE_REPORT__ENABLED=false
 
 # ANCHOR: start
-mkdir -p secrets
+mkdir -p secrets && chmod 700 secrets
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
 chmod 644 secrets/signing-key.pem
 docker compose up --wait
@@ -128,6 +144,24 @@ for _ in $(seq 1 30); do
 done
 if ((delivered == 0)); then
   echo "tour: FerroPIX delivered no audit record to the ferropix-audit sink in 30 s." >&2
+  exit 1
+fi
+# The commands for a key other users could read: afterwards the gateway answers
+# with another key in its JWK Set.
+jwks() { curl --fail -s http://127.0.0.1:8080/.well-known/jwks.json | jq -ec '[.keys[].kid] | sort'; }
+old_keys="$(jwks)"
+# ANCHOR: new-key
+chmod 700 secrets
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
+docker compose restart ferrofed
+# ANCHOR_END: new-key
+new_keys=""
+for _ in $(seq 1 60); do
+  new_keys="$(jwks)" && break
+  sleep 1
+done
+if [[ -z "$new_keys" || "$new_keys" == "$old_keys" ]]; then
+  echo "tour: the gateway does not publish the new signing key: before $old_keys, after $new_keys." >&2
   exit 1
 fi
 echo "tour: every step answered as the README describes."

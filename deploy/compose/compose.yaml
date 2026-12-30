@@ -9,11 +9,17 @@
 #   for f in compose.yaml ferrofed.toml registry.toml; do
 #     curl -LO "https://github.com/FerroHEALTH/FerroFED/releases/latest/download/$f"
 #   done
+#   mkdir -p secrets
 #   # edit ferrofed.toml and registry.toml; put credential files in secrets/
 #   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 \
 #     -out secrets/signing-key.pem
+#   sudo chown -R 65532:65532 secrets && sudo chmod 0400 secrets/*
 #   docker compose up --wait
 #   curl http://127.0.0.1:8080/health
+#
+# The gateway runs as uid 65532 and Compose hands secrets/ over with the owner
+# and modes it has on the host, so the files are given to that user, for
+# reading alone.
 #
 # The book's container page has the walk-through:
 # https://ferrofed.eu/docs/operate/container.html#the-gateway-from-a-release
