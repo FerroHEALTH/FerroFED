@@ -153,6 +153,7 @@ old_keys="$(jwks)"
 # ANCHOR: new-key
 chmod 700 secrets
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
+chmod 644 secrets/signing-key.pem
 docker compose restart ferrofed
 # ANCHOR_END: new-key
 new_keys=""

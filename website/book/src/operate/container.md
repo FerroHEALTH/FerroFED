@@ -342,6 +342,7 @@ file and restart the gateway, which reads its key at the start:
 ```sh
 chmod 700 secrets
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
+chmod 644 secrets/signing-key.pem
 docker compose restart ferrofed
 ```
 
@@ -349,8 +350,9 @@ Nothing in the quickstart keeps the old key: the gateway publishes the new one
 at `/.well-known/jwks.json` in its place, the four nodes do not verify the
 caller token, and the development issuer does not check the gateway's
 assertions. If you gave the key to anything else, a CDR or an authorization
-server of your own, whoever read it can still act as the gateway there: remove
-the old public key there and register the new one. A server that reads the
+server of your own, whoever read it can still act as the gateway there, and
+what the old key signed stays valid there, until you remove the old public
+key. Remove it and register the new one. A server that reads the
 gateway's JWK Set by its address takes the new key at its next fetch
 ([Signing keys and the JWK Set](onward-credentials.md#signing-keys-and-the-jwk-set)).
 
