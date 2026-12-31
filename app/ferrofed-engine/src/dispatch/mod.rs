@@ -43,6 +43,7 @@ use std::time::Instant;
 
 use crate::conveyance::{self, Conveyance, ConveyanceError};
 use crate::dispatch::dpop::NodeProver;
+use crate::dispatch::scope::Scope;
 use crate::hygiene::{Part, Withheld};
 use crate::onward::grant::on_behalf::SharedOnBehalf;
 use crate::outbound_id::OutboundId;
@@ -71,6 +72,7 @@ mod on_behalf;
 pub mod oversized;
 mod query;
 pub mod reported;
+mod scope;
 pub mod system;
 mod transports;
 
@@ -93,43 +95,6 @@ pub struct NodeQuery {
     fetch: Option<u64>,
     scope: Scope,
     width: usize,
-}
-
-/// The `ehr_id` of each record a query is scoped to.
-///
-/// One record, which almost every patient has at a member, takes no list.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-enum Scope {
-    /// The query names no record.
-    #[default]
-    Unscoped,
-    /// The patient's one record.
-    One([String; 1]),
-    /// Each of several.
-    Several(Vec<String>),
-}
-
-impl Scope {
-    /// Every `ehr_id`, in the order they were added.
-    fn ehr_ids(&self) -> &[String] {
-        match self {
-            Self::Unscoped => &[],
-            Self::One(one) => one,
-            Self::Several(several) => several,
-        }
-    }
-
-    /// This scope with `ehr_id` after the others.
-    fn and(self, ehr_id: String) -> Self {
-        match self {
-            Self::Unscoped => Self::One([ehr_id]),
-            Self::One([one]) => Self::Several(vec![one, ehr_id]),
-            Self::Several(mut several) => {
-                several.push(ehr_id);
-                Self::Several(several)
-            }
-        }
-    }
 }
 
 impl NodeQuery {
