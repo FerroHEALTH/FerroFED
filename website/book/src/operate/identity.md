@@ -188,10 +188,12 @@ FerroFED's own design:
   ([`subject-records`](../integrate/errors.md#subject-records)).
 - **A dispensation goes to the record its prescription is in.**
 - **The access record names each record that was asked.**
-- **A request that names an `ehr_id` or an id of the gateway itself** (an
-  ITS-REST path, a dispensation that is withdrawn) goes to that record, a
-  write too: the gateway does not ask the Manager about it, so the member
-  decides.
+- **A request that names an id the client already holds goes to that
+  record**, a former one too, because the gateway does not ask the Manager
+  about it and the member decides. These are an ITS-REST path with an
+  `ehr_id`, a write as well as a read; an AQL query on one `ehr_id`; a
+  prescription read by its id; the URL of a document from an earlier list,
+  until it expires; and the withdrawal of a dispensation.
 - **A `patient/` grant names one EHR.** A PIX Manager leaves out of its
   answer the identifier it was asked about (PIXm 3.1.0 §2:3.83.4.2.2.1), so
   at the member that issued the token it names the other record alone. The
@@ -223,14 +225,20 @@ serves its patient summary, laboratory, discharge or imaging documents
 itself, its answers carry a FHIR `Patient` for each record. The gateway
 compares their names, birth dates and sex, and a summary or a document list
 warns when they differ. It names what differs and never a value, and it
-refuses nothing, because one person's two records can differ too. For a query
-there is no such warning: its rows hold only the columns the caller asked
-for, and the gateway asks the member nothing more.
+refuses nothing, because one person's two records can differ too.
+
+**No warning does not mean that it is one person.** There is no such warning
+in a query, a prescription search, an immunisation search or a report the
+gateway writes, and none for a member that does not serve FHIR itself. The
+gateway then has nothing to compare, and it asks the member nothing more.
+Those answers give the number of records alone.
 
 To end it, the member first moves the content into one record, and then its
 feed tells the PIX Manager which `ehr_id` is replaced. The Manager stops
 naming the replaced one in an ordinary domain, so what is still in it is no
-longer read, and no answer says so.
+longer read, and no answer says so. In a FerroPIX pseudonym domain the
+replaced one stays named as `old` after a merge, so the patient stays unread
+at that member, and nothing ends that yet.
 
 An identifier in the domain that is no `ehr_id` leaves the member
 unavailable, whatever else the domain holds.

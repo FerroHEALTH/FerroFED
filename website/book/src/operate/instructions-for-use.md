@@ -360,6 +360,13 @@ deployment in the EU must plan for are:
   [The categories received](../evaluate/information-sheet.md#the-categories-received)).
   The open hazards of the interoperability component are in the
   [clinical safety risk file](../evaluate/clinical-safety.md#the-interoperability-component).
+- **Two records at one member may be of two people.** When the patient index
+  has wrongly joined two people, the gateway shows the data of both as one
+  patient. An answer over two records says how many there are (`ehr_count`),
+  and a client shows that number. A warning that they state different people
+  is given in some answers only, so no warning does not mean that it is one
+  person (hazard I-25, open;
+  [Two records at one member](identity.md#two-records-of-a-patient-at-one-member)).
 - **The logging component is read at your Audit Record Repository.** The
   gateway has no review route of its own: the records are read there with
   ITI-81, and the repository sets who may read them and keeps each for the
