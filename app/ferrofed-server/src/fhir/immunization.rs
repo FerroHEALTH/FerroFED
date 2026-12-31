@@ -143,6 +143,7 @@ async fn found(
     let subject = super::written::subject(admitted, &arrived, gathered, patient).await;
     let (histories, mut outcomes) =
         super::written::histories(federation, gathered, subject.as_ref());
+    outcomes.extend(super::written::several(gathered));
     outcomes.extend(super::list::excluded(gathered));
     let patient_id = fhir.ids.patient(patient);
     let mut ids = vec![patient_id.clone()];
@@ -153,7 +154,11 @@ async fn found(
         let mut written = super::written::read(
             admitted,
             &arrived,
-            (&member, Written::Vaccination, &version),
+            (
+                &member,
+                Written::Vaccination,
+                (&version, gathered.records_at(&member.node)),
+            ),
         )
         .await;
         reads.extend(written.extensions_mut().remove::<Accessed>());

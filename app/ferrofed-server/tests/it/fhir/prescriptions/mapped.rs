@@ -414,6 +414,13 @@ async fn each_of_two_records_is_asked_and_its_prescriptions_name_it() -> TestRes
         ),
     ]);
     assert_eq!(expected, listed, "{bundle}");
+    assert_eq!(
+        1,
+        text.matches("node-a-pub was asked for 2 records of this patient")
+            .count(),
+        "the member is named once: {text}"
+    );
+    assert!(!text.contains("node-b-mpd was asked"), "{text}");
     let asked = received(&a).await?;
     assert_eq!(2, asked.len(), "one request per record: {asked:?}");
     assert!(

@@ -349,13 +349,13 @@ impl Writes for Served {
             (&self.mapping, composition),
         )?;
         let (run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
-        let withheld = report::withheld(&run);
+        let remarks = report::remarks(report, &run);
         let sections = report::mapped_sections(&mut document, report, &run)?;
         for section in sections {
             let paragraphs = std::iter::once(String::from(
                 "The immunisations as the member records them, written by the gateway.",
             ))
-            .chain(withheld.clone())
+            .chain(remarks.clone())
             .collect();
             document
                 .with_section(section.into_section(paragraphs))

@@ -83,6 +83,9 @@ pub struct Report<'a> {
     pub operator: &'a Organisation,
     /// The member the composition was read at.
     pub member: &'a Organisation,
+    /// How many records of the patient the member was asked for when the
+    /// document was listed.
+    pub records: usize,
     /// The persons who attested the composition's version, its legal
     /// authenticators; none for a document that names none.
     pub attesters: &'a [Attester],
@@ -389,6 +392,20 @@ pub(crate) fn sourced(
     Ok(())
 }
 
+/// The narrative lines `report` carries beside its content: that the member
+/// holds more than one record of the patient, and what `run` did not carry
+/// ([`withheld`]).
+pub(crate) fn remarks(report: Report<'_>, run: &Bundle) -> Vec<String> {
+    let several = (report.records > 1).then(|| {
+        format!(
+            "This document is written from one of {} records {} holds of this patient; another may repeat or contradict it.",
+            report.records,
+            report.member.shown()
+        )
+    });
+    several.into_iter().chain(withheld(run)).collect()
+}
+
 /// The narrative line naming, by path and never by value, each element of
 /// the member's composition the mapping run `run` declared it did not carry, so a
 /// loss is never silent in the report; `None` when it declared none.
@@ -398,7 +415,7 @@ pub(crate) fn sourced(
 /// documents.html). A loss is named by its openEHR path, which says where
 /// the member's record holds it, or by its FHIR path when it has no openEHR
 /// one; one with neither is counted alone.
-pub(crate) fn withheld(run: &Bundle) -> Option<String> {
+fn withheld(run: &Bundle) -> Option<String> {
     let mut count = 0_usize;
     let mut paths = BTreeSet::new();
     let issues = run

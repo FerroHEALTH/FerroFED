@@ -121,6 +121,7 @@ pub(crate) async fn transcoded(
                 header,
                 operator: &operator,
                 member: &member,
+                records: 1,
                 attesters,
             },
             transcoding,
