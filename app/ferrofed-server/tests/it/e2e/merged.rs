@@ -10,6 +10,10 @@
 //! says nothing of `Identifier.use`; FHIR R4 names account merges as a ground
 //! for `old`. No specification governs what a gateway does with it: our own
 //! design.
+#![expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 
 use std::error::Error;
 
@@ -127,8 +131,10 @@ impl Fixture {
 
     /// Queries the patient the office knows under `number`.
     async fn query(&self, number: &str) -> Result<Asked, Box<dyn Error>> {
-        self.a.reset_received().await;
-        self.b.reset_received().await;
+        let (seen_a, seen_b) = (
+            received(&self.a).await?.len(),
+            received(&self.b).await?.len(),
+        );
         let aql = format!(
             "SELECT c/uid/value FROM EHR e CONTAINS COMPOSITION c \
              WHERE e/ehr_status/subject/external_ref/id/value = '{number}' \
@@ -138,14 +144,18 @@ impl Fixture {
         assert_eq!(StatusCode::OK, status, "{text}");
         schema::validate(&text)?;
         let answer: Value = serde_json::from_str(&text)?;
-        let endpoint_a = answer["meta"]["federation"]["endpoints"]
-            .as_array()
-            .and_then(|all| all.iter().find(|one| one["id"] == "node-a-pub"))
+        let endpoint_a = answer
+            .pointer("/meta/federation/endpoints")
+            .and_then(Value::as_array)
+            .and_then(|all| {
+                all.iter()
+                    .find(|one| one.get("id").and_then(Value::as_str) == Some("node-a-pub"))
+            })
             .cloned()
             .ok_or("node A is reported")?;
         Ok(Asked {
-            a: received(&self.a).await?,
-            b: received(&self.b).await?,
+            a: received(&self.a).await?.split_off(seen_a),
+            b: received(&self.b).await?.split_off(seen_b),
             endpoint_a,
         })
     }
@@ -153,8 +163,13 @@ impl Fixture {
     /// The one `ehr_id` node A is asked for when the patient is `number`.
     async fn only_record(&self, number: &str) -> Result<String, Box<dyn Error>> {
         let asked = self.query(number).await?;
-        assert_eq!(Value::Null, asked.endpoint_a["ehr_count"]);
-        assert_eq!(Value::Null, asked.endpoint_a["former_ehr_ids"]);
+        for remark in ["ehr_count", "former_ehr_ids"] {
+            assert_eq!(
+                None,
+                asked.endpoint_a.get(remark),
+                "one record in use is not remarked on"
+            );
+        }
         let [sent] = asked.a.as_slice() else {
             return Err(format!("one request: {:?}", asked.a).into());
         };

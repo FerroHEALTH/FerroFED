@@ -262,12 +262,8 @@ async fn owned(
     let Some(member) = members.get(owner) else {
         return crate::error::fixed(Code::Internal, arrived.request_id);
     };
-    if let Some(refusal) = held_to(
-        federation,
-        arrived,
-        (lookup, targeted, located),
-        &member.chosen,
-    ) {
+    let checks = (lookup, targeted, located);
+    if let Some(refusal) = held_to(federation, arrived, checks, &member.chosen) {
         return refusal;
     }
     let translated =

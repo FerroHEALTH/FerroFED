@@ -292,7 +292,6 @@ pub(crate) async fn patient(
     let closed = located.failed_closed();
     let (mut sources, mut resolution_failed) = (None, false);
     let (mut unanswered, mut bound) = (Vec::new(), Vec::new());
-    let mut former = BTreeSet::new();
     for (member, endpoint) in membership.asked {
         if !located.admits(&member) {
             plan = settle(plan, endpoint, located.not_localized())?;
@@ -317,12 +316,6 @@ pub(crate) async fn patient(
                     &mut sources,
                 )?;
                 plan = plan.dispatch(endpoint, node).map_err(TargetsError::Plan)?;
-                former.extend(
-                    records
-                        .iter()
-                        .filter(|id| records.is_former(id))
-                        .map(|id| (member.clone(), id.clone())),
-                );
                 bound.extend(records.iter().map(|id| (member.clone(), id.clone())));
             }
             answer => {
@@ -345,12 +338,29 @@ pub(crate) async fn patient(
         unlocalized: located.failure.is_some(),
         closed_out: located.failure.filter(|_| closed),
         unresolved: unanswered,
+        former: former(&bound, &resolutions),
         resolved: bound,
-        former,
         denied: consented.denied,
         set_aside: consented.set_aside,
         resolver: crate::health::dependencies::of_resolutions(&resolutions),
     })
+}
+
+/// The pairs of `bound` that `resolutions` states as former records.
+fn former(
+    bound: &[(NodeId, EhrId)],
+    resolutions: &BTreeMap<NodeId, Resolution>,
+) -> BTreeSet<(NodeId, EhrId)> {
+    bound
+        .iter()
+        .filter(|(member, ehr_id)| {
+            matches!(
+                resolutions.get(member),
+                Some(Resolution::Resolved(records)) if records.is_former(ehr_id)
+            )
+        })
+        .cloned()
+        .collect()
 }
 
 /// Which of `members` are candidates for `patient`: those localization names

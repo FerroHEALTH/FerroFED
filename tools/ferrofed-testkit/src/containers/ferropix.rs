@@ -309,10 +309,11 @@ fn config(
     text
 }
 
-/// Starts FerroPIX with the patient namespaces `authoritative` and the
-/// member `ehr_id` domains `local`, its XCPD Responding Gateway `xcpd`
-/// switched on when one is given and a pseudonym domain per namespace of
-/// `pseudonyms`, and waits until it reports ready.
+/// Starts FerroPIX and waits until it reports ready.
+///
+/// It holds the patient namespaces `authoritative`, the member `ehr_id`
+/// domains `local` and a pseudonym domain per namespace of `pseudonyms`, its
+/// XCPD Responding Gateway `xcpd` switched on when one is given.
 ///
 /// # Errors
 ///
