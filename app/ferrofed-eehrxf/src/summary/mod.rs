@@ -203,6 +203,9 @@ pub struct Elsewhere {
     pub endpoint: String,
     /// The organisation that holds the member's data.
     pub organisation: Organisation,
+    /// Whether it was asked for a former record of the patient, no longer in
+    /// use there.
+    pub former: bool,
     /// What its own endpoint answered.
     pub answer: Covered,
 }
