@@ -55,10 +55,12 @@ fn origins() -> Vec<Origin> {
         Origin {
             endpoint: String::from("node-a-pub"),
             organisation: organisation("org-a"),
+            records: 1,
         },
         Origin {
             endpoint: String::from("node-b-pub"),
             organisation: organisation("org-b"),
+            records: 1,
         },
     ]
 }

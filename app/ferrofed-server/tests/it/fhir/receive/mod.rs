@@ -27,6 +27,7 @@ mod refused;
 mod report_grant;
 mod representative;
 mod start;
+mod two_records;
 pub(crate) mod vaccination;
 mod write;
 

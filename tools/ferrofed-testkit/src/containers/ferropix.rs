@@ -114,6 +114,13 @@ pub const CONSUMER: Client = Client {
     scope: "system/Patient.rs",
 };
 
+/// The data steward who merges, unmerges and takes a record out of a person
+/// over FerroPIX's operator API.
+pub const STEWARD: Client = Client {
+    id: "ferrofed-steward",
+    scope: "__ferropix.steward",
+};
+
 /// The development client secret the consumer's grant sends, which the
 /// harness token endpoint does not check.
 pub const CONSUMER_SECRET: &str = "ferrofed-consumer-example";
@@ -247,13 +254,14 @@ fn mint(issuer: &Issuer, client: Client) -> Result<String, IssuerError> {
 /// Returns FerroPIX's configuration: the development profile, its database
 /// at `database_host`, the harness issuer trusted for its machines'
 /// tokens, an authoritative domain per system of `authoritative` and a
-/// local one per system of `local`, each fed by [`SOURCE`], and the
+/// local one per system of `local`, each fed by [`SOURCE`], a pseudonym
+/// domain per namespace of `pseudonyms`, read by [`CONSUMER`], and the
 /// Responding Gateway `xcpd` when one is given.
 fn config(
     (database_host, issuer): (&str, &str),
     authoritative: &[String],
     local: &[String],
-    xcpd: Option<&Xcpd>,
+    (xcpd, pseudonyms): (Option<&Xcpd>, &[String]),
 ) -> String {
     let mut text = format!(
         "profile = \"development\"\n\n\
@@ -262,6 +270,7 @@ fn config(
          [db]\nurl = \"postgresql://{DATABASE}:{DATABASE_PASSWORD}@{database_host}:{POSTGRES_PORT}/{DATABASE}\"\n\
          data_key_file = \"{DATA_KEY_TARGET}\"\n\n\
          [usage_report]\nenabled = false\n\n\
+         [operator]\nenabled = true\n\n\
          [dev]\nloopback = false\n"
     );
     // NOTE: FerroPIX 0.0.50 `[auth.tls]`; the harness CA publishes no CRL and
@@ -286,15 +295,25 @@ fn config(
             SOURCE.id
         );
     }
+    for (index, namespace) in pseudonyms.iter().enumerate() {
+        let _written: std::fmt::Result = write!(
+            text,
+            "\n[[pseudonym_domain]]\nnamespace = \"{namespace}\"\nname = \"Harness pseudonyms {index}\"\n\
+             consumer_client_ids = [\"{}\"]\n",
+            CONSUMER.id
+        );
+    }
     if let Some(xcpd) = xcpd {
         text.push_str(&xcpd.table());
     }
     text
 }
 
-/// Starts FerroPIX with the patient namespaces `authoritative` and the
-/// member `ehr_id` domains `local`, its XCPD Responding Gateway `xcpd`
-/// switched on when one is given, and waits until it reports ready.
+/// Starts FerroPIX and waits until it reports ready.
+///
+/// It holds the patient namespaces `authoritative`, the member `ehr_id`
+/// domains `local` and a pseudonym domain per namespace of `pseudonyms`, its
+/// XCPD Responding Gateway `xcpd` switched on when one is given.
 ///
 /// # Errors
 ///
@@ -304,7 +323,7 @@ fn config(
 pub async fn start(
     authoritative: &[String],
     local: &[String],
-    xcpd: Option<&Xcpd>,
+    (xcpd, pseudonyms): (Option<&Xcpd>, &[String]),
 ) -> Result<FerroPix, HarnessError> {
     let (network, host) = names("ferropix");
     let database = retry::start(|| {
@@ -338,7 +357,12 @@ pub async fn start(
         .await
         .map_err(HarnessError::Write)?;
     let image = FERROPIX.repository;
-    let configuration = config((&host, issuer.name()), authoritative, local, xcpd);
+    let configuration = config(
+        (&host, issuer.name()),
+        authoritative,
+        local,
+        (xcpd, pseudonyms),
+    );
     let server =
         retry::start(|| ferropix_request(network.clone(), &configuration, front.trust_roots()))
             .await
@@ -465,7 +489,7 @@ mod tests {
             ("db", ISSUER_NAME),
             &["urn:oid:2.999.1".to_owned()],
             &["urn:oid:2.999.2.1".to_owned()],
-            None,
+            (None, &["urn:oid:2.999.2.2".to_owned()]),
         );
         assert!(text.starts_with("profile = \"development\""));
         assert_eq!(2, text.matches("[[domain]]").count());
@@ -476,6 +500,7 @@ mod tests {
         );
         assert_eq!(1, text.matches("kind = \"authoritative\"").count());
         assert_eq!(1, text.matches("kind = \"local\"").count());
+        assert_eq!(1, text.matches("[[pseudonym_domain]]").count());
         assert!(
             !text.contains("[[auth.basic.users]]"),
             "no machine is a Basic user"

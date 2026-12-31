@@ -53,7 +53,11 @@ category (Federation Tier §2.3, N23):
    in a namespace `fhir.receive_namespaces` names, at the receiving member
    alone (§5.2). Every one must name the same `ehr_id` there. A patient the
    member holds no EHR for, or identifiers that name two patients, are a
-   `422`, and nothing is sent to any member.
+   `422`, and nothing is sent to any member. A member that holds several
+   records of the patient gets no document: nothing says which record it
+   belongs in, so the answer is a `409`. When the PIX Manager names a former
+   record there, it is a `424`
+   ([Two records at one member](../operate/identity.md#two-records-of-a-patient-at-one-member)).
 6. The composition is committed with ITS-REST `composition_create` to the
    member, located by its own `ehr_id`. No patient identifier is in the path,
    the query string or the headers (§5.4.1, N33). The body carries the

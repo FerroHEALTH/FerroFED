@@ -43,6 +43,7 @@ use std::time::Instant;
 
 use crate::conveyance::{self, Conveyance, ConveyanceError};
 use crate::dispatch::dpop::NodeProver;
+use crate::dispatch::scope::Scope;
 use crate::hygiene::{Part, Withheld};
 use crate::onward::grant::on_behalf::SharedOnBehalf;
 use crate::outbound_id::OutboundId;
@@ -71,6 +72,7 @@ mod on_behalf;
 pub mod oversized;
 mod query;
 pub mod reported;
+mod scope;
 pub mod system;
 mod transports;
 
@@ -91,7 +93,7 @@ pub struct NodeQuery {
     aql: String,
     offset: Option<u32>,
     fetch: Option<u64>,
-    scope: Option<String>,
+    scope: Scope,
     width: usize,
 }
 
@@ -103,7 +105,7 @@ impl NodeQuery {
             aql: aql.into(),
             offset: None,
             fetch: None,
-            scope: None,
+            scope: Scope::Unscoped,
             width: 0,
         }
     }
@@ -118,11 +120,11 @@ impl NodeQuery {
         self
     }
 
-    /// This query as scoped by the rewrite to the node's own `ehr_id`, which
-    /// the outbound gate reads past (§7.1).
+    /// This query as scoped by the rewrite to the node's own `ehr_id`, one
+    /// call per record of the patient, which the outbound gate reads past (§7.1).
     #[must_use]
     pub fn with_scope(mut self, ehr_id: &HierObjectId) -> Self {
-        self.scope = Some(ehr_id.value().to_owned());
+        self.scope = self.scope.and(ehr_id.value().to_owned());
         self
     }
 
@@ -140,6 +142,11 @@ impl NodeQuery {
     pub fn with_fetch(mut self, fetch: u64) -> Self {
         self.fetch = Some(fetch);
         self
+    }
+
+    /// How many records of the patient the query is scoped to.
+    pub(crate) fn records(&self) -> usize {
+        self.scope.ehr_ids().len()
     }
 
     /// The AQL text the node receives.

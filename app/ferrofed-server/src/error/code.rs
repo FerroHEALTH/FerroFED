@@ -11,7 +11,7 @@ use super::{Code, RefusalCode};
 
 impl Code {
     /// Every code that is not a refusal, in declaration order.
-    pub const GATEWAY: [Self; 79] = [
+    pub const GATEWAY: [Self; 80] = [
         Self::BodyInvalid,
         Self::CompletenessInvalid,
         Self::PartialUnsupported,
@@ -91,6 +91,7 @@ impl Code {
         Self::TrcMissing,
         Self::TrcUnbound,
         Self::AuditTrailUnavailable,
+        Self::SubjectRecords,
     ];
 
     /// Every code: [`Code::GATEWAY`], then one per [`Refusal::KINDS`].
@@ -203,6 +204,7 @@ impl Code {
             Self::TrcMissing => "trc-missing",
             Self::TrcUnbound => "trc-unbound",
             Self::AuditTrailUnavailable => "audit-trail-unavailable",
+            Self::SubjectRecords => "subject-records",
         }
     }
 
@@ -248,6 +250,7 @@ impl Code {
             | Self::StoredQueryHeld
             | Self::StoredQueryReserved
             | Self::EhrIdHeld
+            | Self::SubjectRecords
             | Self::RevisionStale
             | Self::RollbackUnavailable
             | Self::ResourceFileOwned
@@ -386,6 +389,7 @@ mod tests {
             Code::TrcMissing => Some(76),
             Code::TrcUnbound => Some(77),
             Code::AuditTrailUnavailable => Some(78),
+            Code::SubjectRecords => Some(79),
         }
     }
 
@@ -542,6 +546,7 @@ mod tests {
             (Code::TrcMissing, StatusCode::FORBIDDEN),
             (Code::TrcUnbound, StatusCode::FORBIDDEN),
             (Code::AuditTrailUnavailable, StatusCode::FAILED_DEPENDENCY),
+            (Code::SubjectRecords, StatusCode::CONFLICT),
         ];
         assert_eq!(Code::GATEWAY.len(), table.len());
         for (code, status) in table {

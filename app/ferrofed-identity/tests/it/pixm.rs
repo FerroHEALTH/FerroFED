@@ -172,10 +172,27 @@ async fn resolve(resolver: &PixmResolver) -> BTreeMap<NodeId, Resolution> {
 
 fn resolved_at(resolutions: &BTreeMap<NodeId, Resolution>, member: &str) -> Option<String> {
     match resolutions.get(&node(member)) {
-        Some(Resolution::Resolved(ehr_id)) => Some(ehr_id.as_str().to_owned()),
+        Some(Resolution::Resolved(records)) => Some(records.current()?.as_str().to_owned()),
         _ => None,
     }
 }
+
+/// Every record `member` holds, with the current one when there is one.
+fn records_at(
+    resolutions: &BTreeMap<NodeId, Resolution>,
+    member: &str,
+) -> Option<(Vec<String>, Option<String>)> {
+    match resolutions.get(&node(member)) {
+        Some(Resolution::Resolved(records)) => Some((
+            records.iter().map(|id| id.as_str().to_owned()).collect(),
+            records.current().map(|id| id.as_str().to_owned()),
+        )),
+        _ => None,
+    }
+}
+
+/// A second `ehr_id` of the patient at node-a.
+const EHR_A2: &str = "3333cccc-3333-4333-8333-333333333333";
 
 fn is_unknown(resolutions: &BTreeMap<NodeId, Resolution>, member: &str) -> bool {
     matches!(resolutions.get(&node(member)), Some(Resolution::Unknown))
@@ -348,20 +365,42 @@ async fn an_answer_whose_record_is_not_stored_by_the_deadline_is_unavailable_in_
 }
 
 #[tokio::test]
-async fn two_identifiers_in_one_domain_are_never_guessed_between() {
+async fn two_ehr_ids_in_one_domain_are_two_records_and_neither_is_the_current_one() {
     let server = stub(
         200,
-        parameters(&[
-            (DOMAIN_A, EHR_A),
-            (DOMAIN_A, "3333cccc-3333-4333-8333-333333333333"),
-        ]),
+        parameters(&[(DOMAIN_A, EHR_A), (DOMAIN_A, EHR_A2), (DOMAIN_A, EHR_A)]),
     )
     .await;
     let resolutions = resolve(&resolver(&server)).await;
-    assert!(
-        is_unavailable(&resolutions, "node-a"),
-        "an ambiguous ehr_id fails closed: {resolutions:?}"
+    assert_eq!(
+        Some((vec![EHR_A.to_owned(), EHR_A2.to_owned()], None)),
+        records_at(&resolutions, "node-a"),
+        "each is read, a repeated one counts once, and no write may pick one: {resolutions:?}"
     );
+}
+
+// NOTE: FHIR R4 identifier-use: `old` is "no longer considered valid"; no specification says what
+// a gateway does with it (#2602): our own design, the member is not read.
+#[tokio::test]
+async fn an_ehr_id_stated_as_old_leaves_the_member_unread_whatever_stands_beside_it() {
+    let old = format!(
+        r#"{{"name":"targetIdentifier","valueIdentifier":{{"use":"old","system":"{DOMAIN_A}","value":"{EHR_A}"}}}}"#
+    );
+    let current = format!(
+        r#"{{"name":"targetIdentifier","valueIdentifier":{{"system":"{DOMAIN_A}","value":"{EHR_A2}"}}}}"#
+    );
+    for held in [
+        old.clone(),
+        format!("{old},{current}"),
+        format!("{current},{old}"),
+    ] {
+        let body = format!(r#"{{"resourceType":"Parameters","parameter":[{held}]}}"#);
+        let resolutions = resolve(&resolver(&stub(200, body).await)).await;
+        assert!(
+            matches!(resolutions.get(&node("node-a")), Some(Resolution::Former)),
+            "{held}: {resolutions:?}"
+        );
+    }
 }
 
 #[tokio::test]
@@ -381,25 +420,16 @@ async fn one_identifier_repeated_in_a_domain_names_one_ehr_id() {
 }
 
 #[tokio::test]
-async fn a_repeat_beside_a_second_value_in_one_domain_stays_ambiguous() {
+async fn an_ehr_id_beside_a_value_that_is_none_leaves_the_member_unavailable() {
     let server = stub(
         200,
-        parameters(&[
-            (DOMAIN_A, EHR_A),
-            (DOMAIN_A, EHR_A),
-            (DOMAIN_A, "3333cccc-3333-4333-8333-333333333333"),
-        ]),
+        parameters(&[(DOMAIN_A, EHR_A), (DOMAIN_A, "not an ehr id!")]),
     )
     .await;
     let resolutions = resolve(&resolver(&server)).await;
     assert!(
         is_unavailable(&resolutions, "node-a"),
-        "two distinct values in one domain are never guessed between: {resolutions:?}"
-    );
-    assert!(
-        rendered(&resolutions).contains("more than one identifier for member node-a"),
-        "{}",
-        rendered(&resolutions)
+        "a domain holding another kind of identifier is not trusted: {resolutions:?}"
     );
 }
 

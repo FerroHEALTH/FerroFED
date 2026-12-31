@@ -22,6 +22,7 @@ use eehrxf::document::laboratory::LAB_BUNDLE;
 use ehds_logging::category::Category;
 use ferrofed_eehrxf::list::{LABORATORY_REPORT, LOINC, RESOURCE, attachment_urls};
 use ferrofed_eehrxf::report::Written;
+use ferrofed_eehrxf::stated::Stated;
 use ferrofed_engine::dispatch::DispatchOptions;
 use ferrofed_engine::fanout::{Completion, FanOutError};
 use ferrofed_engine::hygiene::Withheld;
@@ -194,6 +195,8 @@ pub(crate) struct Own {
     pub(crate) chosen: Chosen,
     /// Every page of its `DocumentReference` search, or why there is none.
     pub(crate) held: Held,
+    /// Who its `Patient` for the record says it is of.
+    pub(crate) stated: Stated,
 }
 
 /// Asks every member of `asking` for its documents at its own endpoint, at
@@ -218,13 +221,14 @@ pub(super) async fn asked(
         let options = options.clone();
         tasks.spawn(async move {
             let held = documents(&federation, &member, &options, until).await;
-            held.map(|held| {
+            held.map(|(stated, held)| {
                 (
                     position,
                     Own {
                         kind: member.kind,
                         chosen: member.chosen,
                         held,
+                        stated,
                     },
                 )
             })
@@ -253,13 +257,14 @@ pub(super) async fn asked(
 
 /// What `asking`'s member answered for its documents, under `options`,
 /// abandoned when the overall budget `until` runs out: no page when it
-/// holds no `Patient` for its `ehr_id`.
+/// holds no `Patient` for its `ehr_id`. Beside it, who that `Patient` says
+/// the record is of.
 async fn documents(
     federation: &Federation,
     asking: &Asking,
     options: &DispatchOptions,
     until: tokio::time::Instant,
-) -> Result<Held, FanOutError> {
+) -> Result<(Stated, Held), FanOutError> {
     let member = &asking.chosen;
     let patients = paged(
         federation,
@@ -269,23 +274,25 @@ async fn documents(
     )
     .await?;
     let Held::Found(pages) = patients else {
-        return Ok(patients);
+        return Ok((Stated::default(), patients));
     };
-    let ids: Vec<Option<&str>> = pages
-        .iter()
-        .flat_map(|page| &page.prescriptions)
-        .map(|found| found.kept.id())
-        .collect();
+    let found: Vec<_> = pages.iter().flat_map(|page| &page.prescriptions).collect();
+    let stated = match found.as_slice() {
+        [patient] => Stated::by_patient(&patient.kept.resource),
+        _ => Stated::default(),
+    };
+    let ids: Vec<Option<&str>> = found.iter().map(|found| found.kept.id()).collect();
     let patient = match ids.as_slice() {
         // NOTE: FHIR R4 search: an empty searchset says the member holds no Patient for its ehr_id,
         // so it holds no document of the patient either.
-        [] => return Ok(Held::Found(Vec::new())),
+        [] => return Ok((stated, Held::Found(Vec::new()))),
         [Some(id)] if logical(id) => (*id).to_owned(),
         _ => {
-            return Ok(Held::Unusable {
+            let unusable = Held::Unusable {
                 status: StatusCode::OK,
                 reason: Unread::Patient,
-            });
+            };
+            return Ok((stated, unusable));
         }
     };
     // NOTE: FHIR R4 search, AND and OR: a comma separates the values one parameter ORs, which
@@ -305,7 +312,7 @@ async fn documents(
     };
     let documents = paged(federation, (member, RESOURCE, by), options, until).await?;
     let Held::Found(pages) = &documents else {
-        return Ok(documents);
+        return Ok((stated, documents));
     };
     let Some(base) = federation
         .snapshot()
@@ -322,12 +329,13 @@ async fn documents(
         .flat_map(|document| attachment_urls(&document.kept.resource))
         .all(|url| binary(&base, url).is_some());
     if !readable {
-        return Ok(Held::Unusable {
+        let unusable = Held::Unusable {
             status: StatusCode::OK,
             reason: Unread::Attachment,
-        });
+        };
+        return Ok((stated, unusable));
     }
-    Ok(documents)
+    Ok((stated, documents))
 }
 
 /// The logical id of the member's `Binary` that `url`, an attachment URL of

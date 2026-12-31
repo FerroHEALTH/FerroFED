@@ -38,6 +38,7 @@ use url::Url;
 
 use super::page::{Kept, Page, Prescription};
 use super::{RESOURCE, SearchRequest};
+use crate::list;
 use crate::summary::Organisation;
 
 /// One member that answered the search, with every page it answered.
@@ -150,6 +151,10 @@ pub fn assemble(
     }
     for member in silent {
         writer.own(warning("incomplete", &unanswered(member)), "outcome");
+    }
+    for (endpoint, records) in several(answered, silent) {
+        let said = list::several(endpoint, records);
+        writer.own(Resource::OperationOutcome(Box::new(said)), "outcome");
     }
     for text in duplicates(answered, &all, &matched) {
         writer.own(warning("informational", &text), "outcome");
@@ -289,6 +294,23 @@ fn warning(code: &str, diagnostics: &str) -> Resource {
         }],
         ..OperationOutcome::default()
     }))
+}
+
+/// Each endpoint of `answered` that was asked for more than one record of the
+/// patient, with how many, whether each of them was answered or is `silent`.
+///
+/// A member is asked once per record it holds.
+fn several<'a>(answered: &[Answered<'a>], silent: &[Silent]) -> Vec<(&'a str, usize)> {
+    let endpoints: BTreeSet<&'a str> = answered.iter().map(|member| member.endpoint).collect();
+    endpoints
+        .into_iter()
+        .map(|endpoint| {
+            let held = answered.iter().filter(|one| one.endpoint == endpoint);
+            let unread = silent.iter().filter(|one| one.endpoint == endpoint);
+            (endpoint, held.count().saturating_add(unread.count()))
+        })
+        .filter(|(_, records)| *records > 1)
+        .collect()
 }
 
 /// The sentence that names `member`, which did not answer.

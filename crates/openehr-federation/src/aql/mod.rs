@@ -474,7 +474,29 @@ impl PatientQuery {
     #[must_use]
     pub fn for_node(&self, ehr_id: &HierObjectId) -> NodeQuery {
         NodeQuery {
-            aql: to_aql(&rewrite::scope_to(&self.template, ehr_id.value()), None),
+            aql: to_aql(
+                &rewrite::scope_to(&self.template, ehr_id.value(), &[]),
+                None,
+            ),
+            columns: self.sources.clone(),
+            limit: self.order.limit(),
+        }
+    }
+
+    /// The node query for a node that holds the patient under `ehr_id` and
+    /// under each of `others`: as [`PatientQuery::for_node`], with
+    /// `<ehr>/ehr_id/value MATCHES {…}` over all of them.
+    ///
+    /// The node applies `ORDER BY`, `LIMIT`, `DISTINCT` and an aggregate over
+    /// every one of its records, so the Tier merges its answer as any other.
+    /// §7.1 and N7 speak of one `ehr_id` per node; no specification governs
+    /// several: our own design. With no `others` it is the query for one.
+    #[must_use]
+    pub fn for_node_with(&self, ehr_id: &HierObjectId, others: &[&HierObjectId]) -> NodeQuery {
+        let others: Vec<&str> = others.iter().map(|other| other.value()).collect();
+        let scoped = rewrite::scope_to(&self.template, ehr_id.value(), &others);
+        NodeQuery {
+            aql: to_aql(&scoped, None),
             columns: self.sources.clone(),
             limit: self.order.limit(),
         }

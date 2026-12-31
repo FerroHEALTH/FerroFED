@@ -68,6 +68,9 @@ fn row(text: &mut String, (namespace, value): (&str, &str), (member, ehr_id): (&
 /// The cross-reference beyond the patient's own rows: the token's `ehrId`
 /// in node A's `ehr_id` system, resolving to `at_a` at node A and to the
 /// patient's `ehr_id` at node B, and the other patient at both nodes.
+///
+/// A PIX Manager leaves the identifier it was asked about out of its answer
+/// (PIXm 3.1.0 §2:3.83.4.2.2.1); [`left_out`] writes the rows as it does.
 fn rows(at_a: &str) -> String {
     let mut text = String::new();
     row(&mut text, (EHR_SYSTEM, EHR_A), ("node-a", at_a));
@@ -599,4 +602,47 @@ fn config_check_refuses_a_binding_without_a_resolver() -> TestResult {
         "{stderr}"
     );
     Ok(())
+}
+
+/// The rows of [`rows`] as a PIX Manager answers them: the token's own
+/// `ehrId` is left out, and node A answers `other`, when set.
+fn left_out(other: Option<&str>) -> String {
+    let mut text = String::new();
+    if let Some(other) = other {
+        row(&mut text, (EHR_SYSTEM, EHR_A), ("node-a", other));
+        row(&mut text, (NAMESPACE, PATIENT), ("node-a", other));
+    }
+    row(&mut text, (EHR_SYSTEM, EHR_A), ("node-b", EHR_B));
+    text
+}
+
+// NOTE: PIXm 3.1.0 §2:3.83.4.2.2.1: the source identifier "shall not be included in the returned
+// Response", so the member that issued the token answers nothing in its own domain.
+#[tokio::test]
+async fn a_grant_holds_when_the_answer_leaves_out_the_token_s_own_ehr_id() -> TestResult {
+    let gateway = Gateway::with_rows(bound()?, &left_out(None)).await?;
+    let (status, _, text) = sent(&gateway.app, as_the_patient(query()?)?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    Ok(())
+}
+
+// NOTE: PIXm 3.1.0 §2:3.83.4.2.2.1 as above: with two records at that member the answer names the
+// other one alone, which reads as a contradiction of the token (#2602): our own design.
+#[tokio::test]
+async fn a_grant_over_a_member_with_two_records_is_a_424_with_nothing_sent() -> TestResult {
+    let gateway = Gateway::with_rows(bound()?, &left_out(Some(UNKNOWN_EHR))).await?;
+    for request in [query()?, scoped_to(EHR_A, None)?] {
+        let (status, _, text) = sent(&gateway.app, as_the_patient(request)?).await?;
+        assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
+        assert_eq!(
+            "patient-context-unavailable",
+            error_body(&text)?.code,
+            "{text}"
+        );
+        assert!(
+            !text.contains(EHR_A) && !text.contains(UNKNOWN_EHR),
+            "{text}"
+        );
+    }
+    gateway.nobody_asked().await
 }

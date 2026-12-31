@@ -46,7 +46,6 @@ use ferrofed_eehrxf::report::{Report, ServedError, Transcoding, Writes, Written}
 use ferrofed_eehrxf::summary::Held;
 use ferrofed_eehrxf::vaccination;
 use ferrofed_identity::role::header::PatientHeader;
-use ferrofed_registry::id::EndpointId;
 use fhir_types::r4::operation_outcome::OperationOutcome;
 use http::StatusCode;
 use openehr_base::prelude::ObjectVersionId;
@@ -60,7 +59,8 @@ use crate::auth::caller::Caller;
 use crate::config::fhir::FhirSettings;
 use crate::facade::demographics::Unheaded;
 use crate::facade::mapped::{self, Answered, Composition};
-use crate::facade::native::Chosen;
+use crate::facade::native::{self, Chosen};
+use crate::facade::prescriptions;
 use crate::facade::provenance::Provenance;
 use crate::facade::request::Arrived;
 use crate::facade::summary::written::recorded;
@@ -104,7 +104,8 @@ pub(super) fn listed(
     let snapshot = federation.snapshot();
     let mut matches = Vec::new();
     let (writable, outcomes) = writable(federation, gathered, (subject, None));
-    for (written, endpoint, held, chosen) in writable {
+    for (written, held, chosen) in writable {
+        let endpoint = &chosen.via;
         let Ok(version) = ObjectVersionId::new(&held.uid) else {
             continue;
         };
@@ -118,7 +119,15 @@ pub(super) fn listed(
             );
             continue;
         };
-        let token = super::binary::mint_written(fhir, caller, (&chosen, written, &held.uid))?;
+        let token = super::binary::mint_written(
+            fhir,
+            caller,
+            (
+                &chosen,
+                written,
+                (&held.uid, gathered.records_at(&chosen.node)),
+            ),
+        )?;
         let custodian = organisation(snapshot, &chosen.node);
         let unique = format!("urn:uuid:{object}");
         let id = fhir.ids.document((endpoint.as_str(), &unique));
@@ -155,6 +164,45 @@ pub(super) fn listed(
     Ok((matches, outcomes))
 }
 
+/// An outcome entry for each member of `gathered` that answered and was asked
+/// for more than one record of the patient, and a warning beside it when
+/// those records state different people.
+pub(super) fn several(gathered: &Gathered) -> Outcomes {
+    // NOTE: Regulation (EU) 2025/327 Art 8: a concealed refusal reads as a member that does
+    // not know the patient, so only a member that answered says how many records it holds.
+    let written = gathered.written.values().flatten();
+    let answered: BTreeMap<_, _> = written
+        .filter(|(_, answered)| matches!(answered, Answered::Rows(_)))
+        .map(|(member, _)| member)
+        .chain(
+            gathered
+                .natives
+                .iter()
+                .filter(|native| matches!(native.answer, native::Answer::Document(_)))
+                .map(|native| &native.chosen),
+        )
+        .chain(
+            gathered
+                .own
+                .iter()
+                .filter(|own| matches!(own.held, prescriptions::Held::Found(_)))
+                .map(|own| &own.chosen),
+        )
+        .map(|member| (&member.node, member))
+        .collect();
+    answered
+        .into_iter()
+        .map(|(node, member)| (member, gathered.records_at(node)))
+        .filter(|(_, records)| *records > 1)
+        .flat_map(|(member, records)| {
+            let named = member.via.as_str();
+            let doubtful = list::doubtful(named, &gathered.differing_at(&member.node));
+            std::iter::once(list::several(named, records)).chain(doubtful)
+        })
+        .map(|said| (minted_urn(), said))
+        .collect()
+}
+
 /// Every vaccination history `gathered` holds, once, each its member and
 /// the full version id of its composition, and an `OperationOutcome` for
 /// each that cannot be written, because `subject` says why the patient
@@ -169,7 +217,7 @@ pub(super) fn histories(
         writable(federation, gathered, (subject, Some(Written::Vaccination)));
     let histories = writable
         .into_iter()
-        .map(|(_, _, held, chosen)| (chosen, held.uid))
+        .map(|(_, held, chosen)| (chosen, held.uid))
         .collect();
     (histories, outcomes)
 }
@@ -184,37 +232,34 @@ fn writable(
     federation: &Federation,
     gathered: &Gathered,
     (subject, only): (Option<&Result<(), String>>, Option<Written>),
-) -> (Vec<(Written, EndpointId, Held, Chosen)>, Outcomes) {
+) -> (Vec<(Written, Held, Chosen)>, Outcomes) {
     let (mut writable, mut outcomes) = (Vec::new(), Vec::new());
     let wanted = |written: &Written| only.is_none_or(|only| only == *written);
-    for (written, endpoint, held) in once(federation, gathered) {
+    for (written, chosen, held) in once(federation, gathered) {
         if !wanted(&written) {
             continue;
         }
-        let Some(chosen) = member(federation, gathered, &endpoint) else {
-            continue;
-        };
         if written == Written::Vaccination
             && let Some(reason) = unwritable(&held, subject)
         {
             outcomes.push((
                 minted_urn(),
-                list::unavailable(endpoint.as_str(), written.named(), &reason),
+                list::unavailable(chosen.via.as_str(), written.named(), &reason),
             ));
             continue;
         }
-        writable.push((written, endpoint, held, chosen));
+        writable.push((written, held, chosen));
     }
     let answers = gathered
         .written
         .iter()
         .filter(|(written, _)| wanted(written))
         .flat_map(|(_, answers)| answers);
-    for (endpoint, answered) in answers {
+    for (member, answered) in answers {
         if let Answered::Silent { status, .. } = answered {
             outcomes.push((
                 minted_urn(),
-                list::silent(endpoint.as_str(), status.as_str()),
+                list::silent(member.via.as_str(), status.as_str()),
             ));
         }
     }
@@ -264,22 +309,21 @@ pub(super) async fn subject(
 /// Every composition of each written category `gathered` holds, once: a
 /// composition two members answered with under one full version id is kept
 /// at the member whose `system_id` created it, else at the lowest endpoint.
-fn once(federation: &Federation, gathered: &Gathered) -> Vec<(Written, EndpointId, Held)> {
+fn once(federation: &Federation, gathered: &Gathered) -> Vec<(Written, Chosen, Held)> {
     let snapshot = federation.snapshot();
     let mut every = Vec::new();
     for (written, answers) in &gathered.written {
-        let mut kept: BTreeMap<String, (EndpointId, Held, bool)> = BTreeMap::new();
-        for (endpoint, answered) in answers {
+        let mut kept: BTreeMap<String, (Chosen, Held, bool)> = BTreeMap::new();
+        for (member, answered) in answers {
             let Answered::Rows(rows) = answered else {
                 continue;
             };
             let system = snapshot
-                .endpoint(endpoint)
-                .and_then(|held| snapshot.node(held.node()))
+                .node(&member.node)
                 .map(|node| node.system_id().as_str().to_owned());
             for held in rows {
                 let Ok(version) = ObjectVersionId::new(&held.uid) else {
-                    every.push((*written, endpoint.clone(), held.clone()));
+                    every.push((*written, member.clone(), held.clone()));
                     continue;
                 };
                 let originating = system.as_deref().is_some_and(|system| {
@@ -292,43 +336,26 @@ fn once(federation: &Federation, gathered: &Gathered) -> Vec<(Written, EndpointI
                     .get(&key)
                     .is_none_or(|(_, _, held_originating)| originating && !held_originating);
                 if replace {
-                    kept.insert(key, (endpoint.clone(), held.clone(), originating));
+                    kept.insert(key, (member.clone(), held.clone(), originating));
                 }
             }
         }
         every.extend(
             kept.into_values()
-                .map(|(endpoint, held, _)| (*written, endpoint, held)),
+                .map(|(member, held, _)| (*written, member, held)),
         );
     }
     every
 }
 
-/// The member behind the Query API endpoint `endpoint`, as the list reached
-/// it by the `ehr_id` its patient resolved to there.
-fn member(federation: &Federation, gathered: &Gathered, endpoint: &EndpointId) -> Option<Chosen> {
-    let node = federation.snapshot().endpoint(endpoint)?.node().clone();
-    let ehr_id = gathered
-        .resolved
-        .iter()
-        .find(|(resolved, _)| resolved == &node)?
-        .1
-        .clone();
-    Some(Chosen {
-        via: endpoint.clone(),
-        node,
-        native: endpoint.clone(),
-        ehr_id,
-    })
-}
-
 /// `GET {fhir-base}/Binary/{token}` of a written report: the composition of
 /// the version `composition` at `member`, written in the `Bundle` profile of
-/// `written`.
+/// `written`, saying that the member holds `records` of the patient when that
+/// is more than one.
 pub(super) async fn read(
     admitted: &Admitted<'_>,
     arrived: &Arrived<'_>,
-    (member, written, composition): (&Chosen, Written, &str),
+    (member, written, (composition, records)): (&Chosen, Written, (&str, usize)),
 ) -> Response {
     let (federation, fhir) = (&admitted.federation, admitted.fhir);
     let Some(served) = fhir.writes(written) else {
@@ -369,7 +396,7 @@ pub(super) async fn read(
             document(
                 admitted,
                 arrived,
-                (member, composition),
+                (member, (composition, records)),
                 (written, served, &body),
             )
             .await
@@ -395,12 +422,12 @@ pub(super) async fn read(
 }
 
 /// The document the composition `body` of the version `composition` at
-/// `member` is written as, in the `Bundle` profile of `written`, naming its
-/// member.
+/// `member`, which holds `records` of the patient, is written as, in the
+/// `Bundle` profile of `written`, naming its member.
 async fn document(
     admitted: &Admitted<'_>,
     arrived: &Arrived<'_>,
-    (member, composition): (&Chosen, &str),
+    (member, (composition, records)): (&Chosen, (&str, usize)),
     (written, served, body): (Written, &dyn Writes, &[u8]),
 ) -> Response {
     let (federation, fhir) = (&admitted.federation, admitted.fhir);
@@ -448,6 +475,7 @@ async fn document(
         header: &header,
         operator: &fhir.operator,
         member: &custodian,
+        records,
         attesters: &[],
     };
     let body = String::from_utf8_lossy(body).into_owned();

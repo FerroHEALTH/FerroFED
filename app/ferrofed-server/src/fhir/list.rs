@@ -502,6 +502,7 @@ fn entries(
             list::silent(endpoint.as_str(), EndpointStatus::NotResolved.as_str()),
         ));
     }
+    outcomes.extend(super::written::several(gathered));
     outcomes.extend(excluded(gathered));
     Ok((matches, outcomes))
 }

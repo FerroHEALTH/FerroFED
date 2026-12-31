@@ -113,6 +113,7 @@ fn node_c(answer: Covered) -> Elsewhere {
         endpoint: String::from("node-c-eps"),
         organisation: organisation("org-c"),
         answer,
+        differing: Vec::new(),
     }
 }
 

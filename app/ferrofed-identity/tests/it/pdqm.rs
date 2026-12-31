@@ -179,7 +179,7 @@ async fn the_master_identity_of_an_iti_78_search_is_resolved_by_the_pix_manager(
         .await;
     assert!(matches!(
         resolutions.get(&members[0]),
-        Some(Resolution::Resolved(ehr_id)) if ehr_id.as_str() == EHR_A
+        Some(Resolution::Resolved(records)) if records.current().is_some_and(|ehr_id| ehr_id.as_str() == EHR_A)
     ));
     assert!(matches!(
         resolutions.get(&members[1]),

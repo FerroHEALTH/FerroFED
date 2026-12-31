@@ -165,7 +165,7 @@ impl Writes for Served {
             (&self.mapping, composition),
         )?;
         let (run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
-        let withheld = report::withheld(&run);
+        let remarks = report::remarks(report, &run);
         let mut targets = document
             .with_mapped_report(&run)
             .map_err(ServedError::Document)?;
@@ -178,7 +178,7 @@ impl Writes for Served {
                 slot.title.to_lowercase()
             )];
             if slot.slice == STUDY {
-                paragraphs.extend(withheld.clone());
+                paragraphs.extend(remarks.clone());
             }
             let section = Section::new(slot, paragraphs);
             // NOTE: HL7 Europe Imaging Report 1.0.0-ballot eu-imaging-composition-1: a section holds an

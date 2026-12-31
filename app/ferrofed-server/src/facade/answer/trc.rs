@@ -107,21 +107,18 @@ pub(in crate::facade) fn planned(
         else {
             return Err(Failure::NoData);
         };
-        let ehr_id = match analysis {
-            Analysis::Patient(_) => targets
-                .resolved
-                .iter()
-                .find(|(resolved, _)| resolved == node)
-                .map(|(_, ehr_id)| ehr_id),
-            Analysis::Unscoped(_) => scope.as_ref(),
+        let asked: Vec<&EhrId> = match analysis {
+            Analysis::Patient(_) => targets.records_at(node).collect(),
+            Analysis::Unscoped(_) => scope.iter().collect(),
         };
-        match ehr_id {
-            Some(ehr_id) if binding.holds(node, ehr_id) => {}
-            Some(ehr_id) => {
+        if asked.is_empty() {
+            return Err(Failure::NoData);
+        }
+        for ehr_id in asked {
+            if !binding.holds(node, ehr_id) {
                 trc::recorded(relayed, binding, Reached::Resource(node, ehr_id), logged);
                 return Err(Failure::NoData);
             }
-            None => return Err(Failure::NoData),
         }
     }
     Ok(())

@@ -104,6 +104,9 @@ struct Claims {
     /// document from, for a report it writes; none for a document the
     /// member serves itself.
     composition: Option<String>,
+    /// How many records of the patient the member was asked for when the
+    /// document was listed.
+    records: usize,
     /// The logical id of the member's `Binary`, for a laboratory,
     /// discharge or imaging document the member serves itself; none
     /// otherwise.
@@ -116,8 +119,8 @@ enum Named {
     /// The member's own patient summary.
     Summary,
     /// The report of the category the gateway writes from the composition
-    /// of this version.
-    Composition(Written, String),
+    /// of this version, one of so many records of the patient at the member.
+    Composition(Written, String, usize),
     /// The member's own document of the kind, its `Binary` of this logical
     /// id.
     Own(Kind, String),
@@ -159,13 +162,14 @@ pub(super) fn mint(
         (fhir, caller),
         (&chosen.native, chosen),
         (CATEGORY, EPS_COMPOSITION),
-        (None, None),
+        (None, None, 1),
     )
 }
 
 /// Returns the token naming, for `caller`, the report of the category
 /// `written` the gateway writes from the composition of the version
-/// `composition` at the member `chosen`, signed for the face `fhir`.
+/// `composition` at the member `chosen`, one of `records` it holds of the
+/// patient, signed for the face `fhir`.
 ///
 /// # Errors
 ///
@@ -173,13 +177,13 @@ pub(super) fn mint(
 pub(super) fn mint_written(
     fhir: &FhirSettings,
     caller: &Caller,
-    (chosen, written, composition): (&Chosen, Written, &str),
+    (chosen, written, (composition, records)): (&Chosen, Written, (&str, usize)),
 ) -> Result<String, JwsError> {
     signed(
         (fhir, caller),
         (&chosen.via, chosen),
         (written.code(), written.bundle()),
-        (Some(composition), None),
+        (Some(composition), None, records),
     )
 }
 
@@ -199,14 +203,15 @@ pub(super) fn mint_own(
         (fhir, caller),
         (&chosen.native, chosen),
         (kind.code(), kind.profile()),
-        (None, Some(binary)),
+        (None, Some(binary), 1),
     )
 }
 
 /// Returns the token, signed for the face `fhir` and `caller`,
 /// naming the document at `endpoint` of the member `chosen`, of `category`
 /// in `profile`, written from the composition `composition` when it is one
-/// the gateway writes, or the member's `Binary` of the id `binary`.
+/// the gateway writes, one of `records` of the patient there, or the
+/// member's `Binary` of the id `binary`.
 #[expect(
     clippy::disallowed_methods,
     reason = "a random version 4 UUID here is non-key randomness"
@@ -215,7 +220,7 @@ fn signed(
     (fhir, caller): (&FhirSettings, &Caller),
     (endpoint, chosen): (&EndpointId, &Chosen),
     (category, profile): (&str, &str),
-    (composition, binary): (Option<&str>, Option<&str>),
+    (composition, binary, records): (Option<&str>, Option<&str>, usize),
 ) -> Result<String, JwsError> {
     let iat = jiff::Timestamp::now().as_second();
     let lifetime = i64::try_from(fhir.document_url_lifetime.as_secs()).unwrap_or(i64::MAX);
@@ -233,6 +238,7 @@ fn signed(
         category: category.to_owned(),
         profile: profile.to_owned(),
         composition: composition.map(str::to_owned),
+        records,
         binary: binary.map(str::to_owned),
     };
     let key = fhir.ids.document_url();
@@ -364,9 +370,9 @@ async fn served(
         }
         match named {
             Named::Summary => {}
-            Named::Composition(written, composition) => {
-                return super::written::read(admitted, &arrived, (&member, written, &composition))
-                    .await;
+            Named::Composition(written, composition, records) => {
+                let asked = (&member, written, (composition.as_str(), records));
+                return super::written::read(admitted, &arrived, asked).await;
             }
             Named::Own(kind, binary) => {
                 return super::own::read(admitted, &arrived, (&member, kind, &binary)).await;
@@ -434,7 +440,7 @@ fn taken(admitted: &admission::Admitted<'_>, token: &str) -> Result<(Chosen, Nam
         (Some(composition), _) => {
             let written = Written::of_code(&claims.category)
                 .ok_or_else(|| untaken(&Untaken::Unheld, logged))?;
-            Named::Composition(written, composition)
+            Named::Composition(written, composition, claims.records)
         }
         (None, Some(binary)) => {
             let kind = Kind::of_category(&claims.category)

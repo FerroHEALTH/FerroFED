@@ -126,7 +126,7 @@ impl Resolver for Recording {
                 };
                 Some((
                     member.clone(),
-                    Resolution::Resolved(EhrId::new(ehr_id).ok()?),
+                    Resolution::Resolved(EhrId::new(ehr_id).ok()?.into()),
                 ))
             })
             .collect()

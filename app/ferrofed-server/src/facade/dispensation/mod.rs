@@ -35,7 +35,7 @@ mod lookup;
 mod mapped;
 pub(crate) mod withdrawal;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -47,6 +47,7 @@ use ferrofed_engine::dispatch::DispatchOptions;
 use ferrofed_engine::hygiene::Withheld;
 use ferrofed_engine::single_node::native_create::{CreateAsked, UpdateAsked};
 use ferrofed_registry::id::{EhrId, EndpointId, NodeId};
+use ferrofed_registry::snapshot::RegistrySnapshot;
 use http::StatusCode;
 use openehr_federation::status::EndpointStatus;
 
@@ -85,6 +86,54 @@ const DISAGREE: &str =
 /// prescription (RFC 9110 §15.5.5; Federation Tier §11.3).
 pub(crate) const UNOWNED: &str =
     "no member holds the prescription this dispensation names for its patient";
+
+/// The refusal of a dispensation while a member of `prescribing`, which could
+/// hold its prescription, is one the patient `located` is unresolved at.
+fn unresolved(
+    snapshot: &RegistrySnapshot,
+    located: &Located,
+    prescribing: &BTreeSet<String>,
+) -> Option<Response> {
+    let unresolved: Vec<&EndpointId> = located
+        .targets
+        .unresolved
+        .iter()
+        .filter(|endpoint| {
+            snapshot
+                .endpoint(endpoint)
+                .is_some_and(|held| prescribing.contains(held.node().as_str()))
+        })
+        .collect();
+    if unresolved.is_empty() {
+        return None;
+    }
+    Outcome::Silent.record();
+    let named: Vec<&str> = unresolved
+        .iter()
+        .map(|endpoint| endpoint.as_str())
+        .collect();
+    if let Some(member) = unresolved
+        .iter()
+        .find(|endpoint| located.targets.former.contains(endpoint))
+    {
+        return Some(refused(
+            StatusCode::FAILED_DEPENDENCY,
+            "processing",
+            &format!(
+                "the dispensation was not written: the patient index names a former record of the patient at {}, one no longer in use, and that member could hold the prescription",
+                member.as_str()
+            ),
+        ));
+    }
+    Some(refused(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "transient",
+        &format!(
+            "the dispensation was not written: the patient could not be resolved at {}, which could hold the prescription (§11.3)",
+            named.join(", ")
+        ),
+    ))
+}
 
 /// Writes the dispensation `received`, whose text is `body`, as `arrived`
 /// asks on the face `fhir`, checking the owner against the endpoints
@@ -128,30 +177,8 @@ pub(crate) async fn dispense(
         return unowned(&logged);
     };
     let snapshot = federation.snapshot();
-    let unresolved: Vec<&EndpointId> = located
-        .targets
-        .unresolved
-        .iter()
-        .filter(|endpoint| {
-            snapshot
-                .endpoint(endpoint)
-                .is_some_and(|held| prescribing.contains(held.node().as_str()))
-        })
-        .collect();
-    if !unresolved.is_empty() {
-        Outcome::Silent.record();
-        let named: Vec<&str> = unresolved
-            .iter()
-            .map(|endpoint| endpoint.as_str())
-            .collect();
-        return refused(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "transient",
-            &format!(
-                "the dispensation was not written: the patient could not be resolved at {}, which could hold the prescription (§11.3)",
-                named.join(", ")
-            ),
-        );
+    if let Some(refusal) = unresolved(snapshot, &located, prescribing) {
+        return refusal;
     }
     let chosen: Vec<Chosen> =
         native::chosen_for(snapshot, &located.targets, Category::Prescription.code())
@@ -423,6 +450,9 @@ fn held_to(
     None
 }
 
+/// The records of one patient, each with the member that holds it.
+type Pairs = BTreeSet<(NodeId, EhrId)>;
+
 /// The patient the identifiers `named` name, located once by the first and
 /// held to name the same `{node, ehr_id}` set among `prescribing` by every
 /// other, with every value the outbound gate withholds; `None` when no
@@ -433,7 +463,7 @@ async fn resolved(
     named: &[(&str, &str)],
     prescribing: &BTreeSet<String>,
 ) -> Result<Option<(Located, Arc<Withheld>)>, Response> {
-    let mut first: Option<(Located, BTreeMap<NodeId, EhrId>, Withheld)> = None;
+    let mut first: Option<(Located, Pairs, Withheld)> = None;
     let mut unknown = false;
     for &patient in named {
         let held = match located(federation, arrived, patient).await {
@@ -464,7 +494,7 @@ async fn resolved(
             unknown = true;
             continue;
         };
-        let pairs: BTreeMap<NodeId, EhrId> = held
+        let pairs: Pairs = held
             .targets
             .resolved
             .iter()

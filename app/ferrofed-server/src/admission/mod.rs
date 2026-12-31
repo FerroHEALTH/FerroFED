@@ -424,7 +424,9 @@ async fn exchange(
             .await;
         lines.push(match answer.remove(node.id()) {
             Some(Resolution::Resolved(found)) => {
-                if EhrId::new(one.ehr_id.as_str()).is_ok_and(|created| created == found) {
+                if EhrId::new(one.ehr_id.as_str())
+                    .is_ok_and(|created| found.current() == Some(&created))
+                {
                     (
                         Verdict::Pass,
                         format!(
@@ -436,12 +438,25 @@ async fn exchange(
                     (
                         Verdict::Fail,
                         format!(
-                            "the cross-reference maps the subject of EHR {} to {found}, another ehr_id",
-                            one.ehr_id
+                            "the cross-reference maps the subject of EHR {} to {}, another ehr_id or more than the one",
+                            one.ehr_id,
+                            found
+                                .iter()
+                                .map(EhrId::as_str)
+                                .collect::<Vec<_>>()
+                                .join(", ")
                         ),
                     )
                 }
             }
+            Some(Resolution::Former) => (
+                Verdict::Fail,
+                format!(
+                    "the cross-reference names a former record of the subject of EHR {}, so the gateway does not read node {} for it",
+                    one.ehr_id,
+                    node.id()
+                ),
+            ),
             Some(Resolution::Unknown) => (
                 Verdict::CannotCheck,
                 format!(

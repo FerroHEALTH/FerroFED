@@ -163,6 +163,86 @@ members of that Manager `not-resolved` with the reason in `error`, and the
 query fails `424` under all-or-nothing; nothing is sent to the Manager
 without a token.
 
+### Two records of a patient at one member
+
+A member can hold two EHRs of one patient: it registered the patient twice,
+and the PIX Manager later found that both are one person. The Manager then
+answers both `ehr_id`s in that member's domain, as PIXm 3.1.0
+§2:3.83.4.2.2.1 asks ("each business identifier for the patient"). No
+specification says what a gateway does with two records, so this is
+FerroFED's own design:
+
+- **A query asks both**, in one request to the member. The member sorts,
+  limits and counts over them. Its entry in `meta.federation.endpoints[]`
+  carries `ehr_count`, the number of records it was asked for, only when that
+  is more than one.
+- **A document list and a prescription search ask each record on its own**,
+  so every document and prescription names the record it is in. Both carry an
+  `outcome` entry that names the member and the number of records.
+- **The documents the gateway writes say so** in their narrative, because two
+  records can repeat or contradict each other. The number in a report is the
+  one of the list its URL came from.
+- **A received document is refused** with `409` and written nowhere, since
+  nothing says which record it belongs in. The read of an EHR by subject
+  answers `409`
+  ([`subject-records`](../integrate/errors.md#subject-records)).
+- **A dispensation goes to the record its prescription is in.**
+- **The access record names each record that was asked.**
+- **A request that names an id the client already holds goes to that
+  record**, a former one too, because the gateway does not ask the Manager
+  about it and the member decides. These are an ITS-REST path with an
+  `ehr_id`, a write as well as a read; an AQL query on one `ehr_id`; a
+  prescription read by its id; the URL of a document from an earlier list,
+  until it expires; and the withdrawal of a dispensation.
+- **A `patient/` grant names one EHR.** A PIX Manager leaves out of its
+  answer the identifier it was asked about (PIXm 3.1.0 §2:3.83.4.2.2.1), so
+  at the member that issued the token it names the other record alone. The
+  gateway cannot tell that from a contradiction of the token and answers
+  every request `424`, with nothing sent
+  ([#2619](https://github.com/FerroHEALTH/FerroFED/issues/2619)). At any
+  other member with two records, a query is refused `403`.
+
+**A former record.** The Manager can state an identifier as `old`
+(`Identifier.use`). PIXm does not say what that means here; FHIR R4 calls it
+"no longer considered valid" and gives account merges as an example. A
+member where the Manager names an `old` record of the patient is not read at
+all, whatever else its domain holds: it is `not-resolved` with an error that
+says why, and a query answers `424`. The read of an EHR by subject answers
+`409`, and a received document `424`. The reason is that the Manager may
+still name a record that was found to be another person's. FerroPIX does so
+after **Take out** on a record that was merged by mistake
+([FerroHEALTH/FerroPIX#1466](https://github.com/FerroHEALTH/FerroPIX/issues/1466)):
+undo the merge instead, and each person has their own record alone.
+
+**What the PIX Manager owes.** The gateway shows every record the Manager
+names in use as this patient's own, and has no second source to check it
+with. While two people are wrongly joined, the Manager may name both
+records, and then the other person's data is shown. Undo a wrong merge
+before anything else.
+
+**A warning when two records state different people.** Where the member
+serves its patient summary, laboratory, discharge or imaging documents
+itself, its answers carry a FHIR `Patient` for each record. The gateway
+compares their names, birth dates and sex, and a summary or a document list
+warns when they differ. It names what differs and never a value, and it
+refuses nothing, because one person's two records can differ too.
+
+**No warning does not mean that it is one person.** There is no such warning
+in a query, a prescription search, an immunisation search or a report the
+gateway writes, and none for a member that does not serve FHIR itself. The
+gateway then has nothing to compare, and it asks the member nothing more.
+Those answers give the number of records alone.
+
+To end it, the member first moves the content into one record, and then its
+feed tells the PIX Manager which `ehr_id` is replaced. The Manager stops
+naming the replaced one in an ordinary domain, so what is still in it is no
+longer read, and no answer says so. In a FerroPIX pseudonym domain the
+replaced one stays named as `old` after a merge, so the patient stays unread
+at that member, and nothing ends that yet.
+
+An identifier in the domain that is no `ehr_id` leaves the member
+unavailable, whatever else the domain holds.
+
 ### `[pixm]` as the localizer
 
 Under `federation.node_selection = "localized"` with no `[xcpd]`, the
@@ -172,7 +252,7 @@ for the patient at its Manager. Every other member is `not-localized` and is
 never asked. The resolution of the same query reuses that ITI-83 answer, so
 each query still asks each Manager once.
 
-A member whose domain holds two identifiers, or one that is no `ehr_id`, is a
+A member whose domain holds an identifier that is no `ehr_id` is a
 candidate, because the Manager holds the patient there; its resolution then
 reports why it could not be asked. A Manager that fails, answers in a form
 the gateway cannot read, or does not answer within

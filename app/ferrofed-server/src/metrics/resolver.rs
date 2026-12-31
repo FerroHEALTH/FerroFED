@@ -71,7 +71,7 @@ impl Outcome {
                 Resolution::Resolved(_) if outcome == Self::NotResolved => {
                     outcome = Self::Resolved;
                 }
-                Resolution::Resolved(_) | Resolution::Unknown => {}
+                Resolution::Resolved(_) | Resolution::Former | Resolution::Unknown => {}
             }
         }
         outcome
@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(Outcome::NotResolved, Outcome::of(&answers));
         answers.insert(a.clone(), Resolution::Unknown);
         assert_eq!(Outcome::NotResolved, Outcome::of(&answers));
-        answers.insert(b.clone(), Resolution::Resolved(ehr_id));
+        answers.insert(b.clone(), Resolution::Resolved(ehr_id.into()));
         assert_eq!(Outcome::Resolved, Outcome::of(&answers));
         answers.insert(
             a.clone(),

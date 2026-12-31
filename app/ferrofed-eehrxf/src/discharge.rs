@@ -235,7 +235,7 @@ impl Writes for Served {
         )?;
         let (mut run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
         exceptional(&mut run, transcoding.bindings);
-        let withheld = report::withheld(&run);
+        let remarks = report::remarks(report, &run);
         let sections = report::mapped_sections(&mut document, report, &run)?;
         // NOTE: HL7 Europe HDR 1.0.0 composition-eu-hdr cmp-hdr-2: a discharge summary or a
         // hospital course section is required, and the template records neither.
@@ -247,7 +247,7 @@ impl Writes for Served {
             .with_section(Section::new(
                 course,
                 std::iter::once(String::from(COURSE_TEXT))
-                    .chain(withheld)
+                    .chain(remarks)
                     .collect(),
             ))
             .map_err(ServedError::Document)?;

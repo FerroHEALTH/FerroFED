@@ -19,7 +19,6 @@
 //! 1.1.0 EHR API; §5.4.1, N33). No specification governs a new object
 //! written at the owner of the object it names: our own design.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -30,7 +29,6 @@ use ferrofed_eehrxf::medication::Medication;
 use ferrofed_eehrxf::prescriptions::mapped::{ORDER_ACTIVITY, order_in};
 use ferrofed_engine::dispatch::DispatchOptions;
 use ferrofed_engine::hygiene::Withheld;
-use ferrofed_registry::id::EndpointId;
 use fhir_types::codec::Value;
 use http::StatusCode;
 use openehr_federation::status::EndpointStatus;
@@ -100,7 +98,7 @@ pub(super) async fn written(
         federation,
         arrived,
         (located, lookup.patient),
-        (writing.via.clone(), (system, value)),
+        (writing, (system, value)),
     )
     .await
     {
@@ -158,7 +156,7 @@ pub(super) async fn written(
     composed(federation, (received, lookup), writing, &created)
 }
 
-/// Whether the owner behind the Query API endpoint `via` already holds a
+/// Whether the owner's record `writing` goes to already holds a
 /// dispensation of the patient `patient` under the business identifier
 /// `system`|`value`, among the dispensations its medication actions keep, or
 /// the refusal that says the question went unanswered.
@@ -166,9 +164,8 @@ async fn duplicated(
     federation: &Arc<Federation>,
     arrived: &Arrived<'_>,
     (located, patient): (&Located, (&str, &str)),
-    (via, (system, value)): (EndpointId, (&str, &str)),
+    (writing, (system, value)): (&Chosen, (&str, &str)),
 ) -> Result<bool, (StatusCode, &'static str, String)> {
-    let members = BTreeSet::from([via]);
     let unread = |status: &str| {
         format!(
             "the dispensation was not written: the owner did not answer the search for its dispensations of the patient ({status}), so a dispensation already written under the same identifier cannot be ruled out"
@@ -187,7 +184,7 @@ async fn duplicated(
         arrived,
         located,
         (patient, (&name, Medication::Actions.aql())),
-        &members,
+        vec![writing.clone()],
         crate::facade::summary::compositions,
     )
     .await

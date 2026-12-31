@@ -16,7 +16,6 @@ use std::sync::Arc;
 use ehds_logging::category::Category;
 use ferrofed_eehrxf::report::Written;
 use ferrofed_engine::fanout::Completion;
-use ferrofed_registry::id::EndpointId;
 use http::StatusCode;
 use openehr_federation::status::EndpointStatus;
 
@@ -43,9 +42,9 @@ pub(crate) const fn recorded(written: Written) -> Category {
     }
 }
 
-/// What each member answered the stored query of each written category, by
-/// category and then in endpoint order.
-pub(crate) type Answers = BTreeMap<Written, Vec<(EndpointId, Answered)>>;
+/// What each member answered the stored query of each written category, once
+/// per record it holds of the patient, by category and then in endpoint order.
+pub(crate) type Answers = BTreeMap<Written, Vec<(Chosen, Answered)>>;
 
 /// The members `located` dispatches to that serve laboratory reports at
 /// their own endpoint, in endpoint order, when `laboratory` asks for them,
@@ -90,12 +89,12 @@ pub(super) async fn queried(
 /// queries, `written`, and what those that serve documents themselves
 /// answered, `own`, with every endpoint a request left for.
 pub(super) fn kept(gathered: &mut super::Gathered, written: Answers, own: Vec<Own>) {
-    for (endpoint, answered) in written.values().flatten() {
+    for (member, answered) in written.values().flatten() {
         if matches!(
             answered,
             Answered::Rows(_) | Answered::Silent { left: true, .. }
         ) {
-            gathered.sent.insert(endpoint.clone());
+            gathered.sent.insert(member.via.clone());
         }
     }
     for member in &own {
@@ -115,19 +114,15 @@ async fn reports(
     arrived: &Arrived<'_>,
     (located, own): (&Located, &[Chosen]),
     (category, (system, value)): (Written, (&str, &str)),
-) -> Result<Vec<(EndpointId, Answered)>, Unsummarised> {
+) -> Result<Vec<(Chosen, Answered)>, Unsummarised> {
     let name = category
         .name()
         .map_err(|_unnamed| Unsummarised::Internal("a report query has no qualified name"))?;
     // NOTE: Federation Tier § The four identifiers, N33: a member asked at its own endpoint for
     // its reports of a category is asked no query of it, so no report is listed twice.
-    let members: BTreeSet<EndpointId> = located
-        .targets
-        .plan
-        .dispatched()
-        .filter(|endpoint| !own.iter().any(|member| &member.via == *endpoint))
-        .cloned()
-        .collect();
+    let members = native::queried_among(federation.snapshot(), &located.targets, |endpoint, _| {
+        !own.iter().any(|member| member.via == *endpoint)
+    });
     if members.is_empty() {
         return Ok(Vec::new());
     }
@@ -136,7 +131,7 @@ async fn reports(
         arrived,
         located,
         ((system, value), (&name, category.aql())),
-        &members,
+        members,
         super::described,
     )
     .await

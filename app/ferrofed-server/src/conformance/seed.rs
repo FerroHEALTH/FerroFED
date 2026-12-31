@@ -398,10 +398,20 @@ async fn resolve(
     let mut named = Vec::new();
     for node in &nodes {
         match answer.get(node) {
-            Some(Resolution::Resolved(ehr_id)) => {
+            Some(Resolution::Resolved(records)) => {
+                let Some(ehr_id) = records.current() else {
+                    return Ok(Err(format!(
+                        "the cross-reference names more than one record of the synthetic patient at node {node}"
+                    )));
+                };
                 if let Some(endpoint) = snapshot.asked_through(node) {
                     named.push((endpoint.id().as_str().to_owned(), ehr_id.to_string()));
                 }
+            }
+            Some(Resolution::Former) => {
+                return Ok(Err(format!(
+                    "the cross-reference names a former record of the synthetic patient at node {node}"
+                )));
             }
             Some(Resolution::Unavailable(error)) => {
                 return Ok(Err(format!(

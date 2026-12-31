@@ -198,7 +198,7 @@ impl Writes for Served {
             (&self.mapping, composition),
         )?;
         let (run, unbound) = report::transcoded(mapped.bundle(), transcoding).await?;
-        let withheld = report::withheld(&run);
+        let remarks = report::remarks(report, &run);
         let results = document
             .with_mapped_report(&run)
             .map_err(ServedError::Document)?;
@@ -210,7 +210,7 @@ impl Writes for Served {
         let mut paragraphs = vec![String::from(
             "The results as the member records them, written by the gateway.",
         )];
-        paragraphs.extend(withheld);
+        paragraphs.extend(remarks);
         let mut section = Section::new(slot, paragraphs);
         for result in results {
             section = section.with_entry(result);

@@ -13,7 +13,7 @@
 //! `$patient` and `$namespace` alone. The patient is localized, checked
 //! against the consent pre-filter and resolved once, for the first query,
 //! and every other query is planned over that resolution
-//! ([`plan::retarget`]), so the identity services are asked once per
+//! ([`plan::over::retarget`]), so the identity services are asked once per
 //! summary and every query reaches the same `{node, ehr_id}` pairs. Every
 //! query passes the rewrite and the outbound identifier-hygiene gate, so no
 //! patient identifier reaches a node (§5.4.1, N33). The queries are sent
@@ -30,6 +30,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use ehds_logging::classify::{Queried, RootObject};
 use ferrofed_eehrxf::patient_summary::Section;
+use ferrofed_eehrxf::stated::differing;
 use ferrofed_eehrxf::summary::once::ListedOnce;
 use ferrofed_eehrxf::summary::{
     Answer, Covered, Elsewhere, Held, Organisation, Origin, SectionAnswers,
@@ -114,7 +115,7 @@ pub(crate) struct Gathered {
     pub(crate) origins: Vec<Origin>,
     /// Per section, what each origin answered.
     pub(crate) sections: Vec<SectionAnswers>,
-    /// The `{node, ehr_id}` pairs the patient resolved to.
+    /// The `{node, ehr_id}` pairs the patient resolved to, one per record.
     pub(crate) resolved: Vec<(NodeId, EhrId)>,
     /// The endpoints a request left the gateway for.
     pub(crate) sent: BTreeSet<EndpointId>,
@@ -140,6 +141,32 @@ pub(crate) struct Gathered {
     /// themselves, each with what its own endpoint answered, for a list
     /// that lists them, by kind and then in endpoint order.
     pub(crate) own: Vec<Own>,
+}
+
+impl Gathered {
+    /// How many records of the patient `node` was asked for.
+    pub(crate) fn records_at(&self, node: &NodeId) -> usize {
+        self.resolved
+            .iter()
+            .filter(|(held, _)| held == node)
+            .count()
+    }
+
+    /// The elements `node`'s own answers for its records of the patient state
+    /// differently: its patient summaries, and the `Patient` its other
+    /// documents were found by.
+    pub(crate) fn differing_at(&self, node: &NodeId) -> Vec<&'static str> {
+        let natives = self.natives.iter().filter(|held| held.chosen.node == *node);
+        let own = self.own.iter().filter(|held| held.chosen.node == *node);
+        let stated: Vec<_> = natives
+            .filter_map(|native| match &native.answer {
+                native::Answer::Document(document) => Some(document.stated()),
+                _ => None,
+            })
+            .chain(own.map(|own| &own.stated))
+            .collect();
+        differing(&stated)
+    }
 }
 
 /// Why the section queries give no summary.
@@ -273,7 +300,7 @@ pub(crate) async fn gather(
         let (plan, sources) = if position == 0 {
             (targets.plan.clone(), targets.sources.clone())
         } else {
-            plan::retarget(federation.snapshot(), &targets, patient_query(analysis)?)
+            plan::over::retarget(federation.snapshot(), &targets, patient_query(analysis)?)
                 .map_err(Failure::Plan)?
         };
         let plan = answer::planning::planned(
@@ -313,12 +340,7 @@ pub(crate) async fn gather(
     let status = native::settled(&natives, status, completion);
     let status = written::written_settled(&written, status, completion);
     let status = own::settled(&own, status, completion);
-    let mut gathered = collected(
-        &federation,
-        (&targets.resolved, &targets.unresolved),
-        &answers,
-        &analyses,
-    )?;
+    let mut gathered = collected(&federation, &targets, &answers, &analyses)?;
     gathered.set_aside = targets.set_aside;
     gathered.unresolved = targets.unresolved;
     if disclosed {
@@ -363,11 +385,12 @@ fn concluded(
             .filter(|(_, status)| *status != EndpointStatus::Active)
             .map(|(endpoint, status)| (endpoint.as_str().to_owned(), status.as_str().to_owned()))
             .collect();
-        for (endpoint, answered) in gathered.written.values().flatten() {
+        for (member, answered) in gathered.written.values().flatten() {
+            let endpoint = member.via.as_str();
             if let Answered::Silent { status, .. } = answered
-                && !silent.iter().any(|(named, _)| named == endpoint.as_str())
+                && !silent.iter().any(|(named, _)| named == endpoint)
             {
-                silent.push((endpoint.as_str().to_owned(), status.as_str().to_owned()));
+                silent.push((endpoint.to_owned(), status.as_str().to_owned()));
             }
         }
         for endpoint in &gathered.unresolved {
@@ -496,12 +519,11 @@ fn unresolved_into(
     Ok(())
 }
 
-/// What the `answers` gathered, over the `resolved` pairs, with each
-/// endpoint the resolver could not answer for, `unresolved`, silent in every
-/// section.
+/// What the `answers` gathered, over the pairs `targets` resolved, with each
+/// endpoint the resolver could not answer for silent in every section.
 fn collected(
     federation: &Federation,
-    (resolved, unresolved): (&[(NodeId, EhrId)], &[EndpointId]),
+    targets: &plan::Targets,
     answers: &[Ran],
     analyses: &[(Section, Analysis)],
 ) -> Result<Gathered, Unsummarised> {
@@ -543,20 +565,21 @@ fn collected(
             }
         }
     }
-    unresolved_into(snapshot, unresolved, &mut dispatched)?;
+    unresolved_into(snapshot, &targets.unresolved, &mut dispatched)?;
     let reached: Vec<Reached> = dispatched.into_values().collect();
     let origins = reached
         .iter()
         .map(|reached| Origin {
             endpoint: reached.endpoint.as_str().to_owned(),
             organisation: organisation(snapshot, &reached.node),
+            records: targets.records_at(&reached.node).count(),
         })
         .collect();
     let mut gathered = Gathered {
         reached,
         origins,
         sections: Vec::with_capacity(answers.len()),
-        resolved: resolved.to_vec(),
+        resolved: targets.resolved.clone(),
         sent,
         queried: queried(analyses),
         set_aside: BTreeSet::new(),
@@ -833,6 +856,7 @@ pub(crate) fn elsewhere(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec
             answer: Covered::Silent {
                 status: EndpointStatus::ConsentDenied.as_str().to_owned(),
             },
+            differing: Vec::new(),
         })
     });
     gathered
@@ -850,6 +874,7 @@ pub(crate) fn elsewhere(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec
                     status: silent.status().as_str().to_owned(),
                 },
             },
+            differing: gathered.differing_at(&native.chosen.node),
         })
         .chain(excluded)
         .collect()

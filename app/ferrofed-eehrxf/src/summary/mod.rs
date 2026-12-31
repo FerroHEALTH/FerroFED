@@ -78,7 +78,7 @@ pub mod document;
 pub mod duplicates;
 pub mod error;
 pub mod mappings;
-mod narrative;
+pub(crate) mod narrative;
 pub mod once;
 pub mod resources;
 
@@ -106,7 +106,7 @@ use fhirconnect::operations::run::Settings;
 use crate::patient_summary::{Reason, Section, UNSELECTED};
 use crate::summary::error::AssemblyError;
 use crate::summary::mappings::{Feed, Mappings, Writes, admitted, slot_of};
-use crate::summary::narrative::{authors_shown, covered_elsewhere, narrative, unread};
+use crate::summary::narrative::{authors_shown, covered_elsewhere, narrative, several, unread};
 use crate::summary::once::ListedOnce;
 use crate::summary::resources::{device, organization, patient, reference};
 use crate::transformation::preferred;
@@ -150,7 +150,7 @@ pub struct Organisation {
 
 impl Organisation {
     /// Returns the name a narrative shows: the display name, or the id.
-    fn shown(&self) -> &str {
+    pub(crate) fn shown(&self) -> &str {
         self.name.as_deref().unwrap_or(&self.id)
     }
 }
@@ -162,6 +162,8 @@ pub struct Origin {
     pub endpoint: String,
     /// The organisation that holds the member's data.
     pub organisation: Organisation,
+    /// How many records of the patient the member was asked for.
+    pub records: usize,
 }
 
 /// One composition a member answered a section query with.
@@ -201,6 +203,9 @@ pub struct Elsewhere {
     pub organisation: Organisation,
     /// What its own endpoint answered.
     pub answer: Covered,
+    /// The elements its documents for several records of the patient state
+    /// differently ([`crate::stated::differing`]).
+    pub differing: Vec<&'static str>,
 }
 
 /// What a member's own endpoint answered the request for its summary.
@@ -551,6 +556,7 @@ impl Assembly {
         }
         let shown = authors_shown(&authors, &self.members, origins);
         let mut paragraphs = narrative(entries.len(), (&silent, &uncovered), origins, &shown);
+        paragraphs.extend(several(&answers.answers, origins));
         paragraphs.extend(unread(&answers.unread, origins));
         paragraphs.extend(withheld);
         paragraphs.extend(duplicates::lines(&keys));

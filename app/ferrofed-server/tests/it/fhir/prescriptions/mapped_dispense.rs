@@ -8,10 +8,14 @@
 //! owner already keeps is refused with nothing written, the owner's refusal
 //! is `409` and its silence `504`.
 
+use std::collections::BTreeMap;
 use std::error::Error;
+use std::sync::Arc;
 use std::time::Duration;
 
 use eehrxf::crosswalk::dispensation::MPD_MEDICATION_DISPENSE;
+use ferrofed_server::config::Config;
+use ferrofed_server::state::AppState;
 use ferrofed_testkit::mock::Server;
 use http::StatusCode;
 use serde_json::Value;
@@ -20,9 +24,9 @@ use wiremock::{Mock, ResponseTemplate};
 
 use super::dispense::{DISPENSATION_SYSTEM, DISPENSATION_VALUE, post};
 use super::mapped::{OWN_UID, gateway_with, order, query_api, served_in, served_with};
-use super::{RX_B, own, page, searchset};
-use crate::facade::{EHR_A, NAMESPACE, PATIENT, PATIENT_TAIL, wire};
-use crate::fhir::TestResult;
+use super::{RX_B, UNREACHED_SUPPLIER, own, own_endpoint, page, searchset};
+use crate::facade::{EHR_A, EHR_B, NAMESPACE, PATIENT, PATIENT_TAIL, settings_with_room, wire};
+use crate::fhir::{TestResult, text_registered};
 use crate::support::call;
 
 /// The archetype the medication action query selects compositions by.
@@ -185,6 +189,42 @@ async fn a_dispensation_the_owner_already_keeps_is_refused_with_nothing_written(
     let (status, text) = dispensed(&a).await?;
     assert_eq!(StatusCode::CONFLICT, status, "I-12: {text}");
     assert!(text.contains("duplicate"), "{text}");
+    assert!(writes(&a).await?.is_empty(), "nothing is written");
+    Ok(())
+}
+
+// NOTE: no specification governs a write for a patient whose record the cross-reference states as
+// `old` (FHIR R4 identifier-use, #2602): our own design, the member is not read or written to.
+#[tokio::test]
+async fn a_dispensation_for_a_patient_with_a_former_record_is_refused_with_nothing_written()
+-> TestResult {
+    let a = node_a("", created(OWN_UID)).await?;
+    let b = Server::start().await;
+    let own_b = own(page(searchset("https://cdr-b.example.org", &[RX_B], None))).await;
+    let dir = tempfile::tempdir()?;
+    let text = text_registered(
+        dir.path(),
+        (&a.uri(), &b.uri(), UNREACHED_SUPPLIER),
+        &[("node-a", EHR_A), ("node-b", EHR_B)],
+        &own_endpoint("node-b-mpd", ("node-b", "org-b"), &own_b.uri()),
+        ("", &served()),
+    )?;
+    let row = format!("ehr_id = \"{EHR_A}\"\n");
+    assert_eq!(1, text.matches(&row).count(), "node A's one record");
+    let text = text.replace(&row, &format!("{row}old = true\n"));
+    let settings =
+        Config::from_sources(Some(&crate::support::signed(&text)), &BTreeMap::new())?.resolve()?;
+    let app = ferrofed_server::router(Arc::new(AppState::build(&settings)?), &settings_with_room());
+    let (status, text) = call(app, post(&dispensation())?).await?;
+    assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
+    assert!(
+        text.contains("names a former record of the patient at node-a-pub"),
+        "{text}"
+    );
+    assert!(
+        !text.contains(EHR_A) && !text.contains(PATIENT_TAIL),
+        "{text}"
+    );
     assert!(writes(&a).await?.is_empty(), "nothing is written");
     Ok(())
 }

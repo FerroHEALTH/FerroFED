@@ -86,7 +86,7 @@ pub(in crate::facade) async fn confine(
 /// the confined patient's in `conveyance`, and there is at least one (§5.2,
 /// §12.5).
 ///
-/// A patient query goes to each member under the `ehr_id` its patient
+/// A patient query goes to each member under every `ehr_id` its patient
 /// resolved to there, and a query scoped to one `ehr_id` goes under that
 /// `ehr_id`. A plan that dispatches nothing is refused too, so a confined
 /// caller never learns whether another patient is known anywhere.
@@ -105,16 +105,17 @@ fn within(
     let mut dispatched = targets.plan.dispatched().peekable();
     dispatched.peek().is_some()
         && dispatched.all(|endpoint| {
-            let ehr_id = match analysis {
-                Analysis::Patient(_) => snapshot.endpoint(endpoint).and_then(|declared| {
-                    targets
-                        .resolved
-                        .iter()
-                        .find(|(node, _)| node == declared.node())
-                        .map(|(_, ehr_id)| ehr_id)
-                }),
-                Analysis::Unscoped(_) => scope.as_ref(),
+            let asked: Vec<&EhrId> = match analysis {
+                Analysis::Patient(_) => snapshot
+                    .endpoint(endpoint)
+                    .into_iter()
+                    .flat_map(|declared| targets.records_at(declared.node()))
+                    .collect(),
+                Analysis::Unscoped(_) => scope.iter().collect(),
             };
-            ehr_id.is_some_and(|ehr_id| confined::admits(conveyance, endpoint, ehr_id))
+            !asked.is_empty()
+                && asked
+                    .into_iter()
+                    .all(|ehr_id| confined::admits(conveyance, endpoint, ehr_id))
         })
 }

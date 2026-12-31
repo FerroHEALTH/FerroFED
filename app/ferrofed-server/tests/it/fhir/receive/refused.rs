@@ -200,3 +200,53 @@ async fn a_variant_of_the_bundle_path_is_refused_at_the_gate() -> TestResult {
     assert!(untouched(&a, &b).await?);
     Ok(())
 }
+
+/// The patient's second record at node A.
+const SECOND_A: &str = "3333cccc-3333-4333-8333-333333333333";
+
+// NOTE: no specification governs a member with two records of one patient (#2602): our own
+// design; nothing says which record a received document belongs in.
+#[tokio::test]
+async fn a_document_is_not_written_when_the_member_holds_two_records_or_a_former_one() -> TestResult
+{
+    let (a, b) = (creating().await, Server::start().await);
+    let dir = tempfile::tempdir()?;
+    let two = rows(&[
+        (NAMESPACE, PATIENT, "node-a", EHR_A),
+        (NAMESPACE, PATIENT, "node-a", SECOND_A),
+    ]);
+    let received = receiving("node-a", &[NAMESPACE]);
+    let app = gateway_with(
+        dir.path(),
+        (&a, &b),
+        (&two, &received),
+        &settings_with_room(),
+    )?;
+    let (status, text) = call(app, post(&document())?).await?;
+    assert_eq!(StatusCode::CONFLICT, status, "{text}");
+    let (code, diagnostics) = issue(&text)?;
+    assert_eq!("conflict", code);
+    assert!(diagnostics.contains("node-a"), "{diagnostics}");
+    assert!(
+        !text.contains(EHR_A) && !text.contains(PATIENT_TAIL),
+        "{text}"
+    );
+    assert!(untouched(&a, &b).await?);
+
+    let dir = tempfile::tempdir()?;
+    let app = gateway_with(
+        dir.path(),
+        (&a, &b),
+        (&format!("{two}old = true\n"), &received),
+        &settings_with_room(),
+    )?;
+    let (status, text) = call(app, post(&document())?).await?;
+    assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
+    let (_, diagnostics) = issue(&text)?;
+    assert!(
+        diagnostics.contains("former record of the document's patient at member node-a"),
+        "{diagnostics}"
+    );
+    assert!(untouched(&a, &b).await?);
+    Ok(())
+}

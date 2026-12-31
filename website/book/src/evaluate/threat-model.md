@@ -203,7 +203,10 @@ control from you, or an issue that is open:
    credential allows. Admission is where you check that each node verifies
    the token ([Admitting a node](../operate/admission.md)).
 7. **The identity service is trusted for its links.** A wrong link routes a
-   query, or a bound patient grant, to another patient's EHR.
+   query, or a bound patient grant, to another patient's EHR. Two people
+   joined by mistake, with both records in use at one member, are read as one
+   patient; the answer says that there were two records
+   ([Two records at one member](../operate/identity.md#two-records-of-a-patient-at-one-member)).
 8. **Per-replica routing state.** A PMIR change reaches one replica, and the
    others route on a stale binding for up to `binding_ttl`
    ([Several replicas](../operate/identity.md#several-replicas)).

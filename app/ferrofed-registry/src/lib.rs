@@ -76,5 +76,6 @@ pub mod export;
 pub mod id;
 pub mod incident;
 pub mod native;
+pub mod records;
 pub mod replica;
 pub mod snapshot;

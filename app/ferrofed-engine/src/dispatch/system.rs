@@ -55,7 +55,7 @@ impl<T: Transport + Clone> NodeClient<T> {
     async fn ask_options_once(&self, options: &DispatchOptions) -> Result<Stored, DispatchError> {
         let told = Told {
             aql: "",
-            scope: None,
+            scope: &[],
             paging: &[],
         };
         // NOTE: SMART on openEHR master08 §Resource Scopes: the service root is no EHR's data,

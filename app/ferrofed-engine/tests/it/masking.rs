@@ -45,7 +45,7 @@ fn routed<'a>(
 ) -> Outbound<'a> {
     Outbound {
         aql: "",
-        scope: None,
+        scope: &[],
         paging: &[],
         url: target,
         composed: Composed {

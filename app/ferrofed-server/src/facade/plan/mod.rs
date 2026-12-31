@@ -27,7 +27,7 @@ use ferrofed_identity::role::localizer::OnFailure;
 use ferrofed_identity::role::patient::{IdentifierNamespace, PatientRef, PatientRefError};
 use ferrofed_identity::role::resolver::{Resolution, Resolver};
 use ferrofed_registry::id::{EhrId, EndpointId, NodeId};
-use ferrofed_registry::snapshot::{EndpointStatus, RegistrySnapshot};
+use ferrofed_registry::snapshot::{Endpoint, EndpointStatus, RegistrySnapshot};
 use openehr_federation::aql::subject::Subject;
 use openehr_federation::aql::{ColumnSource, PatientQuery, UnscopedQuery};
 use openehr_federation::error::WireError;
@@ -41,6 +41,10 @@ use crate::facade::demographics::{self, Identified};
 use crate::facade::localize::{Localized, localize};
 use crate::federation::Federation;
 use ferrofed_operator_api::health::Observed;
+
+use over::asked_over;
+
+pub mod over;
 
 /// The plan of one query, and where each façade column of a node row comes
 /// from.
@@ -65,6 +69,9 @@ pub struct Targets {
     /// The endpoint of each member the resolver could not answer for, in
     /// endpoint order, which an answer that asks no query names.
     pub unresolved: Vec<EndpointId>,
+    /// Those of `unresolved` the cross-reference names a former record of the
+    /// patient at, which asking again does not change.
+    pub former: Vec<EndpointId>,
     /// The `{node, ehr_id}` set the resolution produced, for the session's
     /// resolution bindings (§12.5.1 step 2).
     pub resolved: Vec<(NodeId, EhrId)>,
@@ -145,6 +152,19 @@ impl Selection<'_> {
             Self::Undirected | Self::Directed(_) => "not named by the request's endpoint directive",
             Self::Owner(_) => "the query's ehr_id is routed to another member (§12.5.1, N29)",
         }
+    }
+}
+
+impl Targets {
+    /// Every record the patient resolved to at `node`.
+    pub(crate) fn records_at<'a>(
+        &'a self,
+        node: &'a NodeId,
+    ) -> impl Iterator<Item = &'a EhrId> + Clone {
+        self.resolved
+            .iter()
+            .filter(move |(held, _)| held == node)
+            .map(|(_, ehr_id)| ehr_id)
     }
 }
 
@@ -282,15 +302,16 @@ pub(crate) async fn patient(
         // nothing, as `consent-denied` does, so a hidden exclusion reads as a member without the patient.
         let hidden = !disclosed && consented.denied.contains(&member);
         match resolutions.get(&member) {
-            Some(Resolution::Resolved(ehr_id)) if !hidden => {
-                let node = query.for_node(ehr_id.hier_object_id());
-                sources.get_or_insert_with(|| node.columns().to_vec());
-                plan = plan
-                    .dispatch(endpoint, sent(&node).with_scope(ehr_id.hier_object_id()))
-                    .map_err(TargetsError::Plan)?;
-                bound.push((member.clone(), ehr_id.clone()));
+            Some(Resolution::Resolved(records)) if !hidden => {
+                let node = asked_over(query, records.iter(), &mut sources)?;
+                plan = plan.dispatch(endpoint, node).map_err(TargetsError::Plan)?;
+                bound.extend(records.iter().map(|id| (member.clone(), id.clone())));
             }
             answer => {
+                let answer = answer.map(|told| match told {
+                    Resolution::Former if hidden => &Resolution::Unknown,
+                    told => told,
+                });
                 let (error, failed) = unresolved(answer, resolver.is_some(), unknown)?;
                 resolution_failed |= failed;
                 if failed {
@@ -309,12 +330,27 @@ pub(crate) async fn patient(
         resolution_failed,
         unlocalized: located.failure.is_some(),
         closed_out: located.failure.filter(|_| closed),
+        former: former(federation.snapshot(), &unanswered, &resolutions),
         unresolved: unanswered,
         resolved: bound,
         denied: consented.denied,
         set_aside: consented.set_aside,
         resolver: crate::health::dependencies::of_resolutions(&resolutions),
     })
+}
+
+/// Those of `unanswered` whose member `resolutions` names a former record at.
+fn former(
+    snapshot: &RegistrySnapshot,
+    unanswered: &[EndpointId],
+    resolutions: &BTreeMap<NodeId, Resolution>,
+) -> Vec<EndpointId> {
+    let named = |endpoint: &&EndpointId| {
+        let member = snapshot.endpoint(endpoint).map(Endpoint::node);
+        let told = member.and_then(|member| resolutions.get(member));
+        matches!(told, Some(Resolution::Former))
+    };
+    unanswered.iter().filter(named).cloned().collect()
 }
 
 /// Which of `members` are candidates for `patient`: those localization names
@@ -356,43 +392,6 @@ async fn consent_asked(
     }
 }
 
-/// The plan and the column sources of `query`, another query over the
-/// patient `targets` resolved, over `snapshot`.
-///
-/// One resolution serves every query over the same patient: each endpoint
-/// `targets` dispatches to is asked `query` scoped to the `ehr_id` the
-/// patient resolved to at its member, every other status stays as
-/// `targets` settled it, and the identifiers the resolution consumed stay
-/// withheld from every request (§7.1, §5.4.1, N33).
-///
-/// # Errors
-///
-/// [`TargetsError::Unbound`] for a dispatched endpoint whose member the
-/// resolution bound no `ehr_id` at.
-pub fn retarget(
-    snapshot: &RegistrySnapshot,
-    targets: &Targets,
-    query: &PatientQuery,
-) -> Result<(Plan, Vec<ColumnSource>), TargetsError> {
-    let mut sources = None;
-    let plan = targets.plan.clone().requerying(|endpoint, _| {
-        let ehr_id = snapshot
-            .endpoint(endpoint)
-            .and_then(|declared| {
-                targets
-                    .resolved
-                    .iter()
-                    .find(|(node, _)| node == declared.node())
-            })
-            .map(|(_, ehr_id)| ehr_id)
-            .ok_or(TargetsError::Unbound)?;
-        let node = query.for_node(ehr_id.hier_object_id());
-        sources.get_or_insert_with(|| node.columns().to_vec());
-        Ok::<_, TargetsError>(sent(&node).with_scope(ehr_id.hier_object_id()))
-    })?;
-    Ok((plan, sources.unwrap_or_default()))
-}
-
 /// The `not-resolved` error of a member the plan does not ask after the
 /// cross-reference gave `answer`, with whether it fails the query: a member
 /// it does not know the patient at carries `unknown` and fails nothing (N6);
@@ -408,6 +407,7 @@ fn unresolved(
         Some(Resolution::Resolved(_) | Resolution::Unknown) => {
             Ok((ErrorDetail::text(unknown)?, false))
         }
+        Some(Resolution::Former) => Ok((ErrorDetail::text(FORMER)?, true)),
         Some(Resolution::Unavailable(failure)) => Ok((
             ErrorDetail::text(format!("the cross-reference could not answer: {failure}"))?,
             true,
@@ -554,6 +554,10 @@ async fn identified(
 /// the patient at, in a deployment that discloses consent exclusions.
 const UNKNOWN: &str = "the patient is not known at this member";
 
+/// The `not-resolved` error of a member the cross-reference names a former
+/// record of the patient at.
+const FORMER: &str = "the cross-reference names a former record of the patient at this member, one no longer in use, so the member is not read";
+
 /// The `not-resolved` error of a member the cross-reference does not know
 /// the patient at, of a member the consent pre-filter excluded, and of a node
 /// that refused on consent grounds, in a deployment that does not disclose
@@ -636,6 +640,7 @@ pub fn unscoped(
         unlocalized: false,
         closed_out: None,
         unresolved: Vec::new(),
+        former: Vec::new(),
         resolved: Vec::new(),
         denied: BTreeSet::new(),
         set_aside: BTreeSet::new(),
