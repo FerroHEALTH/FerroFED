@@ -30,7 +30,7 @@ use ferrofed_identity::role::localizer::{Localization, Localizer};
 use ferrofed_identity::role::patient::{IdentifierNamespace, PatientRef};
 use ferrofed_identity::role::resolver::{Identification, Resolution, Resolver};
 use ferrofed_registry::id::{EhrId, NodeId};
-use ferrofed_registry::records::{Records, Stated};
+use ferrofed_registry::records::Records;
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
@@ -210,22 +210,24 @@ impl StaticResolver {
         Ok(Self { rows })
     }
 
-    fn lookup(&self, patient: &PatientRef, member: &NodeId) -> Option<Records> {
+    /// What the rows of `patient` at `member` say, as the ITI-83 resolver
+    /// reads an answer: a row stated as `old` leaves the member unread.
+    fn lookup(&self, patient: &PatientRef, member: &NodeId) -> Resolution {
+        let of_patient = |row: &&Row| {
+            row.member == *member
+                && row.namespace == *patient.namespace()
+                && row.value.expose_secret() == patient.withheld().expose_secret()
+        };
+        if self.rows.iter().filter(of_patient).any(|row| row.old) {
+            return Resolution::Former;
+        }
         self.rows
             .iter()
-            .filter(|row| {
-                row.member == *member
-                    && row.namespace == *patient.namespace()
-                    && row.value.expose_secret() == patient.withheld().expose_secret()
-            })
+            .filter(of_patient)
             .fold(None, |held, row| {
-                let stated = if row.old {
-                    Stated::Former
-                } else {
-                    Stated::Current
-                };
-                Some(Records::adding(held, row.ehr_id.clone(), stated))
+                Some(Records::adding(held, row.ehr_id.clone()))
             })
+            .map_or(Resolution::Unknown, Resolution::Resolved)
     }
 }
 
@@ -248,13 +250,7 @@ impl Resolver for StaticResolver {
     ) -> BTreeMap<NodeId, Resolution> {
         members
             .iter()
-            .map(|member| {
-                let resolution = match self.lookup(patient, member) {
-                    Some(records) => Resolution::Resolved(records),
-                    None => Resolution::Unknown,
-                };
-                (member.clone(), resolution)
-            })
+            .map(|member| (member.clone(), self.lookup(patient, member)))
             .collect()
     }
 
@@ -297,7 +293,7 @@ impl Localizer for StaticResolver {
     ) -> Localization {
         let candidates: BTreeSet<NodeId> = members
             .iter()
-            .filter(|member| self.lookup(patient, member).is_some())
+            .filter(|member| !matches!(self.lookup(patient, member), Resolution::Unknown))
             .cloned()
             .collect();
         if candidates.is_empty() {

@@ -112,7 +112,6 @@ fn node_c(answer: Covered) -> Elsewhere {
     Elsewhere {
         endpoint: String::from("node-c-eps"),
         organisation: organisation("org-c"),
-        former: false,
         answer,
     }
 }

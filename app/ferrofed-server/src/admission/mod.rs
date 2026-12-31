@@ -449,6 +449,14 @@ async fn exchange(
                     )
                 }
             }
+            Some(Resolution::Former) => (
+                Verdict::Fail,
+                format!(
+                    "the cross-reference names a former record of the subject of EHR {}, so the gateway does not read node {} for it",
+                    one.ehr_id,
+                    node.id()
+                ),
+            ),
             Some(Resolution::Unknown) => (
                 Verdict::CannotCheck,
                 format!(

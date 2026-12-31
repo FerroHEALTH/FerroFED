@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! What FerroPIX answers after a merge, after its undo and after a record is
-//! taken out of a person, and which records the gateway then asks (#2602).
+//! taken out of a person, and which members the gateway then asks (#2602).
 //!
 //! Node A keeps its EHRs under the pseudonyms FerroPIX makes, the one kind of
 //! identifier it answers as `old`; node B feeds its own `ehr_id`s. PIXm 3.1.0
 //! §2:3.83.4.2.2.1 answers "each business identifier for the patient" and
 //! says nothing of `Identifier.use`; FHIR R4 names account merges as a ground
 //! for `old`. No specification governs what a gateway does with it: our own
-//! design.
+//! design, a member it names an `old` record at is not read.
 #![expect(
     clippy::disallowed_types,
     reason = "the test's fixtures and wire assertions are JSON"
@@ -129,8 +129,9 @@ impl Fixture {
         Ok(())
     }
 
-    /// Queries the patient the office knows under `number`.
-    async fn query(&self, number: &str) -> Result<Asked, Box<dyn Error>> {
+    /// Queries the patient the office knows under `number`, an answer of the
+    /// status `expected`.
+    async fn query(&self, number: &str, expected: StatusCode) -> Result<Asked, Box<dyn Error>> {
         let (seen_a, seen_b) = (
             received(&self.a).await?.len(),
             received(&self.b).await?.len(),
@@ -141,7 +142,7 @@ impl Fixture {
              AND e/ehr_status/subject/external_ref/namespace = '{OFFICE}'"
         );
         let (status, text) = call(self.app.clone(), post(body(&aql)?)?).await?;
-        assert_eq!(StatusCode::OK, status, "{text}");
+        assert_eq!(expected, status, "{text}");
         schema::validate(&text)?;
         let answer: Value = serde_json::from_str(&text)?;
         let endpoint_a = answer
@@ -162,14 +163,12 @@ impl Fixture {
 
     /// The one `ehr_id` node A is asked for when the patient is `number`.
     async fn only_record(&self, number: &str) -> Result<String, Box<dyn Error>> {
-        let asked = self.query(number).await?;
-        for remark in ["ehr_count", "former_ehr_ids"] {
-            assert_eq!(
-                None,
-                asked.endpoint_a.get(remark),
-                "one record in use is not remarked on"
-            );
-        }
+        let asked = self.query(number, StatusCode::OK).await?;
+        assert_eq!(
+            None,
+            asked.endpoint_a.get("ehr_count"),
+            "one record is not remarked on"
+        );
         let [sent] = asked.a.as_slice() else {
             return Err(format!("one request: {:?}", asked.a).into());
         };
@@ -197,7 +196,7 @@ fn patient(identifiers: &[(&str, &str)], (given, born): (&str, &str)) -> Value {
 }
 
 #[tokio::test]
-async fn a_merged_patients_other_record_is_read_as_a_former_one_until_the_merge_is_undone()
+async fn a_merged_patient_is_not_read_at_a_member_with_a_former_record_until_the_merge_is_undone()
 -> TestResult {
     if !containers::e2e_enabled() {
         return Ok(());
@@ -222,15 +221,15 @@ async fn a_merged_patients_other_record_is_read_as_a_former_one_until_the_merge_
         "other": {"identifier": {"system": OFFICE, "value": "H-1"}},
     }]);
     fixture.feed((OFFICE, "H-2"), &subsumed).await?;
-    let asked = fixture.query("H-1").await?;
-    assert_eq!(1, asked.a.len(), "one request asks for both: {:?}", asked.a);
+    let asked = fixture.query("H-1", StatusCode::FAILED_DEPENDENCY).await?;
+    assert!(asked.a.is_empty(), "node A is not asked: {:?}", asked.a);
+    assert_eq!(json!("not-resolved"), asked.endpoint_a["status"]);
+    let said = asked.endpoint_a["error"].to_string();
     assert!(
-        asked.a[0].contains(&format!("MATCHES {{'{first}', '{second}'}}")),
-        "{:?}",
-        asked.a
+        said.contains("names a former record of the patient"),
+        "{said}"
     );
-    assert_eq!(json!(2), asked.endpoint_a["ehr_count"]);
-    assert_eq!(json!([second]), asked.endpoint_a["former_ehr_ids"]);
+    assert!(!said.contains(&first) && !said.contains(&second), "{said}");
 
     let steward = |method, path| (STEWARD, method, path);
     let merges = fixture
@@ -267,7 +266,7 @@ async fn a_record_taken_out_of_the_patient_is_not_asked_for_again() -> TestResul
     fixture
         .feed((&system, EHR_B), &patient(&[(&system, EHR_B), number], who))
         .await?;
-    let asked = fixture.query("H-1").await?;
+    let asked = fixture.query("H-1", StatusCode::OK).await?;
     let [sent] = asked.b.as_slice() else {
         return Err(format!("node B is asked while linked: {:?}", asked.b).into());
     };
@@ -300,7 +299,7 @@ async fn a_record_taken_out_of_the_patient_is_not_asked_for_again() -> TestResul
             Some(&out),
         )
         .await?;
-    let asked = fixture.query("H-1").await?;
+    let asked = fixture.query("H-1", StatusCode::OK).await?;
     assert!(asked.b.is_empty(), "taken out, never `old`: {:?}", asked.b);
     Ok(())
 }

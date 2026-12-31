@@ -207,7 +207,8 @@ const SECOND_A: &str = "3333cccc-3333-4333-8333-333333333333";
 // NOTE: no specification governs a member with two records of one patient (#2602): our own
 // design; nothing says which record a received document belongs in.
 #[tokio::test]
-async fn a_document_is_not_written_when_no_record_is_the_current_one() -> TestResult {
+async fn a_document_is_not_written_when_the_member_holds_two_records_or_a_former_one() -> TestResult
+{
     let (a, b) = (creating().await, Server::start().await);
     let dir = tempfile::tempdir()?;
     let two = rows(&[
@@ -240,6 +241,12 @@ async fn a_document_is_not_written_when_no_record_is_the_current_one() -> TestRe
         &settings_with_room(),
     )?;
     let (status, text) = call(app, post(&document())?).await?;
-    assert_eq!(StatusCode::OK, status, "the one current record: {text}");
+    assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
+    let (_, diagnostics) = issue(&text)?;
+    assert!(
+        diagnostics.contains("former record of the document's patient at member node-a"),
+        "{diagnostics}"
+    );
+    assert!(untouched(&a, &b).await?);
     Ok(())
 }

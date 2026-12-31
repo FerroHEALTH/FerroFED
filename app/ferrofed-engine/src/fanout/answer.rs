@@ -29,10 +29,7 @@ use openehr_its::rest::generated::query::{
 use tracing::field::Empty;
 
 use super::seen::{self, Seen};
-use super::{
-    Asked, Budget, Completion, EHR_COUNT_MEMBER, FORMER_EHR_IDS_MEMBER, FanOutError,
-    FederatedAnswer, Verdict, decide,
-};
+use super::{Budget, Completion, EHR_COUNT_MEMBER, FanOutError, FederatedAnswer, Verdict, decide};
 use crate::dispatch::Contact;
 
 /// What `meta.federation.order.error` says.
@@ -78,9 +75,9 @@ pub(super) struct Shaping<'a> {
     pub(super) dedup: DedupMode,
     /// The ENDPOINT attributes added beside each endpoint's rows (§9.3).
     pub(super) attributes: &'a [EndpointAttribute],
-    /// The records of the patient each endpoint was asked for, where there is
-    /// more than one or a former one.
-    pub(super) several: &'a BTreeMap<EndpointId, Asked>,
+    /// How many records of the patient each endpoint was asked for, where
+    /// there is more than one.
+    pub(super) several: &'a BTreeMap<EndpointId, usize>,
 }
 
 /// The envelope over `records` in endpoint id order, the decision over it
@@ -155,7 +152,7 @@ pub(super) fn answer(
             None => endpoint_record(snapshot, &endpoint, outcome, row_count)?,
         };
         if let Some(asked) = shaping.several.get(&endpoint) {
-            report_several(&mut record, asked)?;
+            report_several(&mut record, *asked)?;
         }
         endpoints.push(record);
     }
@@ -326,28 +323,18 @@ fn endpoint_record(
     Ok(record)
 }
 
-/// Records on the `active` endpoint `record` how many records of the patient
-/// it was `asked` for, as [`EHR_COUNT_MEMBER`] when there are several, and
-/// which are former ones, as [`FORMER_EHR_IDS_MEMBER`].
-fn report_several(record: &mut EndpointOutcome, asked: &Asked) -> Result<(), FanOutError> {
+/// Records on the `active` endpoint `record` that it was `asked` for several
+/// records of the patient, as [`EHR_COUNT_MEMBER`].
+fn report_several(record: &mut EndpointOutcome, asked: usize) -> Result<(), FanOutError> {
     // NOTE: Regulation (EU) 2025/327 Art 8: a concealed refusal reads as a member that does
     // not know the patient, so only a member that answered says how many records it holds.
     if record.status() != EndpointStatus::Active {
         return Ok(());
     }
-    if asked.records > 1 {
-        record
-            .extra_mut()
-            .insert_serialized(EHR_COUNT_MEMBER, &asked.records)
-            .map_err(FanOutError::Envelope)?;
-    }
-    if !asked.former.is_empty() {
-        record
-            .extra_mut()
-            .insert_serialized(FORMER_EHR_IDS_MEMBER, &asked.former)
-            .map_err(FanOutError::Envelope)?;
-    }
-    Ok(())
+    record
+        .extra_mut()
+        .insert_serialized(EHR_COUNT_MEMBER, &asked)
+        .map_err(FanOutError::Envelope)
 }
 
 /// Records in `federation` that a Step-1 service did not answer, as

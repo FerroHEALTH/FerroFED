@@ -193,10 +193,10 @@ async fn a_dispensation_the_owner_already_keeps_is_refused_with_nothing_written(
     Ok(())
 }
 
-// NOTE: no specification governs a write to a record the cross-reference states as `old`
-// (FHIR R4 identifier-use, #2602): our own design, nothing is written to it.
+// NOTE: no specification governs a write for a patient whose record the cross-reference states as
+// `old` (FHIR R4 identifier-use, #2602): our own design, the member is not read or written to.
 #[tokio::test]
-async fn a_dispensation_of_a_prescription_in_a_former_record_is_refused_with_nothing_written()
+async fn a_dispensation_for_a_patient_with_a_former_record_is_refused_with_nothing_written()
 -> TestResult {
     let a = node_a("", created(OWN_UID)).await?;
     let b = Server::start().await;
@@ -216,11 +216,7 @@ async fn a_dispensation_of_a_prescription_in_a_former_record_is_refused_with_not
         Config::from_sources(Some(&crate::support::signed(&text)), &BTreeMap::new())?.resolve()?;
     let app = ferrofed_server::router(Arc::new(AppState::build(&settings)?), &settings_with_room());
     let (status, text) = call(app, post(&dispensation())?).await?;
-    assert_eq!(StatusCode::CONFLICT, status, "{text}");
-    assert!(
-        text.contains("former record of the patient at member node-a"),
-        "{text}"
-    );
+    assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
     assert!(
         !text.contains(EHR_A) && !text.contains(PATIENT_TAIL),
         "{text}"

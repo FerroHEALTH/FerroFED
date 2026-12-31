@@ -23,8 +23,8 @@
 //! contacted, and one it does not deny is left to its node (N27a, N27). The resolution settles the answer:
 //!
 //! - one member knows the subject: its EHR, forwarded once;
-//! - the one member that knows it holds several records of it and nothing says
-//!   which is current: `409`, because the operation answers one EHR (no
+//! - the one member that knows it holds several records of it, or a former
+//!   one: `409`, because the operation answers one EHR (no
 //!   specification governs this: our own design);
 //! - several members know it: `400` listing their endpoints, requiring an
 //!   explicit target, because the gateway never chooses by where the patient

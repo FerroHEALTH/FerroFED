@@ -92,7 +92,6 @@ pub struct NodeQuery {
     offset: Option<u32>,
     fetch: Option<u64>,
     scope: Vec<String>,
-    former: Vec<String>,
     width: usize,
 }
 
@@ -105,7 +104,6 @@ impl NodeQuery {
             offset: None,
             fetch: None,
             scope: Vec::new(),
-            former: Vec::new(),
             width: 0,
         }
     }
@@ -128,14 +126,6 @@ impl NodeQuery {
         self
     }
 
-    /// This query as scoped to `ehr_id` too, a record of the patient the
-    /// cross-reference states as no longer in use, which the answer names.
-    #[must_use]
-    pub fn with_former_scope(mut self, ehr_id: &HierObjectId) -> Self {
-        self.former.push(ehr_id.value().to_owned());
-        self.with_scope(ehr_id)
-    }
-
     /// This query starting at row `offset` of the node's answer.
     #[must_use]
     pub fn with_offset(mut self, offset: u32) -> Self {
@@ -155,11 +145,6 @@ impl NodeQuery {
     /// How many records of the patient the query is scoped to.
     pub(crate) fn records(&self) -> usize {
         self.scope.len()
-    }
-
-    /// The `ehr_id` of each former record of the patient it is scoped to.
-    pub(crate) fn former(&self) -> &[String] {
-        &self.former
     }
 
     /// The AQL text the node receives.

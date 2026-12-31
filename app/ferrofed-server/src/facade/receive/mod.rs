@@ -261,13 +261,14 @@ async fn resolve(
                 found = Some(records);
             }
             Some(Resolution::Unknown) => unknown = true,
+            Some(Resolution::Former) => return Err(Unresolved::Former),
             Some(Resolution::Unavailable(_)) | None => return Err(Unresolved::Unavailable),
         }
     }
     match (found, unknown) {
         (Some(records), false) => Ok(Resolved {
-            // NOTE: Regulation (EU) 2025/327 Art 13(3): nothing says which of two current
-            // records the document belongs in, so it is written in neither.
+            // NOTE: Regulation (EU) 2025/327 Art 13(3): nothing says which of two records
+            // the document belongs in, so it is written in neither.
             ehr_id: records
                 .current()
                 .cloned()

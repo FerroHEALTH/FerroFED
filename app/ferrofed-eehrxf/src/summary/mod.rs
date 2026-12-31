@@ -78,7 +78,7 @@ pub mod document;
 pub mod duplicates;
 pub mod error;
 pub mod mappings;
-mod narrative;
+pub(crate) mod narrative;
 pub mod once;
 pub mod resources;
 
@@ -164,8 +164,6 @@ pub struct Origin {
     pub organisation: Organisation,
     /// How many records of the patient the member was asked for.
     pub records: usize,
-    /// How many of them are former ones, no longer in use there.
-    pub former: usize,
 }
 
 /// One composition a member answered a section query with.
@@ -203,9 +201,6 @@ pub struct Elsewhere {
     pub endpoint: String,
     /// The organisation that holds the member's data.
     pub organisation: Organisation,
-    /// Whether it was asked for a former record of the patient, no longer in
-    /// use there.
-    pub former: bool,
     /// What its own endpoint answered.
     pub answer: Covered,
 }

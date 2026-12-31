@@ -379,6 +379,30 @@ async fn two_ehr_ids_in_one_domain_are_two_records_and_neither_is_the_current_on
     );
 }
 
+// NOTE: FHIR R4 identifier-use: `old` is "no longer considered valid"; no specification says what
+// a gateway does with it (#2602): our own design, the member is not read.
+#[tokio::test]
+async fn an_ehr_id_stated_as_old_leaves_the_member_unread_whatever_stands_beside_it() {
+    let old = format!(
+        r#"{{"name":"targetIdentifier","valueIdentifier":{{"use":"old","system":"{DOMAIN_A}","value":"{EHR_A}"}}}}"#
+    );
+    let current = format!(
+        r#"{{"name":"targetIdentifier","valueIdentifier":{{"system":"{DOMAIN_A}","value":"{EHR_A2}"}}}}"#
+    );
+    for held in [
+        old.clone(),
+        format!("{old},{current}"),
+        format!("{current},{old}"),
+    ] {
+        let body = format!(r#"{{"resourceType":"Parameters","parameter":[{held}]}}"#);
+        let resolutions = resolve(&resolver(&stub(200, body).await)).await;
+        assert!(
+            matches!(resolutions.get(&node("node-a")), Some(Resolution::Former)),
+            "{held}: {resolutions:?}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn an_ehr_id_stated_as_old_is_read_and_is_not_the_current_one() {
     let body = format!(

@@ -22,8 +22,9 @@ use crate::health::dependencies;
 /// What the cross-reference said about each candidate.
 #[derive(Debug)]
 pub(super) struct Resolved<'a> {
-    /// The candidates that know the subject, with its records there.
-    pub(super) holders: Vec<(&'a Endpoint, Records)>,
+    /// The candidates that know the subject, with its records there, or none
+    /// where the cross-reference names a former one.
+    pub(super) holders: Vec<(&'a Endpoint, Option<Records>)>,
     /// The candidates the cross-reference could not answer for.
     silent: Vec<EndpointId>,
     /// The candidates the consent pre-filter denied, never resolved or
@@ -38,13 +39,16 @@ impl<'a> Resolved<'a> {
         self.holders
             .iter()
             .flat_map(|(endpoint, records)| {
-                records.iter().map(|ehr_id| (*endpoint, ehr_id.clone()))
+                records
+                    .iter()
+                    .flat_map(Records::iter)
+                    .map(|ehr_id| (*endpoint, ehr_id.clone()))
             })
             .collect()
     }
 
     /// The one endpoint that holds the subject's EHR, with the `ehr_id` of
-    /// its current record there.
+    /// its one record there.
     ///
     /// Two holders are a `400` whatever the others answered (N41). Otherwise a
     /// candidate the cross-reference could not answer for may hold it too,
@@ -57,7 +61,7 @@ impl<'a> Resolved<'a> {
     ///
     /// Returns [`Unserved::Several`], [`Unserved::Unresolved`],
     /// [`Unserved::ConsentDenied`], [`Unserved::Nowhere`], or
-    /// [`Unserved::Records`] when nothing says which record is current.
+    /// [`Unserved::Records`] when it holds several records or a former one.
     pub(super) fn settled(self) -> Result<(&'a Endpoint, EhrId), Unserved> {
         let Self {
             mut holders,
@@ -82,7 +86,7 @@ impl<'a> Resolved<'a> {
         // NOTE: ITS-REST 1.1.0 answers 404 for a subject with no EHR; this is
         // one EHR resource, never the §11.3 result set, so §11.3's 200 does not apply.
         let (endpoint, records) = holders.pop().ok_or(Unserved::Nowhere)?;
-        match records.current() {
+        match records.as_ref().and_then(Records::current) {
             Some(ehr_id) => Ok((endpoint, ehr_id.clone())),
             None => Err(Unserved::Records(endpoint.id().clone())),
         }
@@ -143,9 +147,12 @@ pub(super) async fn resolve<'a>(
     for endpoint in candidates {
         match answers.remove(endpoint.node()) {
             Some(Resolution::Resolved(records)) if !denied.contains(endpoint.node()) => {
-                resolved.holders.push((endpoint, records));
+                resolved.holders.push((endpoint, Some(records)));
             }
-            Some(Resolution::Resolved(_) | Resolution::Unknown) => {}
+            Some(Resolution::Former) if !denied.contains(endpoint.node()) => {
+                resolved.holders.push((endpoint, None));
+            }
+            Some(Resolution::Resolved(_) | Resolution::Former | Resolution::Unknown) => {}
             Some(Resolution::Unavailable(_)) | None => {
                 resolved.silent.push(endpoint.id().clone());
             }
