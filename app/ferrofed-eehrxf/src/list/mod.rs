@@ -38,6 +38,7 @@ use fhir_types::r4::resource::{Resource, UnknownResource};
 
 use crate::face::FHIR_JSON;
 use crate::list::criteria::{Criteria, CriterionError};
+use crate::stated::doubt;
 use crate::summary::Organisation;
 use crate::summary::narrative::asked_for;
 
@@ -707,6 +708,22 @@ pub fn unknown_id() -> OperationOutcome {
         }],
         ..OperationOutcome::default()
     }
+}
+
+/// Returns the `OperationOutcome` that warns that the records the member
+/// behind `endpoint` holds state the elements `differing` differently, or
+/// `None` for none.
+#[must_use]
+pub fn doubtful(endpoint: &str, differing: &[&'static str]) -> Option<OperationOutcome> {
+    doubt(endpoint, differing).map(|said| OperationOutcome {
+        issue: vec![OperationOutcomeIssue {
+            severity: "warning".into(),
+            code: "informational".into(),
+            diagnostics: Some(said.into()),
+            ..OperationOutcomeIssue::default()
+        }],
+        ..OperationOutcome::default()
+    })
 }
 
 /// Returns the `OperationOutcome` that says the member behind `endpoint` was

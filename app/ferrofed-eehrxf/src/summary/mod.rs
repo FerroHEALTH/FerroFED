@@ -203,6 +203,9 @@ pub struct Elsewhere {
     pub organisation: Organisation,
     /// What its own endpoint answered.
     pub answer: Covered,
+    /// The elements its documents for several records of the patient state
+    /// differently ([`crate::stated::differing`]).
+    pub differing: Vec<&'static str>,
 }
 
 /// What a member's own endpoint answered the request for its summary.

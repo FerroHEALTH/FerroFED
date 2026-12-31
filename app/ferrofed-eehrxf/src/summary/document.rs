@@ -7,7 +7,7 @@
 //! its `Bundle.identifier` (FHIR R4 `bdl-9`), its `Bundle.timestamp`
 //! (`bdl-10`), which its list entry names as its creation, and the first
 //! profile its `Bundle.meta.profile` claims, which its list entry names as
-//! its format.
+//! its format, and who its one `Patient` says it is of ([`Stated`]).
 //!
 //! The engine forwards the member's bytes unchanged and reads none of them;
 //! this reader walks them as the `fhir-types` value tree by the element
@@ -18,6 +18,8 @@
 //! our own design.
 
 use fhir_types::codec::Value;
+
+use crate::stated::Stated;
 
 /// Why a member's success is no document; no variant's text names a value
 /// the answer carries.
@@ -62,6 +64,8 @@ pub struct Heading {
     /// The first canonical URL of its `Bundle.meta.profile`, `None` when it
     /// claims no profile.
     pub profile: Option<String>,
+    /// Who its one `Patient` says it is of.
+    pub stated: Stated,
 }
 
 impl std::fmt::Debug for Heading {
@@ -116,6 +120,7 @@ pub fn heading(body: &[u8]) -> Result<Heading, Unusable> {
         value,
         timestamp: timestamp.to_owned(),
         profile: profile(&resource)?,
+        stated: Stated::by_document(&resource),
     })
 }
 
@@ -160,7 +165,7 @@ fn text<'a>(
 
 #[cfg(test)]
 mod tests {
-    use super::{Heading, Unusable, heading};
+    use super::{Heading, Stated, Unusable, heading};
 
     const IDENTIFIED: &str =
         "\"identifier\":{\"system\":\"urn:oid:2.999.4.3\",\"value\":\"synthetic-doc-x\"}";
@@ -177,6 +182,7 @@ mod tests {
                 value: "synthetic-doc-x".to_owned(),
                 timestamp: "2026-11-20T09:30:00+01:00".to_owned(),
                 profile: None,
+                stated: Stated::default(),
             },
             read
         );

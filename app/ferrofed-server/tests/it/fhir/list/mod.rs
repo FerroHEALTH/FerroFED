@@ -46,6 +46,7 @@ mod own_member;
 mod parameters;
 pub(crate) mod patient;
 mod resolution;
+mod two_people;
 
 /// The identifier system the members' `ehr_id`s are written in, in the
 /// example arc.

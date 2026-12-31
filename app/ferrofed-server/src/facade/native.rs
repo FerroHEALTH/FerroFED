@@ -20,6 +20,7 @@ use ehds_logging::category::Category;
 use ehds_logging::classify::{Basis, Evidence};
 use ehds_logging::record::{EhrAt, PatientLookup};
 use ferrofed_eehrxf::face::EPS_COMPOSITION;
+use ferrofed_eehrxf::stated::Stated;
 use ferrofed_eehrxf::summary::document::{self, Heading, Unusable};
 use ferrofed_engine::dispatch::Contact;
 use ferrofed_engine::dispatch::DispatchOptions;
@@ -96,6 +97,11 @@ impl Document {
     /// claims, `None` when it claims none.
     pub(crate) fn profile(&self) -> Option<&str> {
         self.heading.profile.as_deref()
+    }
+
+    /// Returns who the document's one `Patient` says it is of.
+    pub(crate) fn stated(&self) -> &Stated {
+        &self.heading.stated
     }
 }
 

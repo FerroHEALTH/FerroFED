@@ -30,6 +30,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use ehds_logging::classify::{Queried, RootObject};
 use ferrofed_eehrxf::patient_summary::Section;
+use ferrofed_eehrxf::stated::differing;
 use ferrofed_eehrxf::summary::once::ListedOnce;
 use ferrofed_eehrxf::summary::{
     Answer, Covered, Elsewhere, Held, Organisation, Origin, SectionAnswers,
@@ -149,6 +150,22 @@ impl Gathered {
             .iter()
             .filter(|(held, _)| held == node)
             .count()
+    }
+
+    /// The elements `node`'s own answers for its records of the patient state
+    /// differently: its patient summaries, and the `Patient` its other
+    /// documents were found by.
+    pub(crate) fn differing_at(&self, node: &NodeId) -> Vec<&'static str> {
+        let natives = self.natives.iter().filter(|held| held.chosen.node == *node);
+        let own = self.own.iter().filter(|held| held.chosen.node == *node);
+        let stated: Vec<_> = natives
+            .filter_map(|native| match &native.answer {
+                native::Answer::Document(document) => Some(document.stated()),
+                _ => None,
+            })
+            .chain(own.map(|own| &own.stated))
+            .collect();
+        differing(&stated)
     }
 }
 
@@ -839,6 +856,7 @@ pub(crate) fn elsewhere(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec
             answer: Covered::Silent {
                 status: EndpointStatus::ConsentDenied.as_str().to_owned(),
             },
+            differing: Vec::new(),
         })
     });
     gathered
@@ -856,6 +874,7 @@ pub(crate) fn elsewhere(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec
                     status: silent.status().as_str().to_owned(),
                 },
             },
+            differing: gathered.differing_at(&native.chosen.node),
         })
         .chain(excluded)
         .collect()

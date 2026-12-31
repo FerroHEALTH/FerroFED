@@ -10,6 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::stated::doubt;
 use crate::summary::{Answer, Covered, Elsewhere, NOT_EXHAUSTIVE, Origin};
 
 /// The names of the organisations at `authors`.
@@ -67,7 +68,7 @@ pub(super) fn several(answers: &[(usize, Answer)], origins: &[Origin]) -> Vec<St
 
 /// The sentence on the records `origin` was asked for, or `None` for one.
 fn records_shown(origin: &Origin) -> Option<String> {
-    (origin.records > 1).then(|| asked_for(&origin.organisation.shown(), origin.records))
+    (origin.records > 1).then(|| asked_for(origin.organisation.shown(), origin.records))
 }
 
 /// The sentence that says the member `named` was asked for `records` records
@@ -98,7 +99,8 @@ pub(super) fn unread(counted: &BTreeMap<usize, usize>, origins: &[Origin]) -> Ve
 /// serving its own patient summary, which holds its data for the section.
 ///
 /// A member asked for several records is named once, as holding none only
-/// when each of them has none.
+/// when each of them has none. Records that state different people are said
+/// to.
 pub(super) fn covered_elsewhere(elsewhere: &[Elsewhere]) -> Vec<String> {
     let mut paragraphs: Vec<String> = Vec::new();
     for member in elsewhere {
@@ -117,8 +119,10 @@ pub(super) fn covered_elsewhere(elsewhere: &[Elsewhere]) -> Vec<String> {
             ),
             Covered::Absent | Covered::Silent { .. } => continue,
         };
-        if !paragraphs.contains(&paragraph) {
-            paragraphs.push(paragraph);
+        for said in std::iter::once(paragraph).chain(doubt(shown, &member.differing)) {
+            if !paragraphs.contains(&said) {
+                paragraphs.push(said);
+            }
         }
     }
     paragraphs
@@ -170,6 +174,7 @@ mod tests {
             endpoint: String::from("own"),
             organisation: origin("own", 2).organisation,
             answer,
+            differing: Vec::new(),
         };
         let served =
             "Not mapped here: the records of Synthetic own, which serves its own patient summary.";

@@ -93,6 +93,7 @@ pub mod report;
 pub mod reserved;
 pub mod section_query;
 pub mod serving;
+pub mod stated;
 pub mod summary;
 pub mod terminology;
 pub mod transformation;

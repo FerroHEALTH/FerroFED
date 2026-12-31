@@ -165,7 +165,8 @@ pub(super) fn listed(
 }
 
 /// An outcome entry for each member of `gathered` that answered and was asked
-/// for more than one record of the patient.
+/// for more than one record of the patient, and a warning beside it when
+/// those records state different people.
 pub(super) fn several(gathered: &Gathered) -> Outcomes {
     // NOTE: Regulation (EU) 2025/327 Art 8: a concealed refusal reads as a member that does
     // not know the patient, so only a member that answered says how many records it holds.
@@ -193,7 +194,12 @@ pub(super) fn several(gathered: &Gathered) -> Outcomes {
         .into_iter()
         .map(|(node, member)| (member, gathered.records_at(node)))
         .filter(|(_, records)| *records > 1)
-        .map(|(member, records)| (minted_urn(), list::several(member.via.as_str(), records)))
+        .flat_map(|(member, records)| {
+            let named = member.via.as_str();
+            let doubtful = list::doubtful(named, &gathered.differing_at(&member.node));
+            std::iter::once(list::several(named, records)).chain(doubtful)
+        })
+        .map(|said| (minted_urn(), said))
         .collect()
 }
 
