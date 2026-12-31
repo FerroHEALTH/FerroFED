@@ -168,46 +168,60 @@ without a token.
 A member can hold two EHRs of one patient: it registered the patient twice,
 and the PIX Manager later found that both are one person. The Manager then
 answers both `ehr_id`s in that member's domain, as PIXm 3.1.0
-§2:3.83.4.2.2.1 asks ("each business identifier for the patient"). It can
-state one of them as `old` (`Identifier.use`): that record is a former one.
-PIXm does not say what `old` means here. FHIR R4 does: "no longer considered
-valid, but may be relevant for search purposes", with account merges as an
-example. No specification says what a gateway does with two records, so this
-is FerroFED's own design:
+§2:3.83.4.2.2.1 asks ("each business identifier for the patient"). No
+specification says what a gateway does with two records, so this is
+FerroFED's own design:
 
-- **A query asks every record**, a former one too, in one request to the
-  member. The member sorts, limits and counts over all of them. Its entry in
-  `meta.federation.endpoints[]` carries `ehr_count`, the number of records it
-  was asked for, only when that is more than one, and `former_ehr_ids`, the
-  `ehr_id` of each former one.
+- **A query asks both**, in one request to the member. The member sorts,
+  limits and counts over them. Its entry in `meta.federation.endpoints[]`
+  carries `ehr_count`, the number of records it was asked for, only when that
+  is more than one.
 - **A document list and a prescription search ask each record on its own**,
-  so every document and prescription names the record it is in.
-- **The documents the gateway writes say so** in the narrative of each
-  section the member answered, and how many are former ones, because two
-  records can repeat or contradict each other.
-- **A received document goes to the current record**, the one identifier the
-  Manager does not state as `old`. When several are in use, or all are
-  former, nothing says which record is current: the document is refused with
-  `409` and written nowhere, and the read of an EHR by subject answers `409`
+  so every document and prescription names the record it is in. Both carry an
+  `outcome` entry that names the member and the number of records.
+- **The documents the gateway writes say so** in their narrative, because two
+  records can repeat or contradict each other. The number in a report is the
+  one of the list its URL came from.
+- **A received document is refused** with `409` and written nowhere, since
+  nothing says which record it belongs in. The read of an EHR by subject
+  answers `409`
   ([`subject-records`](../integrate/errors.md#subject-records)).
-- **A dispensation goes to the record its prescription is in**, and is
-  refused with `409` when that is a former one.
-- **The access record names every record that was asked**, former ones too.
-- **A request that names an `ehr_id` itself** goes to the member as any other
-  does, a write too: the gateway does not ask the Manager about it, so the
-  member decides. Read `former_ehr_ids` before you write.
-- **A `patient/` grant names one EHR.** It reaches that one at the member
-  that issued the token and the current one at any other member. A query over
-  a member with two records reaches beyond it and is refused `403`.
+- **A dispensation goes to the record its prescription is in.**
+- **The access record names each record that was asked.**
+- **A request that names an `ehr_id` or an id of the gateway itself** (an
+  ITS-REST path, a dispensation that is withdrawn) goes to that record, a
+  write too: the gateway does not ask the Manager about it, so the member
+  decides.
+- **A `patient/` grant names one EHR.** A PIX Manager leaves out of its
+  answer the identifier it was asked about (PIXm 3.1.0 §2:3.83.4.2.2.1), so
+  at the member that issued the token it names the other record alone. The
+  gateway cannot tell that from a contradiction of the token and answers
+  every request `424`, with nothing sent
+  ([#2619](https://github.com/FerroHEALTH/FerroFED/issues/2619)). At any
+  other member with two records, a query is refused `403`.
 
-**What the PIX Manager owes.** The gateway shows an `old` record as this
-patient's own. An identifier that was linked to the wrong patient must be
-taken out of the answer, never stated as `old`; otherwise another person's
-data is shown. After an undone merge the Manager must answer each person's
-own identifiers alone. Check both before you connect a Manager.
+**A former record.** The Manager can state an identifier as `old`
+(`Identifier.use`). PIXm does not say what that means here; FHIR R4 calls it
+"no longer considered valid" and gives account merges as an example. A
+member where the Manager names an `old` record of the patient is not read at
+all, whatever else its domain holds: it is `not-resolved` with an error that
+says why, and a query answers `424`. The read of an EHR by subject answers
+`409`, and a received document `424`. The reason is that the Manager may
+still name a record that was found to be another person's. FerroPIX does so
+after **Take out** on a record that was merged by mistake
+([FerroHEALTH/FerroPIX#1466](https://github.com/FerroHEALTH/FerroPIX/issues/1466)):
+undo the merge instead, and each person has their own record alone.
 
-To end it, the member merges the two records, and its feed tells the PIX
-Manager which `ehr_id` is replaced. The Manager then answers one.
+**What the PIX Manager owes.** The gateway shows every record the Manager
+names in use as this patient's own, and has no second source to check it
+with. While two people are wrongly joined, the Manager may name both
+records, and then the other person's data is shown. Undo a wrong merge
+before anything else.
+
+To end it, the member first moves the content into one record, and then its
+feed tells the PIX Manager which `ehr_id` is replaced. The Manager stops
+naming the replaced one in an ordinary domain, so what is still in it is no
+longer read, and no answer says so.
 
 An identifier in the domain that is no `ehr_id` leaves the member
 unavailable, whatever else the domain holds.

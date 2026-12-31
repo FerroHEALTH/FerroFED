@@ -303,9 +303,9 @@ endpoint in `openEHR-federation-endpoint` and its `system_id` in
   target (N41). Name one in
   `openEHR-federation-endpoint` to read its EHR; the header limits the
   resolution to that endpoint (§8.4).
-- **The one member holds several records of the subject:** the answer is
-  the current one. When the cross-reference names more than one that is not
-  `old`, or only `old` ones, nothing says which it is, so the answer is a `409`
+- **The one member holds several records of the subject,** or the
+  cross-reference states one as `old`: nothing says which one the answer is,
+  so it is a `409`
   (`subject-records`) and no member is asked.
 - **No member holds the subject**, or not the one the header names: the
   operation's own `404` for a subject with no EHR (`no-destination`). This

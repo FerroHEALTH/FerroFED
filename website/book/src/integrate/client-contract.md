@@ -316,9 +316,7 @@ openEHR-federation-system-id: cdr1.example.org, cdr3.example.org
   fails (`424`, `504`) lists none.
 - An endpoint whose member holds several records of the patient carries
   `ehr_count`, how many it was asked for; one of them may hold no row. It is
-  absent for one record. `former_ehr_ids` lists the `ehr_id` of each record
-  the patient index no longer gives as in use, as after a merge: it is read
-  as the others, and is absent when there is none. §9.5 leaves the entry open
+  absent for one record. §9.5 leaves the entry open
   to members of our own
   ([Two records at one member](../operate/identity.md#two-records-of-a-patient-at-one-member)).
 - `meta.federation.endpoints[]` stays the record of every endpoint and its
