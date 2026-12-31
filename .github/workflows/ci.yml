@@ -1586,7 +1586,14 @@ jobs:
         if: needs.detect.outputs.quickstart == 'true'
         env:
           FERROFED_VERSION: ci
-        run: bash scripts/quickstart/tour.sh
+        # No step before this one makes ./secrets, so the modes are the ones the
+        # page's own commands give.
+        run: |
+          set -euo pipefail
+          [ ! -e secrets ] || { echo "::error::an earlier step made ./secrets, so the tour would not run the page's own commands" >&2; exit 1; }
+          bash scripts/quickstart/tour.sh
+          [ "$(stat -c %a secrets)" = 700 ] || { echo "::error::other users of the machine can open ./secrets" >&2; exit 1; }
+          [ "$(stat -c %a secrets/*)" = 644 ] || { echo "::error::the signing key is not the one file of ./secrets, or not 0644" >&2; exit 1; }
       - name: The gateway's log, when the tour failed
         if: failure() && needs.detect.outputs.quickstart == 'true'
         run: docker compose logs ferrofed
