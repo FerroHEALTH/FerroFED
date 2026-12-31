@@ -27,24 +27,64 @@ pub struct Records {
     all_former: bool,
 }
 
+/// How the identity service states one `ehr_id` of a patient.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stated {
+    /// In use.
+    Current,
+    /// No longer in use, and still named for the patient.
+    Former,
+}
+
 impl Records {
-    /// The records `current`, and `former`, the ones the identity service
-    /// still names for the patient and states as no longer in use, or `None`
-    /// when there is neither.
+    /// The records `held` so far, none at first, with `ehr_id` as it is
+    /// `stated` added.
     ///
     /// An `ehr_id` given twice is one record, and one given as both is
-    /// current.
+    /// current. The order they are added in changes nothing.
     #[must_use]
-    pub fn of(mut current: BTreeSet<EhrId>, mut former: BTreeSet<EhrId>) -> Option<Self> {
-        former.retain(|ehr_id| !current.contains(ehr_id));
-        let all_former = current.is_empty();
-        let first = current.pop_first().or_else(|| former.pop_first())?;
-        Some(Self {
-            first,
-            others: current,
-            former,
-            all_former,
-        })
+    pub fn adding(held: Option<Self>, ehr_id: EhrId, stated: Stated) -> Self {
+        let Some(mut records) = held else {
+            return Self {
+                first: ehr_id,
+                others: BTreeSet::new(),
+                former: BTreeSet::new(),
+                all_former: stated == Stated::Former,
+            };
+        };
+        match stated {
+            Stated::Former if records.contains(&ehr_id) => {}
+            Stated::Former if records.all_former => {
+                let later = records.leading(ehr_id);
+                records.former.insert(later);
+            }
+            Stated::Former => {
+                records.former.insert(ehr_id);
+            }
+            Stated::Current if records.all_former => {
+                let former = std::mem::replace(&mut records.first, ehr_id);
+                records.former.insert(former);
+                records.former.remove(&records.first);
+                records.all_former = false;
+            }
+            Stated::Current if records.first == ehr_id => {}
+            Stated::Current => {
+                records.former.remove(&ehr_id);
+                let later = records.leading(ehr_id);
+                records.others.insert(later);
+            }
+        }
+        records
+    }
+
+    /// Keeps the lesser of `first` and `ehr_id` as `first`, and returns the
+    /// other.
+    fn leading(&mut self, ehr_id: EhrId) -> EhrId {
+        if ehr_id < self.first {
+            std::mem::replace(&mut self.first, ehr_id)
+        } else {
+            ehr_id
+        }
     }
 
     /// The one record a write goes to and a read of one EHR answers, or
@@ -90,67 +130,69 @@ impl From<EhrId> for Records {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
-    use super::Records;
+    use super::{Records, Stated};
     use crate::id::EhrId;
-
-    fn ids(values: &[&str]) -> BTreeSet<EhrId> {
-        values
-            .iter()
-            .map(|value| EhrId::new(*value).expect("an ehr_id"))
-            .collect()
-    }
 
     const A: &str = "7d44b88c-4199-4bad-97dc-d78268e01398";
     const B: &str = "9f3c0c7e-2b1d-4a55-8e0f-6a7b8c9d0e1f";
     const C: &str = "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 
-    #[test]
-    fn no_record_is_no_records() {
-        assert_eq!(None, Records::of(BTreeSet::new(), BTreeSet::new()));
+    /// The records of `current` and `former`, the same in either order.
+    fn records(current: &[&str], former: &[&str]) -> Records {
+        let mut stated: Vec<(EhrId, Stated)> =
+            [(current, Stated::Current), (former, Stated::Former)]
+                .into_iter()
+                .flat_map(|(values, stated)| values.iter().map(move |value| (value, stated)))
+                .map(|(value, stated)| (EhrId::new(*value).expect("an ehr_id"), stated))
+                .collect();
+        let of = |stated: &[(EhrId, Stated)]| {
+            stated
+                .iter()
+                .cloned()
+                .fold(None, |held, (ehr_id, stated)| {
+                    Some(Records::adding(held, ehr_id, stated))
+                })
+                .expect("one record or more")
+        };
+        let held = of(&stated);
+        stated.reverse();
+        assert_eq!(held, of(&stated), "the order they are added in");
+        held
     }
 
-    #[test]
-    fn the_one_that_is_not_old_is_current() {
-        let records = Records::of(ids(&[B]), ids(&[A])).expect("two records");
-        assert_eq!(Some(B), records.current().map(EhrId::as_str));
-        let order: Vec<&str> = records.iter().map(EhrId::as_str).collect();
-        assert_eq!(vec![B, A], order, "the current one first");
-        let former: Vec<bool> = records.iter().map(|id| records.is_former(id)).collect();
-        assert_eq!(vec![false, true], former);
-    }
-
-    #[test]
-    fn two_current_records_or_old_ones_alone_name_none() {
-        for (current, old) in [(ids(&[A, B]), ids(&[])), (ids(&[]), ids(&[A]))] {
-            let records = Records::of(current, old).expect("records");
-            assert_eq!(None, records.current());
-        }
-    }
-
-    #[test]
-    fn a_former_record_beside_two_current_ones_stays_a_former_one() {
-        let records = Records::of(ids(&[B, C]), ids(&[A])).expect("three records");
-        assert_eq!(None, records.current());
-        let former: Vec<&str> = records
+    /// Each record in order, with whether it is a former one.
+    fn listed(records: &Records) -> Vec<(&str, bool)> {
+        records
             .iter()
-            .filter(|id| records.is_former(id))
-            .map(EhrId::as_str)
-            .collect();
-        assert_eq!(vec![A], former);
+            .map(|ehr_id| (ehr_id.as_str(), records.is_former(ehr_id)))
+            .collect()
     }
 
     #[test]
-    fn one_former_record_alone_is_a_former_one() {
-        let records = Records::of(ids(&[]), ids(&[A])).expect("a record");
-        assert!(records.iter().all(|id| records.is_former(id)));
+    fn the_one_that_is_not_former_is_current_and_first() {
+        let records = records(&[B], &[A]);
+        assert_eq!(Some(B), records.current().map(EhrId::as_str));
+        assert_eq!(vec![(B, false), (A, true)], listed(&records));
+    }
+
+    #[test]
+    fn two_records_in_use_name_no_current_one() {
+        let records = records(&[C, B], &[A]);
+        assert_eq!(None, records.current());
+        assert_eq!(vec![(B, false), (C, false), (A, true)], listed(&records));
+    }
+
+    #[test]
+    fn former_records_alone_name_no_current_one() {
+        let records = records(&[], &[B, A]);
+        assert_eq!(None, records.current());
+        assert_eq!(vec![(A, true), (B, true)], listed(&records));
     }
 
     #[test]
     fn one_ehr_id_given_twice_is_one_current_record() {
-        let records = Records::of(ids(&[A, &A.to_uppercase()]), ids(&[A])).expect("a record");
-        assert_eq!(1, records.iter().count());
-        assert!(records.current().is_some());
+        let records = records(&[A, &A.to_uppercase()], &[A]);
+        assert_eq!(Some(A), records.current().map(EhrId::as_str));
+        assert_eq!(vec![(A, false)], listed(&records));
     }
 }

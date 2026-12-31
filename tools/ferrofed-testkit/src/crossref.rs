@@ -30,7 +30,7 @@ use ferrofed_identity::role::localizer::{Localization, Localizer};
 use ferrofed_identity::role::patient::{IdentifierNamespace, PatientRef};
 use ferrofed_identity::role::resolver::{Identification, Resolution, Resolver};
 use ferrofed_registry::id::{EhrId, NodeId};
-use ferrofed_registry::records::Records;
+use ferrofed_registry::records::{Records, Stated};
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
@@ -211,17 +211,21 @@ impl StaticResolver {
     }
 
     fn lookup(&self, patient: &PatientRef, member: &NodeId) -> Option<Records> {
-        let (old, current): (Vec<&Row>, Vec<&Row>) = self
-            .rows
+        self.rows
             .iter()
             .filter(|row| {
                 row.member == *member
                     && row.namespace == *patient.namespace()
                     && row.value.expose_secret() == patient.withheld().expose_secret()
             })
-            .partition(|row| row.old);
-        let ids = |rows: Vec<&Row>| rows.into_iter().map(|row| row.ehr_id.clone()).collect();
-        Records::of(ids(current), ids(old))
+            .fold(None, |held, row| {
+                let stated = if row.old {
+                    Stated::Former
+                } else {
+                    Stated::Current
+                };
+                Some(Records::adding(held, row.ehr_id.clone(), stated))
+            })
     }
 }
 

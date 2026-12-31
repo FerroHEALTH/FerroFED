@@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use ferrofed_registry::id::{EhrId, NodeId};
-use ferrofed_registry::records::Records;
+use ferrofed_registry::records::{Records, Stated};
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use ferrohealth_smart::client::outbound::OutboundClient;
 use ihe_atna::balp::AuditRecorder;
@@ -362,20 +362,23 @@ fn read(
 /// One value that is no `ehr_id` leaves the member unusable, since the
 /// domain is then not the member's `ehr_id` domain, whatever else it holds.
 fn held(found: &CrossReferences, (member, domain): (&NodeId, &TargetSystem)) -> Lookup {
-    let (mut current, mut old) = (BTreeSet::new(), BTreeSet::new());
+    let mut held = None;
     // NOTE: PIXm 3.1.0 §2:3.83.4.2.2.1 gives one targetIdentifier per business identifier
     // and §5.2 resolves to a set, so a repeated value is one record and two values are two.
     for identifier in found.in_domain(domain.as_str()) {
         let Ok(ehr_id) = EhrId::new(identifier.value().expose_secret()) else {
             return Lookup::Unusable(PixmResolveError::NotAnEhrId(member.clone()));
         };
-        if identifier.identifier_use() == Some(IdentifierUse::Old) {
-            old.insert(ehr_id);
+        // NOTE: FHIR R4 identifier-use: `old` is "no longer considered valid, but may be relevant
+        // for search purposes", account merges among its examples; PIXm is silent on it.
+        let stated = if identifier.identifier_use() == Some(IdentifierUse::Old) {
+            Stated::Former
         } else {
-            current.insert(ehr_id);
-        }
+            Stated::Current
+        };
+        held = Some(Records::adding(held, ehr_id, stated));
     }
-    Records::of(current, old).map_or(Lookup::Unknown, Lookup::Resolved)
+    held.map_or(Lookup::Unknown, Lookup::Resolved)
 }
 
 fn unavailable(error: PixmResolveError) -> Resolution {
