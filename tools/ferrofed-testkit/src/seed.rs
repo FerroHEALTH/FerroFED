@@ -381,11 +381,12 @@ pub async fn seed_with(
 ///
 /// Each member's record is a conditional update
 /// `PUT [base]/Patient?identifier=<member domain>|<ehr_id>` of a `Patient`
-/// carrying that `ehr_id` and the patient's identifier.
+/// carrying that `ehr_id`, the patient's identifier, a name and a birth date.
 ///
 /// A Manager such as FerroPIX links the records through the patient's
-/// identifier when its domain is an authoritative one. Returns the status
-/// of each feed, in the order of the members.
+/// identifier when its domain is an authoritative one and the records state
+/// the same name and birth date. Returns the status of each feed, in the order
+/// of the members.
 ///
 /// # Errors
 ///
@@ -424,6 +425,7 @@ pub async fn feed_records_as(
                 given: vec![patient.value().as_str().into()],
                 ..HumanName::default()
             }],
+            birth_date: Some("1970-01-01".into()),
             ..Patient::default()
         };
         let body = serde_json::to_vec(&body).map_err(SeedError::Body)?;

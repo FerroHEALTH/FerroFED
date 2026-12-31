@@ -7,9 +7,9 @@
 # one conditional update per EHR, PUT [base]/Patient?identifier=<the member's
 # ehr_id domain>|<ehr_id>, of a Patient carrying that ehr_id and the
 # patient's identifier, whose authoritative domain links the members'
-# records into one patient. compose.yaml runs it once, in the `ferropix-seed`
-# service, before the gateway starts (no specification governs the seed: our
-# own design).
+# records into one patient when they also state one name and one birth date.
+# compose.yaml runs it once, in the `ferropix-seed` service, before the gateway
+# starts (no specification governs the seed: our own design).
 #
 # Re-running is safe: a record FerroPIX holds already is answered 200 and
 # replaced with the same content.
@@ -43,7 +43,7 @@ while IFS="$(printf '\t')" read -r member ehr_id namespace value domain; do
   body="{\"resourceType\":\"Patient\",\"identifier\":[\
 {\"system\":\"$domain\",\"value\":\"$ehr_id\"},\
 {\"system\":\"$namespace\",\"value\":\"$value\"}],\
-\"name\":[{\"family\":\"Synthetic\",\"given\":[\"$value\"]}]}"
+\"name\":[{\"family\":\"Synthetic\",\"given\":[\"$value\"]}],\"birthDate\":\"1970-01-01\"}"
   status="$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
     -H "Authorization: Bearer $token" \
     -H 'Content-Type: application/fhir+json' -H 'Accept: application/fhir+json' \
