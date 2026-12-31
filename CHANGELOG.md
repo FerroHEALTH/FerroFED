@@ -31,10 +31,11 @@ Security fixes until 2031-12-31, 5 years from this release (Regulation (EU) 2024
 
 ### Upgrade notes
 
+**Up to v0.0.32 the FHIR face could answer "nothing" for a patient who has records.** When the service that finds a patient's members did not answer, the patient summary, the document list, the prescription and immunisation searches, the patient lookup, `Patient/$match` and a dispensation answered `404` or an empty `searchset`, which reads as "this patient has nothing". They answer `424` with `localization-unavailable` now. Have every app that reads the FHIR face say that the records could not be searched (#2581).
+
 A configuration that 0.0.32 accepts starts 0.0.33 unchanged, and no store is migrated. Read these before you upgrade:
 
 - **If you collect the operator console's log.** It goes to standard output now, one JSON object for each line in the image (`LOG_FORMAT=text` gives text). A line names the template of a route and no longer the path. `LOG_CHANNEL` is no longer read, and neither are the `OTEL_*` variables, so the console exports no traces. Change what parses the log, and any alert or dashboard on those traces. `LOG_LEVEL` and `RUST_LOG` keep their meaning (#2563).
-- **If an app reads the FHIR face.** When the service that finds a patient's members does not answer, the patient summary, the document list, the prescription and immunisation searches, the patient lookup, `Patient/$match` and a dispensation answer `424` with `localization-unavailable`. They answered `404` or an empty `searchset`, which reads as "this patient has nothing". Have the app say that the records could not be searched (#2581).
 - **If a member writes times without an offset.** Give it `time_zone` in the registry, such as `time_zone = "Europe/Amsterdam"`. Up to v0.0.32 an `ORDER BY` with a `LIMIT` over several members could leave newer results out without a word. Without the key the answer now says so in `meta.federation.order`, and is not `complete` when a row may be missing (#2582).
 - **If a proxy that ends TLS stands in front of the console.** Name it in the console's new `[server] trusted_proxies`. Without it a refused form does not go back to its own page. The list is empty by default. Have the proxy set `X-Forwarded-For` and `X-Forwarded-Proto` itself (#2562).
 - **If the access record should name the operator's address,** and not the console's, list the console in the gateway's `[server] trusted_proxies` with `forwarded_header = "x-forwarded-for"` (#2564).
