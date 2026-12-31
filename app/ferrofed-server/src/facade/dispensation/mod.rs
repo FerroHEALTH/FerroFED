@@ -47,6 +47,7 @@ use ferrofed_engine::dispatch::DispatchOptions;
 use ferrofed_engine::hygiene::Withheld;
 use ferrofed_engine::single_node::native_create::{CreateAsked, UpdateAsked};
 use ferrofed_registry::id::{EhrId, EndpointId, NodeId};
+use ferrofed_registry::snapshot::RegistrySnapshot;
 use http::StatusCode;
 use openehr_federation::status::EndpointStatus;
 
@@ -85,6 +86,54 @@ const DISAGREE: &str =
 /// prescription (RFC 9110 §15.5.5; Federation Tier §11.3).
 pub(crate) const UNOWNED: &str =
     "no member holds the prescription this dispensation names for its patient";
+
+/// The refusal of a dispensation while a member of `prescribing`, which could
+/// hold its prescription, is one the patient `located` is unresolved at.
+fn unresolved(
+    snapshot: &RegistrySnapshot,
+    located: &Located,
+    prescribing: &BTreeSet<String>,
+) -> Option<Response> {
+    let unresolved: Vec<&EndpointId> = located
+        .targets
+        .unresolved
+        .iter()
+        .filter(|endpoint| {
+            snapshot
+                .endpoint(endpoint)
+                .is_some_and(|held| prescribing.contains(held.node().as_str()))
+        })
+        .collect();
+    if unresolved.is_empty() {
+        return None;
+    }
+    Outcome::Silent.record();
+    let named: Vec<&str> = unresolved
+        .iter()
+        .map(|endpoint| endpoint.as_str())
+        .collect();
+    if let Some(member) = unresolved
+        .iter()
+        .find(|endpoint| located.targets.former.contains(endpoint))
+    {
+        return Some(refused(
+            StatusCode::FAILED_DEPENDENCY,
+            "processing",
+            &format!(
+                "the dispensation was not written: the patient index names a former record of the patient at {}, one no longer in use, and that member could hold the prescription",
+                member.as_str()
+            ),
+        ));
+    }
+    Some(refused(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "transient",
+        &format!(
+            "the dispensation was not written: the patient could not be resolved at {}, which could hold the prescription (§11.3)",
+            named.join(", ")
+        ),
+    ))
+}
 
 /// Writes the dispensation `received`, whose text is `body`, as `arrived`
 /// asks on the face `fhir`, checking the owner against the endpoints
@@ -128,43 +177,8 @@ pub(crate) async fn dispense(
         return unowned(&logged);
     };
     let snapshot = federation.snapshot();
-    let unresolved: Vec<&EndpointId> = located
-        .targets
-        .unresolved
-        .iter()
-        .filter(|endpoint| {
-            snapshot
-                .endpoint(endpoint)
-                .is_some_and(|held| prescribing.contains(held.node().as_str()))
-        })
-        .collect();
-    if !unresolved.is_empty() {
-        Outcome::Silent.record();
-        let named: Vec<&str> = unresolved
-            .iter()
-            .map(|endpoint| endpoint.as_str())
-            .collect();
-        if let Some(member) = unresolved
-            .iter()
-            .find(|endpoint| located.targets.former.contains(endpoint))
-        {
-            return refused(
-                StatusCode::FAILED_DEPENDENCY,
-                "processing",
-                &format!(
-                    "the dispensation was not written: the patient index names a former record of the patient at {}, one no longer in use, and that member could hold the prescription",
-                    member.as_str()
-                ),
-            );
-        }
-        return refused(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "transient",
-            &format!(
-                "the dispensation was not written: the patient could not be resolved at {}, which could hold the prescription (§11.3)",
-                named.join(", ")
-            ),
-        );
+    if let Some(refusal) = unresolved(snapshot, &located, prescribing) {
+        return refusal;
     }
     let chosen: Vec<Chosen> =
         native::chosen_for(snapshot, &located.targets, Category::Prescription.code())

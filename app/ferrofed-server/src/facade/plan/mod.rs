@@ -27,7 +27,7 @@ use ferrofed_identity::role::localizer::OnFailure;
 use ferrofed_identity::role::patient::{IdentifierNamespace, PatientRef, PatientRefError};
 use ferrofed_identity::role::resolver::{Resolution, Resolver};
 use ferrofed_registry::id::{EhrId, EndpointId, NodeId};
-use ferrofed_registry::snapshot::{EndpointStatus, RegistrySnapshot};
+use ferrofed_registry::snapshot::{Endpoint, EndpointStatus, RegistrySnapshot};
 use openehr_federation::aql::subject::Subject;
 use openehr_federation::aql::{ColumnSource, PatientQuery, UnscopedQuery};
 use openehr_federation::error::WireError;
@@ -284,7 +284,7 @@ pub(crate) async fn patient(
     }
     let closed = located.failed_closed();
     let (mut sources, mut resolution_failed) = (None, false);
-    let (mut unanswered, mut former, mut bound) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut unanswered, mut bound) = (Vec::new(), Vec::new());
     for (member, endpoint) in membership.asked {
         if !located.admits(&member) {
             plan = settle(plan, endpoint, located.not_localized())?;
@@ -312,9 +312,6 @@ pub(crate) async fn patient(
                     Resolution::Former if hidden => &Resolution::Unknown,
                     told => told,
                 });
-                if matches!(answer, Some(Resolution::Former)) {
-                    former.push(endpoint.clone());
-                }
                 let (error, failed) = unresolved(answer, resolver.is_some(), unknown)?;
                 resolution_failed |= failed;
                 if failed {
@@ -333,13 +330,27 @@ pub(crate) async fn patient(
         resolution_failed,
         unlocalized: located.failure.is_some(),
         closed_out: located.failure.filter(|_| closed),
+        former: former(federation.snapshot(), &unanswered, &resolutions),
         unresolved: unanswered,
-        former,
         resolved: bound,
         denied: consented.denied,
         set_aside: consented.set_aside,
         resolver: crate::health::dependencies::of_resolutions(&resolutions),
     })
+}
+
+/// Those of `unanswered` whose member `resolutions` names a former record at.
+fn former(
+    snapshot: &RegistrySnapshot,
+    unanswered: &[EndpointId],
+    resolutions: &BTreeMap<NodeId, Resolution>,
+) -> Vec<EndpointId> {
+    let named = |endpoint: &&EndpointId| {
+        let member = snapshot.endpoint(endpoint).map(Endpoint::node);
+        let told = member.and_then(|member| resolutions.get(member));
+        matches!(told, Some(Resolution::Former))
+    };
+    unanswered.iter().filter(named).cloned().collect()
 }
 
 /// Which of `members` are candidates for `patient`: those localization names
