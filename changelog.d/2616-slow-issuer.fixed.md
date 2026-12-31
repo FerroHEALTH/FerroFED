@@ -1,1 +1,0 @@
-- The quickstart starts on a machine where its development issuers answer late: whatever reads an issuer's metadata at start waits until the issuer answers it. `docker compose up --wait` stopped with `container ferrofed-ferropix-1 is unhealthy` (#2616).

@@ -286,3 +286,33 @@ Against Art 28(b), two limitations were left out and are now stated: the
 unencrypted secret files, and the incidents a replica no longer lists.
 
 No text suggested a use outside the intended purpose, (c).
+
+## Findings of 2026-12-31, v0.0.33
+
+The review at the v0.0.33 cut. Read: the text of the front page,
+the changes of the book since v0.0.32, the Limitations sections, the
+Upgrading page's note for the release and the assembled release notes. The
+whole book and `README.md` were searched for a claim about what a log line
+holds and about a patient with more than one EHR at a member.
+
+Stale or wrong statements, which read as claims about the release a user
+runs:
+
+128. The integration pages described the FHIR face without the case in which
+     nobody could be asked. Up to v0.0.32 it answered `404` or an empty
+     list then. They now name the `424` and what an app has to show
+     ([#2581](https://github.com/FerroHEALTH/FerroFED/issues/2581)).
+
+129. No page said that an order over times without an offset can be wrong
+     when several members answer. The client contract now says it, and the
+     registry page names the key that settles it
+     ([#2582](https://github.com/FerroHEALTH/FerroFED/issues/2582)).
+
+130. No limitation said that a patient with two EHRs at one member cannot
+     be read. The Limitations now do
+     ([#2602](https://github.com/FerroHEALTH/FerroFED/issues/2602)).
+
+Against Art 28(b), the last two were limitations left out, and are now
+stated.
+
+No text suggested a use outside the intended purpose, (c).

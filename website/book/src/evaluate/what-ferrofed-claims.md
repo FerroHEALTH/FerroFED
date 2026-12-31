@@ -52,6 +52,11 @@ These are the ones to know before you deploy FerroFED; the
   1.0.1 and report `"1.0"`, releases up to v0.0.15 implement 1.0.0, and releases up to v0.0.9 the
   0.9.0 release candidate, which report `"0.9"`; v0.0.10 re-pinned it
   ([#17](https://github.com/FerroHEALTH/FerroFED/issues/17)).
+- **A patient with two EHRs at one member cannot be read.** After a merge the
+  patient index can answer two `ehr_id`s for one patient at one member. The
+  gateway then uses neither: every query and document read of that patient
+  answers `424`, and a received document is not written
+  ([#2602](https://github.com/FerroHEALTH/FerroFED/issues/2602)).
 - **No EHDS harmonised component is complete.** The gateway records every
   access to patient data as Annex II, point 3.2, asks of the European
   logging software component (Art 25(1)), read at your Audit Record

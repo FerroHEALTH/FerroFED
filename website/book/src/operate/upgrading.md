@@ -98,6 +98,25 @@ to get the fix; upgrading is free
 
 ## Upgrade notes by release
 
+### To v0.0.33, from v0.0.32
+
+A configuration that 0.0.32 accepts starts 0.0.33 unchanged, and no store is migrated. Read these before you upgrade:
+
+- **If you collect the operator console's log.** It goes to standard output now, one JSON object for each line in the image (`LOG_FORMAT=text` gives text). A line names the template of a route and no longer the path. `LOG_CHANNEL` is no longer read, and neither are the `OTEL_*` variables, so the console exports no traces. Change what parses the log, and any alert or dashboard on those traces. `LOG_LEVEL` and `RUST_LOG` keep their meaning ([#2563](https://github.com/FerroHEALTH/FerroFED/issues/2563)).
+- **If an app reads the FHIR face.** When the service that finds a patient's members does not answer, the patient summary, the document list, the prescription and immunisation searches, the patient lookup, `Patient/$match` and a dispensation answer `424` with `localization-unavailable`. They answered `404` or an empty `searchset`, which reads as "this patient has nothing". Have the app say that the records could not be searched ([#2581](https://github.com/FerroHEALTH/FerroFED/issues/2581)).
+- **If a member writes times without an offset.** Give it `time_zone` in the registry, such as `time_zone = "Europe/Amsterdam"`. Up to v0.0.32 an `ORDER BY` with a `LIMIT` over several members could leave newer results out without a word. Without the key the answer now says so in `meta.federation.order`, and is not `complete` when a row may be missing ([#2582](https://github.com/FerroHEALTH/FerroFED/issues/2582)).
+- **If a proxy that ends TLS stands in front of the console.** Name it in the console's new `[server] trusted_proxies`. Without it a refused form does not go back to its own page. The list is empty by default. Have the proxy set `X-Forwarded-For` and `X-Forwarded-Proto` itself ([#2562](https://github.com/FerroHEALTH/FerroFED/issues/2562)).
+- **If the access record should name the operator's address,** and not the console's, list the console in the gateway's `[server] trusted_proxies` with `forwarded_header = "x-forwarded-for"` ([#2564](https://github.com/FerroHEALTH/FerroFED/issues/2564)).
+- **If you ran the quickstart on a machine with other users,** make a new signing key: they could read the old one. An upgrade does not do it for you. [The container page](container.md#the-quickstart) gives the commands.
+- **Look at the logs you kept.** They can hold an `ehr_id` in the address of a member. Search for `for url (`; a line with `/ehr/` in the address is patient data. Find out who could read it, and delete it or limit who can.
+
+**Known faults in this release:**
+
+- **A patient with two EHRs at one member cannot be read** across the federation, which happens after a merge. The patient's federated query is answered with `424`, and nothing is written for the patient ([#2602](https://github.com/FerroHEALTH/FerroFED/issues/2602)).
+- **The gateway asks only for `c` of `composition-*` when a `CONTRIBUTION` changes or deletes something.** FerroEHR from 6.0.0-rc19 on asks for `u` and `d` itself. A member with another CDR, or an older FerroEHR, may store it: do not rely on the gateway to refuse it ([#2609](https://github.com/FerroHEALTH/FerroFED/issues/2609)).
+- **A member declared in the FHIR form, an mCSD directory or `[registry.members]` has no place for `time_zone`,** so an order over its times without an offset is reported as uncertain ([#2586](https://github.com/FerroHEALTH/FerroFED/issues/2586)).
+- **The console's Topology page opens with part of the organisations below its edge.** Move the drawing to see them ([#2589](https://github.com/FerroHEALTH/FerroFED/issues/2589)).
+
 ### To v0.0.32, from v0.0.31
 
 A configuration that 0.0.31 accepts starts 0.0.32 unchanged. Two things to

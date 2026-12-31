@@ -1,1 +1,0 @@
-- The error of a call to a member that does not complete names the kind of failure and holds no address, in the log and in `meta.federation.endpoints[].error`. The compose file sets `log_error_verbosity=terse` for PostgreSQL, whose log then names a refused row by its table and constraint, without its values.
