@@ -27,8 +27,6 @@ compose() {
 }
 
 compose up --detach issuer ferropix-issuer
-mapfile -t issuers < <(compose ps --quiet issuer ferropix-issuer)
-[[ ${#issuers[@]} == 2 ]] || { echo "slow-issuer: expected two issuers, found ${#issuers[@]}." >&2; exit 1; }
 compose up --detach --wait ferroehr-postgres ferropix-postgres
 
 compose up --detach --wait &
@@ -38,6 +36,6 @@ if curl --fail --silent --max-time 5 --output /dev/null http://127.0.0.1:8190/qu
   echo "slow-issuer: the issuer answered within $LATE seconds, so this run shows nothing." >&2
   exit 1
 fi
-docker update --cpus 2 "${issuers[@]}" > /dev/null
+compose ps --quiet issuer ferropix-issuer | xargs docker update --cpus 2 > /dev/null
 wait "$up"
 echo "slow-issuer: the quickstart is up, with issuers that answered late."
