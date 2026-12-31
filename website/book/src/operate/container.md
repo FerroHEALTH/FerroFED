@@ -321,7 +321,7 @@ and start it:
 
 ```sh
 curl -fsSLO https://github.com/FerroHEALTH/FerroFED/releases/latest/download/compose.yaml
-mkdir -p secrets
+mkdir -p secrets && chmod 700 secrets
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
 chmod 644 secrets/signing-key.pem
 docker compose up --wait
@@ -331,8 +331,30 @@ curl http://127.0.0.1:8080/health
 The gateway signs the caller's identity onto every request to a node with
 that key, and refuses to start without it
 ([What a node is told about the caller](caller-token.md)). It is a
-development key: the gateway runs as uid 65532 and Compose hands the file
-over as it is, so it is readable by every user.
+development key. The gateway runs as uid 65532 and Compose hands the file over
+with the mode it has on your machine, so the file is `0644`, and the
+directory, `0700`, keeps the other users of your machine out.
+
+If you made `secrets` with `mkdir -p secrets` alone, the other users of the
+machine could read the key. Close the directory, make a new key in the same
+file and restart the gateway, which reads its key at the start:
+
+```sh
+chmod 700 secrets
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
+chmod 644 secrets/signing-key.pem
+docker compose restart ferrofed
+```
+
+Nothing in the quickstart keeps the old key: the gateway publishes the new one
+at `/.well-known/jwks.json` in its place, the four nodes do not verify the
+caller token, and the development issuer does not check the gateway's
+assertions. If you gave the key to anything else, a CDR or an authorization
+server of your own, whoever read it can still act as the gateway there, and
+what the old key signed stays valid there, until you remove the old public
+key. Remove it and register the new one. A server that reads the
+gateway's JWK Set by its address takes the new key at its next fetch
+([Signing keys and the JWK Set](onward-credentials.md#signing-keys-and-the-jwk-set)).
 
 Before the gateway starts, the one-shot `files` and `ferroehr-init`
 services copy the inlined files onto volumes the read-only services mount
