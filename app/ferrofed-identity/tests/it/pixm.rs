@@ -389,11 +389,11 @@ async fn an_ehr_id_stated_as_old_is_read_and_is_not_the_current_one() {
     let resolutions = resolve(&resolver(&stub(200, body).await)).await;
     assert_eq!(
         Some((
-            vec![EHR_A.to_owned(), EHR_A2.to_owned()],
+            vec![EHR_A2.to_owned(), EHR_A.to_owned()],
             Some(EHR_A2.to_owned())
         )),
         records_at(&resolutions, "node-a"),
-        "{resolutions:?}"
+        "both are read, the current one first: {resolutions:?}"
     );
 }
 
