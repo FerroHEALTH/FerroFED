@@ -31,12 +31,9 @@ pub(super) enum Unresolved {
     NoIdentifier,
     /// The member holds no EHR for the patient.
     NoEhr,
-    /// The member holds several records of the patient, so nothing says which
-    /// the document belongs in.
+    /// The member holds several records of the patient that are in use, or
+    /// former ones alone, so nothing says which is current.
     SeveralRecords,
-    /// The cross-reference names a former record of the patient at the
-    /// member.
-    Former,
     /// The identifiers name different patients, or one names none.
     Disagree,
     /// No resolver is configured.
@@ -73,14 +70,7 @@ impl Unresolved {
                 StatusCode::CONFLICT,
                 "conflict",
                 &format!(
-                    "member {member} holds more than one record of the document's patient, so nothing was written; the member or the patient index has to say which it is"
-                ),
-            ),
-            Self::Former => refused(
-                StatusCode::FAILED_DEPENDENCY,
-                "processing",
-                &format!(
-                    "the patient index names a former record of the document's patient at member {member}, one no longer in use, so nothing was written"
+                    "member {member} holds no single current record of the document's patient, so nothing was written; the member or the patient index has to say which it is"
                 ),
             ),
             Self::Disagree => refused(

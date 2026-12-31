@@ -75,11 +75,6 @@ pub(crate) enum Unconfined {
         #[source]
         source: ResolverError,
     },
-    /// The cross-reference names a former record of the patient at a member.
-    #[error(
-        "the cross-reference names a former record of the token's patient at member {0}, one no longer in use"
-    )]
-    Former(NodeId),
     /// The cross-reference gave no answer for a member it was asked about.
     #[error("the cross-reference gave no answer for the token's patient at member {0}")]
     Unanswered(NodeId),
@@ -206,7 +201,6 @@ pub(crate) async fn everywhere(
                 held.insert(member, records);
             }
             Some(Resolution::Unknown) => {}
-            Some(Resolution::Former) => return Err(Unconfined::Former(member)),
             Some(Resolution::Unavailable(source)) => {
                 return Err(Unconfined::Unavailable { member, source });
             }
@@ -251,7 +245,6 @@ pub(crate) async fn names_own(
             .ehr_id_at(confinement.bound())
             .is_some_and(|own| records.contains(own))),
         Some(Resolution::Unknown) => Ok(false),
-        Some(Resolution::Former) => Err(Unconfined::Former(bound)),
         Some(Resolution::Unavailable(source)) => Err(Unconfined::Unavailable {
             member: bound,
             source,

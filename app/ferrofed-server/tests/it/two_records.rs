@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! A patient one member holds two records of (#2602): both are read in one
-//! request to the member and the answer says there were two, nothing is
-//! chosen between them where one EHR has to be, and a member the
-//! cross-reference names a former record at is not read. §5.2 and N7 speak of one
+//! request to the member and the answer says there were two, and nothing is
+//! chosen between them where one EHR has to be. §5.2 and N7 speak of one
 //! `ehr_id` per node, so no specification governs these: our own design.
 #![allow(
     clippy::panic_in_result_fn,
@@ -76,19 +75,20 @@ struct Reported {
 #[derive(Deserialize)]
 struct Endpoint {
     id: String,
-    status: String,
     ehr_count: Option<u64>,
+    #[serde(default)]
+    former_ehr_ids: Vec<String>,
 }
 
-/// The status and the `ehr_count` of the endpoint `id` in the answer `text`.
-fn counted(text: &str, id: &str) -> Result<(String, Option<u64>), Box<dyn Error>> {
+/// The `ehr_count` of the endpoint `id` in the answer `text`.
+fn counted(text: &str, id: &str) -> Result<(Option<u64>, Vec<String>), Box<dyn Error>> {
     let answer: Answered = serde_json::from_str(text)?;
     let endpoints = answer.meta.federation.endpoints;
     let endpoint = endpoints
         .into_iter()
         .find(|endpoint| endpoint.id == id)
         .ok_or("the endpoint is reported")?;
-    Ok((endpoint.status, endpoint.ehr_count))
+    Ok((endpoint.ehr_count, endpoint.former_ehr_ids))
 }
 
 // conformance: CP-26
@@ -108,12 +108,12 @@ async fn both_records_are_read_in_one_request_and_the_answer_counts_them() -> Te
     let scoped = format!("MATCHES {{'{EHR_A}', '{SECOND_A}'}}");
     assert!(sent.contains(&scoped), "{sent}");
     assert_eq!(
-        ("active".to_owned(), Some(2)),
+        (Some(2), Vec::new()),
         counted(&text, "node-a-pub")?,
-        "{text}"
+        "both are in use: {text}"
     );
     assert_eq!(
-        ("active".to_owned(), None),
+        (None, Vec::new()),
         counted(&text, "node-b-pub")?,
         "one record is not remarked on: {text}"
     );
@@ -123,30 +123,27 @@ async fn both_records_are_read_in_one_request_and_the_answer_counts_them() -> Te
     Ok(())
 }
 
-// NOTE: FHIR R4 identifier-use: `old` is "no longer considered valid"; PIXm is silent on it, and no
-// specification says what a gateway does then: our own design, the member is not read.
+// NOTE: FHIR R4 identifier-use: `old` is "no longer considered valid, but may be relevant for
+// search purposes. E.g. Changes to identifier schemes, account merges"; PIXm is silent on it.
 #[tokio::test]
-async fn a_member_with_a_former_record_is_not_read_and_the_answer_says_why() -> TestResult {
-    let (a, b) = (Server::start().await, Server::start().await);
+async fn a_former_record_is_read_and_named_as_one() -> TestResult {
+    let a = node_answering("8849182a-1d4b-4e3d-a3f3-f303d2f4f34b::cdr-a.example.org::1").await;
+    let b = Server::start().await;
     let dir = tempfile::tempdir()?;
-    let app = over(dir.path(), (&a, &b), true, true)?;
+    let app = over(dir.path(), (&a, &b), true, false)?;
     let (status, text) = call(app, post(body(&patient_query())?)?).await?;
-    assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
+    assert_eq!(StatusCode::OK, status, "{text}");
     schema::validate(&text)?;
+    let sent = received(&a).await?;
+    let [sent] = sent.as_slice() else {
+        return Err(format!("one request asks for both: {sent:?}").into());
+    };
+    assert!(sent.contains(EHR_A) && sent.contains(SECOND_A), "{sent}");
     assert_eq!(
-        ("not-resolved".to_owned(), None),
+        (Some(2), vec![SECOND_A.to_owned()]),
         counted(&text, "node-a-pub")?,
         "{text}"
     );
-    assert!(
-        text.contains("names a former record of the patient at this member"),
-        "{text}"
-    );
-    assert!(
-        !text.contains(EHR_A) && !text.contains(SECOND_A),
-        "neither record is quoted: {text}"
-    );
-    assert!(received(&a).await?.is_empty(), "the member is not asked");
     Ok(())
 }
 
@@ -160,20 +157,9 @@ fn by_subject() -> Result<Request<Body>, http::Error> {
 
 #[tokio::test]
 async fn one_ehr_by_subject_is_not_chosen_between_two_current_records() -> TestResult {
-    by_subject_is_refused(false).await
-}
-
-#[tokio::test]
-async fn one_ehr_by_subject_is_not_answered_beside_a_former_record() -> TestResult {
-    by_subject_is_refused(true).await
-}
-
-/// The read by subject over node A's two records, the second as `old` when
-/// `old`, is a `409` naming the endpoint, with nothing asked.
-async fn by_subject_is_refused(old: bool) -> TestResult {
     let (a, b) = (Server::start().await, Server::start().await);
     let dir = tempfile::tempdir()?;
-    let app = over(dir.path(), (&a, &b), old, false)?;
+    let app = over(dir.path(), (&a, &b), false, false)?;
     let (status, text) = call(app, by_subject()?).await?;
     assert_eq!(StatusCode::CONFLICT, status, "{text}");
     let error = error_body(&text)?;
@@ -183,6 +169,18 @@ async fn by_subject_is_refused(old: bool) -> TestResult {
         !text.contains(EHR_A) && !text.contains(PATIENT),
         "neither record nor the patient is quoted: {text}"
     );
+    assert!(received(&a).await?.is_empty(), "no member is asked");
+    Ok(())
+}
+
+#[tokio::test]
+async fn one_ehr_by_subject_is_not_answered_beside_a_former_record() -> TestResult {
+    let (a, b) = (Server::start().await, Server::start().await);
+    let dir = tempfile::tempdir()?;
+    let app = over(dir.path(), (&a, &b), true, false)?;
+    let (status, text) = call(app, by_subject()?).await?;
+    assert_eq!(StatusCode::CONFLICT, status, "{text}");
+    assert_eq!("subject-records", error_body(&text)?.code);
     assert!(received(&a).await?.is_empty(), "no member is asked");
     Ok(())
 }

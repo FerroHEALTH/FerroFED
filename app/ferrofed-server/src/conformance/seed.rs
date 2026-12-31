@@ -408,11 +408,6 @@ async fn resolve(
                     named.push((endpoint.id().as_str().to_owned(), ehr_id.to_string()));
                 }
             }
-            Some(Resolution::Former) => {
-                return Ok(Err(format!(
-                    "the cross-reference names a former record of the synthetic patient at node {node}"
-                )));
-            }
             Some(Resolution::Unavailable(error)) => {
                 return Ok(Err(format!(
                     "the cross-reference did not answer for node {node}: {}",

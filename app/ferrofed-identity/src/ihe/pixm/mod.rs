@@ -15,7 +15,7 @@
 //! member it serves (`targetSystem` is `0..*`), and reads the identifier the
 //! answer holds in a member's domain as that member's `ehr_id`. A domain may
 //! hold several after the patient's registrations there were merged; each is
-//! a record of the patient. One stated as `old` leaves the member unread.
+//! a record of the patient, and one stated as `old` is not the current one.
 //!
 //! The patient identifier reaches the PIX Manager only, which is the
 //! transaction's purpose: in the request URL of the `GET` ITI-83 prescribes,
@@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use ferrofed_registry::id::{EhrId, NodeId};
-use ferrofed_registry::records::Records;
+use ferrofed_registry::records::{Records, Stated};
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use ferrohealth_smart::client::outbound::OutboundClient;
 use ihe_atna::balp::AuditRecorder;
@@ -150,7 +150,6 @@ struct Manager {
 ///
 /// As a resolver it answers [`Resolution::Resolved`] when a member's domain
 /// holds identifiers that each read as an `ehr_id`,
-/// [`Resolution::Former`] when it states one of them as `old`,
 /// [`Resolution::Unknown`] when the Manager does not know the patient or the
 /// member's domain holds nothing, and [`Resolution::Unavailable`] for every
 /// failure, a namespace it cannot map included, so the query fails closed
@@ -291,8 +290,6 @@ impl fmt::Debug for PixmResolver {
 enum Lookup {
     /// The domain holds one or more identifiers, each an `ehr_id`.
     Resolved(Records),
-    /// The domain holds an `ehr_id` the Manager states as `old`.
-    Former,
     /// The Manager does not know the patient, or the domain holds nothing.
     Unknown,
     /// The domain holds an identifier this resolver cannot use as the
@@ -312,7 +309,6 @@ impl Lookup {
     fn into_resolution(self) -> Resolution {
         match self {
             Self::Resolved(records) => Resolution::Resolved(records),
-            Self::Former => Resolution::Former,
             Self::Unknown => Resolution::Unknown,
             Self::Unusable(error) | Self::Unread(error) => unavailable(error),
             Self::Failed(error) => {
@@ -361,25 +357,26 @@ fn read(
 }
 
 /// The records of the patient `found` names in the `domain` of `member`:
-/// every distinct `ehr_id`, unless one is stated as `old`.
+/// every distinct `ehr_id`, the ones stated as `old` apart from the current.
 ///
 /// One value that is no `ehr_id` leaves the member unusable, since the
 /// domain is then not the member's `ehr_id` domain, whatever else it holds.
 fn held(found: &CrossReferences, (member, domain): (&NodeId, &TargetSystem)) -> Lookup {
-    let (mut held, mut former) = (None, false);
+    let mut held = None;
     // NOTE: PIXm 3.1.0 §2:3.83.4.2.2.1 gives one targetIdentifier per business identifier
     // and §5.2 resolves to a set, so a repeated value is one record and two values are two.
     for identifier in found.in_domain(domain.as_str()) {
         let Ok(ehr_id) = EhrId::new(identifier.value().expose_secret()) else {
             return Lookup::Unusable(PixmResolveError::NotAnEhrId(member.clone()));
         };
-        // NOTE: FHIR R4 identifier-use: `old` is "no longer considered valid"; PIXm is silent on
-        // it, and whether the record is still this person's is not said, so it is not read.
-        former |= identifier.identifier_use() == Some(IdentifierUse::Old);
-        held = Some(Records::adding(held, ehr_id));
-    }
-    if former {
-        return Lookup::Former;
+        // NOTE: FHIR R4 identifier-use: `old` is "no longer considered valid, but may be relevant
+        // for search purposes", account merges among its examples; PIXm is silent on it.
+        let stated = if identifier.identifier_use() == Some(IdentifierUse::Old) {
+            Stated::Former
+        } else {
+            Stated::Current
+        };
+        held = Some(Records::adding(held, ehr_id, stated));
     }
     held.map_or(Lookup::Unknown, Lookup::Resolved)
 }
@@ -624,22 +621,14 @@ impl Localizer for PixmResolver {
                     Lookup::Failed(error) => Some(failed(&error)),
                     Lookup::TimedOut => Some(LocalizerError::DeadlineExceeded),
                     Lookup::Unread(error) => Some(LocalizerError::Backend(Box::new(error))),
-                    Lookup::Resolved(_)
-                    | Lookup::Former
-                    | Lookup::Unknown
-                    | Lookup::Unusable(_) => None,
+                    Lookup::Resolved(_) | Lookup::Unknown | Lookup::Unusable(_) => None,
                 })
                 .unwrap_or_else(|| LocalizerError::Backend(Box::new(NoAnswer)));
             return Localization::Unavailable(failure);
         }
         let candidates: BTreeSet<NodeId> = lookups
             .iter()
-            .filter(|(_, lookup)| {
-                matches!(
-                    lookup,
-                    Lookup::Resolved(_) | Lookup::Former | Lookup::Unusable(_)
-                )
-            })
+            .filter(|(_, lookup)| matches!(lookup, Lookup::Resolved(_) | Lookup::Unusable(_)))
             .map(|(member, _)| member.clone())
             .collect();
         // NOTE: no specification governs this: our own design; only a

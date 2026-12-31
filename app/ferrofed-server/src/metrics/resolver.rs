@@ -71,7 +71,7 @@ impl Outcome {
                 Resolution::Resolved(_) if outcome == Self::NotResolved => {
                     outcome = Self::Resolved;
                 }
-                Resolution::Resolved(_) | Resolution::Former | Resolution::Unknown => {}
+                Resolution::Resolved(_) | Resolution::Unknown => {}
             }
         }
         outcome

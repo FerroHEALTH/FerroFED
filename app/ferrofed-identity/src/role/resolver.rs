@@ -38,13 +38,6 @@ pub enum ResolverError {
 pub enum Resolution {
     /// The member holds these records of the patient, one or more.
     Resolved(Records),
-    /// The service names a former record of the patient at the member, one no
-    /// longer in use, beside any others.
-    ///
-    /// Nothing of the member is read then: the service may still name a
-    /// record that was found to be another person's (no specification governs
-    /// this: our own design).
-    Former,
     /// The member does not know the patient (N6: this does not fail the
     /// query).
     Unknown,

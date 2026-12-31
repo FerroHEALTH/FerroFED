@@ -114,8 +114,10 @@ pub(crate) struct Gathered {
     pub(crate) origins: Vec<Origin>,
     /// Per section, what each origin answered.
     pub(crate) sections: Vec<SectionAnswers>,
-    /// The `{node, ehr_id}` pairs the patient resolved to, one per record.
+    /// The `{node, ehr_id}` pairs the patient resolved to.
     pub(crate) resolved: Vec<(NodeId, EhrId)>,
+    /// Those of them the cross-reference states as former records.
+    pub(crate) former: BTreeSet<(NodeId, EhrId)>,
     /// The endpoints a request left the gateway for.
     pub(crate) sent: BTreeSet<EndpointId>,
     /// The ids the section queries constrain their data to.
@@ -556,6 +558,11 @@ fn collected(
             endpoint: reached.endpoint.as_str().to_owned(),
             organisation: organisation(snapshot, &reached.node),
             records: targets.records_at(&reached.node).count(),
+            former: targets
+                .former
+                .iter()
+                .filter(|(node, _)| *node == reached.node)
+                .count(),
         })
         .collect();
     let mut gathered = Gathered {
@@ -563,6 +570,7 @@ fn collected(
         origins,
         sections: Vec::with_capacity(answers.len()),
         resolved: targets.resolved.clone(),
+        former: targets.former.clone(),
         sent,
         queried: queried(analyses),
         set_aside: BTreeSet::new(),
@@ -836,6 +844,7 @@ pub(crate) fn elsewhere(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec
         Some(Elsewhere {
             endpoint: endpoint.as_str().to_owned(),
             organisation: organisation(snapshot, snapshot.endpoint(endpoint)?.node()),
+            former: false,
             answer: Covered::Silent {
                 status: EndpointStatus::ConsentDenied.as_str().to_owned(),
             },
@@ -847,6 +856,9 @@ pub(crate) fn elsewhere(snapshot: &RegistrySnapshot, gathered: &Gathered) -> Vec
         .map(|native| Elsewhere {
             endpoint: native.chosen.native.as_str().to_owned(),
             organisation: organisation(snapshot, &native.chosen.node),
+            former: gathered.former.iter().any(|(node, ehr_id)| {
+                *node == native.chosen.node && *ehr_id == native.chosen.ehr_id
+            }),
             answer: match &native.answer {
                 native::Answer::Document(_) => Covered::Document,
                 native::Answer::Unread(ferrofed_engine::single_node::native::Answer::Absent) => {

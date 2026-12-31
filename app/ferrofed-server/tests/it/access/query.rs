@@ -106,18 +106,21 @@ async fn a_patient_query_names_the_caller_the_patient_the_origins_and_every_cate
     Ok(())
 }
 
-/// The patient's second record at node A.
-const SECOND_A: &str = "3333cccc-3333-4333-8333-333333333333";
+/// The patient's former record at node A.
+const FORMER_A: &str = "3333cccc-3333-4333-8333-333333333333";
 
-// NOTE: Regulation (EU) 2025/327 Annex II 3.2 asks for the data accessed; that each of a member's
-// two records is named is our own design (#2602).
+// NOTE: Regulation (EU) 2025/327 Annex II 3.2 asks for the data accessed; that a former record is
+// named as any other is our own design (#2602).
 #[tokio::test]
-async fn a_patient_query_names_each_of_the_two_records_it_read() -> TestResult {
+async fn a_patient_query_names_the_former_record_it_read_too() -> TestResult {
     let a = node_with_rows(&[composition(LAB_REPORT, UID_A)]).await;
     let b = node_with_rows(&[]).await;
     let repository = FeedRepository::start().await;
     let dir = tempfile::tempdir()?;
-    let identity = crossref(&[("node-a", EHR_A), ("node-a", SECOND_A)]);
+    let identity = format!(
+        "{}old = true\n",
+        crossref(&[("node-a", EHR_A), ("node-a", FORMER_A)])
+    );
     let settings = settings_resolving(
         dir.path(),
         (&a.uri(), &b.uri()),
@@ -137,7 +140,7 @@ async fn a_patient_query_names_each_of_the_two_records_it_read() -> TestResult {
         .iter()
         .filter_map(|ehr| ehr["what"]["identifier"]["value"].as_str())
         .collect();
-    assert_eq!(vec![EHR_A, SECOND_A], ehrs);
+    assert_eq!(vec![EHR_A, FORMER_A], ehrs);
     Ok(())
 }
 

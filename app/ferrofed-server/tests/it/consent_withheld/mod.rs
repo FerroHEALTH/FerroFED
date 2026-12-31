@@ -108,9 +108,6 @@ impl ConsentPrefilter for Denies {
 pub(super) enum Crossref {
     /// Knows the patient at these members, with their `ehr_id`s.
     Knows(&'static [(&'static str, &'static str)]),
-    /// Knows the patient at these members, and names a former record at
-    /// node B.
-    FormerAtB(&'static [(&'static str, &'static str)]),
     /// Cannot answer for any member.
     Down,
 }
@@ -140,13 +137,11 @@ impl Resolver for Crossref {
             .filter_map(|member| {
                 let resolution = match self {
                     Self::Down => Resolution::Unavailable(ResolverError::DeadlineExceeded),
-                    Self::FormerAtB(_) if member.as_str() == "node-b" => Resolution::Former,
-                    Self::Knows(known) | Self::FormerAtB(known) => {
-                        match known.iter().find(|(at, _)| *at == member.as_str()) {
-                            Some((_, ehr)) => Resolution::Resolved(EhrId::new(*ehr).ok()?.into()),
-                            None => Resolution::Unknown,
-                        }
-                    }
+                    Self::Knows(known) => match known.iter().find(|(at, _)| *at == member.as_str())
+                    {
+                        Some((_, ehr)) => Resolution::Resolved(EhrId::new(*ehr).ok()?.into()),
+                        None => Resolution::Unknown,
+                    },
                 };
                 Some((member.clone(), resolution))
             })
@@ -325,16 +320,6 @@ async fn a_withheld_exclusion_reads_exactly_as_a_member_that_does_not_know_the_p
         record_of(&absent, "node-b-pub")?,
         record_of(&hidden, "node-b-pub")?,
         "Art 8: node B's record is the same whether it was excluded or does not know the patient"
-    );
-
-    let former = (Crossref::FormerAtB(AT_A), Denies(true));
-    let (app, _state) = gateway_over((&a, &b), former, ConsentDisclosure::Withheld)?;
-    let (status, _, former) = ask(app).await?;
-    assert_eq!(StatusCode::OK, status, "{former}");
-    assert_eq!(
-        record_of(&absent, "node-b-pub")?,
-        record_of(&former, "node-b-pub")?,
-        "Art 8: nor does a former record there tell that the patient is known"
     );
     Ok(())
 }

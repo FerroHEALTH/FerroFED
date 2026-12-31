@@ -55,7 +55,7 @@ pub(super) fn narrative(
 }
 
 /// The paragraphs that name each origin of `answers` that was asked for more
-/// than one record of the patient.
+/// than one record of the patient, or for a former one.
 pub(super) fn several(answers: &[(usize, Answer)], origins: &[Origin]) -> Vec<String> {
     answers
         .iter()
@@ -65,9 +65,24 @@ pub(super) fn several(answers: &[(usize, Answer)], origins: &[Origin]) -> Vec<St
         .collect()
 }
 
-/// The sentence on the records `origin` was asked for, or `None` for one.
+/// The sentence on the records `origin` was asked for, or `None` for one that
+/// is in use.
 fn records_shown(origin: &Origin) -> Option<String> {
-    (origin.records > 1).then(|| asked_for(&origin.organisation.shown(), origin.records))
+    let shown = origin.organisation.shown();
+    let Origin {
+        records, former, ..
+    } = origin;
+    let in_use = "the patient index no longer gives as in use";
+    match (records, former) {
+        (..=1, 0) => None,
+        (..=1, _) => Some(format!(
+            "{shown} was asked for a former record of this patient, one that {in_use}."
+        )),
+        (_, 0) => Some(asked_for(shown, *records)),
+        _ => Some(format!(
+            "{shown} was asked for {records} records of this patient, {former} of them former, which {in_use}; entries may repeat or contradict each other."
+        )),
+    }
 }
 
 /// The sentence that says the member `named` was asked for `records` records
@@ -97,23 +112,28 @@ pub(super) fn unread(counted: &BTreeMap<usize, usize>, origins: &[Origin]) -> Ve
 /// The paragraphs that name each member of `elsewhere` that answered as
 /// serving its own patient summary, which holds its data for the section.
 ///
-/// A member asked for several records is named once, as holding none only
-/// when each of them has none.
+/// A member asked for several records is named once for those in use, as
+/// holding none only when each of them has none, and once for a former one.
 pub(super) fn covered_elsewhere(elsewhere: &[Elsewhere]) -> Vec<String> {
     let mut paragraphs: Vec<String> = Vec::new();
     for member in elsewhere {
         let shown = member.organisation.shown();
+        let records = if member.former {
+            format!("a former record of this patient at {shown}")
+        } else {
+            format!("the records of {shown}")
+        };
         let served = elsewhere.iter().any(|other| {
-            other.organisation == member.organisation && other.answer == Covered::Document
+            other.organisation == member.organisation
+                && other.former == member.former
+                && other.answer == Covered::Document
         });
         let paragraph = match member.answer {
             Covered::Document => {
-                format!(
-                    "Not mapped here: the records of {shown}, which serves its own patient summary."
-                )
+                format!("Not mapped here: {records}, which serves its own patient summary.")
             }
             Covered::Absent if !served => format!(
-                "Not mapped here: the records of {shown}, which serves its own patient summary and holds none for this patient."
+                "Not mapped here: {records}, which serves its own patient summary and holds none for this patient."
             ),
             Covered::Absent | Covered::Silent { .. } => continue,
         };
@@ -129,7 +149,7 @@ mod tests {
     use super::{covered_elsewhere, several};
     use crate::summary::{Answer, Covered, Elsewhere, Organisation, Origin};
 
-    fn origin(name: &str, records: usize) -> Origin {
+    fn origin(name: &str, (records, former): (usize, usize)) -> Origin {
         Origin {
             endpoint: format!("{name}-pub"),
             organisation: Organisation {
@@ -138,12 +158,17 @@ mod tests {
                 identifiers: Vec::new(),
             },
             records,
+            former,
         }
     }
 
     #[test]
     fn only_a_member_that_answered_from_several_records_is_named() {
-        let origins = [origin("one", 1), origin("two", 2), origin("silent", 2)];
+        let origins = [
+            origin("one", (1, 0)),
+            origin("two", (2, 0)),
+            origin("silent", (2, 0)),
+        ];
         let answers = [
             (0, Answer::Answered(Vec::new())),
             (1, Answer::Answered(Vec::new())),
@@ -165,19 +190,45 @@ mod tests {
     }
 
     #[test]
+    fn a_former_record_is_named_as_one() {
+        let origins = [origin("both", (2, 1)), origin("former", (1, 1))];
+        let answers = [
+            (0, Answer::Answered(Vec::new())),
+            (1, Answer::Answered(Vec::new())),
+        ];
+        let lines = several(&answers, &origins);
+        assert_eq!(
+            vec![
+                "Synthetic both was asked for 2 records of this patient, 1 of them former, which the patient index no longer gives as in use; entries may repeat or contradict each other.",
+                "Synthetic former was asked for a former record of this patient, one that the patient index no longer gives as in use.",
+            ],
+            lines
+        );
+    }
+
+    #[test]
     fn a_member_with_two_records_of_its_own_is_not_said_to_hold_both_and_none() {
-        let one = |answer| Elsewhere {
+        let one = |former, answer| Elsewhere {
             endpoint: String::from("own"),
-            organisation: origin("own", 2).organisation,
+            organisation: origin("own", (2, 0)).organisation,
+            former,
             answer,
         };
         let served =
             "Not mapped here: the records of Synthetic own, which serves its own patient summary.";
         for answers in [
-            [one(Covered::Document), one(Covered::Absent)],
-            [one(Covered::Document), one(Covered::Document)],
+            [one(false, Covered::Document), one(false, Covered::Absent)],
+            [one(false, Covered::Document), one(false, Covered::Document)],
         ] {
             assert_eq!(vec![served], covered_elsewhere(&answers));
         }
+        let former = [one(false, Covered::Document), one(true, Covered::Document)];
+        assert_eq!(
+            vec![
+                served,
+                "Not mapped here: a former record of this patient at Synthetic own, which serves its own patient summary.",
+            ],
+            covered_elsewhere(&former)
+        );
     }
 }
