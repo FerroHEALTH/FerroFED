@@ -318,7 +318,7 @@ pub enum Code {
     /// The Audit Record Repository the operator surface reads the audit trail
     /// back from could not be searched or read.
     AuditTrailUnavailable,
-    /// The subject has more than one current record at the one member that
+    /// The subject has no single current record at the one member that
     /// holds it, so no one EHR answers the read.
     SubjectRecords,
 }
