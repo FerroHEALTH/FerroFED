@@ -4,6 +4,9 @@
   the member's entry in `meta.federation.endpoints[]` says how many
   (`ehr_count`). The patient summary, the document list, the prescription
   search and each report the gateway writes say so too (#2602).
+- The patient summary and the document list warn when a member's own
+  documents for the patient's two records state a different name, birth date
+  or sex (#2602).
 - A received document for such a patient is refused with `409` and written
   nowhere, and the read of an EHR by subject answers `409` with the new code
   `subject-records` (#2602).

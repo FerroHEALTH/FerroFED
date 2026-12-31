@@ -218,6 +218,15 @@ with. While two people are wrongly joined, the Manager may name both
 records, and then the other person's data is shown. Undo a wrong merge
 before anything else.
 
+**A warning when two records state different people.** Where the member
+serves its patient summary, laboratory, discharge or imaging documents
+itself, its answers carry a FHIR `Patient` for each record. The gateway
+compares their names, birth dates and sex, and a summary or a document list
+warns when they differ. It names what differs and never a value, and it
+refuses nothing, because one person's two records can differ too. For a query
+there is no such warning: its rows hold only the columns the caller asked
+for, and the gateway asks the member nothing more.
+
 To end it, the member first moves the content into one record, and then its
 feed tells the PIX Manager which `ehr_id` is replaced. The Manager stops
 naming the replaced one in an ordinary domain, so what is still in it is no
