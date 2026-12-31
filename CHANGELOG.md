@@ -25,6 +25,73 @@ shaping, single-node routing and the targeting mechanisms in 0.0.6.
 
 ## [Unreleased]
 
+## [0.0.33] - 2027-01-01
+
+Security fixes until 2032-01-01, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
+
+### Upgrade notes
+
+**From v0.0.10 to v0.0.32 the FHIR face could answer "nothing" for a patient who has records.** This concerns you if `federation.node_selection` is `"localized"`. When the service that finds a patient's members did not answer, the patient summary, the document list, the prescription and immunisation searches, the patient lookup, `Patient/$match` and a dispensation answered `404` or an empty `searchset`, which reads as "this patient has nothing". They answer `424` with `localization-unavailable` now. Have every app that reads the FHIR face say that the records could not be searched (#2581).
+
+**Look back at what was decided on such an answer.** Do this before you upgrade, while you have the logs. Search the gateway's log for `the localizer did not answer`, `the demographics service did not answer` and `the localization exchange could not be audited`. Each line has the time and the `request_id`, and the request's own line has the route. The gateway keeps no record of the patient, because no member was asked: find in the app that asked which patients it looked up at those times, and search for them again. Tell the clinicians who were shown "nothing".
+
+A configuration that 0.0.32 accepts starts 0.0.33 unchanged, and no store is migrated. Read these before you upgrade:
+
+- **If you collect the operator console's log.** It goes to standard output now, one JSON object for each line in the image (`LOG_FORMAT=text` gives text). A line names the template of a route and no longer the path. `LOG_CHANNEL` is no longer read, and neither are the `OTEL_*` variables, so the console exports no traces. Change what parses the log, and any alert or dashboard on those traces. `LOG_LEVEL` and `RUST_LOG` keep their meaning (#2563).
+- **If a member writes times without an offset.** Give it `time_zone` in the registry, such as `time_zone = "Europe/Amsterdam"`. From v0.0.6 to v0.0.32 an `ORDER BY` with a `LIMIT` over several members could leave newer results out without a word, and the answer said `complete: true`. Without the key the answer now says so in `meta.federation.order`, and is not `complete` when a row may be missing (#2582). If an app shows "the latest" from such a query, run it again after the upgrade. The access records in your Audit Record Repository, written from v0.0.10 on, hold each query with its patient and its members. The gateway's query log does not help: it keeps 24 hours and is empty after a restart.
+- **If a proxy that ends TLS stands in front of the console.** Name it in the console's new `[server] trusted_proxies`. Without it a refused form does not go back to its own page. The list is empty by default. Have the proxy set `X-Forwarded-For` and `X-Forwarded-Proto` itself (#2562).
+- **If the access record should name the operator's address,** and not the console's, list the console in the gateway's `[server] trusted_proxies` with `forwarded_header = "x-forwarded-for"` (#2564).
+- **If you ran the quickstart on a machine with other users,** make a new signing key: they could read the old one. An upgrade does not do it for you. The commands are under Security.
+- **Look at the logs you kept.** They can hold an `ehr_id` in the address of a member, see Security.
+
+**Known faults in this release:**
+
+- **A patient with two EHRs at one member cannot be read across the federation.** This happens after a merge, when the patient index names two `ehr_id`s for the patient at one hospital. Every query and document read of that patient that includes this member is refused with `424`, so what the other members hold is not shown either, and a received document is not written. The clinician sees a refusal and no record. The gateway does not choose between the two, so it never shows a wrong record or half of one as the whole. The answer names the member `not-resolved` and gives the same reason as when the patient index fails, but trying again does not help. Where `[federation] best_effort` is `true`, the default, a client that sends `openEHR-federation-completeness: partial` gets what the other members hold, in an answer that says it is not complete. The two records at that member can be read only in that member's own system until this is solved (#2602).
+- **The gateway asks only for `c` of `composition-*` when a `CONTRIBUTION` changes or deletes something.** FerroEHR from 6.0.0-rc19 on asks for `u` and `d` itself. A member with another CDR, or an older FerroEHR, may store it: do not rely on the gateway to refuse it (#2609).
+- **A member declared in the FHIR form, an mCSD directory or `[registry.members]` has no place for `time_zone`,** so an order over its times without an offset is reported as uncertain (#2586).
+- **The console's Topology page opens with part of the organisations below its edge.** Move the drawing to see them (#2589).
+
+### Security
+
+Shipped with functional changes because: neither fault lets anybody in from outside, and what they ask of you, a new key and a look at old logs, is the same with a release of its own.
+
+- **The gateway's log and an answer no longer hold the address of a member** (GHSA-97p2-2phq-2q98, low). When a member could not be reached or was too slow, the log line of a read or a write at that member held its whole address, with the `ehr_id`, from v0.0.6 to v0.0.32. `meta.federation.endpoints[].error` of a federated query held the address of the member's query service from v0.0.3 on, without an `ehr_id`. Both name the kind of failure now. **To do:** search the logs you kept and those you forwarded for `for url (`. Treat a line with `/ehr/` in the address as patient data: find out who could read it, and delete it or limit who can.
+- **The quickstart keeps the signing key from the other users of your machine** (GHSA-77g9-qpg5-32r6, low). From v0.0.19 to v0.0.32 its commands made a directory that others can open, with the key in it readable. The new commands close the directory (`0700`). **To do, in a `secrets` directory you have:** `chmod 700 secrets`, then `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem`, then `chmod 644 secrets/signing-key.pem`, then `docker compose restart ferrofed`. If you registered the old key at a server of your own, remove it there. The commands for a production gateway give the key to the gateway's user alone and were not affected.
+
+### Added
+
+- `compose.caddy.yaml` and its `Caddyfile` serve the gateway and the operator console over HTTPS on one host name. Caddy is then the only service with a published port, and runs as an ordinary user without a capability. [Serve it over HTTPS](https://ferrofed.eu/docs/operate/https.html) says how, and names the address a sign-out comes back to, `https://<host>/signed-out` (#2562, #2573).
+- `[[node]] time_zone` in the registry declares the time zone of a member's times without an offset (#2582).
+- A page of the console that takes longer than half a second to load is drawn as loading (#2558).
+
+### Changed
+
+- **Breaking:** the operator console logs through the same log as the gateway. See the upgrade notes (#2563).
+- The console shows more of what the gateway knows. The Overview names the configuration revision that runs, who applied it and when. All nodes leads to adding a node. The Consent page filters on a caller from a list. "What's new" in Help lists the changes of the release (#2558).
+- `GET {base}/operator/trust` names the curve of an elliptic-curve key and the size of an RSA key, such as `EC P-256` and `RSA 4096`, where it gave the algorithm alone. `GET {base}/operator/consent` counts the kept decisions of each client in `summary.clients` (#2558).
+- The console's pages load only the components they draw. The first visit to the sign-in page loads 322 kB instead of 507 kB (zstd) (#2575).
+- The console runs on laravel-rust 0.6.0 and `@ferrohealth/ui` 0.36.3. It believes `X-Forwarded-For` and `X-Forwarded-Proto` of a trusted proxy and no other forwarded header, so a client cannot choose the host of a redirect with `X-Forwarded-Host` (#2606).
+- The quickstart runs FerroPIX 0.0.78, where it ran 0.0.62. The first start migrates the store of a quickstart you keep (#2616).
+- PostgreSQL in the quickstart runs with `log_error_verbosity=terse`: its log names a refused row by its table and constraint, without its values (#2617).
+- The header of the release's gateway compose file gives the files in `secrets/` to the gateway's user (uid 65532), as the book does, so the gateway reads its key on Linux (#2614).
+- The book says that a node running FerroEHR 6.0.0-rc19 or later refuses a `CONTRIBUTION` that changes something without the caller's `u` of `composition-*`, and one that deletes without `d` (#2609).
+
+### Fixed
+
+- The FHIR face no longer says that a patient has nothing when the localizer does not answer. See the upgrade notes (Federation Tier §14.1, #2581).
+- An `ORDER BY` on a date or a time over several members places every value at its instant and a partial date at its first moment. Before, every time without an offset sorted after every time with one, so a `LIMIT` could cut newer results off in silence. `MIN` and `MAX` recombine partial dates and answer the stored value (#2582).
+- Where the deployment discloses consent exclusions, the patient summary, the document list and the immunisation search name a member the consent pre-filter excluded, and a summary whose every candidate was excluded answers `403` `consent-denied`. The summary's narrative also counts a row a member answered without a composition, a version id or a template id (#2583).
+- A query and a stored query run from the operator console reach the gateway. From v0.0.27 up to and including v0.0.32 each answered `404`, because the console asked for them at `{base}/query` and `{base}/definition`, where the gateway serves them below `{base}/v1` (#2569).
+- The query log's search in the console finds a client and a purpose of use, as its field said, in any case. It looked at the query id and the stored query's name alone (#2579).
+- The console says what holds in three places. The query console says what the query log keeps of a query, where it said the query is not logged. The overview names every node that is not reachable by its state. The audit trail's Purpose filter offers every purpose of the range, which `GET {base}/operator/audit` answers as `purposes` (#2580).
+- The console tells an operator without the operator scope that this is what they miss and whom to ask, where it said the gateway refused the token. A day without a query no longer reads as a median that could not be read (#2558).
+- A day alone in the console, such as "Supported until", is that day in every time zone. West of Greenwich it read one day early. A long dialog keeps its title and its buttons in sight on a small screen (#2577).
+- Behind a proxy that ends TLS, a refused form in the console goes back to its own page over `https` (#2562).
+- The access record of a call the console makes can name the operator's address, where it always named the console's (#2564).
+- The console's error line in the log carries the `request_id` of the request that failed (#2567).
+- The title of every card in the console is a heading, so a screen reader's list of headings names each part of a page. On a phone the topology's list shows a long name in full (#2436).
+- The quickstart starts on a machine where its development issuers answer late. `docker compose up --wait` stopped with `container ferrofed-ferropix-1 is unhealthy` (#2616).
+
 ## [0.0.32] - 2026-12-23
 
 Security fixes until 2031-12-23, 5 years from this release (Regulation (EU) 2024/2847 Art 13(8), (19)), shipped only in the newest release (Art 13(10)). This release is supported while it is the newest; upgrade to the newest release to get a fix, as [SECURITY.md](https://github.com/FerroHEALTH/FerroFED/blob/main/SECURITY.md#supported-versions) says.
@@ -8623,7 +8690,8 @@ the documentation site and the architecture of record, with no binaries.
   `SUPPORT.md`, `AI_STATEMENT.md`, `CITATION.cff`, `llms.txt`, and the root
   toolchain, format and lint configuration (#15).
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.32...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.33...HEAD
+[0.0.33]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.32...v0.0.33
 [0.0.32]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.31...v0.0.32
 [0.0.31]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.30...v0.0.31
 [0.0.30]: https://github.com/FerroHEALTH/FerroFED/compare/v0.0.29...v0.0.30

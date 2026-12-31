@@ -202,7 +202,7 @@ x-issuer-ready: &issuer-ready
 
 services:
   ferrofed:
-    image: ghcr.io/ferrohealth/ferrofed:${FERROFED_VERSION:-0.0.32}
+    image: ghcr.io/ferrohealth/ferrofed:${FERROFED_VERSION:-0.0.33}
     container_name: ferrofed
     restart: unless-stopped
     # In the issuer's network namespace, so the issuer is on loopback (THE
