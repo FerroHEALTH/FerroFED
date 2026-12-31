@@ -20,8 +20,9 @@
 //! That issuer signs the tokens of the two machines: the Patient
 //! Identity Source every domain is fed by ([`SOURCE`]) and the PIXm Consumer
 //! the gateway asks as ([`CONSUMER`]). FerroPIX links two records only
-//! through an identifier in an authoritative domain, so a test feeds one
-//! record per member over ITI-104, each carrying the patient's identifier,
+//! through an identifier in an authoritative domain, and only when both state
+//! the same name and birth date (FerroPIX 0.0.71), so a test feeds one record
+//! per member over ITI-104, each carrying the patient's identifier and both,
 //! with [`seed::feed_records_as`](crate::seed::feed_records_as) under
 //! [`FerroPix::token`] of the Source, and points the gateway's
 //! `[[pixm.manager]]` at [`FerroPix::fhir_base`] with the consumer's client
