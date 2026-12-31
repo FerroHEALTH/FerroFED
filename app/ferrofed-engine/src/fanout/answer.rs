@@ -334,7 +334,8 @@ fn report_several(record: &mut EndpointOutcome, asked: usize) -> Result<(), FanO
     record
         .extra_mut()
         .insert_serialized(EHR_COUNT_MEMBER, &asked)
-        .map_err(FanOutError::Envelope)
+        .map_err(FanOutError::Envelope)?;
+    Ok(())
 }
 
 /// Records in `federation` that a Step-1 service did not answer, as

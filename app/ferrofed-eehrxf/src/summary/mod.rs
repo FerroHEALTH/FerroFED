@@ -150,7 +150,7 @@ pub struct Organisation {
 
 impl Organisation {
     /// Returns the name a narrative shows: the display name, or the id.
-    fn shown(&self) -> &str {
+    pub(crate) fn shown(&self) -> &str {
         self.name.as_deref().unwrap_or(&self.id)
     }
 }
