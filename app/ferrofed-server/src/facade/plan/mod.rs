@@ -69,6 +69,9 @@ pub struct Targets {
     /// The endpoint of each member the resolver could not answer for, in
     /// endpoint order, which an answer that asks no query names.
     pub unresolved: Vec<EndpointId>,
+    /// Those of `unresolved` the cross-reference names a former record of the
+    /// patient at, which asking again does not change.
+    pub former: Vec<EndpointId>,
     /// The `{node, ehr_id}` set the resolution produced, for the session's
     /// resolution bindings (§12.5.1 step 2).
     pub resolved: Vec<(NodeId, EhrId)>,
@@ -281,7 +284,7 @@ pub(crate) async fn patient(
     }
     let closed = located.failed_closed();
     let (mut sources, mut resolution_failed) = (None, false);
-    let (mut unanswered, mut bound) = (Vec::new(), Vec::new());
+    let (mut unanswered, mut former, mut bound) = (Vec::new(), Vec::new(), Vec::new());
     for (member, endpoint) in membership.asked {
         if !located.admits(&member) {
             plan = settle(plan, endpoint, located.not_localized())?;
@@ -309,6 +312,9 @@ pub(crate) async fn patient(
                     Resolution::Former if hidden => &Resolution::Unknown,
                     told => told,
                 });
+                if matches!(answer, Some(Resolution::Former)) {
+                    former.push(endpoint.clone());
+                }
                 let (error, failed) = unresolved(answer, resolver.is_some(), unknown)?;
                 resolution_failed |= failed;
                 if failed {
@@ -328,6 +334,7 @@ pub(crate) async fn patient(
         unlocalized: located.failure.is_some(),
         closed_out: located.failure.filter(|_| closed),
         unresolved: unanswered,
+        former,
         resolved: bound,
         denied: consented.denied,
         set_aside: consented.set_aside,
@@ -622,6 +629,7 @@ pub fn unscoped(
         unlocalized: false,
         closed_out: None,
         unresolved: Vec::new(),
+        former: Vec::new(),
         resolved: Vec::new(),
         denied: BTreeSet::new(),
         set_aside: BTreeSet::new(),

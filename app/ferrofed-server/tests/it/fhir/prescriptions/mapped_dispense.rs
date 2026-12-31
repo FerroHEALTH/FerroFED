@@ -218,6 +218,10 @@ async fn a_dispensation_for_a_patient_with_a_former_record_is_refused_with_nothi
     let (status, text) = call(app, post(&dispensation())?).await?;
     assert_eq!(StatusCode::FAILED_DEPENDENCY, status, "{text}");
     assert!(
+        text.contains("names a former record of the patient at node-a-pub"),
+        "{text}"
+    );
+    assert!(
         !text.contains(EHR_A) && !text.contains(PATIENT_TAIL),
         "{text}"
     );

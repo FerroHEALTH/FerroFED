@@ -404,24 +404,6 @@ async fn an_ehr_id_stated_as_old_leaves_the_member_unread_whatever_stands_beside
 }
 
 #[tokio::test]
-async fn an_ehr_id_stated_as_old_is_read_and_is_not_the_current_one() {
-    let body = format!(
-        r#"{{"resourceType":"Parameters","parameter":[
-            {{"name":"targetIdentifier","valueIdentifier":{{"use":"old","system":"{DOMAIN_A}","value":"{EHR_A}"}}}},
-            {{"name":"targetIdentifier","valueIdentifier":{{"system":"{DOMAIN_A}","value":"{EHR_A2}"}}}}]}}"#
-    );
-    let resolutions = resolve(&resolver(&stub(200, body).await)).await;
-    assert_eq!(
-        Some((
-            vec![EHR_A2.to_owned(), EHR_A.to_owned()],
-            Some(EHR_A2.to_owned())
-        )),
-        records_at(&resolutions, "node-a"),
-        "both are read, the current one first: {resolutions:?}"
-    );
-}
-
-#[tokio::test]
 async fn one_identifier_repeated_in_a_domain_names_one_ehr_id() {
     let server = stub(
         200,

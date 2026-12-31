@@ -177,7 +177,7 @@ async fn by_subject_is_refused(old: bool) -> TestResult {
     let (status, text) = call(app, by_subject()?).await?;
     assert_eq!(StatusCode::CONFLICT, status, "{text}");
     let error = error_body(&text)?;
-    assert_eq!("subject-records", error.code);
+    assert_eq!("subject-records", error.code, "{text}");
     assert!(error.message.contains("node-a-pub"), "{}", error.message);
     assert!(
         !text.contains(EHR_A) && !text.contains(PATIENT),

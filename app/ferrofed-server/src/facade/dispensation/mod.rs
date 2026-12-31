@@ -144,6 +144,19 @@ pub(crate) async fn dispense(
             .iter()
             .map(|endpoint| endpoint.as_str())
             .collect();
+        if let Some(member) = unresolved
+            .iter()
+            .find(|endpoint| located.targets.former.contains(endpoint))
+        {
+            return refused(
+                StatusCode::FAILED_DEPENDENCY,
+                "processing",
+                &format!(
+                    "the dispensation was not written: the patient index names a former record of the patient at {}, one no longer in use, and that member could hold the prescription",
+                    member.as_str()
+                ),
+            );
+        }
         return refused(
             StatusCode::SERVICE_UNAVAILABLE,
             "transient",
