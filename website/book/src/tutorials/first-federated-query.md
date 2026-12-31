@@ -28,7 +28,7 @@ gateway's signing key beside it, and start it:
 
 ```sh
 curl -fsSLO https://github.com/FerroHEALTH/FerroFED/releases/latest/download/compose.yaml
-mkdir -p secrets
+mkdir -p secrets && chmod 700 secrets
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
 chmod 644 secrets/signing-key.pem
 docker compose up --wait

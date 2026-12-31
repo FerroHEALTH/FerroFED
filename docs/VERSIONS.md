@@ -567,8 +567,8 @@ built on, read from `Cargo.lock` and `package.json` at build time.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| Laravel for Rust (`laravel-rust`) | =0.5.0 | the root `Cargo.toml` `[workspace.dependencies]` (pinned exactly) |
-| FerroUI (`@ferrohealth/ui`) | 0.35.5 | `app/ferrofed-console/package.json` |
+| Laravel for Rust (`laravel-rust`) | =0.6.0 | the root `Cargo.toml` `[workspace.dependencies]` (pinned exactly) |
+| FerroUI (`@ferrohealth/ui`) | 0.36.3 | `app/ferrofed-console/package.json` |
 | Node.js | 26.15.0 | `app/ferrofed-console/.node-version` |
 | Playwright | 1.66.1 | `app/ferrofed-console/package.json` |
 
@@ -773,6 +773,7 @@ them, so the book renders the same way in CI as it does on a laptop.
 | mdBook | 0.5.4 | `.github/actions/docs-toolchain/action.yml` `mdbook-version` |
 | mdbook-toc | 0.15.4 | `.github/actions/docs-toolchain/action.yml` `mdbook-toc-version` |
 | mdbook-mermaid | 0.17.1 | `.github/actions/docs-toolchain/action.yml` `mdbook-mermaid-version` |
+| `@ferrohealth/site` | 0.36.1, a file of the FerroUI release, held by its checksum in the lock file | `website/package.json`, `website/package-lock.json` |
 
 ## Licence
 

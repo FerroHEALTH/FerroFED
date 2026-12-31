@@ -13,7 +13,7 @@ repository homepage is set to it. The family serves `ferroterm.eu` and
 `ferrobridge.eu` the same way: no `CNAME` file in the tree, the domain is a
 Pages repository setting (verified for the account, HTTPS enforced, source
 GitHub Actions), and the repository carries it in the manifest `homepage`,
-`CITATION.cff`, the landing page's canonical and Open Graph URLs, and any
+`CITATION.cff`, the `url` of `website/site/site.config.js`, and any
 shields.io endpoint badge host.
 
 **How to apply:** the site itself and the Pages setting are v0.0.1 issues;

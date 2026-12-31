@@ -1,26 +1,23 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Cadasto B.V.
 # SPDX-License-Identifier: BUSL-1.1
-# assemble.sh: build the site the way GitHub Pages serves it, from the landing
-# page and the book, into one directory.
+# assemble.sh: build the site the way GitHub Pages serves it, from its own
+# pages and the book, into one directory.
 #
 #   scripts/site/assemble.sh OUT
 #
-# The landing page lands at the site root and the mdBook under /docs/, which is
-# what book.toml's site-url declares. Two markers of the landing pages are
-# rendered on the way, and a marker nothing renders fails the assembly:
-#
-#   * {{version:ferrofed}} becomes the [workspace.package] version of the
-#     root Cargo.toml, so the hero badge always names the release main
-#     carries.
-#   * {{hash:style.css}} becomes the first twelve hex digits of the
-#     stylesheet's sha256, so a browser that cached an older stylesheet
-#     fetches the new one with the new page.
+# The pages of website/site/ stand at the site root and the mdBook under
+# /docs/, which is what book.toml's site-url declares. Both are drawn with
+# @ferrohealth/site, the package website/package.json pins. The pages read
+# their figures from the badges in conformance/ and the release from
+# CHANGELOG.md, so the site needs no network. The assembled site is checked at
+# the end: no page of the package runs a script or loads from another host, and
+# every address of website/site/addresses.txt answers.
 #
 # No specification governs the assembly: our own design.
 #
-# The brand assets (assets/brand) and llms.txt live outside the landing
-# directory and are copied in here, because both are addressed from the site
+# The brand assets (assets/brand) and llms.txt live outside website/
+# and are copied in here, because both are addressed from the site
 # root.
 #
 # The script leaves the source tree untouched. The book is rendered into a
@@ -34,13 +31,13 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 
 readonly OUT="${1:?usage: $0 OUT}"
-readonly LANDING=website/landing
+readonly SITE=website/site
+readonly TOOL=website/node_modules/.bin/ferrohealth-site
 
-# product_version: the [workspace.package] version of the root Cargo.toml.
-product_version() {
-  awk '/^\[workspace\.package\]/ { p = 1; next } /^\[/ { p = 0 }
-    p && $1 == "version" { if (match($0, /"[^"]*"/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit } }' Cargo.toml
-}
+if [[ ! -x "$TOOL" ]]; then
+  echo "assemble: run 'npm ci --prefix website --ignore-scripts' first" >&2
+  exit 1
+fi
 
 # One temporary tree for the rendered book, removed on every exit path.
 # `mdbook build --dest-dir` resolves a relative path against the book root, so
@@ -68,17 +65,17 @@ for extra in website/book/vendor website/book/js website/book/theme; do
   if [[ -e "$extra" ]]; then cp -R "$extra" "$staged/"; fi
 done
 bash scripts/conformance/matrix.sh --statement-write-into "$staged/src" > /dev/null
+"$TOOL" book "$SITE" "$staged/theme" ../../assets/brand/ferrofed-icon.svg
 
 mdbook build "$staged" --dest-dir "$book"
 
 rm -rf "${OUT:?}"
+"$TOOL" build "$SITE" "$OUT"
 mkdir -p "$OUT/docs"
-cp -R "$LANDING"/. "$OUT/"
 cp -R "$book"/. "$OUT/docs/"
 
-# The brand directory holds the favicons and the mark the landing page links,
-# so it has to reach the site root for those URLs to resolve.
-mkdir -p "$OUT/assets"
+# The brand directory holds the favicons and the mark the pages link, so it has
+# to reach the site root for those URLs to resolve.
 cp -R assets/brand "$OUT/assets/"
 
 # The llms.txt convention puts the file at the site root, which is the one URL
@@ -122,19 +119,6 @@ for dir in "${DEFINITIONS[@]}"; do
   done
 done
 
-version="$(product_version)"
-if [[ -z "$version" ]]; then
-  echo "assemble: Cargo.toml has no [workspace.package] version" >&2
-  exit 1
-fi
-style_hash="$(shasum -a 256 "$OUT/style.css" | cut -c1-12)"
-while IFS= read -r page; do
-  VERSION="$version" STYLE_HASH="$style_hash" perl -pi -e \
-    's/\{\{version:ferrofed\}\}/$ENV{VERSION}/g; s/\{\{hash:style\.css\}\}/$ENV{STYLE_HASH}/g' "$page"
-  if grep -q '{{' "$page"; then
-    echo "assemble: $page keeps a marker nothing renders" >&2
-    exit 1
-  fi
-done < <(find "$OUT" -path "$OUT/docs" -prune -o -name '*.html' -print)
+"$TOOL" check "$SITE" "$OUT"
 
 echo "assemble: site at $OUT"

@@ -321,8 +321,9 @@ scopes = ["openid"]
 ```
 
 `[server] trusted_proxies` names the proxies in front of the console, each an
-address or a CIDR block, whose `X-Forwarded-*` headers it believes. It is
-empty by default ([Serve it over HTTPS](https.md)).
+address or a CIDR block, whose `X-Forwarded-For` and `X-Forwarded-Proto`
+headers it believes. It is empty by default
+([Serve it over HTTPS](https.md)).
 
 `[site]` is what the frame shows: the organisation under the product, the
 link to the operator's profile at the provider, the time zone dates are

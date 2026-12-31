@@ -23,8 +23,8 @@ step of a milestone; a hand-back is unfinished work.
    `[workspace.package]` `version`, `CITATION.cff`, the product row of
    `docs/VERSIONS.md`, the image tag defaults of `compose.yaml`,
    `deploy/compose/compose.yaml`, `deploy/kubernetes/base/statefulset.yaml`
-   and `deploy/kubernetes/components/console/deployment.yaml`, the
-   landing page, and the `CHANGELOG.md` section, written by
+   and `deploy/kubernetes/components/console/deployment.yaml`, and
+   the `CHANGELOG.md` section, which the site's front page reads, written by
    `scripts/release/changelog.sh --assemble X.Y.Z <date>` from the fragments
    under `changelog.d/`), checked by `scripts/checks/versions.sh`.
 2. Its merge, then `git tag -s vX.Y.Z -m vX.Y.Z` and `git push origin vX.Y.Z`

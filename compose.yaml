@@ -8,7 +8,7 @@
 # as a config at the end, and it needs Docker Compose 2.23.1 or newer:
 #
 #   curl -fsSLO https://github.com/FerroHEALTH/FerroFED/releases/latest/download/compose.yaml
-#   mkdir -p secrets
+#   mkdir -p secrets && chmod 700 secrets
 #   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
 #   chmod 644 secrets/signing-key.pem
 #   docker compose up --wait
@@ -64,10 +64,11 @@
 #
 # THE SIGNING KEY. The gateway signs the caller's identity onto every request
 # to a node with its own key, the secret file ./secrets/signing-key.pem you
-# write once, before the first `docker compose up`, as above, readable by
-# every user, since the gateway runs as uid 65532 and Compose hands the file
-# over as it is: a development key, NOT for anything real. Without it the
-# gateway refuses to start.
+# write once, before the first `docker compose up`, as above: a development
+# key, NOT for anything real. The gateway runs as uid 65532 and Compose hands
+# the file over with the mode it has on your machine, so the file is 0644, and
+# the directory, 0700, keeps the other users of your machine out. Without the
+# key the gateway refuses to start.
 #
 # THE NODES. Each runs FerroEHR's documented image and stamps its own system_id
 # into every EHR and version it creates. Each trusts the `issuer` service as
@@ -444,6 +445,9 @@ services:
     # connection over the network without it (the postgres-hba config).
     command:
       - postgres
+      # A refused row is logged by its table and constraint, without its values.
+      - -c
+      - log_error_verbosity=terse
       - -c
       - max_connections=320
       - -c
@@ -502,6 +506,9 @@ services:
     # connection over the network without it (the postgres-hba config).
     command:
       - postgres
+      # A refused row is logged by its table and constraint, without its values.
+      - -c
+      - log_error_verbosity=terse
       - -c
       - ssl=on
       - -c

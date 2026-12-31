@@ -6,7 +6,7 @@
 # --data-ascii as the request body, so a curl example whose body follows in a
 # here-document reads it only through -d @-, and one that passes a number
 # sends that number. Every curl command in README.md, the book's pages and
-# the landing page is read with its continuation lines joined, and refused
+# the site's front page is read with its continuation lines joined, and refused
 # when:
 #
 #   - a data option's value is a bare number, which curl posts as the body;
@@ -67,7 +67,7 @@ scan() {
 
 # pages: every documentation page a reader copies a command from.
 pages() {
-  printf '%s\n' README.md website/landing/index.html
+  printf '%s\n' README.md website/site/pages/index.js
   find website/book/src -type f -name '*.md' | LC_ALL=C sort
 }
 

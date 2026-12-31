@@ -142,13 +142,13 @@ download the latest release's into an empty directory:
 curl -fsSLO https://github.com/FerroHEALTH/FerroFED/releases/latest/download/compose.yaml
 ```
 
-Write the gateway's signing key, readable by the gateway's user in the
-container, and start the stack, which seeds FerroPIX and the four servers
-with the synthetic patients:
+Write the gateway's signing key, in a directory only you can open, and start
+the stack, which seeds FerroPIX and the four servers with the synthetic
+patients:
 
 <!-- tour:start -->
 ```sh
-mkdir -p secrets
+mkdir -p secrets && chmod 700 secrets
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out secrets/signing-key.pem
 chmod 644 secrets/signing-key.pem
 docker compose up --wait

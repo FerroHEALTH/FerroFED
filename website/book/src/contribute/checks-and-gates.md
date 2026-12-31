@@ -40,7 +40,7 @@ manifest check installs the toolchain only to read the manifests):
 | technical-documentation | every element of Annex III of Regulation (EU) 2025/327 has a row in the [technical documentation](../evaluate/technical-documentation.md) index whose file and heading exist, and a version whose harmonised components differ from the previous release has its review rows (Art 30(2)) |
 | annex-ii | every point of Annex II of Regulation (EU) 2025/327 has a row in the [Annex II checklist](../evaluate/annex-ii.md) whose phrase is in that point's text, whose evidence pages, headings and tests exist, and whose gap names its issue, with the page rendered from the checklist |
 | chapter-iii | every obligation of Chapter III of Regulation (EU) 2025/327 on the manufacturer, and every item of Annex IV, has a row in the [conformity record](../evaluate/conformity-record.md) whose phrase is in that provision's text, whose Art 105 date is right, whose evidence exists and whose gap names its issue, and no row claims more than the rest of the record supports |
-| site-links | every internal link and anchor of the assembled site (the landing page and this book) and of the README, checked offline by lychee, so a page or an anchor that does not exist fails the change |
+| site-links | every internal link and anchor of the assembled site (its own pages and this book) and of the README, checked offline by lychee, so a page or an anchor that does not exist fails the change |
 | tracker-helpers | the self-tests of the `scripts/gh` tracker helpers |
 | crate-version-guard self-test | the crate-version guard judges only what a pull request changes, against a stub repository |
 | manifests | every Cargo manifest, of the workspace and of `fuzz/`, parses, read by `cargo metadata` without compiling, so a manifest a merge broke fails here first; the one first-tier check that installs the pinned toolchain |
@@ -81,7 +81,7 @@ results, the validator's output with every issue listed, are the
 `scripts/checks/fhir-validator.sh` over that directory with the version and
 checksum the job sets.
 
-The `Docs` workflow builds this book and the landing page on every pull
+The `Docs` workflow builds this book and the site's own pages on every pull
 request, and publishes them from `main`. A book that does not build fails it.
 The required link check is the `site-links` job of `ci.yml`, because the
 `Docs` build is no required check.

@@ -23,6 +23,7 @@ use ferrofed_engine::dispatch::NodeClients;
 use ferrofed_engine::fanout::Budget;
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use ferrofed_server::federation::Federation;
+use ferrofed_server::onward::NodeTransport;
 use ferrofed_server::state::AppState;
 use ferrofed_testkit::mock::Server;
 use http::{Request, StatusCode, header};
@@ -58,8 +59,9 @@ async fn member() -> Server {
 /// overall, counted from each request's arrival.
 fn overtaken(a: &Server, b: &Server) -> Result<(Router, Arc<AppState>), Box<dyn Error>> {
     let snapshot = RegistrySnapshot::from_toml_str(&registry(&a.uri(), &b.uri(), ""))?;
-    let transport =
-        ReqwestTransport::with_timeout(Duration::from_secs(5))?.with_max_body(16 * 1024 * 1024);
+    let transport = NodeTransport::from(
+        ReqwestTransport::with_timeout(Duration::from_secs(5))?.with_max_body(16 * 1024 * 1024),
+    );
     let clients = NodeClients::from_snapshot(&snapshot, &transport, &BTreeMap::new())?;
     let federation = Federation::new(
         FederationId::new("example-federation")?,

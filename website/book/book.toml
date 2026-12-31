@@ -12,7 +12,7 @@ src = "src"
 build-dir = "book"
 
 [output.html]
-# The book is served under /docs/ of the Pages site; the landing page holds the
+# The book is served under /docs/ of the Pages site; the pages of website/site hold the
 # root. site-url makes the book's absolute asset, search, and 404 links resolve
 # under that prefix.
 site-url = "/docs/"
@@ -20,11 +20,11 @@ site-url = "/docs/"
 # theme/favicon.png into the build output and links them from every page. Both
 # are copies of assets/brand/favicon.svg and favicon-32.png, kept in step by
 # scripts/checks/favicon-sync.sh (assets/brand/README.md).
-# The two themes theme/ferrofed.css recolours with the azure palette, and
-# theme/fonts/fonts.css keeps mdBook's bundled web fonts out.
+# The two themes theme/site.css recolours. `ferrohealth-site book` writes it and
+# the fonts into the staged copy of the book (scripts/site/assemble.sh).
 default-theme = "light"
 preferred-dark-theme = "navy"
-additional-css = ["theme/ferrofed.css"]
+additional-css = ["theme/site.css"]
 git-repository-url = "https://github.com/FerroHEALTH/FerroFED"
 edit-url-template = "https://github.com/FerroHEALTH/FerroFED/edit/main/website/book/src/{path}"
 # js/mermaid-theme-sync.js is our own: it redraws the diagrams when the theme
