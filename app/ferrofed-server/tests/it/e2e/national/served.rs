@@ -464,7 +464,7 @@ async fn the_national_connector_reads_the_summary_and_prescriptions_and_dispense
     let pix = ferropix::start(
         &[PATIENT.namespace()],
         &[DOMAIN_A.system(), DOMAIN_B.system()],
-        None,
+        (None, &[]),
     )
     .await?;
     let statuses = seed::feed_records_as(

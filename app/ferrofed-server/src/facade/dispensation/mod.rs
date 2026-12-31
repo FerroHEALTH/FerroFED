@@ -262,7 +262,12 @@ async fn owned(
     let Some(member) = members.get(owner) else {
         return crate::error::fixed(Code::Internal, arrived.request_id);
     };
-    if let Some(refusal) = held_to(federation, arrived, (lookup, targeted), &member.chosen) {
+    if let Some(refusal) = held_to(
+        federation,
+        arrived,
+        (lookup, targeted, located),
+        &member.chosen,
+    ) {
         return refusal;
     }
     let translated =
@@ -390,11 +395,12 @@ async fn back_translated(
 
 /// The refusal of a write to the owner `owner` that the targeting headers
 /// `targeted` name another member than, or that the caller's grant does not
-/// admit, after the lookup `lookup`; `None` when the write may go on.
+/// admit, or that would go to a former record of the patient `located`, after
+/// the lookup `lookup`; `None` when the write may go on.
 fn held_to(
     federation: &Federation,
     arrived: &Arrived<'_>,
-    (lookup, targeted): (&Lookup<'_>, &BTreeSet<EndpointId>),
+    (lookup, targeted, located): (&Lookup<'_>, &BTreeSet<EndpointId>, &Located),
     owner: &Chosen,
 ) -> Option<Response> {
     if let Some(other) = targeted
@@ -418,6 +424,20 @@ fn held_to(
             "dispensation",
             arrived.request_id,
             &logged,
+        ));
+    }
+    // NOTE: FHIR R4 identifier-use `old` is "no longer considered valid"; no specification says
+    // what a write to such a record is (#2602): our own design, nothing is written to it.
+    if located.targets.is_former(&owner.node, &owner.ehr_id) {
+        Outcome::Failed.record();
+        return Some(refused_after(
+            federation,
+            lookup,
+            (StatusCode::CONFLICT, "conflict"),
+            &format!(
+                "the prescription is in a former record of the patient at member {}, which the patient index no longer gives as in use, so nothing was written",
+                owner.node
+            ),
         ));
     }
     None

@@ -14,11 +14,11 @@ use axum::body::Body;
 use http::{Request, StatusCode, header};
 
 use super::{
-    ADMIN, DISCHARGE, DISCHARGE_CATEGORY, LAB_ARCHETYPE, LAB_CATEGORY, LAB_REPORT, TestResult,
-    UNMAPPED, accesses, composition, details, gateway, gateway_and_state, gateway_with, named,
-    node_with_rows, profile, recorded_the_query,
+    ADMIN, DISCHARGE, DISCHARGE_CATEGORY, LAB_ARCHETYPE, LAB_CATEGORY, LAB_REPORT, RETENTION,
+    TestResult, UNMAPPED, accesses, composition, details, gateway, gateway_and_state, gateway_with,
+    named, node_with_rows, profile, recorded_the_query, settings_resolving,
 };
-use crate::facade::{EHR_A, EHR_B, NAMESPACE, PATIENT, body, post, settings_with_room};
+use crate::facade::{EHR_A, EHR_B, NAMESPACE, PATIENT, body, crossref, post, settings_with_room};
 use crate::feed_audit::{SETTLE, names_the_default_caller};
 use crate::support::call;
 use ferrofed_testkit::atna_feed::FeedRepository;
@@ -103,6 +103,44 @@ async fn a_patient_query_names_the_caller_the_patient_the_origins_and_every_cate
             .is_some_and(|digest| digest.starts_with("sha256:")),
         "the map the record was classified under"
     );
+    Ok(())
+}
+
+/// The patient's former record at node A.
+const FORMER_A: &str = "3333cccc-3333-4333-8333-333333333333";
+
+// NOTE: Regulation (EU) 2025/327 Annex II 3.2 asks for the data accessed; that a former record is
+// named as any other is our own design (#2602).
+#[tokio::test]
+async fn a_patient_query_names_the_former_record_it_read_too() -> TestResult {
+    let a = node_with_rows(&[composition(LAB_REPORT, UID_A)]).await;
+    let b = node_with_rows(&[]).await;
+    let repository = FeedRepository::start().await;
+    let dir = tempfile::tempdir()?;
+    let identity = format!(
+        "{}old = true\n",
+        crossref(&[("node-a", EHR_A), ("node-a", FORMER_A)])
+    );
+    let settings = settings_resolving(
+        dir.path(),
+        (&a.uri(), &b.uri()),
+        &repository,
+        ("", ""),
+        (RETENTION, &identity),
+    )?;
+    let state = std::sync::Arc::new(ferrofed_server::state::AppState::build(&settings)?);
+    let app = ferrofed_server::router(state, &settings_with_room());
+    let (status, text) = call(app, post(body(&compositions(""))?)?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    let records = accesses(&repository.wait_for(1, SETTLE).await)?;
+    let [record] = records.as_slice() else {
+        return Err(format!("one record of the access: {}", records.len()).into());
+    };
+    let ehrs: Vec<&str> = named(record, "ehr")
+        .iter()
+        .filter_map(|ehr| ehr["what"]["identifier"]["value"].as_str())
+        .collect();
+    assert_eq!(vec![EHR_A, FORMER_A], ehrs);
     Ok(())
 }
 

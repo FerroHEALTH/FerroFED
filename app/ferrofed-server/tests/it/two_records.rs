@@ -78,17 +78,19 @@ struct Reported {
 struct Endpoint {
     id: String,
     ehr_count: Option<u64>,
+    #[serde(default)]
+    former_ehr_ids: Vec<String>,
 }
 
 /// The `ehr_count` of the endpoint `id` in the answer `text`.
-fn ehr_count(text: &str, id: &str) -> Result<Option<u64>, Box<dyn Error>> {
+fn counted(text: &str, id: &str) -> Result<(Option<u64>, Vec<String>), Box<dyn Error>> {
     let answer: Answered = serde_json::from_str(text)?;
     let endpoints = answer.meta.federation.endpoints;
     let endpoint = endpoints
         .into_iter()
         .find(|endpoint| endpoint.id == id)
         .ok_or("the endpoint is reported")?;
-    Ok(endpoint.ehr_count)
+    Ok((endpoint.ehr_count, endpoint.former_ehr_ids))
 }
 
 // conformance: CP-26
@@ -107,15 +109,43 @@ async fn both_records_are_read_in_one_request_and_the_answer_counts_them() -> Te
     };
     let scoped = format!("MATCHES {{'{EHR_A}', '{SECOND_A}'}}");
     assert!(sent.contains(&scoped), "{sent}");
-    assert_eq!(Some(2), ehr_count(&text, "node-a-pub")?, "{text}");
     assert_eq!(
-        None,
-        ehr_count(&text, "node-b-pub")?,
+        (Some(2), Vec::new()),
+        counted(&text, "node-a-pub")?,
+        "both are in use: {text}"
+    );
+    assert_eq!(
+        (None, Vec::new()),
+        counted(&text, "node-b-pub")?,
         "one record is not remarked on: {text}"
     );
     wire(&a)
         .await?
         .assert_withholds(&[PATIENT, NAMESPACE], "both records (§5.4.1, N33)");
+    Ok(())
+}
+
+// NOTE: FHIR R4 identifier-use: `old` is "no longer considered valid, but may be relevant for
+// search purposes. E.g. Changes to identifier schemes, account merges"; PIXm is silent on it.
+#[tokio::test]
+async fn a_former_record_is_read_and_named_as_one() -> TestResult {
+    let a = node_answering("8849182a-1d4b-4e3d-a3f3-f303d2f4f34b::cdr-a.example.org::1").await;
+    let b = Server::start().await;
+    let dir = tempfile::tempdir()?;
+    let app = over(dir.path(), (&a, &b), true, false)?;
+    let (status, text) = call(app, post(body(&patient_query())?)?).await?;
+    assert_eq!(StatusCode::OK, status, "{text}");
+    schema::validate(&text)?;
+    let sent = received(&a).await?;
+    let [sent] = sent.as_slice() else {
+        return Err(format!("one request asks for both: {sent:?}").into());
+    };
+    assert!(sent.contains(EHR_A) && sent.contains(SECOND_A), "{sent}");
+    assert_eq!(
+        (Some(2), vec![SECOND_A.to_owned()]),
+        counted(&text, "node-a-pub")?,
+        "{text}"
+    );
     Ok(())
 }
 

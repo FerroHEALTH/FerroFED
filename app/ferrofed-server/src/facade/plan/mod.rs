@@ -72,6 +72,9 @@ pub struct Targets {
     /// The `{node, ehr_id}` set the resolution produced, for the session's
     /// resolution bindings (§12.5.1 step 2).
     pub resolved: Vec<(NodeId, EhrId)>,
+    /// The pairs of `resolved` the cross-reference states as no longer in
+    /// use: read as the others, named as former, and never written to.
+    pub former: BTreeSet<(NodeId, EhrId)>,
     /// The members the Step-1 consent pre-filter denied, whose cached
     /// `ehr_id`s the session drops (N27a).
     pub denied: BTreeSet<NodeId>,
@@ -162,6 +165,13 @@ impl Targets {
             .iter()
             .filter(move |(held, _)| held == node)
             .map(|(_, ehr_id)| ehr_id)
+    }
+
+    /// Whether `ehr_id` is a former record of the patient at `node`.
+    pub(crate) fn is_former(&self, node: &NodeId, ehr_id: &EhrId) -> bool {
+        self.former
+            .iter()
+            .any(|(held, former)| held == node && former == ehr_id)
     }
 }
 
@@ -282,6 +292,7 @@ pub(crate) async fn patient(
     let closed = located.failed_closed();
     let (mut sources, mut resolution_failed) = (None, false);
     let (mut unanswered, mut bound) = (Vec::new(), Vec::new());
+    let mut former = BTreeSet::new();
     for (member, endpoint) in membership.asked {
         if !located.admits(&member) {
             plan = settle(plan, endpoint, located.not_localized())?;
@@ -300,8 +311,18 @@ pub(crate) async fn patient(
         let hidden = !disclosed && consented.denied.contains(&member);
         match resolutions.get(&member) {
             Some(Resolution::Resolved(records)) if !hidden => {
-                let node = asked_over(query, records.iter(), &mut sources)?;
+                let node = asked_over(
+                    query,
+                    records.iter().map(|id| (id, records.is_former(id))),
+                    &mut sources,
+                )?;
                 plan = plan.dispatch(endpoint, node).map_err(TargetsError::Plan)?;
+                former.extend(
+                    records
+                        .iter()
+                        .filter(|id| records.is_former(id))
+                        .map(|id| (member.clone(), id.clone())),
+                );
                 bound.extend(records.iter().map(|id| (member.clone(), id.clone())));
             }
             answer => {
@@ -325,6 +346,7 @@ pub(crate) async fn patient(
         closed_out: located.failure.filter(|_| closed),
         unresolved: unanswered,
         resolved: bound,
+        former,
         denied: consented.denied,
         set_aside: consented.set_aside,
         resolver: crate::health::dependencies::of_resolutions(&resolutions),
@@ -614,6 +636,7 @@ pub fn unscoped(
         closed_out: None,
         unresolved: Vec::new(),
         resolved: Vec::new(),
+        former: BTreeSet::new(),
         denied: BTreeSet::new(),
         set_aside: BTreeSet::new(),
         resolver: None,

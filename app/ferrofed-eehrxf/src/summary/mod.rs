@@ -164,6 +164,8 @@ pub struct Origin {
     pub organisation: Organisation,
     /// How many records of the patient the member was asked for.
     pub records: usize,
+    /// How many of them are former ones, no longer in use there.
+    pub former: usize,
 }
 
 /// One composition a member answered a section query with.

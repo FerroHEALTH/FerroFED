@@ -31,8 +31,8 @@ pub(super) enum Unresolved {
     NoIdentifier,
     /// The member holds no EHR for the patient.
     NoEhr,
-    /// The member holds more than one record of the patient, and nothing
-    /// says which is current.
+    /// The member holds several records of the patient that are in use, or
+    /// former ones alone, so nothing says which is current.
     SeveralRecords,
     /// The identifiers name different patients, or one names none.
     Disagree,
@@ -70,7 +70,7 @@ impl Unresolved {
                 StatusCode::CONFLICT,
                 "conflict",
                 &format!(
-                    "member {member} holds more than one record of the document's patient and none is the one current record, so nothing was written; the member or the patient index has to say which it is"
+                    "member {member} holds no single current record of the document's patient, so nothing was written; the member or the patient index has to say which it is"
                 ),
             ),
             Self::Disagree => refused(

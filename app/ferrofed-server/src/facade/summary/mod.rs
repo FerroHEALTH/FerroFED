@@ -313,12 +313,7 @@ pub(crate) async fn gather(
     let status = native::settled(&natives, status, completion);
     let status = written::written_settled(&written, status, completion);
     let status = own::settled(&own, status, completion);
-    let mut gathered = collected(
-        &federation,
-        (&targets.resolved, &targets.unresolved),
-        &answers,
-        &analyses,
-    )?;
+    let mut gathered = collected(&federation, &targets, &answers, &analyses)?;
     gathered.set_aside = targets.set_aside;
     gathered.unresolved = targets.unresolved;
     if disclosed {
@@ -497,12 +492,11 @@ fn unresolved_into(
     Ok(())
 }
 
-/// What the `answers` gathered, over the `resolved` pairs, with each
-/// endpoint the resolver could not answer for, `unresolved`, silent in every
-/// section.
+/// What the `answers` gathered, over the pairs `targets` resolved, with each
+/// endpoint the resolver could not answer for silent in every section.
 fn collected(
     federation: &Federation,
-    (resolved, unresolved): (&[(NodeId, EhrId)], &[EndpointId]),
+    targets: &plan::Targets,
     answers: &[Ran],
     analyses: &[(Section, Analysis)],
 ) -> Result<Gathered, Unsummarised> {
@@ -544,14 +538,16 @@ fn collected(
             }
         }
     }
-    unresolved_into(snapshot, unresolved, &mut dispatched)?;
+    unresolved_into(snapshot, &targets.unresolved, &mut dispatched)?;
     let reached: Vec<Reached> = dispatched.into_values().collect();
     let origins = reached
         .iter()
         .map(|reached| Origin {
             endpoint: reached.endpoint.as_str().to_owned(),
             organisation: organisation(snapshot, &reached.node),
-            records: resolved
+            records: targets.records_at(&reached.node).count(),
+            former: targets
+                .former
                 .iter()
                 .filter(|(node, _)| *node == reached.node)
                 .count(),
@@ -561,7 +557,7 @@ fn collected(
         reached,
         origins,
         sections: Vec::with_capacity(answers.len()),
-        resolved: resolved.to_vec(),
+        resolved: targets.resolved.clone(),
         sent,
         queried: queried(analyses),
         set_aside: BTreeSet::new(),

@@ -110,6 +110,7 @@ mod face_ids;
 mod keycloak;
 #[cfg(feature = "binding-ihe")]
 mod loop_budget;
+mod merged;
 mod national;
 mod onward_cdr;
 mod pixm;

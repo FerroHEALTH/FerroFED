@@ -89,12 +89,20 @@ pub const LOCALIZATION_MEMBER: &str = "localization";
 /// §14.1, and no specification names it: our own design).
 pub const CONSENT_MEMBER: &str = "consent";
 
-/// The `endpoints[]` member that counts the records of the patient a member's
-/// rows come from.
+/// The `endpoints[]` member that counts the records of the patient a member
+/// was asked for.
 ///
 /// It is present only when that is more than one. §9.5 leaves an entry open
 /// to it; no specification names it: our own design.
 pub const EHR_COUNT_MEMBER: &str = "ehr_count";
+
+/// The `endpoints[]` member that lists the `ehr_id` of each former record of
+/// the patient a member was asked for.
+///
+/// A former record is one the cross-reference states as no longer in use, as
+/// after a merge. It is present only when there is one. §9.5 leaves an entry
+/// open to it; no specification names it: our own design.
+pub const FORMER_EHR_IDS_MEMBER: &str = "former_ehr_ids";
 
 /// The completion strategy a request runs under (§11.4, N37).
 ///
@@ -714,13 +722,29 @@ where
     Ok(answer)
 }
 
-/// How many records of the patient each endpoint of `dispatch` is asked for,
-/// where that is more than one.
-fn several(dispatch: &BTreeMap<EndpointId, NodeQuery>) -> BTreeMap<EndpointId, usize> {
+/// The records of the patient one endpoint is asked for, where an answer
+/// remarks on them.
+#[derive(Debug)]
+struct Asked {
+    /// How many there are.
+    records: usize,
+    /// The `ehr_id` of each former one.
+    former: Vec<String>,
+}
+
+/// The records of the patient each endpoint of `dispatch` is asked for, where
+/// there is more than one or a former one.
+fn several(dispatch: &BTreeMap<EndpointId, NodeQuery>) -> BTreeMap<EndpointId, Asked> {
     dispatch
         .iter()
-        .filter(|(_, query)| query.records() > 1)
-        .map(|(endpoint, query)| (endpoint.clone(), query.records()))
+        .filter(|(_, query)| query.records() > 1 || !query.former().is_empty())
+        .map(|(endpoint, query)| {
+            let asked = Asked {
+                records: query.records(),
+                former: query.former().to_vec(),
+            };
+            (endpoint.clone(), asked)
+        })
         .collect()
 }
 

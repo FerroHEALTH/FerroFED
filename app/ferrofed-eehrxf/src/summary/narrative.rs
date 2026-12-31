@@ -54,22 +54,37 @@ pub(super) fn narrative(
     paragraphs
 }
 
-/// The paragraphs that name each origin of `answers` that answered from more
-/// than one record of the patient.
+/// The paragraphs that name each origin of `answers` that was asked for more
+/// than one record of the patient, or for a former one.
 pub(super) fn several(answers: &[(usize, Answer)], origins: &[Origin]) -> Vec<String> {
     answers
         .iter()
         .filter(|(_, answer)| matches!(answer, Answer::Answered(_)))
         .filter_map(|(index, _)| origins.get(*index))
-        .filter(|origin| origin.records > 1)
-        .map(|origin| {
-            format!(
-                "{} holds {} records of this patient; all are read here, so entries may repeat or contradict each other.",
-                origin.organisation.shown(),
-                origin.records
-            )
-        })
+        .filter_map(records_shown)
         .collect()
+}
+
+/// The sentence on the records `origin` was asked for, or `None` for one that
+/// is in use.
+fn records_shown(origin: &Origin) -> Option<String> {
+    let shown = origin.organisation.shown();
+    let Origin {
+        records, former, ..
+    } = origin;
+    let in_use = "the patient index no longer gives as in use";
+    match (records, former) {
+        (..=1, 0) => None,
+        (..=1, _) => Some(format!(
+            "{shown} was asked for a former record of this patient, one that {in_use}."
+        )),
+        (_, 0) => Some(format!(
+            "{shown} was asked for {records} records of this patient; entries may repeat or contradict each other."
+        )),
+        _ => Some(format!(
+            "{shown} was asked for {records} records of this patient, {former} of them former, which {in_use}; entries may repeat or contradict each other."
+        )),
+    }
 }
 
 /// The paragraphs that count the rows each origin answered with that name no
@@ -113,7 +128,7 @@ mod tests {
     use super::several;
     use crate::summary::{Answer, Organisation, Origin};
 
-    fn origin(name: &str, records: usize) -> Origin {
+    fn origin(name: &str, (records, former): (usize, usize)) -> Origin {
         Origin {
             endpoint: format!("{name}-pub"),
             organisation: Organisation {
@@ -122,12 +137,17 @@ mod tests {
                 identifiers: Vec::new(),
             },
             records,
+            former,
         }
     }
 
     #[test]
     fn only_a_member_that_answered_from_several_records_is_named() {
-        let origins = [origin("one", 1), origin("two", 2), origin("silent", 2)];
+        let origins = [
+            origin("one", (1, 0)),
+            origin("two", (2, 0)),
+            origin("silent", (2, 0)),
+        ];
         let answers = [
             (0, Answer::Answered(Vec::new())),
             (1, Answer::Answered(Vec::new())),
@@ -143,8 +163,25 @@ mod tests {
             panic!("one member: {lines:?}");
         };
         assert!(
-            line.starts_with("Synthetic two holds 2 records of this patient"),
+            line.starts_with("Synthetic two was asked for 2 records of this patient;"),
             "{line}"
+        );
+    }
+
+    #[test]
+    fn a_former_record_is_named_as_one() {
+        let origins = [origin("both", (2, 1)), origin("former", (1, 1))];
+        let answers = [
+            (0, Answer::Answered(Vec::new())),
+            (1, Answer::Answered(Vec::new())),
+        ];
+        let lines = several(&answers, &origins);
+        assert_eq!(
+            vec![
+                "Synthetic both was asked for 2 records of this patient, 1 of them former, which the patient index no longer gives as in use; entries may repeat or contradict each other.",
+                "Synthetic former was asked for a former record of this patient, one that the patient index no longer gives as in use.",
+            ],
+            lines
         );
     }
 }

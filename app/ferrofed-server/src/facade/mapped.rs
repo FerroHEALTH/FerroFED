@@ -193,7 +193,9 @@ async fn asked_once(
         .iter()
         .map(|(endpoint, member)| (endpoint.clone(), member.ehr_id.clone()))
         .collect();
-    let (plan, sources) = plan::over::retarget_at(&located.targets, patient_query(analysis)?, &at)
+    let snapshot = federation.snapshot();
+    let query = patient_query(analysis)?;
+    let (plan, sources) = plan::over::retarget_at(snapshot, &located.targets, query, &at)
         .map_err(|failure| Unprescribed::Failure(Failure::Plan(failure)))?;
     let plan = answer::planning::planned(
         located.disclosed,

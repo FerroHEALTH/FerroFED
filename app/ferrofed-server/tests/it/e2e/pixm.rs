@@ -108,7 +108,7 @@ pub(crate) async fn nodes_and_responding_pix(
         namespaces.push(OTHER.namespace());
     }
     let locals = [DOMAIN_A.system(), DOMAIN_B.system()];
-    let manager = ferropix::start(&namespaces, &locals, xcpd).await?;
+    let manager = ferropix::start(&namespaces, &locals, (xcpd, &[])).await?;
     let fed = [
         CrossReferenceSeed {
             patient: PATIENT,

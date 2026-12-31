@@ -698,7 +698,7 @@ fn a_node_that_holds_two_records_is_asked_for_both_in_one_query() {
     let query = patient(
         "SELECT c/uid/value AS uid FROM EHR e CONTAINS COMPOSITION c \
          WHERE e/ehr_status/subject/external_ref/id/value = '12345' AND c/name/value = 'Report' \
-         ORDER BY uid LIMIT 5",
+         ORDER BY c/uid/value LIMIT 5",
     );
     let (first, other) = (
         HierObjectId::new(EHR_ID).unwrap(),
