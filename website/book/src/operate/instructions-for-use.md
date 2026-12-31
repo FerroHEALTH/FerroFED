@@ -239,6 +239,9 @@ clinicians who use it. Each one is a control of the
   not answer. Show that the answer is incomplete, and name the members that
   did not contribute; `meta.federation.endpoints` lists each with its status
   ([What a client gets back](../integrate/client-contract.md#what-a-client-gets-back)).
+- **Read a 424 as "could not be searched", never as "nothing found".**
+- **Before you show a value as the latest, read `complete` and
+  `meta.federation.order`.**
 - **Ask for a partial answer only where an incomplete record is safe to
   show.** By default a member that does not answer fails the query with no
   rows. `openEHR-federation-completeness: partial` returns the other
