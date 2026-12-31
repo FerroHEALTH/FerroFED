@@ -34,7 +34,7 @@ impl<T: Transport> NodeClient<T> {
     ) -> Result<(), DispatchError> {
         // NOTE: §7.1, the scope is the node's own ehr_id the rewrite wrote, so one that is no
         // HIER_OBJECT_ID, or several, composes it for no one, which a confined conveyance refuses.
-        let scope = match query.scope.as_slice() {
+        let scope = match query.scope.ehr_ids() {
             [scope] => EhrId::new(scope.as_str()).ok(),
             _ => None,
         };
@@ -45,7 +45,7 @@ impl<T: Transport> NodeClient<T> {
             .collect();
         let told = Told {
             aql: query.aql(),
-            scope: &query.scope,
+            scope: query.scope.ehr_ids(),
             paging: &paging,
         };
         self.gate_told(scope.as_ref(), options, &told, |base| {
