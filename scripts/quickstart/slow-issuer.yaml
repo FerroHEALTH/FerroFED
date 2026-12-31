@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: Cadasto B.V.
+# SPDX-License-Identifier: BUSL-1.1
+
+# The override of scripts/quickstart/slow-issuer.sh: the two development
+# issuers get so little of a processor that neither answers until the script
+# gives them more.
+services:
+  issuer:
+    cpus: 0.01
+  ferropix-issuer:
+    cpus: 0.01

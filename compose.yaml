@@ -188,6 +188,18 @@ x-ferroehr-definitions: &ferroehr-definitions
   tmpfs:
     - /tmp
 
+# What the two `issuer-ready` services share: each asks its issuer for its
+# metadata until it answers, for three minutes at most, and exits. Whatever
+# reads that metadata at start waits for it. The issuer image states no health
+# check to wait for.
+x-issuer-ready: &issuer-ready
+  image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+  restart: "no"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
 services:
   ferrofed:
     image: ghcr.io/ferrohealth/ferrofed:${FERROFED_VERSION:-0.0.32}
@@ -199,8 +211,8 @@ services:
     depends_on:
       files:
         condition: service_completed_successfully
-      issuer:
-        condition: service_started
+      issuer-ready:
+        condition: service_completed_successfully
       ehr-seed:
         condition: service_completed_successfully
       ferropix-seed:
@@ -328,6 +340,14 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+
+  issuer-ready:
+    <<: *issuer-ready
+    network_mode: service:issuer
+    depends_on:
+      issuer:
+        condition: service_started
+    command: ["--fail", "--silent", "--show-error", "--output", "/dev/null", "--max-time", "10", "--retry", "180", "--retry-delay", "1", "--retry-max-time", "180", "--retry-all-errors", "http://localhost:8190/quickstart/.well-known/oauth-authorization-server"]
 
   # Copies the inlined files onto the volumes the read-only services mount,
   # and exits. It runs the pinned PostgreSQL image below for its `cp`, with no
@@ -572,6 +592,14 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  ferropix-issuer-ready:
+    <<: *issuer-ready
+    network_mode: service:ferropix-issuer
+    depends_on:
+      ferropix-issuer:
+        condition: service_started
+    command: ["--fail", "--silent", "--show-error", "--output", "/dev/null", "--max-time", "10", "--retry", "180", "--retry-delay", "1", "--retry-max-time", "180", "--retry-all-errors", "http://localhost:8180/ferrofed/.well-known/oauth-authorization-server"]
+
   # The Audit Record Repository FerroPIX sends every BALP AuditEvent to over
   # the ATX: FHIR Feed of ITI-20 (the ferropix-audit-conf config): nginx,
   # answering each record 201 Created and keeping none, NOT for anything real.
@@ -607,14 +635,14 @@ services:
   # ITI-83 and takes the seed's ITI-104 feed, in the issuer's network
   # namespace, as `ferropix` on the compose network.
   ferropix:
-    image: ghcr.io/ferrohealth/ferropix:0.0.62@sha256:32fdd4329693a462f28c1c8ab6c77de5507af5b5c9b5708c54a0870dfc1b6716
+    image: ghcr.io/ferrohealth/ferropix:0.0.78@sha256:724912d38d7de413cd8be0c3503f5e27dc3fdf7c78a708aedcaea1bd228b970f
     restart: unless-stopped
     network_mode: service:ferropix-issuer
     depends_on:
       files:
         condition: service_completed_successfully
-      ferropix-issuer:
-        condition: service_started
+      ferropix-issuer-ready:
+        condition: service_completed_successfully
       ferropix-postgres:
         condition: service_healthy
       ferropix-audit:
@@ -706,8 +734,8 @@ services:
   ferroehr-a:
     <<: *ferroehr-node
     depends_on:
-      issuer:
-        condition: service_started
+      issuer-ready:
+        condition: service_completed_successfully
       ferroehr-definitions-a:
         condition: service_completed_successfully
     environment:
@@ -742,8 +770,8 @@ services:
   ferroehr-b:
     <<: *ferroehr-node
     depends_on:
-      issuer:
-        condition: service_started
+      issuer-ready:
+        condition: service_completed_successfully
       ferroehr-definitions-b:
         condition: service_completed_successfully
     environment:
@@ -766,8 +794,8 @@ services:
   ferroehr-c:
     <<: *ferroehr-node
     depends_on:
-      issuer:
-        condition: service_started
+      issuer-ready:
+        condition: service_completed_successfully
       ferroehr-definitions-c:
         condition: service_completed_successfully
     environment:
@@ -790,8 +818,8 @@ services:
   ferroehr-d:
     <<: *ferroehr-node
     depends_on:
-      issuer:
-        condition: service_started
+      issuer-ready:
+        condition: service_completed_successfully
       ferroehr-definitions-d:
         condition: service_completed_successfully
     environment:
@@ -1678,9 +1706,9 @@ configs:
       # one conditional update per EHR, PUT [base]/Patient?identifier=<the member's
       # ehr_id domain>|<ehr_id>, of a Patient carrying that ehr_id and the
       # patient's identifier, whose authoritative domain links the members'
-      # records into one patient. compose.yaml runs it once, in the `ferropix-seed`
-      # service, before the gateway starts (no specification governs the seed: our
-      # own design).
+      # records into one patient when they also state one name and one birth date.
+      # compose.yaml runs it once, in the `ferropix-seed` service, before the gateway
+      # starts (no specification governs the seed: our own design).
       #
       # Re-running is safe: a record FerroPIX holds already is answered 200 and
       # replaced with the same content.
@@ -1714,7 +1742,7 @@ configs:
         body="{\"resourceType\":\"Patient\",\"identifier\":[\
       {\"system\":\"$$domain\",\"value\":\"$$ehr_id\"},\
       {\"system\":\"$$namespace\",\"value\":\"$$value\"}],\
-      \"name\":[{\"family\":\"Synthetic\",\"given\":[\"$$value\"]}]}"
+      \"name\":[{\"family\":\"Synthetic\",\"given\":[\"$$value\"]}],\"birthDate\":\"1970-01-01\"}"
         status="$$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
           -H "Authorization: Bearer $$token" \
           -H 'Content-Type: application/fhir+json' -H 'Accept: application/fhir+json' \
