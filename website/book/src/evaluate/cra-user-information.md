@@ -189,7 +189,7 @@ is the newest. The end dates, as `SECURITY.md` lists them:
 | v0.0.29 | 2026-12-21 | 2031-12-21 |
 | v0.0.30 | 2026-12-21 | 2031-12-21 |
 | v0.0.31 | 2026-12-22 | 2031-12-22 |
-| v0.0.33 | 2026-12-31 | 2031-12-31 |
+| v0.0.33 | 2027-01-01 | 2032-01-01 |
 | v0.0.32 | 2026-12-23 | 2031-12-23 |
 
 `SECURITY.md` is the record. The release cut adds each new row to it and
