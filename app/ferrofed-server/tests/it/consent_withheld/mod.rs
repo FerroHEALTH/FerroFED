@@ -45,6 +45,7 @@ use ferrofed_registry::id::{EhrId, NodeId};
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use ferrofed_server::config::settings::ConsentDisclosure;
 use ferrofed_server::federation::Federation;
+use ferrofed_server::onward::NodeTransport;
 use ferrofed_server::state::AppState;
 use ferrofed_testkit::mock::Server;
 use http::{Method, Request, StatusCode, header};
@@ -178,8 +179,9 @@ fn gateway_with(
     disclosure: ConsentDisclosure,
 ) -> Result<(Router, Arc<AppState>), Box<dyn Error>> {
     let snapshot = RegistrySnapshot::from_toml_str(&registry(&a.uri(), &b.uri(), extra))?;
-    let transport =
-        ReqwestTransport::with_timeout(Duration::from_secs(5))?.with_max_body(16 * 1024 * 1024);
+    let transport = NodeTransport::from(
+        ReqwestTransport::with_timeout(Duration::from_secs(5))?.with_max_body(16 * 1024 * 1024),
+    );
     let clients = NodeClients::from_snapshot(&snapshot, &transport, &BTreeMap::new())?;
     let federation = Federation::new(
         FederationId::new("example-federation")?,

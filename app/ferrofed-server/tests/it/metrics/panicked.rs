@@ -23,6 +23,7 @@ use ferrofed_engine::fanout::Budget;
 use ferrofed_registry::id::EndpointId;
 use ferrofed_registry::snapshot::RegistrySnapshot;
 use ferrofed_server::federation::Federation;
+use ferrofed_server::onward::NodeTransport;
 use ferrofed_server::state::AppState;
 use ferrofed_testkit::mock::Server;
 use http::{Request, StatusCode, header};
@@ -71,8 +72,9 @@ async fn a_fan_out_task_that_panics_fails_the_upload_and_blames_no_member() -> T
     let a = member().await;
     let b = member().await;
     let snapshot = RegistrySnapshot::from_toml_str(&registry(&a.uri(), &b.uri(), ""))?;
-    let transport =
-        ReqwestTransport::with_timeout(Duration::from_secs(5))?.with_max_body(16 * 1024 * 1024);
+    let transport = NodeTransport::from(
+        ReqwestTransport::with_timeout(Duration::from_secs(5))?.with_max_body(16 * 1024 * 1024),
+    );
     let panicking: SharedCredentials = Arc::new(Panicking);
     let credentials = BTreeMap::from([(EndpointId::new("node-b-pub")?, panicking)]);
     let clients = NodeClients::from_snapshot(&snapshot, &transport, &credentials)?;
