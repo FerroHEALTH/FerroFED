@@ -88,8 +88,8 @@ pub const EHRBASE_POSTGRES: PinnedImage = PinnedImage {
 /// lane resolves and localizes patients through.
 pub const FERROPIX: PinnedImage = PinnedImage {
     repository: "ghcr.io/ferrohealth/ferropix",
-    tag: "0.0.78",
-    digest: "sha256:724912d38d7de413cd8be0c3503f5e27dc3fdf7c78a708aedcaea1bd228b970f",
+    tag: "0.0.79",
+    digest: "sha256:7d3e3e8329efc01d96bd549d0b8f3e9e25ccd4f1010fae049326997e2fc45862",
 };
 
 /// The PostgreSQL FerroPIX keeps its cross-reference in: PostgreSQL 19, the
