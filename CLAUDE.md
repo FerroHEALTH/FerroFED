@@ -20,11 +20,14 @@ specification), and it reaches every node over the openEHR ITS-REST API.
 The name follows the Ferro family (FerroEHR, FerroTERM, FerroBRIDGE, and the
 rest of FerroHEALTH). FerroFED in prose, `ferrofed` in identifiers.
 
-## Status: building v0.0.23 and v0.1.0
+## Status: building v0.0.34 and v0.1.0
 
-v0.0.22 is the newest release (2026-11-27); the open milestones are v0.0.23
-and v0.1.0. What each release shipped is its section of `CHANGELOG.md`, and
-the milestones on the tracker hold what is being built. The gateway serves
+v0.0.33 is tagged (2027-01-01) and its images are public. Its release page is
+a draft until Software Heritage can archive the tag (#2627), so v0.0.32
+(2026-12-23) is the newest published release. The milestones being built are
+v0.0.34 and v0.1.0. What each release shipped is its section of
+`CHANGELOG.md`, and the milestones on the tracker hold what is being built.
+The gateway serves
 the Federation Tier on its ITS-REST face (the federated query and its
 merge, follow-up routing, definitions and stored queries, the identity
 bindings of Annex A and Annex B) and, as an EHR system under Regulation
