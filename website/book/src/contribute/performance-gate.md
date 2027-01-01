@@ -190,8 +190,8 @@ nodes, the files they are seeded from. The start order (`depends_on`) is
 left out of the comparison, because it changes no service under load. Every
 group of services connected by `depends_on` that holds a difference, such as
 FerroPIX with its database and its seed, the base gets its own copy of,
-started from the base's tree as the compose project `ferrofed-perf-base` with every port it publishes
-on `127.0.0.2` in place of `127.0.0.1`. The groups that are the same, the
+started from the base's tree as the compose project `ferrofed-perf-base`
+with every port it publishes on `127.0.0.2` in place of `127.0.0.1`. The groups that are the same, the
 nodes when only FerroPIX moved, both arms share, so the runner holds one
 copy of them. The base gateway gets its own `perf/ferrofed.toml` with each
 address of its own services' ports, on `127.0.0.1` or `localhost`, moved to
