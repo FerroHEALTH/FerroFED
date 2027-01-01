@@ -507,8 +507,9 @@ moved() {
 # seeds with (SERVICES, SEEDS and what they depend on): its name, its
 # component (every service depends_on connects it to, either way), its bind
 # sources relative to the project directory DIR, and its definition with
-# the host of each port dropped, each bind source relative to DIR and each
-# config's content in place of its name.
+# the host of each port and the start order (depends_on) dropped, each bind
+# source relative to DIR and each config's content in place of its name. The
+# start order changes no service under load, so it is no difference.
 shapes() {
   local definition="$1" dir="$2"
   jq -c --arg dir "$dir/" --args '.services as $all | (.configs // {}) as $configs
@@ -520,7 +521,7 @@ shapes() {
       $set[] as $s | $all[$s] as $svc
     | {name: $s, component: (comp($s) | join(" ")),
        binds: [$svc.volumes[]? | select(.type == "bind") | .source | ltrimstr($dir)],
-       shape: ($svc
+       shape: ($svc | del(.depends_on)
          | if .ports then .ports |= map(del(.host_ip)) else . end
          | if .volumes then .volumes |= map(if .type == "bind" then .source |= ltrimstr($dir) else . end) else . end
          | if .configs then .configs |= map(. + {content: $configs[.source].content} | del(.source)) else . end)}' \
@@ -1254,6 +1255,9 @@ STUB
   base_spec="$(spec_of "$trees/$BASE_TREE/src" "$SIBLING_HOST" pix:25)"
   check "a base whose services are all the head's starts none of its own" "" \
     "$(cd "$trees" && root="$trees/head" own_services "$head_spec" "$base_spec" | paste -sd ' ' -)"
+  check "a base whose FerroPIX waits for its database in another way starts none of its own" "" \
+    "$(cd "$trees" && root="$trees/head" own_services "$head_spec" \
+      "$(jq -c '.services.ferropix.depends_on["ferropix-postgres"] = {condition: "service_healthy"}' <<< "$base_spec")" | paste -sd ' ' -)"
   base_spec="$(spec_of "$trees/$BASE_TREE/src" "$SIBLING_HOST" pix:17)"
   check "a base whose FerroPIX image differs starts its own FerroPIX, its database and its seed, and shares the nodes" \
     "ferropix ferropix-postgres ferropix-seed" \
